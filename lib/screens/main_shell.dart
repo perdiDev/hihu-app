@@ -1,9 +1,11 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/calendar_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
+import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
 import 'home_screen.dart';
 import 'notes_coming_soon_screen.dart';
@@ -98,6 +100,50 @@ class _MainShellState extends State<MainShell> {
     );
 
     final hasCat = shape.preset.hasCat;
+    final hasFlower = shape.preset.hasFlower;
+    final isFrosted = shape.preset.isFrosted;
+    final isPixel = shape.preset.isPixel;
+    final isPetal = shape.preset.isPetal;
+    final floatingRadius = isFrosted
+        ? 28.0
+        : isPetal
+            ? 24.0
+            : 999.0;
+
+    Widget floatingBody = DecoratedBox(
+      decoration: shape.cardDecoration(
+        palette,
+        radiusOverride: floatingRadius,
+      ),
+      child: CustomPaint(
+        foregroundPainter: isFrosted
+            ? SpecularBorderPainter(
+                radius: floatingRadius,
+                strokeWidth: 1.0,
+                highlightColor: palette.isDark
+                    ? Colors.white.withValues(alpha: 0.34)
+                    : Colors.white.withValues(alpha: 0.92),
+                shadowEdgeColor: palette.hairline.withValues(
+                  alpha: palette.isDark ? 0.16 : 0.24,
+                ),
+              )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: navRow,
+        ),
+      ),
+    );
+
+    if (isFrosted) {
+      floatingBody = ClipRRect(
+        borderRadius: BorderRadius.circular(floatingRadius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 11, sigmaY: 11),
+          child: floatingBody,
+        ),
+      );
+    }
 
     final navBar = isFloating
         ? SafeArea(
@@ -107,16 +153,7 @@ class _MainShellState extends State<MainShell> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  DecoratedBox(
-                    decoration: shape.cardDecoration(
-                      palette,
-                      radiusOverride: 999,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: navRow,
-                    ),
-                  ),
+                  floatingBody,
                   if (hasCat)
                     Positioned(
                       right: 26,
@@ -131,25 +168,50 @@ class _MainShellState extends State<MainShell> {
                         ),
                       ),
                     ),
+                  if (hasFlower)
+                    Positioned(
+                      right: 24,
+                      top: -16,
+                      child: IgnorePointer(
+                        child: BloomFlowerArt(
+                          size: 32,
+                          petalColor: palette.surface,
+                          accentColor: palette.accent,
+                          outlineColor: palette.hairline,
+                          centerColor: palette.onAccent,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
           )
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              color: palette.surface,
-              border: Border(
-                top: BorderSide(
-                  color: palette.hairline,
-                  width: shape.borderWidth,
+        : isPixel
+            ? SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                  child: DecoratedBox(
+                    decoration: shape.cardDecoration(palette, radiusOverride: 4),
+                    child: navRow,
+                  ),
                 ),
-              ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: navRow,
-            ),
-          );
+              )
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: palette.hairline,
+                      width: shape.borderWidth,
+                    ),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: navRow,
+                ),
+              );
 
     return Scaffold(
       extendBody: isFloating,
@@ -206,16 +268,73 @@ class _NavButton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
                 ),
               )
-            : BoxDecoration(
-                color: palette.accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
-                border: shape.preset == AppThemePreset.brutalist
-                    ? Border.all(
-                        color: palette.hairline,
-                        width: 1.5,
+            : shape.preset.isPixel
+                ? ShapeDecoration(
+                    color: palette.accent.withValues(alpha: 0.20),
+                    shape: PixelCornerBorder(
+                      step: 2,
+                      side: BorderSide(color: palette.hairline, width: 1.5),
+                    ),
+                  )
+                : shape.preset.isPetal
+                    ? BoxDecoration(
+                        color: palette.accent.withValues(alpha: 0.16),
+                        borderRadius: AppShapeTokens.leafBorderRadius(
+                          major: 14,
+                          minor: 4,
+                        ),
                       )
-                    : null,
-              )
+                    : shape.preset.isClay
+                        ? BoxDecoration(
+                            color: palette.surface,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: [
+                              BoxShadow(
+                                color: palette.isDark
+                                    ? shiftColorLightness(palette.canvas, 0.09)
+                                    : Colors.white.withValues(alpha: 0.90),
+                                offset: const Offset(-2, -2),
+                                blurRadius: 4,
+                              ),
+                              BoxShadow(
+                                color: palette.isDark
+                                    ? Colors.black.withValues(alpha: 0.45)
+                                    : shiftColorLightness(palette.canvas, -0.14)
+                                        .withValues(alpha: 0.72),
+                                offset: const Offset(2, 2),
+                                blurRadius: 5,
+                              ),
+                            ],
+                          )
+                        : shape.preset.isFrosted
+                            ? BoxDecoration(
+                                color: palette.accent.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: palette.accent.withValues(alpha: 0.22),
+                                    blurRadius: 8,
+                                    spreadRadius: -1,
+                                  ),
+                                ],
+                              )
+                            : shape.preset.hasFlower
+                                ? BoxDecoration(
+                                    color: palette.accent.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(999),
+                                  )
+                                : BoxDecoration(
+                                    color: palette.accent.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(
+                                      shape.navIndicatorRadius,
+                                    ),
+                                    border: shape.preset == AppThemePreset.brutalist
+                                        ? Border.all(
+                                            color: palette.hairline,
+                                            width: 1.5,
+                                          )
+                                        : null,
+                                  )
         : const BoxDecoration(color: Colors.transparent);
 
     return Semantics(

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../theme/app_theme.dart';
+import 'theme_shape_art.dart';
 import 'themed_checkmark.dart';
 
 class TaskTile extends StatefulWidget {
@@ -84,8 +86,25 @@ class _TaskTileState extends State<TaskTile> {
       onDismissed: (_) => widget.onDelete(),
       child: Container(
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
-        decoration: shape.cardDecoration(palette),
-        child: Material(
+        decoration: shape.cardDecoration(
+          palette,
+          recessed: task.isCompleted,
+        ),
+        foregroundDecoration: null,
+        child: CustomPaint(
+          foregroundPainter: shape.cardStyle == AppCardStyle.frosted
+              ? SpecularBorderPainter(
+                  radius: shape.cardRadius,
+                  strokeWidth: 1.0,
+                  highlightColor: palette.isDark
+                      ? Colors.white.withValues(alpha: 0.30)
+                      : Colors.white.withValues(alpha: 0.90),
+                  shadowEdgeColor: palette.hairline.withValues(
+                    alpha: palette.isDark ? 0.16 : 0.25,
+                  ),
+                )
+              : null,
+          child: Material(
           color: Colors.transparent,
           shape: shape.outlinedBorder(shape.cardRadius),
           clipBehavior: Clip.antiAlias,
@@ -390,6 +409,7 @@ class _TaskTileState extends State<TaskTile> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
