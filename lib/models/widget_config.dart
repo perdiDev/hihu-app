@@ -260,6 +260,139 @@ enum QuietTypography {
   }
 }
 
+enum TimeNowFont {
+  sans,
+  serif,
+  mono,
+  condensed,
+  light,
+  thin,
+  medium,
+  black,
+  italic,
+  serifLight,
+  serifItalic,
+  serifMono,
+  condensedLight,
+  casual,
+  cursive;
+
+  String get label {
+    switch (this) {
+      case TimeNowFont.sans:
+        return 'Sans';
+      case TimeNowFont.serif:
+        return 'Serif';
+      case TimeNowFont.mono:
+        return 'Mono';
+      case TimeNowFont.condensed:
+        return 'Condensed';
+      case TimeNowFont.light:
+        return 'Light';
+      case TimeNowFont.thin:
+        return 'Thin';
+      case TimeNowFont.medium:
+        return 'Medium';
+      case TimeNowFont.black:
+        return 'Black';
+      case TimeNowFont.italic:
+        return 'Italic';
+      case TimeNowFont.serifLight:
+        return 'Serif Light';
+      case TimeNowFont.serifItalic:
+        return 'Serif Italic';
+      case TimeNowFont.serifMono:
+        return 'Slab Mono';
+      case TimeNowFont.condensedLight:
+        return 'Narrow Light';
+      case TimeNowFont.casual:
+        return 'Casual';
+      case TimeNowFont.cursive:
+        return 'Script';
+    }
+  }
+
+  String? get flutterFontFamily {
+    switch (this) {
+      case TimeNowFont.sans:
+      case TimeNowFont.italic:
+        return null;
+      case TimeNowFont.serif:
+      case TimeNowFont.serifLight:
+      case TimeNowFont.serifItalic:
+        return 'serif';
+      case TimeNowFont.mono:
+        return 'monospace';
+      case TimeNowFont.condensed:
+        return 'sans-serif-condensed';
+      case TimeNowFont.light:
+        return 'sans-serif-light';
+      case TimeNowFont.thin:
+        return 'sans-serif-thin';
+      case TimeNowFont.medium:
+        return 'sans-serif-medium';
+      case TimeNowFont.black:
+        return 'sans-serif-black';
+      case TimeNowFont.serifMono:
+        return 'serif-monospace';
+      case TimeNowFont.condensedLight:
+        return 'sans-serif-condensed-light';
+      case TimeNowFont.casual:
+        return 'casual';
+      case TimeNowFont.cursive:
+        return 'cursive';
+    }
+  }
+
+  FontWeight get flutterFontWeight {
+    switch (this) {
+      case TimeNowFont.thin:
+        return FontWeight.w100;
+      case TimeNowFont.light:
+      case TimeNowFont.condensedLight:
+        return FontWeight.w300;
+      case TimeNowFont.serifLight:
+      case TimeNowFont.serifMono:
+        return FontWeight.w400;
+      case TimeNowFont.medium:
+        return FontWeight.w500;
+      case TimeNowFont.black:
+        return FontWeight.w900;
+      case TimeNowFont.sans:
+      case TimeNowFont.serif:
+      case TimeNowFont.mono:
+      case TimeNowFont.condensed:
+      case TimeNowFont.italic:
+      case TimeNowFont.serifItalic:
+      case TimeNowFont.casual:
+      case TimeNowFont.cursive:
+        return FontWeight.w700;
+    }
+  }
+
+  FontStyle get flutterFontStyle {
+    switch (this) {
+      case TimeNowFont.italic:
+      case TimeNowFont.serifItalic:
+        return FontStyle.italic;
+      default:
+        return FontStyle.normal;
+    }
+  }
+
+  double get clockLetterSpacingFactor {
+    switch (this) {
+      case TimeNowFont.mono:
+      case TimeNowFont.serifMono:
+        return 0.4;
+      case TimeNowFont.cursive:
+        return 0.2;
+      default:
+        return 1.0;
+    }
+  }
+}
+
 class WidgetConfig {
   const WidgetConfig({
     this.themePreference = WidgetThemePreference.dark,
@@ -280,6 +413,7 @@ class WidgetConfig {
     this.quietAlignment = QuietTextAlignment.left,
     this.quietTypography = QuietTypography.sans,
     this.quietShowCategoryLabel = true,
+    this.timeNowFont = TimeNowFont.sans,
     this.maxTasks = 15,
     this.syncIntervalMinutes = 30,
   });
@@ -302,6 +436,7 @@ class WidgetConfig {
   final QuietTextAlignment quietAlignment;
   final QuietTypography quietTypography;
   final bool quietShowCategoryLabel;
+  final TimeNowFont timeNowFont;
   final int maxTasks;
   final int syncIntervalMinutes;
 
@@ -381,6 +516,7 @@ class WidgetConfig {
     QuietTextAlignment? quietAlignment,
     QuietTypography? quietTypography,
     bool? quietShowCategoryLabel,
+    TimeNowFont? timeNowFont,
     int? maxTasks,
     int? syncIntervalMinutes,
   }) {
@@ -417,6 +553,7 @@ class WidgetConfig {
       quietTypography: quietTypography ?? this.quietTypography,
       quietShowCategoryLabel:
           quietShowCategoryLabel ?? this.quietShowCategoryLabel,
+      timeNowFont: timeNowFont ?? this.timeNowFont,
       maxTasks: maxTasks ?? this.maxTasks,
       syncIntervalMinutes: syncIntervalMinutes ?? this.syncIntervalMinutes,
     );
@@ -441,6 +578,7 @@ class WidgetConfig {
         'quietAlignment': quietAlignment.name,
         'quietTypography': quietTypography.name,
         'quietShowCategoryLabel': quietShowCategoryLabel,
+        'timeNowFont': timeNowFont.name,
         'maxTasks': maxTasks,
         'syncIntervalMinutes': syncIntervalMinutes,
       };
@@ -473,6 +611,11 @@ class WidgetConfig {
       (value) => value.name == typoStr,
       orElse: () => QuietTypography.sans,
     );
+    final timeNowFontStr = json['timeNowFont'] as String? ?? 'sans';
+    final timeNowFont = TimeNowFont.values.firstWhere(
+      (value) => value.name == timeNowFontStr,
+      orElse: () => TimeNowFont.sans,
+    );
     return WidgetConfig(
       themePreference: theme,
       backgroundOpacity:
@@ -499,6 +642,7 @@ class WidgetConfig {
       quietAlignment: alignment,
       quietTypography: typography,
       quietShowCategoryLabel: json['quietShowCategoryLabel'] as bool? ?? true,
+      timeNowFont: timeNowFont,
       maxTasks: (json['maxTasks'] as num?)?.toInt() ?? 15,
       syncIntervalMinutes: (json['syncIntervalMinutes'] as num?)?.toInt() ?? 30,
     );
