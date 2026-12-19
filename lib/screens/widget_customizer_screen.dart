@@ -698,6 +698,63 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                 ),
               ],
             ),
+          ] else if (kind == WidgetKind.timeNow ||
+              kind == WidgetKind.timeNowSquare) ...[
+            const SizedBox(height: 22),
+            const _SectionHeader('TYPOGRAPHY'),
+            const SizedBox(height: 8),
+            _SettingsCard(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Clock font',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            config.timeNowFont.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: TimeNowFont.values.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          mainAxisExtent: 58,
+                        ),
+                        itemBuilder: (_, index) {
+                          final font = TimeNowFont.values[index];
+                          return _TimeNowFontButton(
+                            font: font,
+                            selected: config.timeNowFont == font,
+                            onTap: () => controller.updateWidgetConfig(
+                              config.copyWith(timeNowFont: font),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ] else ...[
             const SizedBox(height: 22),
             const _SectionHeader('SOURCE LIST'),
@@ -733,7 +790,9 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               ],
             ),
           ],
-          if (kind != WidgetKind.quietFocus) ...[
+          if (kind != WidgetKind.quietFocus &&
+              kind != WidgetKind.timeNow &&
+              kind != WidgetKind.timeNowSquare) ...[
             const SizedBox(height: 22),
             const _SectionHeader('DISPLAY'),
             const SizedBox(height: 8),
@@ -989,6 +1048,75 @@ class _OpacityPresetButton extends StatelessWidget {
               fontFeatures: const [FontFeature.tabularFigures()],
               color: selected ? palette.surface : palette.textSecondary,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeNowFontButton extends StatelessWidget {
+  const _TimeNowFontButton({
+    required this.font,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final TimeNowFont font;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final fgColor = selected ? palette.surface : palette.textPrimary;
+    final labelColor = selected
+        ? palette.surface.withValues(alpha: 0.85)
+        : palette.textSecondary;
+    return Material(
+      color: selected ? palette.textPrimary : palette.surfaceSubtle,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? palette.textPrimary : palette.hairline,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '09:42',
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: font.flutterFontFamily,
+                  fontSize: 15,
+                  fontWeight: font.flutterFontWeight,
+                  fontStyle: font.flutterFontStyle,
+                  letterSpacing: -0.4 * font.clockLetterSpacingFactor,
+                  height: 1.05,
+                  color: fgColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                font.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: labelColor,
+                ),
+              ),
+            ],
           ),
         ),
       ),

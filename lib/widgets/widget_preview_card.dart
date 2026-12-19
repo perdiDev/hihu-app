@@ -2124,6 +2124,7 @@ class _TimeNowPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final font = style.config.timeNowFont;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: style.cardDecoration(),
@@ -2139,9 +2140,11 @@ class _TimeNowPreview extends StatelessWidget {
                 child: Text(
                   timeStr,
                   style: TextStyle(
+                    fontFamily: font.flutterFontFamily,
                     fontSize: 36,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.2,
+                    fontWeight: font.flutterFontWeight,
+                    fontStyle: font.flutterFontStyle,
+                    letterSpacing: -1.2 * font.clockLetterSpacingFactor,
                     height: 1.0,
                     color: style.textPrimary,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -2151,8 +2154,10 @@ class _TimeNowPreview extends StatelessWidget {
               Text(
                 dayShort,
                 style: TextStyle(
+                  fontFamily: font.flutterFontFamily,
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: font.flutterFontWeight,
+                  fontStyle: font.flutterFontStyle,
                   letterSpacing: 1.1,
                   color: style.textSecondary,
                 ),
@@ -2242,6 +2247,7 @@ class _TimeNowSquarePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final font = style.config.timeNowFont;
     return Center(
       child: SizedBox(
         width: 168,
@@ -2259,9 +2265,11 @@ class _TimeNowSquarePreview extends StatelessWidget {
                   Text(
                     hour,
                     style: TextStyle(
+                      fontFamily: font.flutterFontFamily,
                       fontSize: 48,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.8,
+                      fontWeight: font.flutterFontWeight,
+                      fontStyle: font.flutterFontStyle,
+                      letterSpacing: -1.8 * font.clockLetterSpacingFactor,
                       height: 0.95,
                       color: style.textPrimary,
                       fontFeatures: const [FontFeature.tabularFigures()],
@@ -2273,9 +2281,11 @@ class _TimeNowSquarePreview extends StatelessWidget {
                   Text(
                     minute,
                     style: TextStyle(
+                      fontFamily: font.flutterFontFamily,
                       fontSize: 48,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.8,
+                      fontWeight: font.flutterFontWeight,
+                      fontStyle: font.flutterFontStyle,
+                      letterSpacing: -1.8 * font.clockLetterSpacingFactor,
                       height: 0.95,
                       color: style.textSecondary,
                       fontFeatures: const [FontFeature.tabularFigures()],
