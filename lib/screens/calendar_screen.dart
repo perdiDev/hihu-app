@@ -7,6 +7,7 @@ import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/calendar_event_sheet.dart';
+import '../widgets/themed_checkmark.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -17,6 +18,15 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   static const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  int _monthSlideDirection = 1;
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
 
   List<TaskItemModel> _tasksDueOn(
     List<TaskItemModel> allTasks,
@@ -29,6 +39,31 @@ class _CalendarScreenState extends State<CalendarScreen> {
           due.month == day.month &&
           due.day == day.day;
     }).toList();
+  }
+
+  bool _hasTaskDueOn(List<TaskItemModel> allTasks, DateTime day) {
+    return allTasks.any((t) {
+      final due = t.due;
+      if (due == null) return false;
+      return due.year == day.year &&
+          due.month == day.month &&
+          due.day == day.day;
+    });
+  }
+
+  void _changeMonth(CalendarController controller, int delta) {
+    setState(() => _monthSlideDirection = delta >= 0 ? 1 : -1);
+    controller.changeMonth(delta);
+  }
+
+  void _jumpToToday(CalendarController controller) {
+    final today = _today();
+    final currentMonth = controller.focusedMonth;
+    if (today.year != currentMonth.year || today.month != currentMonth.month) {
+      final isAfter = today.isAfter(currentMonth);
+      setState(() => _monthSlideDirection = isAfter ? 1 : -1);
+    }
+    controller.jumpToToday();
   }
 
   Future<void> _openEventSheet(
@@ -173,46 +208,107 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+  String _agendaCountLabel(int eventsCount, int tasksCount) {
+    final parts = <String>[];
+    if (eventsCount > 0) {
+      parts.add('$eventsCount ${eventsCount == 1 ? 'event' : 'events'}');
+    }
+    if (tasksCount > 0) {
+      parts.add('$tasksCount ${tasksCount == 1 ? 'task' : 'tasks'}');
+    }
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final calController = context.watch<CalendarController>();
     final tasksController = context.watch<TasksController>();
 
+    final today = _today();
     final selectedDate = calController.selectedDate;
+    final focusedMonth = calController.focusedMonth;
+    final isTodaySelected = _isSameDay(selectedDate, today);
+    final isCurrentMonth =
+        focusedMonth.year == today.year && focusedMonth.month == today.month;
+    final isViewingToday = isTodaySelected && isCurrentMonth;
+
     final dayEvents = calController.eventsForDay(selectedDate);
+    final allDayEvents =
+        dayEvents.where((e) => e.isAllDay).toList(growable: false);
+    final timedEvents =
+        dayEvents.where((e) => !e.isAllDay).toList(growable: false);
     final dayTasks = _tasksDueOn(tasksController.allTasks, selectedDate);
-    final monthTitle = DateFormat('MMMM yyyy').format(calController.focusedMonth);
+    final hasHiddenCalendars = calController.calendars.isNotEmpty &&
+        calController.visibleCalendarIds.length <
+            calController.calendars.length;
+
+    final monthName = DateFormat('MMMM').format(focusedMonth);
+    final yearText = DateFormat('yyyy').format(focusedMonth);
+    final showCalendarName = calController.visibleCalendarIds.length > 1;
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
             Flexible(
               child: Text(
-                monthTitle,
+                monthName,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.6,
+                ),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              yearText,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: palette.textMuted,
+                letterSpacing: -0.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: calController.jumpToToday,
-            style: TextButton.styleFrom(
-              foregroundColor: palette.textPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              minimumSize: const Size(44, 36),
-            ),
-            child: const Text('Today'),
-          ),
-          IconButton(
-            tooltip: 'Filter calendars',
-            icon: const Icon(Icons.layers_outlined, size: 20),
-            onPressed: () => _showCalendarFilterSheet(calController),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Filter calendars',
+                icon: Icon(
+                  Icons.layers_outlined,
+                  size: 20,
+                  color: hasHiddenCalendars
+                      ? palette.textPrimary
+                      : palette.textSecondary,
+                ),
+                onPressed: () => _showCalendarFilterSheet(calController),
+              ),
+              if (hasHiddenCalendars)
+                Positioned(
+                  top: 11,
+                  right: 11,
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: palette.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
           IconButton(
             tooltip: 'Sync calendar',
@@ -228,7 +324,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 : const Icon(Icons.sync_rounded, size: 20),
             onPressed: calController.isSyncing ? null : calController.refresh,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
         ],
       ),
       floatingActionButton: calController.needsPermission
@@ -238,91 +334,153 @@ class _CalendarScreenState extends State<CalendarScreen> {
               backgroundColor: palette.accent,
               foregroundColor: palette.onAccent,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
+              shape: shape.outlinedBorder(shape.buttonRadius.clamp(12, 18)),
               onPressed: () => _openEventSheet(calController),
               child: const Icon(Icons.add_rounded, size: 24),
             ),
       body: Column(
         children: [
-          // Month switcher & grid
+          // Open-canvas minimalist month grid
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.hairline),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Previous month',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          Icons.chevron_left_rounded,
-                          size: 20,
-                          color: palette.textSecondary,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              children: [
+                // Compact month controls row
+                Row(
+                  children: [
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 160),
+                      opacity: isViewingToday ? 0.45 : 1.0,
+                      child: Material(
+                        color: isViewingToday
+                            ? Colors.transparent
+                            : palette.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(
+                          shape.chipRadius.clamp(6, 16),
                         ),
-                        onPressed: () => calController.changeMonth(-1),
-                      ),
-                      Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            for (final wd in _weekdays)
-                              SizedBox(
-                                width: 28,
-                                child: Text(
-                                  wd,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 10.5,
-                                    color: palette.textMuted,
-                                  ),
-                                ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(
+                            shape.chipRadius.clamp(6, 16),
+                          ),
+                          onTap: isViewingToday
+                              ? null
+                              : () => _jumpToToday(calController),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              'Today',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 12,
+                                color: isViewingToday
+                                    ? palette.textMuted
+                                    : palette.textPrimary,
                               ),
-                          ],
+                            ),
+                          ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Next month',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: palette.textSecondary,
+                    ),
+                    const Spacer(),
+                    _CompactIconButton(
+                      tooltip: 'Previous month',
+                      icon: Icons.chevron_left_rounded,
+                      color: palette.textSecondary,
+                      onPressed: () => _changeMonth(calController, -1),
+                    ),
+                    const SizedBox(width: 4),
+                    _CompactIconButton(
+                      tooltip: 'Next month',
+                      icon: Icons.chevron_right_rounded,
+                      color: palette.textSecondary,
+                      onPressed: () => _changeMonth(calController, 1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // Aligned weekday headers (exact same 7 Expanded columns as grid)
+                Row(
+                  children: [
+                    for (var i = 0; i < _weekdays.length; i++)
+                      Expanded(
+                        child: Text(
+                          _weekdays[i],
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.4,
+                            color: i >= 5
+                                ? palette.textMuted.withValues(alpha: 0.7)
+                                : palette.textMuted,
+                          ),
                         ),
-                        onPressed: () => calController.changeMonth(1),
                       ),
-                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                // Swipeable month grid with subtle slide/fade transition
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (velocity < -260) {
+                      _changeMonth(calController, 1);
+                    } else if (velocity > 260) {
+                      _changeMonth(calController, -1);
+                    }
+                  },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    transitionBuilder: (child, animation) {
+                      final isIncoming = child.key ==
+                          ValueKey('${focusedMonth.year}-${focusedMonth.month}');
+                      final beginX = isIncoming
+                          ? 0.05 * _monthSlideDirection
+                          : -0.05 * _monthSlideDirection;
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: Offset(beginX, 0),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _MonthGrid(
+                      key: ValueKey(
+                        '${focusedMonth.year}-${focusedMonth.month}',
+                      ),
+                      focusedMonth: focusedMonth,
+                      selectedDate: selectedDate,
+                      eventsForDay: calController.previewEventsForDay,
+                      hasTaskDue: (day) =>
+                          _hasTaskDueOn(tasksController.allTasks, day),
+                      onSelectDate: calController.selectDate,
+                    ),
                   ),
-                  const SizedBox(height: 2),
-                  _MonthGrid(
-                    focusedMonth: calController.focusedMonth,
-                    selectedDate: selectedDate,
-                    eventsForDay: calController.previewEventsForDay,
-                    onSelectDate: calController.selectDate,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
+          // Quiet structural hairline separating calendar from agenda
+          Divider(height: 1, thickness: 1, color: palette.hairline),
+
           if (calController.needsPermission)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.hairline),
-                ),
+                decoration: shape.cardDecoration(palette),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -350,14 +508,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
             )
           else if (calController.errorMessage != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Container(
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: palette.dangerSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(shape.inputRadius),
                   border: Border.all(
                     color: palette.danger.withValues(alpha: 0.25),
                   ),
@@ -393,49 +551,74 @@ class _CalendarScreenState extends State<CalendarScreen> {
               onRefresh: calController.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
+                  // Selected date header
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                     child: Row(
                       children: [
                         Text(
-                          DateFormat('EEEE, d MMM').format(selectedDate).toUpperCase(),
-                          style: theme.textTheme.labelSmall,
+                          DateFormat('EEEE, d MMM')
+                              .format(selectedDate)
+                              .toUpperCase(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        if (isTodaySelected) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.accent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'TODAY',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 9.5,
+                                color: palette.accent,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
                         if (dayEvents.isNotEmpty || dayTasks.isNotEmpty)
                           Text(
-                            '${dayEvents.length + dayTasks.length}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textSecondary,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                            _agendaCountLabel(dayEvents.length, dayTasks.length),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: palette.textMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                       ],
                     ),
                   ),
+
                   if (dayEvents.isEmpty && dayTasks.isEmpty)
-                    Container(
+                    Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
-                        vertical: 28,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: palette.hairline),
+                        vertical: 36,
                       ),
                       child: Column(
                         children: [
                           Icon(
                             Icons.event_available_outlined,
-                            size: 22,
-                            color: palette.textMuted,
+                            size: 24,
+                            color: palette.textMuted.withValues(alpha: 0.7),
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Clear schedule',
+                            'Nothing scheduled',
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: palette.textPrimary,
                             ),
@@ -448,31 +631,129 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               color: palette.textMuted,
                             ),
                           ),
+                          if (!calController.needsPermission) ...[
+                            const SizedBox(height: 14),
+                            TextButton.icon(
+                              onPressed: () => _openEventSheet(calController),
+                              icon: const Icon(Icons.add_rounded, size: 17),
+                              label: const Text('Add event'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: palette.accent,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
-                  for (final event in dayEvents) ...[
-                    _EventRowCard(
-                      event: event,
-                      onTap: () =>
-                          _openEventSheet(calController, existing: event),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (dayTasks.isNotEmpty) ...[
-                    if (dayEvents.isNotEmpty) const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-                      child: Text('TASKS DUE', style: theme.textTheme.labelSmall),
-                    ),
-                    for (final task in dayTasks) ...[
-                      _DueTaskRow(
-                        task: task,
-                        onToggle: () =>
-                            tasksController.toggleTaskCompletion(task),
+
+                  // All-day events strip
+                  if (allDayEvents.isNotEmpty) ...[
+                    Container(
+                      decoration: shape.cardDecoration(palette),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < allDayEvents.length; i++) ...[
+                            _AllDayEventRow(
+                              event: allDayEvents[i],
+                              onTap: () => _openEventSheet(
+                                calController,
+                                existing: allDayEvents[i],
+                              ),
+                            ),
+                            if (i < allDayEvents.length - 1)
+                              Divider(
+                                height: 1,
+                                indent: 14,
+                                endIndent: 14,
+                                color: palette.hairline,
+                              ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                    ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // Timed events grouped timeline card
+                  if (timedEvents.isNotEmpty) ...[
+                    Container(
+                      decoration: shape.cardDecoration(palette),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < timedEvents.length; i++) ...[
+                            _TimedEventRow(
+                              event: timedEvents[i],
+                              showCalendarName: showCalendarName,
+                              onTap: () => _openEventSheet(
+                                calController,
+                                existing: timedEvents[i],
+                              ),
+                            ),
+                            if (i < timedEvents.length - 1)
+                              Divider(
+                                height: 1,
+                                indent: 74,
+                                endIndent: 14,
+                                color: palette.hairline,
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // Due tasks grouped card
+                  if (dayTasks.isNotEmpty) ...[
+                    SizedBox(height: dayEvents.isNotEmpty ? 20 : 0),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            'TASKS DUE',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${dayTasks.length}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      decoration: shape.cardDecoration(palette),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < dayTasks.length; i++) ...[
+                            _DueTaskRow(
+                              task: dayTasks[i],
+                              onToggle: () => tasksController
+                                  .toggleTaskCompletion(dayTasks[i]),
+                            ),
+                            if (i < dayTasks.length - 1)
+                              Divider(
+                                height: 1,
+                                indent: 44,
+                                endIndent: 14,
+                                color: palette.hairline,
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -484,17 +765,46 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
+class _CompactIconButton extends StatelessWidget {
+  const _CompactIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      padding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 20, color: color),
+    );
+  }
+}
+
 class _MonthGrid extends StatelessWidget {
   const _MonthGrid({
+    super.key,
     required this.focusedMonth,
     required this.selectedDate,
     required this.eventsForDay,
+    required this.hasTaskDue,
     required this.onSelectDate,
   });
 
   final DateTime focusedMonth;
   final DateTime selectedDate;
   final List<CalendarEventModel> Function(DateTime day) eventsForDay;
+  final bool Function(DateTime day) hasTaskDue;
   final ValueChanged<DateTime> onSelectDate;
 
   @override
@@ -505,7 +815,8 @@ class _MonthGrid extends StatelessWidget {
 
     final firstOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
     final leadingDays = firstOfMonth.weekday - 1; // Mon = 0 .. Sun = 6
-    final daysInMonth = DateTime(focusedMonth.year, focusedMonth.month + 1, 0).day;
+    final daysInMonth =
+        DateTime(focusedMonth.year, focusedMonth.month + 1, 0).day;
     final totalCells = ((leadingDays + daysInMonth + 6) ~/ 7) * 7;
 
     final cells = <DateTime>[
@@ -519,17 +830,19 @@ class _MonthGrid extends StatelessWidget {
       rows.add(
         Row(
           children: [
-            for (final day in week)
+            for (var wd = 0; wd < week.length; wd++)
               Expanded(
                 child: _DayCell(
-                  day: day,
-                  inCurrentMonth: day.month == focusedMonth.month,
-                  isToday: day == today,
-                  isSelected: day.year == selectedDate.year &&
-                      day.month == selectedDate.month &&
-                      day.day == selectedDate.day,
-                  previewEvents: eventsForDay(day),
-                  onTap: () => onSelectDate(day),
+                  day: week[wd],
+                  isWeekend: wd >= 5,
+                  inCurrentMonth: week[wd].month == focusedMonth.month,
+                  isToday: week[wd] == today,
+                  isSelected: week[wd].year == selectedDate.year &&
+                      week[wd].month == selectedDate.month &&
+                      week[wd].day == selectedDate.day,
+                  previewEvents: eventsForDay(week[wd]),
+                  hasDueTask: hasTaskDue(week[wd]),
+                  onTap: () => onSelectDate(week[wd]),
                   palette: palette,
                 ),
               ),
@@ -545,82 +858,109 @@ class _MonthGrid extends StatelessWidget {
 class _DayCell extends StatelessWidget {
   const _DayCell({
     required this.day,
+    required this.isWeekend,
     required this.inCurrentMonth,
     required this.isToday,
     required this.isSelected,
     required this.previewEvents,
+    required this.hasDueTask,
     required this.onTap,
     required this.palette,
   });
 
   final DateTime day;
+  final bool isWeekend;
   final bool inCurrentMonth;
   final bool isToday;
   final bool isSelected;
   final List<CalendarEventModel> previewEvents;
+  final bool hasDueTask;
   final VoidCallback onTap;
   final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = isSelected
+        ? (isToday ? palette.accent : palette.textPrimary)
+        : (isToday
+            ? palette.accent.withValues(alpha: 0.12)
+            : Colors.transparent);
+
     final textColor = isSelected
-        ? palette.surface
+        ? (isToday ? palette.onAccent : palette.surface)
         : !inCurrentMonth
-            ? palette.textMuted.withValues(alpha: 0.45)
+            ? palette.textMuted.withValues(alpha: 0.35)
             : isToday
                 ? palette.accent
-                : palette.textPrimary;
+                : isWeekend
+                    ? palette.textSecondary
+                    : palette.textPrimary;
+
+    final showTaskIndicator = hasDueTask && previewEvents.length < 3;
 
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
       child: SizedBox(
-        height: 44,
+        height: 46,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOutCubic,
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? palette.textPrimary : Colors.transparent,
+                color: bgColor,
                 shape: BoxShape.circle,
-                border: isToday && !isSelected
-                    ? Border.all(color: palette.accent, width: 1.2)
-                    : null,
               ),
               child: Text(
                 '${day.day}',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight:
-                      isSelected || isToday ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: isSelected || isToday
+                      ? FontWeight.w600
+                      : FontWeight.w500,
                   color: textColor,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             SizedBox(
-              height: 5,
-              child: previewEvents.isEmpty
+              height: 4,
+              child: previewEvents.isEmpty && !showTaskIndicator
                   ? null
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         for (final ev in previewEvents)
                           Container(
-                            width: 4,
-                            height: 4,
-                            margin: const EdgeInsets.symmetric(horizontal: 1),
+                            width: 3.5,
+                            height: 3.5,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.2),
                             decoration: BoxDecoration(
-                              color: isSelected
-                                  ? palette.accent
-                                  : ev.accentColor,
+                              color: inCurrentMonth
+                                  ? ev.accentColor
+                                  : ev.accentColor.withValues(alpha: 0.4),
                               shape: BoxShape.circle,
+                            ),
+                          ),
+                        if (showTaskIndicator)
+                          Container(
+                            width: 3.5,
+                            height: 3.5,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: inCurrentMonth
+                                    ? palette.textMuted
+                                    : palette.textMuted.withValues(alpha: 0.35),
+                                width: 1.0,
+                              ),
                             ),
                           ),
                       ],
@@ -633,8 +973,8 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-class _EventRowCard extends StatelessWidget {
-  const _EventRowCard({
+class _AllDayEventRow extends StatelessWidget {
+  const _AllDayEventRow({
     required this.event,
     required this.onTap,
   });
@@ -647,36 +987,128 @@ class _EventRowCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
 
-    return Material(
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.hairline),
-          ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 3,
+              height: 16,
+              decoration: BoxDecoration(
+                color: event.accentColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                event.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: palette.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'ALL DAY',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 9.5,
+                color: palette.textMuted,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimedEventRow extends StatelessWidget {
+  const _TimedEventRow({
+    required this.event,
+    required this.showCalendarName,
+    required this.onTap,
+  });
+
+  final CalendarEventModel event;
+  final bool showCalendarName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final fmt = DateFormat('HH:mm');
+    final startStr = fmt.format(event.start);
+    final endStr = fmt.format(event.end);
+
+    final subtitleParts = <String>[
+      if (event.location.isNotEmpty) event.location,
+      if (showCalendarName && event.calendarSummary.isNotEmpty)
+        event.calendarSummary,
+    ];
+    final subtitle = subtitleParts.join(' · ');
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: event.accentColor,
-                    shape: BoxShape.circle,
-                  ),
+              // Fixed-width time column
+              SizedBox(
+                width: 46,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      startStr,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                        height: 1.2,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      endStr,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color: palette.textMuted,
+                        height: 1.2,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
+              // Subtle vertical accent stem
+              Container(
+                width: 2.5,
+                margin: const EdgeInsets.symmetric(vertical: 2),
+                decoration: BoxDecoration(
+                  color: event.accentColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Event details
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       event.title,
@@ -685,24 +1117,32 @@ class _EventRowCard extends StatelessWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                         color: palette.textPrimary,
+                        height: 1.3,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      event.location.isNotEmpty
-                          ? '${event.timeLabel} · ${event.location}'
-                          : event.timeLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                        color: palette.textMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: palette.textMuted,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
+              if (event.isReadOnly) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 14,
+                  color: palette.textMuted,
+                ),
+              ],
             ],
           ),
         ),
@@ -724,60 +1164,47 @@ class _DueTaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
 
-    return Material(
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onToggle,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.hairline),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                task.isCompleted
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 20,
-                color: task.isCompleted ? palette.accent : palette.textMuted,
+    return InkWell(
+      onTap: onToggle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            ThemedCheckmark(
+              checked: task.isCompleted,
+              checkShape: shape.checkShape,
+              ringColor: palette.textMuted,
+              fillColor: palette.accent,
+              size: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                task.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color:
+                      task.isCompleted ? palette.textMuted : palette.textPrimary,
+                  decoration:
+                      task.isCompleted ? TextDecoration.lineThrough : null,
+                ),
               ),
+            ),
+            if (task.dueTime != null) ...[
               const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      task.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: task.isCompleted
-                            ? palette.textMuted
-                            : palette.textPrimary,
-                        decoration: task.isCompleted
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                    ),
-                    if (task.dueTime != null)
-                      Text(
-                        task.dueTime!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11.5,
-                          color: palette.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                  ],
+              Text(
+                task.dueTime!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11.5,
+                  color: palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
