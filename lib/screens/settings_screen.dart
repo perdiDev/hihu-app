@@ -3,18 +3,35 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/theme_preview_card.dart';
+import 'theme_settings_screen.dart';
 
-/// Account profile, connected Google services, sync overview, and sign out.
-class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key});
+/// Unified Settings screen: theme & appearance preview, account profile,
+/// connected Google services, sync overview, and sign out.
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  String _modeLabel(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.system:
+        return 'System';
+      case ThemeMode.light:
+        return 'Light';
+      case ThemeMode.dark:
+        return 'Dark';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final tasks = context.watch<TasksController>();
     final calendar = context.watch<CalendarController>();
+    final themeConfig = context.watch<ThemeController>().config;
     final user = tasks.user;
 
     final displayName = user?.displayName?.trim().isNotEmpty == true
@@ -36,28 +53,30 @@ class AccountScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Account'),
+        title: const Text('Setting'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          shape.navHeight + 36,
+        ),
         children: [
           // Profile Card
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: palette.hairline),
-            ),
+            decoration: shape.cardDecoration(palette),
             child: Row(
               children: [
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: palette.hairline),
+                  decoration: shape.cardDecoration(
+                    palette,
+                    radiusOverride: shape.buttonRadius.clamp(4, 18),
+                    colorOverride: palette.surfaceSubtle,
+                    showShadow: false,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: user?.photoUrl != null
@@ -110,14 +129,126 @@ class AccountScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('APPEARANCE', style: theme.textTheme.labelSmall),
+          ),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ThemeSettingsScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: shape.cardDecoration(
+                              palette,
+                              radiusOverride: shape.chipRadius.clamp(3, 12),
+                              colorOverride:
+                                  palette.accent.withValues(alpha: 0.14),
+                              borderColorOverride:
+                                  palette.accent.withValues(alpha: 0.3),
+                              showShadow: false,
+                            ),
+                            child: Icon(
+                              Icons.palette_outlined,
+                              size: 18,
+                              color: palette.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Theme',
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: palette.accent
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(
+                                          shape.chipRadius,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        themeConfig.preset.name,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${themeConfig.preset.badge} · ${_modeLabel(themeConfig.themeMode)}'
+                                  '${themeConfig.hasCustomColors ? ' · Custom colors' : ''}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: palette.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: palette.textMuted,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      IgnorePointer(
+                        child: ThemeMiniAppPreview(
+                          palette: palette,
+                          shape: shape,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text('CONNECTED SERVICES', style: theme.textTheme.labelSmall),
           ),
           Container(
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.hairline),
-            ),
+            decoration: shape.cardDecoration(palette),
             child: Column(
               children: [
                 _ServiceRow(
@@ -171,11 +302,7 @@ class AccountScreen extends StatelessWidget {
             child: Text('SYNC & PREFERENCES', style: theme.textTheme.labelSmall),
           ),
           Container(
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.hairline),
-            ),
+            decoration: shape.cardDecoration(palette),
             child: Column(
               children: [
                 _InfoRow(
@@ -205,12 +332,13 @@ class AccountScreen extends StatelessWidget {
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: palette.danger,
-                side: BorderSide(color: palette.danger.withValues(alpha: 0.3)),
+                side: BorderSide(
+                  color: palette.danger.withValues(alpha: 0.35),
+                  width: shape.borderWidth,
+                ),
                 backgroundColor: palette.dangerSurface,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: shape.outlinedBorder(shape.buttonRadius.clamp(2, 24)),
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: const Text('Sign out'),
@@ -269,6 +397,7 @@ class _ServiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
@@ -277,9 +406,11 @@ class _ServiceRow extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(9),
+            decoration: shape.cardDecoration(
+              palette,
+              radiusOverride: shape.chipRadius.clamp(3, 12),
+              colorOverride: palette.surfaceSubtle,
+              showShadow: false,
             ),
             child: Icon(icon, size: 17, color: palette.textSecondary),
           ),
@@ -345,6 +476,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -353,9 +485,11 @@ class _InfoRow extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(9),
+            decoration: shape.cardDecoration(
+              palette,
+              radiusOverride: shape.chipRadius.clamp(3, 12),
+              colorOverride: palette.surfaceSubtle,
+              showShadow: false,
             ),
             child: Icon(icon, size: 17, color: palette.textSecondary),
           ),
