@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/notes_controller.dart';
+import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
 import 'home_screen.dart';
-import 'notes_coming_soon_screen.dart';
+import 'notes_screen.dart';
 import 'settings_screen.dart';
 import 'widget_settings_screen.dart';
 
 /// Root navigation shell with tab order:
-/// 0: Todo | 1: Calendar | 2: Widget | 3: Note (coming soon) | 4: Setting
+/// 0: Todo | 1: Calendar | 2: Widget | 3: Note | 4: Setting
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
 
@@ -74,6 +76,9 @@ class _MainShellState extends State<MainShell> {
     setState(() => _currentIndex = index);
     if (index == 1) {
       context.read<CalendarController>().initializeIfNeeded();
+    } else if (index == 3) {
+      final userId = context.read<TasksController>().currentUserId;
+      context.read<NotesController>().initializeIfNeeded(userId: userId);
     }
   }
 
@@ -221,7 +226,7 @@ class _MainShellState extends State<MainShell> {
           HomeScreen(),
           CalendarScreen(),
           WidgetSettingsScreen(),
-          NotesComingSoonScreen(),
+          NotesScreen(),
           SettingsScreen(),
         ],
       ),

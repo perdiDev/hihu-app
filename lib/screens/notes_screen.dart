@@ -1,0 +1,981 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../models/note_model.dart';
+import '../providers/notes_controller.dart';
+import '../services/google_docs_export_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/note_card.dart';
+import 'note_editor_screen.dart';
+
+/// Complete offline-first Notes workspace supporting search, tags, pinning,
+/// checklists, color tints, archive, trash/restore, sorting, and grid/list views.
+class NotesScreen extends StatefulWidget {
+  const NotesScreen({super.key});
+
+  @override
+  State<NotesScreen> createState() => _NotesScreenState();
+}
+
+class _NotesScreenState extends State<NotesScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch(NotesController controller) {
+    setState(() {
+      _searching = !_searching;
+      if (!_searching) {
+        _searchController.clear();
+        controller.setSearchQuery('');
+      }
+    });
+  }
+
+  Future<void> _confirmEmptyTrash(NotesController controller) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Empty Trash?'),
+        content: Text(
+          'All ${controller.trashedCount} trashed note(s) will be permanently deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.palette.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Empty'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await controller.emptyTrash();
+    }
+  }
+
+  Future<void> _showNoteActionsSheet(
+    NotesController controller,
+    NoteModel note,
+  ) async {
+    HapticFeedback.mediumImpact();
+    final palette = context.palette;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.shape.sheetRadius),
+        ),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: palette.hairline,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    note.displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                          color: palette.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (!note.isTrashed) ...[
+                  // Quick color picker row
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final c in NoteColor.values)
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(ctx).pop();
+                              controller.setNoteColor(note.id, c);
+                            },
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: c.swatchColor(isDark: palette.isDark),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: note.color == c
+                                      ? palette.accent
+                                      : palette.hairline,
+                                  width: note.color == c ? 2.2 : 1,
+                                ),
+                              ),
+                              child: note.color == c
+                                  ? Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: palette.isDark
+                                          ? Colors.white
+                                          : palette.textPrimary,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Divider(height: 1, color: palette.hairline),
+                  _SheetActionTile(
+                    icon: note.isPinned
+                        ? Icons.push_pin_outlined
+                        : Icons.push_pin_rounded,
+                    label: note.isPinned ? 'Unpin' : 'Pin to top',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      controller.togglePin(note.id);
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: Icons.copy_rounded,
+                    label: 'Copy text',
+                    onTap: () async {
+                      Navigator.of(ctx).pop();
+                      await Clipboard.setData(
+                        ClipboardData(text: note.toPlainText()),
+                      );
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Note copied to clipboard'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: Icons.description_outlined,
+                    label: 'Export to Google Docs',
+                    onTap: () async {
+                      Navigator.of(ctx).pop();
+                      final messenger = ScaffoldMessenger.of(context);
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Exporting to Google Docs...'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                      try {
+                        final result =
+                            await GoogleDocsExportService().exportNote(note);
+                        final link = result.webViewLink;
+                        messenger.hideCurrentSnackBar();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Exported "${result.name}" to Google Docs',
+                            ),
+                            action: link != null && link.isNotEmpty
+                                ? SnackBarAction(
+                                    label: 'Copy link',
+                                    onPressed: () {
+                                      Clipboard.setData(
+                                        ClipboardData(text: link),
+                                      );
+                                    },
+                                  )
+                                : null,
+                          ),
+                        );
+                      } on GoogleDocsExportException catch (e) {
+                        messenger.hideCurrentSnackBar();
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(e.message)),
+                        );
+                      }
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: Icons.control_point_duplicate_rounded,
+                    label: 'Duplicate',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      controller.duplicateNote(note.id);
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: note.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    label: note.isArchived ? 'Unarchive' : 'Archive',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      final archiving = !note.isArchived;
+                      controller.toggleArchive(note.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            archiving ? 'Note archived' : 'Note restored',
+                          ),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () => controller.toggleArchive(note.id),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Move to Trash',
+                    color: palette.danger,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      controller.moveToTrash(note.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('Moved to Trash'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () =>
+                                controller.restoreFromTrash(note.id),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ] else ...[
+                  _SheetActionTile(
+                    icon: Icons.restore_from_trash_rounded,
+                    label: 'Restore note',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      controller.restoreFromTrash(note.id);
+                    },
+                  ),
+                  _SheetActionTile(
+                    icon: Icons.delete_forever_outlined,
+                    label: 'Delete forever',
+                    color: palette.danger,
+                    onTap: () async {
+                      Navigator.of(ctx).pop();
+                      await controller.deletePermanently(note.id);
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showCreateMenu(BuildContext context) async {
+    final palette = context.palette;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.shape.sheetRadius),
+        ),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: palette.hairline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              _SheetActionTile(
+                icon: Icons.notes_rounded,
+                label: 'New text note',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  NoteEditorScreen.open(context);
+                },
+              ),
+              _SheetActionTile(
+                icon: Icons.check_box_outlined,
+                label: 'New checklist',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  NoteEditorScreen.open(context, startWithChecklist: true);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<NotesController>();
+    final palette = context.palette;
+    final theme = Theme.of(context);
+
+    final filtered = controller.filteredNotes;
+    final pinned = controller.pinnedNotes;
+    final others = controller.otherNotes;
+    final tags = controller.allTags;
+    final showSectionHeaders = controller.viewFilter == NoteViewFilter.all &&
+        pinned.isNotEmpty &&
+        others.isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                onChanged: controller.setSearchQuery,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: palette.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Search notes, tags, items...',
+                  hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                    color: palette.textMuted,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              )
+            : Row(
+                children: [
+                  const Text('Notes'),
+                  if (controller.activeCount > 0) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      '${controller.activeCount}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: palette.textMuted,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+        actions: [
+          IconButton(
+            tooltip: _searching ? 'Close search' : 'Search notes',
+            icon: Icon(
+              _searching ? Icons.close_rounded : Icons.search_rounded,
+              color: palette.textSecondary,
+            ),
+            onPressed: () => _toggleSearch(controller),
+          ),
+          IconButton(
+            tooltip: controller.isGridView ? 'List view' : 'Grid view',
+            icon: Icon(
+              controller.isGridView
+                  ? Icons.view_agenda_outlined
+                  : Icons.grid_view_outlined,
+              color: palette.textSecondary,
+              size: 21,
+            ),
+            onPressed: controller.toggleGridView,
+          ),
+          PopupMenuButton<NoteSortOrder>(
+            tooltip: 'Sort notes',
+            icon: Icon(Icons.sort_rounded, color: palette.textSecondary),
+            initialValue: controller.sortOrder,
+            onSelected: controller.setSortOrder,
+            itemBuilder: (_) => [
+              for (final order in NoteSortOrder.values)
+                PopupMenuItem(
+                  value: order,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 22,
+                        child: order == controller.sortOrder
+                            ? Icon(
+                                Icons.check_rounded,
+                                size: 17,
+                                color: palette.accent,
+                              )
+                            : null,
+                      ),
+                      Text(order.label),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: Column(
+        children: [
+          // View filter strip
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final filter in NoteViewFilter.values) ...[
+                  _FilterPill(
+                    label: filter.label,
+                    count: _countForFilter(controller, filter),
+                    selected: controller.viewFilter == filter,
+                    onTap: () => controller.setViewFilter(filter),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+
+          // Tag filter strip (hidden in Trash)
+          if (tags.isNotEmpty && controller.viewFilter != NoteViewFilter.trashed)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SizedBox(
+                height: 30,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    for (final tag in tags) ...[
+                      _TagChip(
+                        tag: tag,
+                        selected: controller.selectedTag?.toLowerCase() ==
+                            tag.toLowerCase(),
+                        onTap: () => controller.setSelectedTag(tag),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+          // Trash banner
+          if (controller.viewFilter == NoteViewFilter.trashed &&
+              controller.trashedCount > 0)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: palette.dangerSurface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${controller.trashedCount} item(s) in Trash',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.danger,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _confirmEmptyTrash(controller),
+                    style: TextButton.styleFrom(
+                      foregroundColor: palette.danger,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Empty'),
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 8),
+
+          // Main notes content
+          Expanded(
+            child: controller.isLoading && !controller.isInitialized
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? _EmptyNotesState(
+                        filter: controller.viewFilter,
+                        hasFilters: controller.hasActiveFilters,
+                        onClearFilters: () {
+                          _searchController.clear();
+                          setState(() => _searching = false);
+                          controller.clearFilters();
+                        },
+                        onCreateNote: () => NoteEditorScreen.open(context),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+                        children: [
+                          if (showSectionHeaders) ...[
+                            const _SectionLabel(label: 'PINNED'),
+                            const SizedBox(height: 8),
+                            _NotesLayout(
+                              notes: pinned,
+                              isGridView: controller.isGridView,
+                              controller: controller,
+                              onLongPress: (note) =>
+                                  _showNoteActionsSheet(controller, note),
+                            ),
+                            const SizedBox(height: 18),
+                            const _SectionLabel(label: 'OTHERS'),
+                            const SizedBox(height: 8),
+                            _NotesLayout(
+                              notes: others,
+                              isGridView: controller.isGridView,
+                              controller: controller,
+                              onLongPress: (note) =>
+                                  _showNoteActionsSheet(controller, note),
+                            ),
+                          ] else
+                            _NotesLayout(
+                              notes: filtered,
+                              isGridView: controller.isGridView,
+                              controller: controller,
+                              onLongPress: (note) =>
+                                  _showNoteActionsSheet(controller, note),
+                            ),
+                        ],
+                      ),
+          ),
+        ],
+      ),
+      floatingActionButton: controller.viewFilter == NoteViewFilter.trashed
+          ? null
+          : GestureDetector(
+              onLongPress: () => _showCreateMenu(context),
+              child: FloatingActionButton(
+                heroTag: 'notes_fab',
+                tooltip: 'New note (long-press for checklist)',
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
+                elevation: 2,
+                onPressed: () => NoteEditorScreen.open(context),
+                child: const Icon(Icons.add_rounded, size: 26),
+              ),
+            ),
+    );
+  }
+
+  int _countForFilter(NotesController controller, NoteViewFilter filter) {
+    switch (filter) {
+      case NoteViewFilter.all:
+        return controller.activeCount;
+      case NoteViewFilter.pinned:
+        return controller.pinnedCount;
+      case NoteViewFilter.checklist:
+        return controller.checklistCount;
+      case NoteViewFilter.archived:
+        return controller.archivedCount;
+      case NoteViewFilter.trashed:
+        return controller.trashedCount;
+    }
+  }
+}
+
+class _NotesLayout extends StatelessWidget {
+  const _NotesLayout({
+    required this.notes,
+    required this.isGridView,
+    required this.controller,
+    required this.onLongPress,
+  });
+
+  final List<NoteModel> notes;
+  final bool isGridView;
+  final NotesController controller;
+  final void Function(NoteModel note) onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isGridView) {
+      return Column(
+        children: [
+          for (var i = 0; i < notes.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            NoteCard(
+              note: notes[i],
+              isCompactGrid: false,
+              onTap: () =>
+                  NoteEditorScreen.open(context, existingNote: notes[i]),
+              onLongPress: () => onLongPress(notes[i]),
+              onToggleChecklistItem: (itemId) =>
+                  controller.toggleChecklistItem(notes[i].id, itemId),
+            ),
+          ],
+        ],
+      );
+    }
+
+    // Two balanced columns for a calm masonry-style layout with zero extra packages.
+    final left = <NoteModel>[];
+    final right = <NoteModel>[];
+    for (var i = 0; i < notes.length; i++) {
+      if (i.isEven) {
+        left.add(notes[i]);
+      } else {
+        right.add(notes[i]);
+      }
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            children: [
+              for (var i = 0; i < left.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                NoteCard(
+                  note: left[i],
+                  isCompactGrid: true,
+                  onTap: () =>
+                      NoteEditorScreen.open(context, existingNote: left[i]),
+                  onLongPress: () => onLongPress(left[i]),
+                  onToggleChecklistItem: (itemId) =>
+                      controller.toggleChecklistItem(left[i].id, itemId),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            children: [
+              for (var i = 0; i < right.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                NoteCard(
+                  note: right[i],
+                  isCompactGrid: true,
+                  onTap: () =>
+                      NoteEditorScreen.open(context, existingNote: right[i]),
+                  onLongPress: () => onLongPress(right[i]),
+                  onToggleChecklistItem: (itemId) =>
+                      controller.toggleChecklistItem(right[i].id, itemId),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            fontSize: 11,
+            letterSpacing: 0.85,
+            color: context.palette.textMuted,
+          ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final radius = BorderRadius.circular(
+      context.shape.chipRadius.clamp(8, 999).toDouble(),
+    );
+
+    return Material(
+      color: selected ? palette.textPrimary : palette.surface,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? palette.textPrimary : palette.hairline,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? palette.canvas : palette.textSecondary,
+                ),
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: 5),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: selected
+                        ? palette.canvas.withValues(alpha: 0.72)
+                        : palette.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TagChip extends StatelessWidget {
+  const _TagChip({
+    required this.tag,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String tag;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? palette.accent.withValues(alpha: 0.14)
+              : palette.surfaceSubtle,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? palette.accent : Colors.transparent,
+            width: 1,
+          ),
+        ),
+        child: Text(
+          '#$tag',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? palette.accent : palette.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetActionTile extends StatelessWidget {
+  const _SheetActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final effectiveColor = color ?? palette.textPrimary;
+
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+      leading: Icon(icon, size: 20, color: effectiveColor),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14.5,
+          fontWeight: FontWeight.w500,
+          color: effectiveColor,
+        ),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onTap: onTap,
+    );
+  }
+}
+
+class _EmptyNotesState extends StatelessWidget {
+  const _EmptyNotesState({
+    required this.filter,
+    required this.hasFilters,
+    required this.onClearFilters,
+    required this.onCreateNote,
+  });
+
+  final NoteViewFilter filter;
+  final bool hasFilters;
+  final VoidCallback onClearFilters;
+  final VoidCallback onCreateNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+
+    final (IconData icon, String title, String subtitle) = hasFilters
+        ? (
+            Icons.search_off_rounded,
+            'No matching notes',
+            'Try a different keyword or clear your active filters.',
+          )
+        : switch (filter) {
+            NoteViewFilter.all => (
+                Icons.sticky_note_2_outlined,
+                'No notes yet',
+                'Capture quick thoughts, meeting summaries, or checklists offline.',
+              ),
+            NoteViewFilter.pinned => (
+                Icons.push_pin_outlined,
+                'No pinned notes',
+                'Pin important notes to keep them right at the top.',
+              ),
+            NoteViewFilter.checklist => (
+                Icons.check_box_outlined,
+                'No checklists yet',
+                'Add checklist items inside any note to track steps.',
+              ),
+            NoteViewFilter.archived => (
+                Icons.archive_outlined,
+                'Archive is empty',
+                'Archived notes stay out of your way until you need them.',
+              ),
+            NoteViewFilter.trashed => (
+                Icons.delete_outline_rounded,
+                'Trash is empty',
+                'Notes you delete appear here so you can restore them anytime.',
+              ),
+          };
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: palette.hairline),
+              ),
+              child: Icon(icon, size: 24, color: palette.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: palette.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textMuted,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (hasFilters)
+              OutlinedButton(
+                onPressed: onClearFilters,
+                child: const Text('Clear filters'),
+              )
+            else if (filter == NoteViewFilter.all)
+              FilledButton.icon(
+                onPressed: onCreateNote,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Create note'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

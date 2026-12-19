@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/calendar_event_model.dart';
+import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_recurrence.dart';
 import '../models/user_session.dart';
 import 'google_tasks_service.dart';
 
@@ -29,7 +32,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 3;
 
   final DatabaseFactory? _factory;
   final String? _customPath;
@@ -109,6 +112,7 @@ class AppDatabase {
         due_date TEXT,
         due_time TEXT,
         repeat_days TEXT NOT NULL DEFAULT '',
+        recurrence_json TEXT,
         is_starred INTEGER NOT NULL DEFAULT 0,
         remind_before_minutes INTEGER NOT NULL DEFAULT 60,
         parent_id TEXT,
@@ -162,6 +166,23 @@ class AppDatabase {
       )
     ''');
 
+    batch.execute('''
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL DEFAULT '',
+        checklist_json TEXT NOT NULL DEFAULT '[]',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        color TEXT NOT NULL DEFAULT 'none',
+        is_pinned INTEGER NOT NULL DEFAULT 0,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        is_trashed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
     // Indexes tuned for startup reads, list switches, and month calendar queries.
     batch.execute(
       'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
@@ -181,12 +202,40 @@ class AppDatabase {
     batch.execute(
       'CREATE INDEX idx_events_calendar ON calendar_events(calendar_id)',
     );
+    batch.execute(
+      'CREATE INDEX idx_notes_user_status ON notes(user_id, is_trashed, is_archived, is_pinned, updated_at)',
+    );
 
     await batch.commit(noResult: true);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Future schema migrations go here, version by version.
+    if (oldVersion < 2) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS notes (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          title TEXT NOT NULL DEFAULT '',
+          content TEXT NOT NULL DEFAULT '',
+          checklist_json TEXT NOT NULL DEFAULT '[]',
+          tags_json TEXT NOT NULL DEFAULT '[]',
+          color TEXT NOT NULL DEFAULT 'none',
+          is_pinned INTEGER NOT NULL DEFAULT 0,
+          is_archived INTEGER NOT NULL DEFAULT 0,
+          is_trashed INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_notes_user_status ON notes(user_id, is_trashed, is_archived, is_pinned, updated_at)',
+      );
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE tasks ADD COLUMN recurrence_json TEXT',
+      );
+    }
   }
 
   Future<void> close() async {
@@ -267,6 +316,7 @@ class AppDatabase {
           whereArgs: [userId],
         );
         await txn.delete('calendars', where: 'user_id = ?', whereArgs: [userId]);
+        await txn.delete('notes', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete('sessions', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete(
           'sync_meta',
@@ -278,6 +328,7 @@ class AppDatabase {
         await txn.delete('task_lists');
         await txn.delete('calendar_events');
         await txn.delete('calendars');
+        await txn.delete('notes');
         await txn.delete('sessions');
         await txn.delete('sync_meta');
       }
@@ -309,6 +360,48 @@ class AppDatabase {
       'sync_meta',
       {'key': key, 'value': iso, 'updated_at': iso},
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<String>> getIdOrder(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      'sync_meta',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return const [];
+    final raw = rows.first['value'] as String?;
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded.whereType<String>().toList();
+      }
+    } catch (_) {
+      // Ignore malformed order cache.
+    }
+    return const [];
+  }
+
+  Future<void> setIdOrder(String key, List<String> ids) async {
+    final db = await database;
+    final iso = DateTime.now().toIso8601String();
+    await db.insert(
+      'sync_meta',
+      {'key': key, 'value': jsonEncode(ids), 'updated_at': iso},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteSyncMetaKey(String key) async {
+    final db = await database;
+    await db.delete(
+      'sync_meta',
+      where: 'key = ?',
+      whereArgs: [key],
     );
   }
 
@@ -515,7 +608,8 @@ class AppDatabase {
       'is_completed': task.isCompleted ? 1 : 0,
       'due_date': dueDateStr,
       'due_time': task.due != null ? task.dueTime : null,
-      'repeat_days': task.repeatDays.join(','),
+      'repeat_days': task.effectiveRepeatDays.join(','),
+      'recurrence_json': task.effectiveRecurrence?.toJsonString(),
       'is_starred': task.isStarred ? 1 : 0,
       'remind_before_minutes': task.remindBeforeMinutes,
       'parent_id': task.parent,
@@ -556,6 +650,9 @@ class AppDatabase {
             .whereType<int>()
             .where((d) => d >= 1 && d <= 7)
             .toList();
+    final recurrence =
+        TaskRecurrence.tryFromJsonString(row['recurrence_json'] as String?) ??
+            TaskRecurrence.fromLegacyDays(repeatDays);
 
     final updatedRaw = row['updated_at'] as String?;
     final completedRaw = row['completed_at'] as String?;
@@ -569,7 +666,8 @@ class AppDatabase {
       isCompleted: (row['is_completed'] as int? ?? 0) == 1,
       due: due,
       dueTime: due != null ? row['due_time'] as String? : null,
-      repeatDays: repeatDays,
+      repeatDays: recurrence?.legacyRepeatDays ?? repeatDays,
+      recurrence: recurrence,
       isStarred: (row['is_starred'] as int? ?? 0) == 1,
       remindBeforeMinutes: row['remind_before_minutes'] as int? ?? 60,
       parent: row['parent_id'] as String?,
@@ -769,6 +867,48 @@ class AppDatabase {
       colorHex: row['color_hex'] as String?,
       htmlLink: row['html_link'] as String?,
       isReadOnly: (row['is_read_only'] as int? ?? 0) == 1,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notes
+  // ---------------------------------------------------------------------------
+
+  Future<List<NoteModel>> getNotes(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      'notes',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'is_pinned DESC, updated_at DESC',
+    );
+    return rows.map(NoteModel.fromMap).toList();
+  }
+
+  Future<void> upsertNote(String userId, NoteModel note) async {
+    final db = await database;
+    await db.insert(
+      'notes',
+      note.toMap(userId),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteNotePermanently(String userId, String noteId) async {
+    final db = await database;
+    await db.delete(
+      'notes',
+      where: 'user_id = ? AND id = ?',
+      whereArgs: [userId, noteId],
+    );
+  }
+
+  Future<void> emptyNoteTrash(String userId) async {
+    final db = await database;
+    await db.delete(
+      'notes',
+      where: 'user_id = ? AND is_trashed = 1',
+      whereArgs: [userId],
     );
   }
 }
