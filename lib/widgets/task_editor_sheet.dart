@@ -425,6 +425,29 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
               ],
             ],
           ),
+          if (_dueDate != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.alarm_rounded,
+                  size: 13,
+                  color: palette.textMuted,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _dueTime != null
+                      ? 'Reminder set for ${_formatTimeOfDay(_dueTime)}'
+                      : 'Uses your default alarm time (Settings)',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: palette.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

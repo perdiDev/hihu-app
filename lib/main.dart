@@ -30,7 +30,8 @@ class GTaskWidgetApp extends StatefulWidget {
   State<GTaskWidgetApp> createState() => _GTaskWidgetAppState();
 }
 
-class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
+class _GTaskWidgetAppState extends State<GTaskWidgetApp>
+    with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   late final GoogleAuthService _authService;
   late final TasksController _controller;
@@ -41,6 +42,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _authService = GoogleAuthService();
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
@@ -61,10 +63,64 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.refreshAlarmPermissions();
+      _controller.drainPendingAlarmActions();
+    }
+  }
+
   Future<void> _handleWidgetDeepLink(Uri uri) async {
     if (!_controller.isSignedIn) return;
     final ctx = _navKey.currentContext;
     if (ctx == null) return;
+
+    if (uri.host == 'task') {
+      final listId = uri.queryParameters['listId'];
+      final taskId = uri.queryParameters['taskId'];
+      if (taskId == null || taskId.isEmpty || taskId == '__test_alarm__') {
+        return;
+      }
+      if (listId != null &&
+          listId.isNotEmpty &&
+          listId != _controller.activeListId &&
+          _controller.taskLists.any((l) => l.id == listId)) {
+        await _controller.selectTaskList(listId);
+      }
+      if (!ctx.mounted) return;
+      final match = _controller.allTasks
+          .where((t) => t.id == taskId)
+          .followedBy(
+            _controller.allTasks.expand((t) => t.subtasks).where((s) => s.id == taskId),
+          )
+          .firstOrNull;
+      if (match == null) return;
+      final result = await TaskEditorSheet.show(
+        ctx,
+        taskLists: _controller.taskLists,
+        initialListId: match.taskListId,
+        existingTask: match,
+      );
+      if (result != null) {
+        await _controller.updateTask(
+          match.copyWith(
+            title: result.title,
+            notes: result.notes,
+            priority: result.priority,
+            taskListId: result.taskListId,
+            due: result.due,
+            clearDue: result.due == null,
+            dueTime: result.dueTime,
+            clearDueTime: result.dueTime == null,
+            repeatDays: result.repeatDays,
+            isStarred: result.isStarred,
+            remindBeforeMinutes: result.remindBeforeMinutes,
+          ),
+        );
+      }
+      return;
+    }
 
     if (uri.host == 'settings') {
       _navKey.currentState?.push(
@@ -148,6 +204,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
     _controller.dispose();
     _calendarController.dispose();

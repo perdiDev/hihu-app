@@ -174,7 +174,10 @@ class _TaskTileState extends State<TaskTile> {
                                   children: [
                                     if (task.due != null)
                                       _MetaLabel(
-                                        icon: Icons.calendar_today_outlined,
+                                        icon: task.hasDueTime &&
+                                                !task.isCompleted
+                                            ? Icons.alarm_rounded
+                                            : Icons.calendar_today_outlined,
                                         label: _formatDue(task),
                                         color: task.isOverdue
                                             ? palette.danger

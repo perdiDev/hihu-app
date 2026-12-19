@@ -6,6 +6,7 @@ import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/theme_preview_card.dart';
+import 'alarm_settings_screen.dart';
 import 'theme_settings_screen.dart';
 
 /// Unified Settings screen: theme & appearance preview, account profile,
@@ -293,6 +294,92 @@ class SettingsScreen extends StatelessWidget {
                         ),
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('REMINDERS & ALARMS', style: theme.textTheme.labelSmall),
+          ),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AlarmSettingsScreen(),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: tasks.alarmConfig.enabled
+                              ? palette.accent.withValues(alpha: 0.14)
+                              : palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(
+                          tasks.alarmConfig.enabled
+                              ? Icons.alarm_on_rounded
+                              : Icons.alarm_off_rounded,
+                          size: 18,
+                          color: tasks.alarmConfig.enabled
+                              ? palette.accent
+                              : palette.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Alarms & reminders',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: palette.textPrimary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              !tasks.alarmPermissions.allGranted
+                                  ? 'Permission needed'
+                                  : tasks.alarmConfig.enabled
+                                      ? 'On · ${tasks.scheduledAlarmCount} upcoming'
+                                      : 'Off',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: !tasks.alarmPermissions.allGranted
+                                    ? palette.warning
+                                    : palette.textMuted,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
 
