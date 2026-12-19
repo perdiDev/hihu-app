@@ -87,6 +87,10 @@ Karena aplikasi ini langsung menggunakan **Google Tasks API (OAuth2)**:
 5. Buat **OAuth client ID** bertipe **Android** di *APIs & Services → Credentials*:
    - **Package name**: `com.perdidev.gtaskwidget`
    - **SHA-1 certificate fingerprint**: hasil dari langkah 4.
+6. Buat **OAuth client ID** bertipe **Web application** (wajib untuk `google_sign_in` v7+ di Android):
+   - Di halaman *Credentials* yang sama, klik **Create Credentials → OAuth client ID → Web application**.
+   - Biarkan *Authorized JavaScript origins* dan *redirect URIs* kosong, lalu klik **Create**.
+   - Salin **Client ID** yang dihasilkan (`xxxx.apps.googleusercontent.com`) sebagai `GOOGLE_SERVER_CLIENT_ID`.
 
 > Untuk rilis produksi, buat release keystore sendiri dan daftarkan SHA-1 release di Google Cloud Console.
 
@@ -97,7 +101,21 @@ Pastikan **Flutter SDK (>= 3.4)** sudah terpasang dan ada di `PATH`:
 ```bash
 flutter pub get
 flutter test
-flutter run
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com
+```
+
+Agar tidak perlu mengetik Client ID berulang kali, buat file `dart_defines.json` di root project (sudah di-ignore di `.gitignore`):
+
+```json
+{
+  "GOOGLE_SERVER_CLIENT_ID": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
+}
+```
+
+Lalu jalankan dengan:
+
+```bash
+flutter run --dart-define-from-file=dart_defines.json
 ```
 
 Untuk memasang ikon launcher default apabila belum dibuat:

@@ -8,7 +8,9 @@ class GoogleCalendarService {
   final GoogleAuthService _authService;
 
   Future<T> _withApi<T>(Future<T> Function(gcal.CalendarApi api) action) async {
-    final client = _authService.createAuthClient();
+    final client = _authService.createAuthClient(
+      scopes: const [GoogleAuthService.calendarScope],
+    );
     try {
       final api = gcal.CalendarApi(client);
       return await action(api);

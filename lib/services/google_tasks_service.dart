@@ -10,7 +10,9 @@ class GoogleTasksService {
   final GoogleAuthService _authService;
 
   Future<T> _withApi<T>(Future<T> Function(gtasks.TasksApi api) action) async {
-    final client = _authService.createAuthClient();
+    final client = _authService.createAuthClient(
+      scopes: const [GoogleAuthService.tasksScope],
+    );
     try {
       final api = gtasks.TasksApi(client);
       return await action(api);

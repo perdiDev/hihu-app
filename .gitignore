@@ -44,3 +44,4 @@ migrate_working_dir/
 
 # Google OAuth local config (do not commit credentials)
 android/app/google-services.json
+dart_defines.json
