@@ -221,11 +221,13 @@ class GoogleTasksService {
   Future<TaskItemModel?> advanceRepeatingTask(
     TaskItemModel task, {
     DateTime? nextDue,
+    DateTime? completedDate,
   }) async {
     final rec = task.effectiveRecurrence;
     if (rec == null) return null;
-    final targetDue = nextDue ?? task.nextRepeatDate();
-    final updatedRec = rec.markOccurrenceCompleted();
+    final doneDay = completedDate ?? DateTime.now();
+    final targetDue = nextDue ?? task.nextRepeatDate(now: doneDay);
+    final updatedRec = rec.markOccurrenceCompleted(completedDate: doneDay);
 
     if (targetDue == null) {
       final finished = task.copyWith(
@@ -241,6 +243,26 @@ class GoogleTasksService {
       recurrence: updatedRec,
     );
     return updateTask(rescheduled);
+  }
+
+  /// Reverts a recurring task that was completed today back to pending on
+  /// [restoreDue] (defaults to today).
+  Future<TaskItemModel?> revertRepeatingTaskCompletion(
+    TaskItemModel task, {
+    DateTime? restoreDue,
+  }) async {
+    final rec = task.effectiveRecurrence;
+    if (rec == null) return null;
+    final now = DateTime.now();
+    final targetDue = restoreDue != null
+        ? DateTime(restoreDue.year, restoreDue.month, restoreDue.day)
+        : DateTime(now.year, now.month, now.day);
+    final reverted = task.copyWith(
+      isCompleted: false,
+      due: targetDue,
+      recurrence: rec.unmarkOccurrenceCompleted(),
+    );
+    return updateTask(reverted);
   }
 
   Future<void> deleteTask({

@@ -207,11 +207,19 @@ class TasksController extends ChangeNotifier {
   List<TaskItemModel> get allTasks => List.unmodifiable(_tasks);
 
   List<TaskItemModel> get pendingTasks {
-    return _applySearch(_tasks.where((t) => !t.isCompleted).toList());
+    return _applySearch(_tasks.where((t) => t.isPendingForToday()).toList());
   }
 
   List<TaskItemModel> get completedTasks {
-    return _applySearch(_tasks.where((t) => t.isCompleted).toList());
+    return _applySearch(
+      _tasks
+          .where((t) => t.isCompleted || t.isRecurringCompletedToday())
+          .toList(),
+    );
+  }
+
+  List<TaskItemModel> get upcomingTasks {
+    return _applySearch(_tasks.where((t) => t.isFutureRecurring()).toList());
   }
 
   List<TaskItemModel> _applySearch(List<TaskItemModel> source) {
@@ -866,13 +874,61 @@ class TasksController extends ChangeNotifier {
     if (_inFlightToggleIds.contains(task.id)) return null;
     _inFlightToggleIds.add(task.id);
 
-    final nextCompleted = !task.isCompleted;
     final userId = currentUserId;
 
-    if (nextCompleted && task.hasRepeat) {
+    // Undo a recurring task that was virtually completed today: bring it back
+    // to pending on today and clear `lastDone`.
+    if (task.isRecurringCompletedToday()) {
       final rec = task.effectiveRecurrence!;
-      final nextDue = task.nextRepeatDate();
-      final updatedRec = rec.markOccurrenceCompleted();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final optimistic = task.copyWith(
+        isCompleted: false,
+        due: today,
+        recurrence: rec.unmarkOccurrenceCompleted(),
+      );
+      _replaceTaskInMemory(optimistic);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, optimistic));
+      }
+      notifyListeners();
+
+      try {
+        final saved = await _tasksService.revertRepeatingTaskCompletion(
+          task,
+          restoreDue: today,
+        );
+        if (saved != null) {
+          _replaceTaskInMemory(saved);
+          if (userId != null) {
+            unawaited(_db.upsertTask(userId, saved));
+          }
+        }
+        _lastSyncedAt = DateTime.now();
+        notifyListeners();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return null;
+      } catch (e) {
+        _replaceTaskInMemory(task);
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, task));
+        }
+        _errorMessage = 'Failed to undo repeating task: $e';
+        notifyListeners();
+        return null;
+      } finally {
+        _inFlightToggleIds.remove(task.id);
+      }
+    }
+
+    final nextCompleted = !task.isCompleted;
+
+    if (nextCompleted && task.hasRepeat) {
+      final now = DateTime.now();
+      final rec = task.effectiveRecurrence!;
+      final nextDue = task.nextRepeatDate(now: now);
+      final updatedRec = rec.markOccurrenceCompleted(completedDate: now);
       final optimistic = nextDue != null
           ? task.copyWith(
               isCompleted: false,
@@ -890,8 +946,11 @@ class TasksController extends ChangeNotifier {
       notifyListeners();
 
       try {
-        final saved =
-            await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
+        final saved = await _tasksService.advanceRepeatingTask(
+          task,
+          nextDue: nextDue,
+          completedDate: now,
+        );
         if (saved != null) {
           _replaceTaskInMemory(saved);
           if (userId != null) {
@@ -981,6 +1040,80 @@ class TasksController extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+  }
+
+  /// Applies a recurring delete action:
+  /// - [mode] == `'thisOnly'`: skips [anchorDate] (or advances `due` past it
+  ///   without incrementing `completedCount` / `lastDone`).
+  /// - [mode] == `'thisAndFollowing'`: ends the recurrence before [anchorDate]
+  ///   so previous completed history stays intact while no future occurrences
+  ///   appear; if there is no prior history, deletes the task outright.
+  /// - [mode] == `'all'`: deletes the entire recurring task permanently.
+  Future<void> deleteRecurringTask(
+    TaskItemModel task, {
+    required DateTime anchorDate,
+    required String mode,
+  }) async {
+    final rec = task.effectiveRecurrence;
+    if (rec == null || mode == 'all') {
+      await deleteTask(task);
+      return;
+    }
+
+    final anchor = DateTime(anchorDate.year, anchorDate.month, anchorDate.day);
+
+    if (mode == 'thisAndFollowing') {
+      final hasPriorHistory =
+          rec.safeCompletedCount > 0 || rec.lastCompletedDate != null;
+      final startDay = rec.startDate != null
+          ? DateTime(
+              rec.startDate!.year,
+              rec.startDate!.month,
+              rec.startDate!.day,
+            )
+          : null;
+      if (!hasPriorHistory || (startDay != null && !anchor.isAfter(startDay))) {
+        await deleteTask(task);
+        return;
+      }
+      final endedRec = rec.endBefore(anchor);
+      final updated = task.copyWith(
+        isCompleted: true,
+        recurrence: endedRec,
+      );
+      await updateTask(updated);
+      return;
+    }
+
+    // mode == 'thisOnly'
+    final withSkip = rec.excludeDate(anchor);
+    final dueDay = task.due != null
+        ? DateTime(task.due!.year, task.due!.month, task.due!.day)
+        : null;
+    if (dueDay != null &&
+        dueDay.year == anchor.year &&
+        dueDay.month == anchor.month &&
+        dueDay.day == anchor.day) {
+      final nextDue = withSkip.nextDate(currentDue: anchor, now: anchor);
+      if (nextDue == null) {
+        await deleteTask(task);
+        return;
+      }
+      await updateTask(
+        task.copyWith(
+          isCompleted: false,
+          due: nextDue,
+          recurrence: withSkip,
+        ),
+      );
+      return;
+    }
+
+    // Skipping a projected future date or already-completed today date.
+    final nextRec = withSkip.isCompletedOn(anchor)
+        ? withSkip.copyWith(clearLastCompletedDate: true)
+        : withSkip;
+    await updateTask(task.copyWith(recurrence: nextRec));
   }
 
   void _insertTaskInMemory(TaskItemModel created) {
