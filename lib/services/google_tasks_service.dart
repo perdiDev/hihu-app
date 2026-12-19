@@ -131,12 +131,23 @@ class GoogleTasksService {
     String notes = '',
     TaskPriority priority = TaskPriority.none,
     DateTime? due,
+    String? dueTime,
+    List<int> repeatDays = const [],
+    bool isStarred = false,
+    int remindBeforeMinutes = 60,
     String? parentId,
   }) async {
     return _withApi((api) async {
       final payload = gtasks.Task(
         title: title.trim(),
-        notes: TaskPriority.composeNotes(priority, notes),
+        notes: TaskItemModel.composeTaskNotes(
+          priority,
+          due != null ? dueTime : null,
+          notes,
+          repeatDays: repeatDays,
+          isStarred: isStarred,
+          remindBeforeMinutes: remindBeforeMinutes,
+        ),
         due: due != null
             ? DateTime.utc(due.year, due.month, due.day).toIso8601String()
             : null,
@@ -180,6 +191,76 @@ class GoogleTasksService {
       );
       return TaskItemModel.fromGoogle(patched, taskListId: taskListId);
     });
+  }
+
+  Future<TaskItemModel?> fetchTaskById({
+    required String taskListId,
+    required String taskId,
+  }) async {
+    return _withApi((api) async {
+      try {
+        final raw = await api.tasks.get(taskListId, taskId);
+        return TaskItemModel.fromGoogle(raw, taskListId: taskListId);
+      } catch (_) {
+        return null;
+      }
+    });
+  }
+
+  /// Creates the next pending occurrence for a repeating [task] when it is
+  /// completed. Returns the newly created task, or `null` if [task] does not
+  /// repeat or an equivalent pending occurrence already exists.
+  Future<TaskItemModel?> createNextRepeatOccurrence(TaskItemModel task) async {
+    if (!task.hasRepeat) return null;
+    final nextDue = task.nextRepeatDate();
+    if (nextDue == null) return null;
+
+    // Prevent duplicate stacked occurrences if triggered twice (e.g. rapid taps
+    // or widget + app completing the same repeating task).
+    try {
+      final existingTasks = await fetchTasks(
+        task.taskListId,
+        showCompleted: false,
+      );
+      final normalizedTitle = task.title.trim().toLowerCase();
+      final alreadyExists = _flattenTasks(existingTasks).any((candidate) {
+        if (candidate.isCompleted) return false;
+        if (candidate.title.trim().toLowerCase() != normalizedTitle) {
+          return false;
+        }
+        if (candidate.parent != task.parent) return false;
+        final d = candidate.due;
+        if (d == null) return false;
+        return d.year == nextDue.year &&
+            d.month == nextDue.month &&
+            d.day == nextDue.day;
+      });
+      if (alreadyExists) return null;
+    } catch (_) {
+      // If lookup fails transiently, continue to avoid losing the next occurrence.
+    }
+
+    return createTask(
+      taskListId: task.taskListId,
+      title: task.title,
+      notes: task.notes,
+      priority: task.priority,
+      due: nextDue,
+      dueTime: task.dueTime,
+      repeatDays: task.repeatDays,
+      isStarred: task.isStarred,
+      remindBeforeMinutes: task.remindBeforeMinutes,
+      parentId: task.parent,
+    );
+  }
+
+  static Iterable<TaskItemModel> _flattenTasks(List<TaskItemModel> roots) sync* {
+    for (final root in roots) {
+      yield root;
+      for (final sub in root.subtasks) {
+        yield sub;
+      }
+    }
   }
 
   Future<void> deleteTask({

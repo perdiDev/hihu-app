@@ -38,11 +38,24 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
           listId.isNotEmpty &&
           taskId != null &&
           taskId.isNotEmpty) {
+        final existing = nextCompleted
+            ? await tasksService.fetchTaskById(
+                taskListId: listId,
+                taskId: taskId,
+              )
+            : null;
+        final wasAlreadyCompleted = existing?.isCompleted ?? false;
         await tasksService.toggleTaskCompletion(
           taskListId: listId,
           taskId: taskId,
           completed: nextCompleted,
         );
+        if (nextCompleted &&
+            existing != null &&
+            !wasAlreadyCompleted &&
+            existing.hasRepeat) {
+          await tasksService.createNextRepeatOccurrence(existing);
+        }
       }
     }
 
@@ -119,14 +132,37 @@ Future<void> _syncActiveListToWidget({
 
   final tasks = await tasksService.fetchTasks(
     activeList.id,
-    showCompleted: config.showCompleted,
+    showCompleted: true,
   );
+
+  // Resolve the Focus Pin queue (may live in a different list than activeList).
+  // Automatically falls back to activeList and advances to the next pending task
+  // when the explicitly pinned task is completed or removed.
+  TaskListModel focusList = activeList;
+  final focusListId = config.focusTaskListId;
+  if (focusListId != null) {
+    final matchingLists = lists.where((l) => l.id == focusListId);
+    if (matchingLists.isNotEmpty) {
+      focusList = matchingLists.first;
+    }
+  }
+  final focusSourceTasks = focusList.id == activeList.id
+      ? tasks
+      : await tasksService.fetchTasks(focusList.id, showCompleted: true);
+  final focusQueue = WidgetBridgeService.resolveFocusQueue(
+    focusSourceTasks,
+    preferredTaskId: config.focusTaskId,
+  );
+  final focusTask = focusQueue.isNotEmpty ? focusQueue.first : null;
 
   await bridge.pushSnapshot(
     activeList: activeList,
     tasks: tasks,
     config: config,
     isSignedIn: true,
+    focusList: focusList,
+    focusTask: focusTask,
+    focusQueue: focusQueue,
     accountEmail: accountEmail,
   );
 }

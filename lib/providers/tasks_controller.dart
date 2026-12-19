@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
@@ -28,11 +29,14 @@ class TasksController extends ChangeNotifier {
   List<TaskListModel> _taskLists = [];
   String? _activeListId;
   List<TaskItemModel> _tasks = [];
+  List<TaskItemModel> _focusListTasks = [];
   WidgetConfig _widgetConfig = const WidgetConfig();
 
   bool _isInitializing = true;
   bool _isLoading = false;
   bool _isSyncing = false;
+  final Set<String> _inFlightToggleIds = <String>{};
+  bool _isAddingTask = false;
   String? _errorMessage;
   String _searchQuery = '';
   DateTime? _lastSyncedAt;
@@ -68,6 +72,33 @@ class TasksController extends ChangeNotifier {
       orElse: () => _taskLists.first,
     );
   }
+
+  TaskListModel? get focusTargetList {
+    if (_taskLists.isEmpty) return null;
+    final listId = _widgetConfig.focusTaskListId;
+    if (listId == null) return widgetTargetList;
+    final matches = _taskLists.where((l) => l.id == listId);
+    return matches.isNotEmpty ? matches.first : null;
+  }
+
+  List<TaskItemModel> get focusListTasks {
+    final targetId = focusTargetList?.id;
+    if (targetId == null) return const [];
+    if (targetId == _activeListId) return List.unmodifiable(_tasks);
+    return List.unmodifiable(_focusListTasks);
+  }
+
+  List<TaskItemModel> get focusQueue => WidgetBridgeService.resolveFocusQueue(
+        focusListTasks,
+        preferredTaskId: _widgetConfig.focusTaskId,
+      );
+
+  TaskItemModel? get focusTask {
+    final queue = focusQueue;
+    return queue.isNotEmpty ? queue.first : null;
+  }
+
+  List<TaskItemModel> get allTasks => List.unmodifiable(_tasks);
 
   List<TaskItemModel> get pendingTasks {
     return _applySearch(_tasks.where((t) => !t.isCompleted).toList());
@@ -131,12 +162,28 @@ class TasksController extends ChangeNotifier {
       await schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes);
       return true;
     } catch (e) {
-      _errorMessage =
-          'Google Sign-In failed. Check OAuth2 SHA-1 & package name setup.\n$e';
+      _errorMessage = _formatSignInError(e);
       return false;
     } finally {
       _setLoading(false);
     }
+  }
+
+  String _formatSignInError(Object error) {
+    final text = error.toString();
+    if (error is PlatformException) {
+      if (error.code == 'network_error' || text.contains('ApiException: 7')) {
+        return 'Connection failed while signing in to Google. Check your internet connection, VPN/DNS, or emulator network and try again.';
+      }
+      if (error.code == 'sign_in_canceled' ||
+          text.contains('ApiException: 12501')) {
+        return 'Google Sign-In was cancelled.';
+      }
+      if (text.contains('ApiException: 10')) {
+        return 'Google Sign-In configuration error (DEVELOPER_ERROR). Check OAuth2 SHA-1 & package name setup.\n$error';
+      }
+    }
+    return 'Google Sign-In failed.\n$error';
   }
 
   Future<void> signOut() async {
@@ -278,6 +325,14 @@ class TasksController extends ChangeNotifier {
         _widgetConfig = _widgetConfig.copyWith(clearSelectedTaskList: true);
         await _widgetBridge.saveConfig(_widgetConfig);
       }
+      if (_widgetConfig.focusTaskListId == listId) {
+        _widgetConfig = _widgetConfig.copyWith(
+          clearFocusTaskList: true,
+          clearFocusTaskId: true,
+        );
+        _focusListTasks = [];
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
       if (_activeListId == listId) {
         _activeListId = _taskLists.first.id;
         await fetchActiveListTasks();
@@ -301,11 +356,16 @@ class TasksController extends ChangeNotifier {
     String notes = '',
     TaskPriority priority = TaskPriority.none,
     DateTime? due,
+    String? dueTime,
+    List<int> repeatDays = const [],
+    bool isStarred = false,
+    int remindBeforeMinutes = 60,
     String? parentId,
   }) async {
     final targetListId = taskListId ?? _activeListId;
-    if (targetListId == null || title.trim().isEmpty) return;
+    if (targetListId == null || title.trim().isEmpty || _isAddingTask) return;
 
+    _isAddingTask = true;
     try {
       await _tasksService.createTask(
         taskListId: targetListId,
@@ -313,6 +373,10 @@ class TasksController extends ChangeNotifier {
         notes: notes,
         priority: priority,
         due: due,
+        dueTime: dueTime,
+        repeatDays: repeatDays,
+        isStarred: isStarred,
+        remindBeforeMinutes: remindBeforeMinutes,
         parentId: parentId,
       );
       if (targetListId == _activeListId) {
@@ -324,6 +388,8 @@ class TasksController extends ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Failed to add task: $e';
       notifyListeners();
+    } finally {
+      _isAddingTask = false;
     }
   }
 
@@ -338,6 +404,9 @@ class TasksController extends ChangeNotifier {
   }
 
   Future<void> toggleTaskCompletion(TaskItemModel task) async {
+    if (_inFlightToggleIds.contains(task.id)) return;
+    _inFlightToggleIds.add(task.id);
+
     final nextCompleted = !task.isCompleted;
     // Optimistic UI update
     _replaceTaskInMemory(task.copyWith(isCompleted: nextCompleted));
@@ -349,6 +418,11 @@ class TasksController extends ChangeNotifier {
         taskId: task.id,
         completed: nextCompleted,
       );
+      if (nextCompleted && task.hasRepeat) {
+        await _tasksService.createNextRepeatOccurrence(task);
+        await fetchActiveListTasks();
+        return;
+      }
       _lastSyncedAt = DateTime.now();
       await pushCurrentToWidget();
     } catch (e) {
@@ -356,6 +430,8 @@ class TasksController extends ChangeNotifier {
       _replaceTaskInMemory(task);
       _errorMessage = 'Failed to update task status: $e';
       notifyListeners();
+    } finally {
+      _inFlightToggleIds.remove(task.id);
     }
   }
 
@@ -365,6 +441,10 @@ class TasksController extends ChangeNotifier {
         taskListId: task.taskListId,
         taskId: task.id,
       );
+      if (_widgetConfig.focusTaskId == task.id) {
+        _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
       await fetchActiveListTasks();
       return task;
     } catch (e) {
@@ -416,6 +496,24 @@ class TasksController extends ChangeNotifier {
     await pushCurrentToWidget();
   }
 
+  Future<void> loadFocusListTasks(String listId) async {
+    if (!isSignedIn) return;
+    if (listId == _activeListId) {
+      _focusListTasks = List.of(_tasks);
+      notifyListeners();
+      return;
+    }
+    try {
+      _focusListTasks = await _tasksService.fetchTasks(
+        listId,
+        showCompleted: true,
+      );
+      notifyListeners();
+    } catch (_) {
+      // Ignore transient load failures in settings dropdown.
+    }
+  }
+
   Future<void> pushCurrentToWidget() async {
     if (!isSignedIn) {
       await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
@@ -429,24 +527,56 @@ class TasksController extends ChangeNotifier {
       try {
         widgetTasks = await _tasksService.fetchTasks(
           target.id,
-          showCompleted: _widgetConfig.showCompleted,
+          showCompleted: true,
         );
       } catch (_) {
         // Fallback to active tasks if target fetch fails transiently.
       }
     }
 
+    // Resolve the Focus Pin queue (defaults to target list, auto-advances past completed tasks)
+    final fList = focusTargetList ?? target;
+    List<TaskItemModel> fQueue = const [];
+    if (fList != null) {
+      List<TaskItemModel> source;
+      if (fList.id == _activeListId) {
+        source = _tasks;
+      } else if (fList.id == target?.id) {
+        source = widgetTasks;
+      } else {
+        try {
+          _focusListTasks = await _tasksService.fetchTasks(
+            fList.id,
+            showCompleted: true,
+          );
+        } catch (_) {
+          // Keep cached _focusListTasks on transient error.
+        }
+        source = _focusListTasks;
+      }
+      fQueue = WidgetBridgeService.resolveFocusQueue(
+        source,
+        preferredTaskId: _widgetConfig.focusTaskId,
+      );
+    }
+    final fTask = fQueue.isNotEmpty ? fQueue.first : null;
+
     await _widgetBridge.pushSnapshot(
       activeList: target,
       tasks: widgetTasks,
       config: _widgetConfig,
       isSignedIn: true,
+      focusList: fList,
+      focusTask: fTask,
+      focusQueue: fQueue,
       accountEmail: _user?.email,
     );
   }
 
-  Future<bool?> pinWidgetToHomeScreen() {
-    return _widgetBridge.requestPinWidget();
+  Future<bool?> pinWidgetToHomeScreen({
+    WidgetKind kind = WidgetKind.taskList,
+  }) {
+    return _widgetBridge.requestPinWidget(kind: kind);
   }
 
   void clearError() {
