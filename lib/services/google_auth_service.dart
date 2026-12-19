@@ -25,11 +25,16 @@ class GoogleAuthClient extends http.BaseClient {
 }
 
 class GoogleAuthService {
+  static const String tasksScope = 'https://www.googleapis.com/auth/tasks';
+  static const String calendarScope =
+      'https://www.googleapis.com/auth/calendar';
+
   GoogleAuthService()
       : _googleSignIn = GoogleSignIn(
           scopes: const [
             'email',
-            'https://www.googleapis.com/auth/tasks',
+            tasksScope,
+            calendarScope,
           ],
         );
 
@@ -41,6 +46,14 @@ class GoogleAuthService {
 
   Stream<GoogleSignInAccount?> get onCurrentUserChanged =>
       _googleSignIn.onCurrentUserChanged;
+
+  Future<bool> requestCalendarScope() async {
+    try {
+      return await _googleSignIn.requestScopes(const [calendarScope]);
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<GoogleSignInAccount?> signInSilently() async {
     try {
