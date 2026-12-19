@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_recurrence.dart';
 import '../theme/app_theme.dart';
 
 class TaskEditorResult {
@@ -14,6 +15,7 @@ class TaskEditorResult {
     this.due,
     this.dueTime,
     this.repeatDays = const [],
+    this.recurrence,
     this.isStarred = false,
     this.remindBeforeMinutes = 60,
   });
@@ -25,6 +27,7 @@ class TaskEditorResult {
   final DateTime? due;
   final String? dueTime;
   final List<int> repeatDays;
+  final TaskRecurrence? recurrence;
   final bool isStarred;
   final int remindBeforeMinutes;
 }
@@ -75,6 +78,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   DateTime? _dueDate;
   TimeOfDay? _dueTime;
   late List<int> _repeatDays;
+  RecurrenceFrequency? _repeatFrequency;
+  int _repeatInterval = 1;
+  int _repeatDayOfMonth = 1;
+  DateTime? _repeatStartDate;
+  RecurrenceEndType _repeatEndType = RecurrenceEndType.never;
+  DateTime? _repeatEndDate;
+  int _repeatMaxOccurrences = 10;
+  int _repeatCompletedCount = 0;
   late bool _isStarred;
   late int _remindBeforeMinutes;
 
@@ -108,23 +119,127 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     _selectedListId = task?.taskListId ?? widget.initialListId;
     _dueDate = task?.due;
     _dueTime = _parseTimeOfDay(task?.dueTime);
-    _repeatDays = List<int>.from(task?.repeatDays ?? const []);
+    final existingRec = task?.effectiveRecurrence;
+    if (existingRec != null) {
+      _repeatFrequency = existingRec.frequency;
+      _repeatInterval = existingRec.safeInterval;
+      _repeatDays = List<int>.from(existingRec.normalizedDays);
+      _repeatDayOfMonth = existingRec.dayOfMonth ?? (task?.due?.day ?? DateTime.now().day);
+      _repeatStartDate = existingRec.startDate ?? task?.due;
+      _repeatEndType = existingRec.endType;
+      _repeatEndDate = existingRec.endDate;
+      _repeatMaxOccurrences = existingRec.maxOccurrences ?? 10;
+      _repeatCompletedCount = existingRec.safeCompletedCount;
+    } else {
+      _repeatFrequency = null;
+      _repeatDays = const [];
+      _repeatDayOfMonth = (task?.due ?? DateTime.now()).day;
+      _repeatStartDate = null;
+      _repeatEndType = RecurrenceEndType.never;
+      _repeatEndDate = null;
+      _repeatMaxOccurrences = 10;
+      _repeatCompletedCount = 0;
+    }
     _isStarred = task?.isStarred ?? false;
     _remindBeforeMinutes = task?.remindBeforeMinutes ?? 60;
   }
 
+  TaskRecurrence? _buildRecurrence() {
+    final freq = _repeatFrequency;
+    if (freq == null) return null;
+    final start = _repeatStartDate ?? _dueDate;
+    return TaskRecurrence(
+      frequency: freq,
+      interval: _repeatInterval < 1 ? 1 : _repeatInterval,
+      daysOfWeek: freq == RecurrenceFrequency.week
+          ? TaskRecurrence.normalizeWeekdays(_repeatDays)
+          : const [],
+      dayOfMonth: freq == RecurrenceFrequency.month ? _repeatDayOfMonth : null,
+      startDate: start,
+      endType: _repeatEndType,
+      endDate:
+          _repeatEndType == RecurrenceEndType.onDate ? _repeatEndDate : null,
+      maxOccurrences: _repeatEndType == RecurrenceEndType.afterCount
+          ? _repeatMaxOccurrences
+          : null,
+      completedCount: _repeatCompletedCount,
+    );
+  }
+
+  void _selectFrequency(RecurrenceFrequency? freq) {
+    setState(() {
+      _repeatFrequency = freq;
+      if (freq != null) {
+        final anchor = _dueDate ?? DateTime.now();
+        _dueDate ??= anchor;
+        _repeatStartDate ??= DateTime(anchor.year, anchor.month, anchor.day);
+        if (freq == RecurrenceFrequency.week && _repeatDays.isEmpty) {
+          _repeatDays = [anchor.weekday];
+        } else if (freq == RecurrenceFrequency.month) {
+          _repeatDayOfMonth = anchor.day;
+        }
+      }
+    });
+  }
+
   void _toggleRepeatDay(int day) {
     setState(() {
+      _repeatFrequency = RecurrenceFrequency.week;
       if (_repeatDays.contains(day)) {
         _repeatDays.remove(day);
+        if (_repeatDays.isEmpty) {
+          _repeatFrequency = null;
+        }
       } else {
         _repeatDays.add(day);
         _repeatDays.sort();
       }
-      if (_repeatDays.isNotEmpty && _dueDate == null) {
-        _dueDate = DateTime.now();
+      if (_repeatFrequency != null && _dueDate == null) {
+        final now = DateTime.now();
+        _dueDate = now;
+        _repeatStartDate ??= DateTime(now.year, now.month, now.day);
       }
     });
+  }
+
+  Future<void> _pickRepeatStartDate() async {
+    final now = DateTime.now();
+    final initial = _repeatStartDate ?? _dueDate ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked != null) {
+      setState(() {
+        _repeatStartDate = picked;
+        _dueDate ??= picked;
+        if (_repeatEndDate != null && _repeatEndDate!.isBefore(picked)) {
+          _repeatEndDate = picked;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickRepeatEndDate() async {
+    final now = DateTime.now();
+    final start = _repeatStartDate ?? _dueDate ?? now;
+    final initial = (_repeatEndDate != null && !_repeatEndDate!.isBefore(start))
+        ? _repeatEndDate!
+        : start.add(const Duration(days: 30));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: start,
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked != null) {
+      setState(() {
+        _repeatEndType = RecurrenceEndType.onDate;
+        _repeatEndDate = picked;
+      });
+    }
   }
 
   TimeOfDay? _parseTimeOfDay(String? raw) {
@@ -182,6 +297,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   void _save() {
     final title = _titleController.text.trim();
     if (title.isEmpty) return;
+    final recurrence = _buildRecurrence();
     Navigator.of(context).pop(
       TaskEditorResult(
         title: title,
@@ -190,7 +306,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
         taskListId: _selectedListId,
         due: _dueDate,
         dueTime: _dueDate != null ? _formatTimeOfDay(_dueTime) : null,
-        repeatDays: List<int>.unmodifiable(_repeatDays),
+        repeatDays: recurrence?.legacyRepeatDays ?? const [],
+        recurrence: recurrence,
         isStarred: _isStarred,
         remindBeforeMinutes: _remindBeforeMinutes,
       ),
@@ -449,84 +566,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
           ],
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Text('REPEAT', style: theme.textTheme.labelSmall),
-              const Spacer(),
-              _QuickChip(
-                label: 'Daily',
-                selected: _repeatDays.length == 7,
-                palette: palette,
-                onTap: () => setState(() {
-                  _repeatDays = _repeatDays.length == 7
-                      ? []
-                      : [1, 2, 3, 4, 5, 6, 7];
-                  if (_repeatDays.isNotEmpty && _dueDate == null) {
-                    _dueDate = DateTime.now();
-                  }
-                }),
-              ),
-              const SizedBox(width: 6),
-              _QuickChip(
-                label: 'Mon–Fri',
-                selected: _repeatDays.length == 5 &&
-                    _repeatDays.first == 1 &&
-                    _repeatDays.last == 5,
-                palette: palette,
-                onTap: () => setState(() {
-                  final isWeekdays = _repeatDays.length == 5 &&
-                      _repeatDays.first == 1 &&
-                      _repeatDays.last == 5;
-                  _repeatDays = isWeekdays ? [] : [1, 2, 3, 4, 5];
-                  if (_repeatDays.isNotEmpty && _dueDate == null) {
-                    _dueDate = DateTime.now();
-                  }
-                }),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: _weekdayButtons.map((entry) {
-              final selected = _repeatDays.contains(entry.day);
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: entry.day == 7 ? 0 : 6,
-                  ),
-                  child: GestureDetector(
-                    onTap: () => _toggleRepeatDay(entry.day),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 140),
-                      curve: Curves.easeOutCubic,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? palette.accent.withValues(alpha: 0.16)
-                            : palette.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected ? palette.accent : palette.hairline,
-                        ),
-                      ),
-                      child: Text(
-                        entry.label,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected
-                              ? palette.accent
-                              : palette.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
+          _buildRepeatSection(theme, palette),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -654,6 +694,408 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             child: FilledButton(
               onPressed: _save,
               child: Text(_isEditing ? 'Save changes' : 'Add task'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  Widget _buildRepeatSection(ThemeData theme, AppPalette palette) {
+    final activeRec = _buildRecurrence();
+    final isMonFri = _repeatFrequency == RecurrenceFrequency.week &&
+        _repeatInterval == 1 &&
+        _repeatDays.length == 5 &&
+        _repeatDays.first == 1 &&
+        _repeatDays.last == 5;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text('REPEAT', style: theme.textTheme.labelSmall),
+            const Spacer(),
+            _QuickChip(
+              label: 'Daily',
+              selected: _repeatFrequency == RecurrenceFrequency.day &&
+                  _repeatInterval == 1,
+              palette: palette,
+              onTap: () {
+                if (_repeatFrequency == RecurrenceFrequency.day &&
+                    _repeatInterval == 1) {
+                  _selectFrequency(null);
+                } else {
+                  setState(() {
+                    _repeatInterval = 1;
+                    _repeatDays = const [];
+                  });
+                  _selectFrequency(RecurrenceFrequency.day);
+                }
+              },
+            ),
+            const SizedBox(width: 6),
+            _QuickChip(
+              label: 'Mon–Fri',
+              selected: isMonFri,
+              palette: palette,
+              onTap: () {
+                if (isMonFri) {
+                  _selectFrequency(null);
+                } else {
+                  setState(() {
+                    _repeatInterval = 1;
+                    _repeatDays = [1, 2, 3, 4, 5];
+                  });
+                  _selectFrequency(RecurrenceFrequency.week);
+                }
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            _QuickChip(
+              label: 'Off',
+              selected: _repeatFrequency == null,
+              palette: palette,
+              onTap: () => _selectFrequency(null),
+            ),
+            for (final freq in RecurrenceFrequency.values)
+              _QuickChip(
+                label: '${freq.name[0].toUpperCase()}${freq.name.substring(1)}',
+                selected: _repeatFrequency == freq,
+                palette: palette,
+                onTap: () => _selectFrequency(freq),
+              ),
+          ],
+        ),
+        if (_repeatFrequency != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: palette.surfaceSubtle,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.hairline),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Every',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _StepperPill(
+                      value: _repeatInterval,
+                      min: 1,
+                      max: 365,
+                      palette: palette,
+                      onChanged: (v) => setState(() => _repeatInterval = v),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _repeatInterval == 1
+                          ? _repeatFrequency!.singularLabel()
+                          : _repeatFrequency!.pluralLabel(),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_repeatFrequency == RecurrenceFrequency.week) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: _weekdayButtons.map((entry) {
+                      final selected = _repeatDays.contains(entry.day);
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            right: entry.day == 7 ? 0 : 6,
+                          ),
+                          child: GestureDetector(
+                            onTap: () => _toggleRepeatDay(entry.day),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              curve: Curves.easeOutCubic,
+                              height: 34,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? palette.accent.withValues(alpha: 0.16)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(
+                                  color: selected
+                                      ? palette.accent
+                                      : palette.hairline,
+                                ),
+                              ),
+                              child: Text(
+                                entry.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected
+                                      ? palette.accent
+                                      : palette.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                if (_repeatFrequency == RecurrenceFrequency.month) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Text(
+                        'On day',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _StepperPill(
+                        value: _repeatDayOfMonth,
+                        min: 1,
+                        max: 31,
+                        palette: palette,
+                        onChanged: (v) => setState(() => _repeatDayOfMonth = v),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'of the month',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      'Start',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    OutlinedButton.icon(
+                      onPressed: _pickRepeatStartDate,
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        side: BorderSide(color: palette.hairline),
+                      ),
+                      icon: const Icon(Icons.event_rounded, size: 15),
+                      label: Text(
+                        _repeatStartDate != null
+                            ? DateFormat('MMM d, y').format(_repeatStartDate!)
+                            : (_dueDate != null
+                                ? DateFormat('MMM d, y').format(_dueDate!)
+                                : 'Set start'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      'Ends',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    _QuickChip(
+                      label: 'Never',
+                      selected: _repeatEndType == RecurrenceEndType.never,
+                      palette: palette,
+                      onTap: () => setState(() {
+                        _repeatEndType = RecurrenceEndType.never;
+                      }),
+                    ),
+                    const SizedBox(width: 6),
+                    _QuickChip(
+                      label: 'On date',
+                      selected: _repeatEndType == RecurrenceEndType.onDate,
+                      palette: palette,
+                      onTap: () {
+                        setState(() {
+                          _repeatEndType = RecurrenceEndType.onDate;
+                          _repeatEndDate ??=
+                              (_repeatStartDate ?? _dueDate ?? DateTime.now())
+                                  .add(const Duration(days: 30));
+                        });
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                    _QuickChip(
+                      label: 'After',
+                      selected: _repeatEndType == RecurrenceEndType.afterCount,
+                      palette: palette,
+                      onTap: () => setState(() {
+                        _repeatEndType = RecurrenceEndType.afterCount;
+                      }),
+                    ),
+                  ],
+                ),
+                if (_repeatEndType == RecurrenceEndType.onDate) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickRepeatEndDate,
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        side: BorderSide(color: palette.hairline),
+                      ),
+                      icon: const Icon(Icons.event_busy_rounded, size: 15),
+                      label: Text(
+                        _repeatEndDate != null
+                            ? DateFormat('MMM d, y').format(_repeatEndDate!)
+                            : 'Pick end date',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+                if (_repeatEndType == RecurrenceEndType.afterCount) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      _StepperPill(
+                        value: _repeatMaxOccurrences,
+                        min: 1,
+                        max: 999,
+                        palette: palette,
+                        onChanged: (v) =>
+                            setState(() => _repeatMaxOccurrences = v),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _repeatMaxOccurrences == 1
+                            ? 'occurrence'
+                            : 'occurrences',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (activeRec != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    activeRec.fullDescription,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5,
+                      color: palette.accent,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StepperPill extends StatelessWidget {
+  const _StepperPill({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.palette,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final AppPalette palette;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            borderRadius:
+                const BorderRadius.horizontal(left: Radius.circular(9)),
+            onTap: value > min ? () => onChanged(value - 1) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Icon(
+                Icons.remove_rounded,
+                size: 16,
+                color: value > min ? palette.textPrimary : palette.textMuted,
+              ),
+            ),
+          ),
+          Container(
+            constraints: const BoxConstraints(minWidth: 28),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: palette.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          InkWell(
+            borderRadius:
+                const BorderRadius.horizontal(right: Radius.circular(9)),
+            onTap: value < max ? () => onChanged(value + 1) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Icon(
+                Icons.add_rounded,
+                size: 16,
+                color: value < max ? palette.textPrimary : palette.textMuted,
+              ),
             ),
           ),
         ],

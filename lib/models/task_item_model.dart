@@ -1,5 +1,6 @@
 import 'package:googleapis/tasks/v1.dart' as gtasks;
 import 'task_priority.dart';
+import 'task_recurrence.dart';
 
 class TaskItemModel {
   const TaskItemModel({
@@ -12,6 +13,7 @@ class TaskItemModel {
     this.due,
     this.dueTime,
     this.repeatDays = const [],
+    this.recurrence,
     this.isStarred = false,
     this.remindBeforeMinutes = 60,
     this.parent,
@@ -30,12 +32,17 @@ class TaskItemModel {
   final DateTime? due;
 
   /// Optional 24-hour local time string (`HH:mm`), persisted in Google Tasks
-  /// `notes` as `[T:HH:mm]` because Google Tasks API v1 strips time from `due`.
+  /// `notes` as `[Time:HH.mm]` (and parsed from legacy `[T:HH:mm]`) because
+  /// Google Tasks API v1 strips time from `due`.
   final String? dueTime;
 
-  /// Optional sorted ISO weekdays (`1` = Mon .. `7` = Sun) for recurrence,
-  /// persisted in Google Tasks `notes` as `[R:1,2,3,4,5]`.
+  /// Optional sorted ISO weekdays (`1` = Mon .. `7` = Sun) for recurrence
+  /// (legacy compatibility; prefer [recurrence]).
   final List<int> repeatDays;
+
+  /// Full recurrence rule persisted in Google Tasks `notes` as
+  /// `[Occurent:every 1 week on Mon,Wed,Fri; start=2026-12-19; end=2027-01-31]`.
+  final TaskRecurrence? recurrence;
 
   /// Marks this task as special/starred (`[S]` in `notes`) so Focus Pin
   /// prioritizes it and shows its countdown timer only within
@@ -53,7 +60,15 @@ class TaskItemModel {
   final List<TaskItemModel> subtasks;
 
   static final RegExp _timeTagPattern = RegExp(
+    r'^\[Time:([01]\d|2[0-3])[.:]([0-5]\d)\]\s*',
+    caseSensitive: false,
+  );
+  static final RegExp _legacyTimeTagPattern = RegExp(
     r'^\[T:([01]\d|2[0-3]):([0-5]\d)\]\s*',
+  );
+  static final RegExp _occurentTagPattern = RegExp(
+    r'^\[(?:Occurent|Occurrence|Recurrent):([^\]]+)\]\s*',
+    caseSensitive: false,
   );
   static final RegExp _repeatTagPattern = RegExp(
     r'^\[R:([1-7](?:,[1-7])*)\]\s*',
@@ -67,12 +82,21 @@ class TaskItemModel {
     return unique;
   }
 
-  /// Extracts optional metadata tags (`[P1]`–`[P3]`, `[T:HH:mm]`, `[R:...]`,
-  /// `[S]`, `[W:...]`) and clean user notes from raw Google Tasks `notes`.
+  /// Normalizes `HH:mm` or `HH.mm` into `HH:mm`, returning `null` if invalid.
+  static String? normalizeTimeString(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim().replaceAll('.', ':');
+    return _validTimePattern.hasMatch(trimmed) ? trimmed : null;
+  }
+
+  /// Extracts optional metadata tags (`[P1]`–`[P3]`, `[Time:HH.mm]`,
+  /// `[Occurent:...]`, legacy `[T:HH:mm]`/`[R:...]`, `[S]`, `[W:...]`) and
+  /// clean user notes from raw Google Tasks `notes`.
   static ({
     TaskPriority priority,
     String? dueTime,
     List<int> repeatDays,
+    TaskRecurrence? recurrence,
     bool isStarred,
     int remindBeforeMinutes,
     String cleanNotes,
@@ -82,21 +106,23 @@ class TaskItemModel {
         priority: TaskPriority.none,
         dueTime: null,
         repeatDays: const [],
+        recurrence: null,
         isStarred: false,
         remindBeforeMinutes: 60,
         cleanNotes: '',
       );
     }
 
-    var working = raw;
+    var working = raw.trimLeft();
     var priority = TaskPriority.none;
     String? dueTime;
     List<int> repeatDays = const [];
+    TaskRecurrence? recurrence;
     var isStarred = false;
     var remindBeforeMinutes = 60;
     var hasWindow = false;
 
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 8; i++) {
       final pParsed = TaskPriority.parseNotes(working);
       if (pParsed.priority != TaskPriority.none &&
           priority == TaskPriority.none) {
@@ -105,18 +131,31 @@ class TaskItemModel {
         continue;
       }
 
-      final tMatch = _timeTagPattern.firstMatch(working);
+      final tMatch = _timeTagPattern.firstMatch(working) ??
+          _legacyTimeTagPattern.firstMatch(working);
       if (tMatch != null && dueTime == null) {
         dueTime = '${tMatch.group(1)}:${tMatch.group(2)}';
         working = working.substring(tMatch.end).trimLeft();
         continue;
       }
 
+      final oMatch = _occurentTagPattern.firstMatch(working);
+      if (oMatch != null && recurrence == null) {
+        final parsedRecurrence = TaskRecurrence.tryParseTagValue(oMatch.group(1)!);
+        if (parsedRecurrence != null) {
+          recurrence = parsedRecurrence;
+          repeatDays = parsedRecurrence.legacyRepeatDays;
+        }
+        working = working.substring(oMatch.end).trimLeft();
+        continue;
+      }
+
       final rMatch = _repeatTagPattern.firstMatch(working);
-      if (rMatch != null && repeatDays.isEmpty) {
+      if (rMatch != null && repeatDays.isEmpty && recurrence == null) {
         repeatDays = _normalizeRepeatDays(
           rMatch.group(1)!.split(',').map(int.parse).toList(),
         );
+        recurrence = TaskRecurrence.fromLegacyDays(repeatDays);
         working = working.substring(rMatch.end).trimLeft();
         continue;
       }
@@ -146,114 +185,92 @@ class TaskItemModel {
       priority: priority,
       dueTime: dueTime,
       repeatDays: repeatDays,
+      recurrence: recurrence,
       isStarred: isStarred,
       remindBeforeMinutes: remindBeforeMinutes,
       cleanNotes: working,
     );
   }
 
-  /// Combines priority, due time, repeat weekdays, starred flag, reminder
-  /// window, and plain user notes into Google Tasks `notes`.
+  /// Combines priority, due time (`[Time:HH.mm]`), recurrence
+  /// (`[Occurent:...]`), starred flag, reminder window, and plain user notes
+  /// into Google Tasks `notes`.
+  ///
+  /// Uses newlines between `[Time:...]` and `[Occurent:...]` (and notes) for
+  /// clean readability inside Google Tasks.
   static String? composeTaskNotes(
     TaskPriority priority,
     String? dueTime,
     String? cleanNotes, {
     List<int> repeatDays = const [],
+    TaskRecurrence? recurrence,
     bool isStarred = false,
     int remindBeforeMinutes = 60,
   }) {
-    final parts = <String>[];
+    final lines = <String>[];
+    final headerTokens = <String>[];
     if (priority != TaskPriority.none) {
-      parts.add(priority.tag);
-    }
-    final normalizedTime = dueTime?.trim();
-    if (normalizedTime != null && _validTimePattern.hasMatch(normalizedTime)) {
-      parts.add('[T:$normalizedTime]');
-    }
-    final normalizedDays = _normalizeRepeatDays(repeatDays);
-    if (normalizedDays.isNotEmpty) {
-      parts.add('[R:${normalizedDays.join(',')}]');
+      headerTokens.add(priority.tag);
     }
     if (isStarred) {
-      parts.add('[S]');
+      headerTokens.add('[S]');
       if (remindBeforeMinutes >= 0 && remindBeforeMinutes != 60) {
-        parts.add('[W:$remindBeforeMinutes]');
+        headerTokens.add('[W:$remindBeforeMinutes]');
       }
     }
+
+    final normalizedTime = normalizeTimeString(dueTime);
+    final effectiveRec = recurrence ?? TaskRecurrence.fromLegacyDays(repeatDays);
+
+    if (normalizedTime != null) {
+      if (headerTokens.isNotEmpty) {
+        lines.add(headerTokens.join(' '));
+      }
+      lines.add('[Time:${normalizedTime.replaceAll(':', '.')}]');
+      if (effectiveRec != null) {
+        lines.add(effectiveRec.toTag());
+      }
+    } else if (effectiveRec != null) {
+      if (headerTokens.isNotEmpty) {
+        lines.add(headerTokens.join(' '));
+      }
+      lines.add(effectiveRec.toTag());
+    } else if (headerTokens.isNotEmpty) {
+      lines.add(headerTokens.join(' '));
+    }
+
     final trimmedNotes = (cleanNotes ?? '').trim();
     if (trimmedNotes.isNotEmpty) {
-      parts.add(trimmedNotes);
+      if (lines.isEmpty) {
+        return trimmedNotes;
+      }
+      lines.add(trimmedNotes);
     }
-    return parts.isEmpty ? null : parts.join(' ');
+    return lines.isEmpty ? null : lines.join('\n');
   }
-
-  static const List<String> _weekdayShortLabels = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
 
   bool get isSubtask => parent != null && parent!.isNotEmpty;
 
-  bool get hasDueTime =>
-      dueTime != null && _validTimePattern.hasMatch(dueTime!.trim());
+  TaskRecurrence? get effectiveRecurrence =>
+      recurrence ?? TaskRecurrence.fromLegacyDays(repeatDays);
 
-  bool get hasRepeat => repeatDays.isNotEmpty;
+  List<int> get effectiveRepeatDays =>
+      recurrence != null ? recurrence!.legacyRepeatDays : _normalizeRepeatDays(repeatDays);
 
-  String get repeatLabel {
-    final days = _normalizeRepeatDays(repeatDays);
-    if (days.isEmpty) return '';
-    if (days.length == 7) return 'Daily';
-    if (days.length == 5 &&
-        days[0] == 1 &&
-        days[1] == 2 &&
-        days[2] == 3 &&
-        days[3] == 4 &&
-        days[4] == 5) {
-      return 'Mon–Fri';
-    }
-    if (days.length == 2 && days[0] == 6 && days[1] == 7) {
-      return 'Weekends';
-    }
-    return days.map((d) => _weekdayShortLabels[d - 1]).join(', ');
-  }
+  bool get hasDueTime => normalizeTimeString(dueTime) != null;
 
-  /// Computes the next occurrence calendar date matching [repeatDays].
+  bool get hasRepeat => effectiveRecurrence != null;
+
+  String get repeatLabel => effectiveRecurrence?.label ?? '';
+
+  /// Computes the next occurrence calendar date matching [effectiveRecurrence].
   ///
-  /// When [from] is provided, the returned date is strictly after [from].
-  /// Otherwise, it is strictly after the later of [due] and today ([now]),
-  /// so completing an overdue repeating task skips straight to the next
-  /// upcoming occurrence instead of creating another overdue date.
+  /// Returns `null` if the task does not repeat or the recurrence has reached
+  /// its end date / occurrence count limit.
   DateTime? nextRepeatDate({DateTime? from, DateTime? now}) {
-    final days = _normalizeRepeatDays(repeatDays);
-    if (days.isEmpty) return null;
-
-    final DateTime anchor;
-    if (from != null) {
-      anchor = from;
-    } else {
-      final today = now ?? DateTime.now();
-      final todayDate = DateTime(today.year, today.month, today.day);
-      if (due != null) {
-        final dueDate = DateTime(due!.year, due!.month, due!.day);
-        anchor = dueDate.isAfter(todayDate) ? dueDate : todayDate;
-      } else {
-        anchor = todayDate;
-      }
-    }
-
-    var candidate = DateTime(anchor.year, anchor.month, anchor.day);
-    for (var i = 1; i <= 7; i++) {
-      candidate = candidate.add(const Duration(days: 1));
-      if (days.contains(candidate.weekday)) {
-        return candidate;
-      }
-    }
-    return null;
+    final rec = effectiveRecurrence;
+    if (rec == null) return null;
+    return rec.nextDate(currentDue: from ?? due, now: now);
   }
 
   /// Returns whether [now] is within the reminder countdown window for a
@@ -322,6 +339,8 @@ class TaskItemModel {
     String? dueTime,
     bool clearDueTime = false,
     List<int>? repeatDays,
+    TaskRecurrence? recurrence,
+    bool clearRecurrence = false,
     bool? isStarred,
     int? remindBeforeMinutes,
     String? parent,
@@ -330,6 +349,12 @@ class TaskItemModel {
     DateTime? completedAt,
     List<TaskItemModel>? subtasks,
   }) {
+    final nextRecurrence =
+        clearRecurrence ? null : (recurrence ?? this.recurrence);
+    final nextRepeatDays = clearRecurrence
+        ? const <int>[]
+        : (repeatDays ??
+            (recurrence != null ? recurrence.legacyRepeatDays : this.repeatDays));
     return TaskItemModel(
       id: id ?? this.id,
       taskListId: taskListId ?? this.taskListId,
@@ -339,7 +364,8 @@ class TaskItemModel {
       isCompleted: isCompleted ?? this.isCompleted,
       due: clearDue ? null : (due ?? this.due),
       dueTime: (clearDue || clearDueTime) ? null : (dueTime ?? this.dueTime),
-      repeatDays: repeatDays ?? this.repeatDays,
+      repeatDays: nextRepeatDays,
+      recurrence: nextRecurrence,
       isStarred: isStarred ?? this.isStarred,
       remindBeforeMinutes: remindBeforeMinutes ?? this.remindBeforeMinutes,
       parent: parent ?? this.parent,
@@ -381,6 +407,7 @@ class TaskItemModel {
       due: dueDate,
       dueTime: dueDate != null ? dueTime : null,
       repeatDays: parsed.repeatDays,
+      recurrence: parsed.recurrence,
       isStarred: parsed.isStarred,
       remindBeforeMinutes: parsed.remindBeforeMinutes,
       parent: task.parent,
@@ -400,6 +427,7 @@ class TaskItemModel {
         due != null ? dueTime : null,
         notes,
         repeatDays: repeatDays,
+        recurrence: recurrence,
         isStarred: isStarred,
         remindBeforeMinutes: remindBeforeMinutes,
       ),
@@ -424,7 +452,8 @@ class TaskItemModel {
                 '${due!.day.toString().padLeft(2, '0')}'
             : null,
         'dueTime': due != null ? dueTime : null,
-        'repeatDays': repeatDays,
+        'repeatDays': effectiveRepeatDays,
+        'recurrence': effectiveRecurrence?.toJson(),
         'repeatLabel': repeatLabel,
         'isStarred': isStarred,
         'remindBeforeMinutes': remindBeforeMinutes,

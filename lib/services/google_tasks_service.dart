@@ -2,6 +2,7 @@ import 'package:googleapis/tasks/v1.dart' as gtasks;
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_recurrence.dart';
 import 'google_auth_service.dart';
 
 class GoogleTasksService {
@@ -135,6 +136,7 @@ class GoogleTasksService {
     DateTime? due,
     String? dueTime,
     List<int> repeatDays = const [],
+    TaskRecurrence? recurrence,
     bool isStarred = false,
     int remindBeforeMinutes = 60,
     String? parentId,
@@ -147,6 +149,7 @@ class GoogleTasksService {
           due != null ? dueTime : null,
           notes,
           repeatDays: repeatDays,
+          recurrence: recurrence,
           isStarred: isStarred,
           remindBeforeMinutes: remindBeforeMinutes,
         ),
@@ -212,18 +215,30 @@ class GoogleTasksService {
   /// Advances a repeating [task] in place to its next scheduled occurrence
   /// date instead of creating a duplicate task in Google Tasks.
   ///
+  /// When the recurrence has reached its end date or occurrence count limit,
+  /// the task is marked completed with its final `completedCount`.
   /// Returns the updated task, or `null` if [task] has no repeat schedule.
   Future<TaskItemModel?> advanceRepeatingTask(
     TaskItemModel task, {
     DateTime? nextDue,
   }) async {
-    if (!task.hasRepeat) return null;
+    final rec = task.effectiveRecurrence;
+    if (rec == null) return null;
     final targetDue = nextDue ?? task.nextRepeatDate();
-    if (targetDue == null) return null;
+    final updatedRec = rec.markOccurrenceCompleted();
+
+    if (targetDue == null) {
+      final finished = task.copyWith(
+        isCompleted: true,
+        recurrence: updatedRec,
+      );
+      return updateTask(finished);
+    }
 
     final rescheduled = task.copyWith(
       isCompleted: false,
       due: targetDue,
+      recurrence: updatedRec,
     );
     return updateTask(rescheduled);
   }
@@ -234,6 +249,24 @@ class GoogleTasksService {
   }) async {
     await _withApi((api) async {
       await api.tasks.delete(taskListId, taskId);
+    });
+  }
+
+  /// Moves a task within Google Tasks (best-effort remote ordering).
+  Future<TaskItemModel> moveTask({
+    required String taskListId,
+    required String taskId,
+    String? previousTaskId,
+    String? parentId,
+  }) async {
+    return _withApi((api) async {
+      final moved = await api.tasks.move(
+        taskListId,
+        taskId,
+        previous: previousTaskId,
+        parent: parentId,
+      );
+      return TaskItemModel.fromGoogle(moved, taskListId: taskListId);
     });
   }
 }

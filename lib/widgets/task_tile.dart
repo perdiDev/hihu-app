@@ -18,6 +18,7 @@ class TaskTile extends StatefulWidget {
     required this.onAddSubtask,
     required this.onDeleteSubtask,
     this.compact = false,
+    this.dragIndex,
   });
 
   final TaskItemModel task;
@@ -28,6 +29,10 @@ class TaskTile extends StatefulWidget {
   final ValueChanged<String> onAddSubtask;
   final ValueChanged<TaskItemModel> onDeleteSubtask;
   final bool compact;
+
+  /// When non-null, renders a subtle drag handle wired to
+  /// [ReorderableDragStartListener] so the user can reorder this task.
+  final int? dragIndex;
 
   @override
   State<TaskTile> createState() => _TaskTileState();
@@ -259,6 +264,21 @@ class _TaskTileState extends State<TaskTile> {
                           },
                         ),
                       ),
+                      if (widget.dragIndex != null)
+                        ReorderableDragStartListener(
+                          index: widget.dragIndex!,
+                          child: SizedBox(
+                            width: 24,
+                            height: 26,
+                            child: Center(
+                              child: Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 17,
+                                color: palette.textMuted.withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                   AnimatedSize(

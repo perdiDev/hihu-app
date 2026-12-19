@@ -6,6 +6,7 @@ import '../models/task_alarm_config.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_recurrence.dart';
 import '../models/user_session.dart';
 import '../models/widget_config.dart';
 import '../services/app_database.dart';
@@ -59,6 +60,58 @@ class TasksController extends ChangeNotifier {
   String? _errorMessage;
   String _searchQuery = '';
   DateTime? _lastSyncedAt;
+  List<String> _taskListOrder = const [];
+  final Map<String, List<String>> _taskOrderByListId = {};
+
+  static String _listOrderKey(String userId) => '$userId:order:task_lists';
+  static String _taskOrderKey(String userId, String listId) =>
+      '$userId:order:tasks:$listId';
+
+  /// Applies a persisted list ID order to [lists]. Lists not present in
+  /// [orderedIds] keep their relative order at the end.
+  static List<TaskListModel> applyTaskListOrder(
+    List<TaskListModel> lists,
+    List<String> orderedIds,
+  ) {
+    if (orderedIds.isEmpty || lists.length <= 1) return lists;
+    final indexById = <String, int>{
+      for (var i = 0; i < orderedIds.length; i++) orderedIds[i]: i,
+    };
+    final result = List<TaskListModel>.of(lists);
+    result.sort((a, b) {
+      final idxA = indexById[a.id];
+      final idxB = indexById[b.id];
+      if (idxA != null && idxB != null) return idxA.compareTo(idxB);
+      if (idxA != null) return -1;
+      if (idxB != null) return 1;
+      return 0;
+    });
+    return result;
+  }
+
+  /// Applies a persisted pending-task ID order to [tasks]. Tasks in [orderedIds]
+  /// stay in that exact order at the top, followed by unordered pending tasks,
+  /// followed by completed tasks.
+  static List<TaskItemModel> applyTaskOrder(
+    List<TaskItemModel> tasks,
+    List<String> orderedIds,
+  ) {
+    if (orderedIds.isEmpty || tasks.length <= 1) return tasks;
+    final indexById = <String, int>{
+      for (var i = 0; i < orderedIds.length; i++) orderedIds[i]: i,
+    };
+    final pending = tasks.where((t) => !t.isCompleted).toList();
+    final completed = tasks.where((t) => t.isCompleted).toList();
+    pending.sort((a, b) {
+      final idxA = indexById[a.id];
+      final idxB = indexById[b.id];
+      if (idxA != null && idxB != null) return idxA.compareTo(idxB);
+      if (idxA != null) return -1;
+      if (idxB != null) return 1;
+      return 0;
+    });
+    return [...pending, ...completed];
+  }
 
   // Getters
   GoogleSignInAccount? get user => _user;
@@ -238,7 +291,11 @@ class TasksController extends ChangeNotifier {
   Future<void> _hydrateFromDatabase(UserSession session) async {
     try {
       final userId = session.userId;
-      final lists = await _db.getTaskLists(userId);
+      _taskListOrder = await _db.getIdOrder(_listOrderKey(userId));
+      final lists = applyTaskListOrder(
+        await _db.getTaskLists(userId),
+        _taskListOrder,
+      );
       _taskLists = lists;
 
       if (lists.isNotEmpty) {
@@ -248,14 +305,28 @@ class TasksController extends ChangeNotifier {
             ? preferredListId
             : lists.first.id;
 
-        _tasks = await _db.getTasksForList(userId, _activeListId!);
+        final activeOrder = await _db.getIdOrder(
+          _taskOrderKey(userId, _activeListId!),
+        );
+        _taskOrderByListId[_activeListId!] = activeOrder;
+        _tasks = applyTaskOrder(
+          await _db.getTasksForList(userId, _activeListId!),
+          activeOrder,
+        );
         _lastSyncedAt =
             await _db.getLastSyncTime('$userId:tasks:$_activeListId') ??
                 await _db.getLastSyncTime('$userId:task_lists');
 
         final focusId = focusTargetList?.id;
         if (focusId != null && focusId != _activeListId) {
-          _focusListTasks = await _db.getTasksForList(userId, focusId);
+          final focusOrder = await _db.getIdOrder(
+            _taskOrderKey(userId, focusId),
+          );
+          _taskOrderByListId[focusId] = focusOrder;
+          _focusListTasks = applyTaskOrder(
+            await _db.getTasksForList(userId, focusId),
+            focusOrder,
+          );
         } else {
           _focusListTasks = const [];
         }
@@ -359,6 +430,8 @@ class TasksController extends ChangeNotifier {
       _focusListTasks = [];
       _quietFocusEntries = [];
       _activeListId = null;
+      _taskListOrder = const [];
+      _taskOrderByListId.clear();
       _lastSyncedAt = null;
       _errorMessage = null;
       await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
@@ -386,7 +459,13 @@ class TasksController extends ChangeNotifier {
     if (userId != null) {
       // Load cached list immediately so tab/list switching feels instant.
       try {
-        _tasks = await _db.getTasksForList(userId, listId);
+        final order = _taskOrderByListId[listId] ??
+            await _db.getIdOrder(_taskOrderKey(userId, listId));
+        _taskOrderByListId[listId] = order;
+        _tasks = applyTaskOrder(
+          await _db.getTasksForList(userId, listId),
+          order,
+        );
       } catch (_) {
         _tasks = [];
       }
@@ -413,11 +492,14 @@ class TasksController extends ChangeNotifier {
     try {
       final userId = currentUserId;
       final fetchedLists = await _tasksService.fetchTaskLists();
-      _taskLists = fetchedLists;
+      if (userId != null && _taskListOrder.isEmpty) {
+        _taskListOrder = await _db.getIdOrder(_listOrderKey(userId));
+      }
+      _taskLists = applyTaskListOrder(fetchedLists, _taskListOrder);
 
       final now = DateTime.now();
       if (userId != null) {
-        unawaited(_db.replaceTaskLists(userId, fetchedLists, syncedAt: now));
+        unawaited(_db.replaceTaskLists(userId, _taskLists, syncedAt: now));
       }
 
       if (_taskLists.isEmpty) {
@@ -442,7 +524,12 @@ class TasksController extends ChangeNotifier {
           activeId,
           showCompleted: true,
         );
-        _tasks = fetchedTasks;
+        final order = _taskOrderByListId[activeId] ??
+            (userId != null
+                ? await _db.getIdOrder(_taskOrderKey(userId, activeId))
+                : const <String>[]);
+        _taskOrderByListId[activeId] = order;
+        _tasks = applyTaskOrder(fetchedTasks, order);
         if (userId != null) {
           unawaited(
             _db.replaceTasksForList(userId, activeId, fetchedTasks, syncedAt: now),
@@ -480,10 +567,15 @@ class TasksController extends ChangeNotifier {
       );
       if (_activeListId != listId) return;
       final now = DateTime.now();
-      _tasks = fetched;
+      final userId = currentUserId;
+      final order = _taskOrderByListId[listId] ??
+          (userId != null
+              ? await _db.getIdOrder(_taskOrderKey(userId, listId))
+              : const <String>[]);
+      _taskOrderByListId[listId] = order;
+      _tasks = applyTaskOrder(fetched, order);
       _lastSyncedAt = now;
 
-      final userId = currentUserId;
       if (userId != null) {
         unawaited(
           _db.replaceTasksForList(userId, listId, fetched, syncedAt: now),
@@ -550,6 +642,80 @@ class TasksController extends ChangeNotifier {
     }
   }
 
+  Future<void> reorderTaskLists(
+    int oldIndex,
+    int newIndex, {
+    bool adjustNewIndex = true,
+  }) async {
+    if (oldIndex < 0 || oldIndex >= _taskLists.length) return;
+    if (adjustNewIndex && newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    if (newIndex < 0 || newIndex >= _taskLists.length || oldIndex == newIndex) {
+      return;
+    }
+
+    final reordered = List<TaskListModel>.of(_taskLists);
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, moved);
+    _taskLists = reordered;
+    _taskListOrder = reordered.map((l) => l.id).toList();
+    notifyListeners();
+
+    final userId = currentUserId;
+    if (userId != null) {
+      unawaited(_db.setIdOrder(_listOrderKey(userId), _taskListOrder));
+      unawaited(_db.replaceTaskLists(userId, _taskLists));
+    }
+  }
+
+  Future<void> reorderPendingTasks(
+    int oldIndex,
+    int newIndex, {
+    bool adjustNewIndex = true,
+  }) async {
+    final listId = _activeListId;
+    if (listId == null) return;
+    final pending = _tasks.where((t) => !t.isCompleted).toList();
+    if (oldIndex < 0 || oldIndex >= pending.length) return;
+    if (adjustNewIndex && newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    if (newIndex < 0 || newIndex >= pending.length || oldIndex == newIndex) {
+      return;
+    }
+
+    final completed = _tasks.where((t) => t.isCompleted).toList();
+    final moved = pending.removeAt(oldIndex);
+    pending.insert(newIndex, moved);
+
+    final previousId = newIndex > 0 ? pending[newIndex - 1].id : null;
+    final newOrderIds = pending.map((t) => t.id).toList();
+
+    _taskOrderByListId[listId] = newOrderIds;
+    _tasks = [...pending, ...completed];
+    notifyListeners();
+
+    final userId = currentUserId;
+    if (userId != null) {
+      unawaited(_db.setIdOrder(_taskOrderKey(userId, listId), newOrderIds));
+    }
+
+    unawaited(pushCurrentToWidget());
+
+    if (isSignedIn) {
+      unawaited(
+        _tasksService
+            .moveTask(
+              taskListId: listId,
+              taskId: moved.id,
+              previousTaskId: previousId,
+            )
+            .catchError((_) => moved),
+      );
+    }
+  }
+
   Future<void> deleteTaskList(String listId) async {
     if (_taskLists.length <= 1) {
       _errorMessage = 'At least one task list must remain.';
@@ -559,9 +725,13 @@ class TasksController extends ChangeNotifier {
     try {
       await _tasksService.deleteTaskList(listId);
       _taskLists = _taskLists.where((l) => l.id != listId).toList();
+      _taskListOrder = _taskListOrder.where((id) => id != listId).toList();
+      _taskOrderByListId.remove(listId);
       final userId = currentUserId;
       if (userId != null) {
         unawaited(_db.deleteTaskListById(userId, listId));
+        unawaited(_db.setIdOrder(_listOrderKey(userId), _taskListOrder));
+        unawaited(_db.deleteSyncMetaKey(_taskOrderKey(userId, listId)));
       }
       if (_widgetConfig.selectedTaskListId == listId) {
         _widgetConfig = _widgetConfig.copyWith(clearSelectedTaskList: true);
@@ -610,6 +780,7 @@ class TasksController extends ChangeNotifier {
     DateTime? due,
     String? dueTime,
     List<int> repeatDays = const [],
+    TaskRecurrence? recurrence,
     bool isStarred = false,
     int remindBeforeMinutes = 60,
     String? parentId,
@@ -627,6 +798,7 @@ class TasksController extends ChangeNotifier {
         due: due,
         dueTime: dueTime,
         repeatDays: repeatDays,
+        recurrence: recurrence,
         isStarred: isStarred,
         remindBeforeMinutes: remindBeforeMinutes,
         parentId: parentId,
@@ -698,43 +870,49 @@ class TasksController extends ChangeNotifier {
     final userId = currentUserId;
 
     if (nextCompleted && task.hasRepeat) {
+      final rec = task.effectiveRecurrence!;
       final nextDue = task.nextRepeatDate();
-      if (nextDue != null) {
-        final rescheduled = task.copyWith(
-          isCompleted: false,
-          due: nextDue,
-        );
-        _replaceTaskInMemory(rescheduled);
-        if (userId != null) {
-          unawaited(_db.upsertTask(userId, rescheduled));
-        }
-        notifyListeners();
+      final updatedRec = rec.markOccurrenceCompleted();
+      final optimistic = nextDue != null
+          ? task.copyWith(
+              isCompleted: false,
+              due: nextDue,
+              recurrence: updatedRec,
+            )
+          : task.copyWith(
+              isCompleted: true,
+              recurrence: updatedRec,
+            );
+      _replaceTaskInMemory(optimistic);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, optimistic));
+      }
+      notifyListeners();
 
-        try {
-          final saved =
-              await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
-          if (saved != null) {
-            _replaceTaskInMemory(saved);
-            if (userId != null) {
-              unawaited(_db.upsertTask(userId, saved));
-            }
-          }
-          _lastSyncedAt = DateTime.now();
-          notifyListeners();
-          unawaited(pushCurrentToWidget());
-          unawaited(_syncAlarms());
-          return nextDue;
-        } catch (e) {
-          _replaceTaskInMemory(task);
+      try {
+        final saved =
+            await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
+        if (saved != null) {
+          _replaceTaskInMemory(saved);
           if (userId != null) {
-            unawaited(_db.upsertTask(userId, task));
+            unawaited(_db.upsertTask(userId, saved));
           }
-          _errorMessage = 'Failed to reschedule repeating task: $e';
-          notifyListeners();
-          return null;
-        } finally {
-          _inFlightToggleIds.remove(task.id);
         }
+        _lastSyncedAt = DateTime.now();
+        notifyListeners();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return nextDue;
+      } catch (e) {
+        _replaceTaskInMemory(task);
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, task));
+        }
+        _errorMessage = 'Failed to reschedule repeating task: $e';
+        notifyListeners();
+        return null;
+      } finally {
+        _inFlightToggleIds.remove(task.id);
       }
     }
 
@@ -856,9 +1034,26 @@ class TasksController extends ChangeNotifier {
   }
 
   void _sortTasks(List<TaskItemModel> list) {
+    final listId = list.isNotEmpty ? list.first.taskListId : _activeListId;
+    final customOrder = listId != null
+        ? (_taskOrderByListId[listId] ?? const <String>[])
+        : const <String>[];
+    final indexById = customOrder.isEmpty
+        ? null
+        : <String, int>{
+            for (var i = 0; i < customOrder.length; i++) customOrder[i]: i,
+          };
+
     list.sort((a, b) {
       if (a.isCompleted != b.isCompleted) {
         return a.isCompleted ? 1 : -1;
+      }
+      if (!a.isCompleted && indexById != null) {
+        final idxA = indexById[a.id];
+        final idxB = indexById[b.id];
+        if (idxA != null && idxB != null) return idxA.compareTo(idxB);
+        if (idxA != null) return -1;
+        if (idxB != null) return 1;
       }
       final prioCompare = a.priority.sortWeight.compareTo(b.priority.sortWeight);
       if (prioCompare != 0) return prioCompare;
@@ -1000,7 +1195,10 @@ class TasksController extends ChangeNotifier {
       try {
         final cached = await _db.getTasksForList(userId, listId);
         if (cached.isNotEmpty) {
-          _focusListTasks = cached;
+          final order = _taskOrderByListId[listId] ??
+              await _db.getIdOrder(_taskOrderKey(userId, listId));
+          _taskOrderByListId[listId] = order;
+          _focusListTasks = applyTaskOrder(cached, order);
           notifyListeners();
         }
       } catch (_) {
@@ -1012,7 +1210,11 @@ class TasksController extends ChangeNotifier {
         listId,
         showCompleted: true,
       );
-      _focusListTasks = fetched;
+      final order = _taskOrderByListId[listId] ??
+          (userId != null
+              ? await _db.getIdOrder(_taskOrderKey(userId, listId))
+              : const <String>[]);
+      _focusListTasks = applyTaskOrder(fetched, order);
       if (userId != null) {
         unawaited(_db.replaceTasksForList(userId, listId, fetched));
       }
@@ -1128,9 +1330,13 @@ class TasksController extends ChangeNotifier {
       try {
         final cached = await _db.getTasksForList(userId, listId);
         if (cached.isNotEmpty) {
+          final order = _taskOrderByListId[listId] ??
+              await _db.getIdOrder(_taskOrderKey(userId, listId));
+          _taskOrderByListId[listId] = order;
+          final ordered = applyTaskOrder(cached, order);
           return showCompleted
-              ? cached
-              : cached.where((t) => !t.isCompleted).toList();
+              ? ordered
+              : ordered.where((t) => !t.isCompleted).toList();
         }
       } catch (_) {
         // Fall through to remote fetch.
@@ -1144,7 +1350,11 @@ class TasksController extends ChangeNotifier {
       if (userId != null && showCompleted) {
         unawaited(_db.replaceTasksForList(userId, listId, fetched));
       }
-      return fetched;
+      final order = _taskOrderByListId[listId] ??
+          (userId != null
+              ? await _db.getIdOrder(_taskOrderKey(userId, listId))
+              : const <String>[]);
+      return applyTaskOrder(fetched, order);
     } catch (_) {
       return const [];
     }

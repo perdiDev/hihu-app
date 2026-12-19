@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gtask_widget/models/task_item_model.dart';
+import 'package:gtask_widget/models/task_list_model.dart';
 import 'package:gtask_widget/models/task_priority.dart';
+import 'package:gtask_widget/models/task_recurrence.dart';
+import 'package:gtask_widget/providers/tasks_controller.dart';
 import 'package:gtask_widget/services/google_tasks_service.dart';
 import 'package:gtask_widget/services/widget_bridge_service.dart';
 
@@ -110,18 +113,18 @@ void main() {
       expect(parsedB.cleanNotes, 'Call vendor');
     });
 
-    test('composes priority, valid time tag, and notes cleanly', () {
+    test('composes priority, valid time tag, and notes with newline format', () {
       expect(
         TaskItemModel.composeTaskNotes(
           TaskPriority.high,
           '18:45',
           'Send report',
         ),
-        '[P1] [T:18:45] Send report',
+        '[P1]\n[Time:18.45]\nSend report',
       );
       expect(
-        TaskItemModel.composeTaskNotes(TaskPriority.none, '07:00', ''),
-        '[T:07:00]',
+        TaskItemModel.composeTaskNotes(TaskPriority.none, '12:23', ''),
+        '[Time:12.23]',
       );
       expect(
         TaskItemModel.composeTaskNotes(TaskPriority.none, '99:99', 'Note'),
@@ -129,27 +132,163 @@ void main() {
       );
     });
 
-    test('parses and composes repeatDays, starred, and reminder window tags', () {
-      final parsed = TaskItemModel.parseTaskNotes(
+    test('parses legacy tags and composes [Time:HH.mm] enter [Occurent:...]', () {
+      final parsedLegacy = TaskItemModel.parseTaskNotes(
         '[P1] [T:17:00] [R:1,2,3,4,5] [S] [W:30] Absen pulang kerja',
       );
-      expect(parsed.priority, TaskPriority.high);
-      expect(parsed.dueTime, '17:00');
-      expect(parsed.repeatDays, [1, 2, 3, 4, 5]);
-      expect(parsed.isStarred, isTrue);
-      expect(parsed.remindBeforeMinutes, 30);
-      expect(parsed.cleanNotes, 'Absen pulang kerja');
+      expect(parsedLegacy.priority, TaskPriority.high);
+      expect(parsedLegacy.dueTime, '17:00');
+      expect(parsedLegacy.repeatDays, [1, 2, 3, 4, 5]);
+      expect(parsedLegacy.recurrence?.frequency, RecurrenceFrequency.week);
+      expect(parsedLegacy.recurrence?.daysOfWeek, [1, 2, 3, 4, 5]);
+      expect(parsedLegacy.isStarred, isTrue);
+      expect(parsedLegacy.remindBeforeMinutes, 30);
+      expect(parsedLegacy.cleanNotes, 'Absen pulang kerja');
+
+      final composed = TaskItemModel.composeTaskNotes(
+        TaskPriority.high,
+        '12:23',
+        'Absen pulang kerja',
+        repeatDays: [5, 1, 3, 2, 4, 4],
+        isStarred: true,
+        remindBeforeMinutes: 60,
+      );
+      expect(
+        composed,
+        '[P1] [S]\n[Time:12.23]\n[Occurent:every 1 week on Mon,Tue,Wed,Thu,Fri]\nAbsen pulang kerja',
+      );
+
+      final roundTrip = TaskItemModel.parseTaskNotes(composed);
+      expect(roundTrip.priority, TaskPriority.high);
+      expect(roundTrip.isStarred, isTrue);
+      expect(roundTrip.dueTime, '12:23');
+      expect(roundTrip.recurrence?.daysOfWeek, [1, 2, 3, 4, 5]);
+      expect(roundTrip.cleanNotes, 'Absen pulang kerja');
+    });
+
+    test('parses and composes full [Occurent:...] rules with start, end, and count', () {
+      final byDate = TaskItemModel.parseTaskNotes(
+        '[Time:12.23]\n[Occurent:every 2 weeks on Mon,Wed,Fri; start=2026-12-19; end=2027-01-31]\nStandup',
+      );
+      expect(byDate.dueTime, '12:23');
+      expect(byDate.cleanNotes, 'Standup');
+      expect(byDate.recurrence, isNotNull);
+      expect(byDate.recurrence!.frequency, RecurrenceFrequency.week);
+      expect(byDate.recurrence!.interval, 2);
+      expect(byDate.recurrence!.daysOfWeek, [1, 3, 5]);
+      expect(byDate.recurrence!.startDate, DateTime(2026, 12, 19));
+      expect(byDate.recurrence!.endType, RecurrenceEndType.onDate);
+      expect(byDate.recurrence!.endDate, DateTime(2027, 1, 31));
 
       expect(
         TaskItemModel.composeTaskNotes(
-          TaskPriority.high,
-          '17:00',
-          'Absen pulang kerja',
-          repeatDays: [5, 1, 3, 2, 4, 4],
-          isStarred: true,
-          remindBeforeMinutes: 60,
+          TaskPriority.none,
+          '12:23',
+          'Standup',
+          recurrence: byDate.recurrence,
         ),
-        '[P1] [T:17:00] [R:1,2,3,4,5] [S] Absen pulang kerja',
+        '[Time:12.23]\n[Occurent:every 2 weeks on Mon,Wed,Fri; start=2026-12-19; end=2027-01-31]\nStandup',
+      );
+
+      final byCount = TaskRecurrence(
+        frequency: RecurrenceFrequency.month,
+        interval: 1,
+        dayOfMonth: 15,
+        startDate: DateTime(2026, 12, 15),
+        endType: RecurrenceEndType.afterCount,
+        maxOccurrences: 6,
+        completedCount: 2,
+      );
+      final encoded = TaskItemModel.composeTaskNotes(
+        TaskPriority.none,
+        '09:00',
+        'Pay rent',
+        recurrence: byCount,
+      );
+      expect(
+        encoded,
+        '[Time:09.00]\n[Occurent:every 1 month on day 15; start=2026-12-15; count=6; done=2]\nPay rent',
+      );
+
+      final parsedCount = TaskItemModel.parseTaskNotes(encoded);
+      expect(parsedCount.recurrence, byCount);
+      expect(
+        TaskRecurrence.tryFromJsonString(byCount.toJsonString()),
+        byCount,
+      );
+    });
+
+    test('enforces end date, occurrence count, and month/year clamping', () {
+      final endingByDate = TaskRecurrence(
+        frequency: RecurrenceFrequency.day,
+        interval: 2,
+        startDate: DateTime(2026, 12, 19),
+        endType: RecurrenceEndType.onDate,
+        endDate: DateTime(2026, 12, 22),
+      );
+      expect(
+        endingByDate.nextDate(
+          currentDue: DateTime(2026, 12, 19),
+          now: DateTime(2026, 12, 19),
+        ),
+        DateTime(2026, 12, 21),
+      );
+      expect(
+        endingByDate.nextDate(
+          currentDue: DateTime(2026, 12, 21),
+          now: DateTime(2026, 12, 21),
+        ),
+        isNull,
+      );
+
+      final endingByCount = TaskRecurrence(
+        frequency: RecurrenceFrequency.day,
+        interval: 1,
+        startDate: DateTime(2026, 12, 19),
+        endType: RecurrenceEndType.afterCount,
+        maxOccurrences: 3,
+        completedCount: 1,
+      );
+      expect(
+        endingByCount.nextDate(
+          currentDue: DateTime(2026, 12, 19),
+          now: DateTime(2026, 12, 19),
+        ),
+        DateTime(2026, 12, 20),
+      );
+      expect(
+        endingByCount.markOccurrenceCompleted().nextDate(
+          currentDue: DateTime(2026, 12, 20),
+          now: DateTime(2026, 12, 20),
+        ),
+        isNull,
+      );
+
+      final monthEnd = TaskRecurrence(
+        frequency: RecurrenceFrequency.month,
+        interval: 1,
+        dayOfMonth: 31,
+        startDate: DateTime(2027, 1, 31),
+      );
+      expect(
+        monthEnd.nextDate(
+          currentDue: DateTime(2027, 1, 31),
+          now: DateTime(2027, 1, 31),
+        ),
+        DateTime(2027, 2, 28),
+      );
+
+      final leapYear = TaskRecurrence(
+        frequency: RecurrenceFrequency.year,
+        interval: 1,
+        startDate: DateTime(2024, 2, 29),
+      );
+      expect(
+        leapYear.nextDate(
+          currentDue: DateTime(2024, 2, 29),
+          now: DateTime(2024, 2, 29),
+        ),
+        DateTime(2025, 2, 28),
       );
     });
 
@@ -211,6 +350,49 @@ void main() {
         now: DateTime(2026, 12, 19, 16, 10),
       );
       expect(queue.first.id, 's1');
+    });
+  });
+
+  group('Custom drag-and-drop ordering', () {
+    test('applyTaskOrder places ordered pending tasks first and keeps completed last', () {
+      const tasks = [
+        TaskItemModel(id: 'a', taskListId: 'l1', title: 'A', priority: TaskPriority.high),
+        TaskItemModel(id: 'b', taskListId: 'l1', title: 'B', priority: TaskPriority.low),
+        TaskItemModel(id: 'c', taskListId: 'l1', title: 'C'),
+        TaskItemModel(id: 'd', taskListId: 'l1', title: 'D', isCompleted: true),
+        TaskItemModel(id: 'new1', taskListId: 'l1', title: 'New'),
+      ];
+
+      final reordered = TasksController.applyTaskOrder(tasks, ['c', 'b', 'a']);
+      expect(
+        reordered.map((t) => t.id).toList(),
+        ['c', 'b', 'a', 'new1', 'd'],
+      );
+    });
+
+    test('applyTaskOrder keeps original order when saved order is empty', () {
+      const tasks = [
+        TaskItemModel(id: 'a', taskListId: 'l1', title: 'A'),
+        TaskItemModel(id: 'b', taskListId: 'l1', title: 'B'),
+      ];
+
+      final unchanged = TasksController.applyTaskOrder(tasks, const []);
+      expect(unchanged.map((t) => t.id).toList(), ['a', 'b']);
+    });
+
+    test('applyTaskListOrder respects custom order and appends new lists', () {
+      const lists = [
+        TaskListModel(id: 'l1', title: 'Work'),
+        TaskListModel(id: 'l2', title: 'Personal'),
+        TaskListModel(id: 'l3', title: 'Groceries'),
+        TaskListModel(id: 'l4', title: 'Ideas'),
+      ];
+
+      final reordered = TasksController.applyTaskListOrder(lists, ['l3', 'l1']);
+      expect(
+        reordered.map((l) => l.id).toList(),
+        ['l3', 'l1', 'l2', 'l4'],
+      );
     });
   });
 }
