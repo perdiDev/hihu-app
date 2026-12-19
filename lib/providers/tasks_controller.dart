@@ -403,11 +403,45 @@ class TasksController extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleTaskCompletion(TaskItemModel task) async {
-    if (_inFlightToggleIds.contains(task.id)) return;
+  /// Toggles completion for [task].
+  ///
+  /// For repeating tasks that are being completed, the existing task is
+  /// rescheduled in place to its next repeat date instead of creating a
+  /// duplicate copy, and that next due date is returned. Returns `null`
+  /// otherwise.
+  Future<DateTime?> toggleTaskCompletion(TaskItemModel task) async {
+    if (_inFlightToggleIds.contains(task.id)) return null;
     _inFlightToggleIds.add(task.id);
 
     final nextCompleted = !task.isCompleted;
+
+    if (nextCompleted && task.hasRepeat) {
+      final nextDue = task.nextRepeatDate();
+      if (nextDue != null) {
+        final rescheduled = task.copyWith(
+          isCompleted: false,
+          due: nextDue,
+        );
+        _replaceTaskInMemory(rescheduled);
+        notifyListeners();
+
+        try {
+          await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
+          _lastSyncedAt = DateTime.now();
+          await pushCurrentToWidget();
+          notifyListeners();
+          return nextDue;
+        } catch (e) {
+          _replaceTaskInMemory(task);
+          _errorMessage = 'Failed to reschedule repeating task: $e';
+          notifyListeners();
+          return null;
+        } finally {
+          _inFlightToggleIds.remove(task.id);
+        }
+      }
+    }
+
     // Optimistic UI update
     _replaceTaskInMemory(task.copyWith(isCompleted: nextCompleted));
     notifyListeners();
@@ -418,18 +452,15 @@ class TasksController extends ChangeNotifier {
         taskId: task.id,
         completed: nextCompleted,
       );
-      if (nextCompleted && task.hasRepeat) {
-        await _tasksService.createNextRepeatOccurrence(task);
-        await fetchActiveListTasks();
-        return;
-      }
       _lastSyncedAt = DateTime.now();
       await pushCurrentToWidget();
+      return null;
     } catch (e) {
       // Revert on failure
       _replaceTaskInMemory(task);
       _errorMessage = 'Failed to update task status: $e';
       notifyListeners();
+      return null;
     } finally {
       _inFlightToggleIds.remove(task.id);
     }
@@ -463,7 +494,17 @@ class TasksController extends ChangeNotifier {
         if (a.isCompleted != b.isCompleted) {
           return a.isCompleted ? 1 : -1;
         }
-        return a.priority.sortWeight.compareTo(b.priority.sortWeight);
+        final prioCompare = a.priority.sortWeight.compareTo(b.priority.sortWeight);
+        if (prioCompare != 0) return prioCompare;
+        if (a.due != null && b.due != null) {
+          final dueCompare = a.due!.compareTo(b.due!);
+          if (dueCompare != 0) return dueCompare;
+        } else if (a.due != null) {
+          return -1;
+        } else if (b.due != null) {
+          return 1;
+        }
+        return (a.position ?? '').compareTo(b.position ?? '');
       });
       _tasks = list;
       return;

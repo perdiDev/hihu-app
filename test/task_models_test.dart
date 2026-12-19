@@ -163,7 +163,30 @@ void main() {
         repeatDays: const [1, 2, 3, 4, 5],
       );
       expect(fridayTask.repeatLabel, 'Mon–Fri');
-      expect(fridayTask.nextRepeatDate(), DateTime(2026, 12, 21)); // Monday
+      expect(
+        fridayTask.nextRepeatDate(now: DateTime(2026, 12, 18)),
+        DateTime(2026, 12, 21), // Monday
+      );
+    });
+
+    test('skips overdue dates when advancing repeating task from today', () {
+      final overdueDaily = TaskItemModel(
+        id: 'r2',
+        taskListId: 'l1',
+        title: 'Minum air',
+        due: DateTime(2026, 12, 14), // 5 days overdue
+        repeatDays: const [1, 2, 3, 4, 5, 6, 7],
+      );
+      expect(
+        overdueDaily.nextRepeatDate(now: DateTime(2026, 12, 19)),
+        DateTime(2026, 12, 20), // tomorrow, not Dec 15
+      );
+
+      final futureDaily = overdueDaily.copyWith(due: DateTime(2026, 12, 22));
+      expect(
+        futureDaily.nextRepeatDate(now: DateTime(2026, 12, 19)),
+        DateTime(2026, 12, 23), // keeps advancing from future due date
+      );
     });
 
     test('activates starred reminder window only within lead time', () {

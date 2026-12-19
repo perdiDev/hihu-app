@@ -222,12 +222,30 @@ class TaskItemModel {
     return days.map((d) => _weekdayShortLabels[d - 1]).join(', ');
   }
 
-  /// Computes the next occurrence calendar date strictly after [from] (or
-  /// `due ?? DateTime.now()`) matching [repeatDays].
-  DateTime? nextRepeatDate({DateTime? from}) {
+  /// Computes the next occurrence calendar date matching [repeatDays].
+  ///
+  /// When [from] is provided, the returned date is strictly after [from].
+  /// Otherwise, it is strictly after the later of [due] and today ([now]),
+  /// so completing an overdue repeating task skips straight to the next
+  /// upcoming occurrence instead of creating another overdue date.
+  DateTime? nextRepeatDate({DateTime? from, DateTime? now}) {
     final days = _normalizeRepeatDays(repeatDays);
     if (days.isEmpty) return null;
-    final anchor = from ?? due ?? DateTime.now();
+
+    final DateTime anchor;
+    if (from != null) {
+      anchor = from;
+    } else {
+      final today = now ?? DateTime.now();
+      final todayDate = DateTime(today.year, today.month, today.day);
+      if (due != null) {
+        final dueDate = DateTime(due!.year, due!.month, due!.day);
+        anchor = dueDate.isAfter(todayDate) ? dueDate : todayDate;
+      } else {
+        anchor = todayDate;
+      }
+    }
+
     var candidate = DateTime(anchor.year, anchor.month, anchor.day);
     for (var i = 1; i <= 7; i++) {
       candidate = candidate.add(const Duration(days: 1));

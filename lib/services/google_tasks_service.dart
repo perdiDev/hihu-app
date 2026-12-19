@@ -207,60 +207,23 @@ class GoogleTasksService {
     });
   }
 
-  /// Creates the next pending occurrence for a repeating [task] when it is
-  /// completed. Returns the newly created task, or `null` if [task] does not
-  /// repeat or an equivalent pending occurrence already exists.
-  Future<TaskItemModel?> createNextRepeatOccurrence(TaskItemModel task) async {
+  /// Advances a repeating [task] in place to its next scheduled occurrence
+  /// date instead of creating a duplicate task in Google Tasks.
+  ///
+  /// Returns the updated task, or `null` if [task] has no repeat schedule.
+  Future<TaskItemModel?> advanceRepeatingTask(
+    TaskItemModel task, {
+    DateTime? nextDue,
+  }) async {
     if (!task.hasRepeat) return null;
-    final nextDue = task.nextRepeatDate();
-    if (nextDue == null) return null;
+    final targetDue = nextDue ?? task.nextRepeatDate();
+    if (targetDue == null) return null;
 
-    // Prevent duplicate stacked occurrences if triggered twice (e.g. rapid taps
-    // or widget + app completing the same repeating task).
-    try {
-      final existingTasks = await fetchTasks(
-        task.taskListId,
-        showCompleted: false,
-      );
-      final normalizedTitle = task.title.trim().toLowerCase();
-      final alreadyExists = _flattenTasks(existingTasks).any((candidate) {
-        if (candidate.isCompleted) return false;
-        if (candidate.title.trim().toLowerCase() != normalizedTitle) {
-          return false;
-        }
-        if (candidate.parent != task.parent) return false;
-        final d = candidate.due;
-        if (d == null) return false;
-        return d.year == nextDue.year &&
-            d.month == nextDue.month &&
-            d.day == nextDue.day;
-      });
-      if (alreadyExists) return null;
-    } catch (_) {
-      // If lookup fails transiently, continue to avoid losing the next occurrence.
-    }
-
-    return createTask(
-      taskListId: task.taskListId,
-      title: task.title,
-      notes: task.notes,
-      priority: task.priority,
-      due: nextDue,
-      dueTime: task.dueTime,
-      repeatDays: task.repeatDays,
-      isStarred: task.isStarred,
-      remindBeforeMinutes: task.remindBeforeMinutes,
-      parentId: task.parent,
+    final rescheduled = task.copyWith(
+      isCompleted: false,
+      due: targetDue,
     );
-  }
-
-  static Iterable<TaskItemModel> _flattenTasks(List<TaskItemModel> roots) sync* {
-    for (final root in roots) {
-      yield root;
-      for (final sub in root.subtasks) {
-        yield sub;
-      }
-    }
+    return updateTask(rescheduled);
   }
 
   Future<void> deleteTask({

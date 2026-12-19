@@ -45,16 +45,17 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
               )
             : null;
         final wasAlreadyCompleted = existing?.isCompleted ?? false;
-        await tasksService.toggleTaskCompletion(
-          taskListId: listId,
-          taskId: taskId,
-          completed: nextCompleted,
-        );
         if (nextCompleted &&
             existing != null &&
             !wasAlreadyCompleted &&
             existing.hasRepeat) {
-          await tasksService.createNextRepeatOccurrence(existing);
+          await tasksService.advanceRepeatingTask(existing);
+        } else {
+          await tasksService.toggleTaskCompletion(
+            taskListId: listId,
+            taskId: taskId,
+            completed: nextCompleted,
+          );
         }
       }
     }

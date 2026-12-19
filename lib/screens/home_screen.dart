@@ -449,8 +449,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           TaskTile(
                             task: task,
                             compact: controller.widgetConfig.compactMode,
-                            onToggle: () =>
-                                controller.toggleTaskCompletion(task),
+                            onToggle: () async {
+                              final previous = task;
+                              final nextDue =
+                                  await controller.toggleTaskCompletion(task);
+                              if (!context.mounted || nextDue == null) return;
+                              final label =
+                                  DateFormat('EEE, d MMM').format(nextDue);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Done · Next: $label',
+                                  ),
+                                  action: SnackBarAction(
+                                    label: 'Undo',
+                                    onPressed: () {
+                                      controller.updateTask(previous);
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
                             onEdit: () => _openEditor(controller, existing: task),
                             onDelete: () async {
                               final deleted = await controller.deleteTask(task);
