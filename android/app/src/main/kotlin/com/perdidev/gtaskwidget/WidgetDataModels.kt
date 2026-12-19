@@ -84,6 +84,7 @@ data class WidgetVisualConfig(
     val quietAlignment: String = "left",
     val quietTypography: String = "sans",
     val quietShowCategoryLabel: Boolean = true,
+    val themePreset: String = "minimal",
 ) {
     fun customBackgroundBaseColor(): Int? {
         val hex = backgroundColorHex?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -184,6 +185,10 @@ data class WidgetSnapshot(
                     quietAlignment = cfgObj.optString("quietAlignment", "left"),
                     quietTypography = cfgObj.optString("quietTypography", "sans"),
                     quietShowCategoryLabel = cfgObj.optBoolean("quietShowCategoryLabel", true),
+                    themePreset = cfgObj.optString(
+                        "themePreset",
+                        root.optString("themePreset", "minimal"),
+                    ),
                 )
 
                 val tasks = parseTaskArray(root.optJSONArray("tasks"))
@@ -410,6 +415,55 @@ data class WidgetSnapshot(
             )
             if (calendarIds.isNotEmpty()) {
                 GTaskCalendarWidgetProvider().onUpdate(context, manager, calendarIds, prefs)
+            }
+
+            val notesIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskNotesWidgetProvider::class.java)
+            )
+            if (notesIds.isNotEmpty()) {
+                GTaskNotesWidgetProvider().onUpdate(context, manager, notesIds, prefs)
+            }
+
+            val timeDateIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskTimeDateWidgetProvider::class.java)
+            )
+            if (timeDateIds.isNotEmpty()) {
+                GTaskTimeDateWidgetProvider().onUpdate(context, manager, timeDateIds, prefs)
+            }
+
+            val timeNowIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskTimeWidgetProvider::class.java)
+            )
+            if (timeNowIds.isNotEmpty()) {
+                GTaskTimeWidgetProvider().onUpdate(context, manager, timeNowIds, prefs)
+            }
+
+            val timeDateSqIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskTimeDateSquareWidgetProvider::class.java)
+            )
+            if (timeDateSqIds.isNotEmpty()) {
+                GTaskTimeDateSquareWidgetProvider().onUpdate(context, manager, timeDateSqIds, prefs)
+            }
+
+            val timeNowSqIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskTimeSquareWidgetProvider::class.java)
+            )
+            if (timeNowSqIds.isNotEmpty()) {
+                GTaskTimeSquareWidgetProvider().onUpdate(context, manager, timeNowSqIds, prefs)
+            }
+
+            val musicIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskMusicWidgetProvider::class.java)
+            )
+            if (musicIds.isNotEmpty()) {
+                GTaskMusicWidgetProvider().onUpdate(context, manager, musicIds, prefs)
+            }
+
+            val musicSqIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskMusicSquareWidgetProvider::class.java)
+            )
+            if (musicSqIds.isNotEmpty()) {
+                GTaskMusicSquareWidgetProvider().onUpdate(context, manager, musicSqIds, prefs)
             }
         }
     }

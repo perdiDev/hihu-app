@@ -136,6 +136,116 @@
                 android:resource="@xml/gtask_calendar_widget_info" />
         </receiver>
 
+        <!-- 7. Notes Widget (pinned & recent notes with quick add) -->
+        <receiver
+            android:name=".GTaskNotesWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_notes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_notes_widget_info" />
+        </receiver>
+
+        <!-- 8. Time & Date Widget (4x2) -->
+        <receiver
+            android:name=".GTaskTimeDateWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_date_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_time_date_widget_info" />
+        </receiver>
+
+        <!-- 9. Time Now Widget (4x1) -->
+        <receiver
+            android:name=".GTaskTimeWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_now_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_time_widget_info" />
+        </receiver>
+
+        <!-- 10. Time & Date 2x2 Widget -->
+        <receiver
+            android:name=".GTaskTimeDateSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_date_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_time_date_square_widget_info" />
+        </receiver>
+
+        <!-- 11. Time Now 2x2 Widget -->
+        <receiver
+            android:name=".GTaskTimeSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_time_now_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_time_square_widget_info" />
+        </receiver>
+
+        <!-- 12. Music Widget (4x2) -->
+        <receiver
+            android:name=".GTaskMusicWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PLAY_PAUSE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_NEXT" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PREV" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_OPEN_PLAYER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_music_widget_info" />
+        </receiver>
+
+        <!-- 13. Music 2x2 Widget -->
+        <receiver
+            android:name=".GTaskMusicSquareWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_music_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PLAY_PAUSE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_NEXT" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PREV" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_OPEN_PLAYER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_music_square_widget_info" />
+        </receiver>
+
+        <!-- NotificationListenerService for live music metadata & playback controls -->
+        <service
+            android:name=".GTaskMusicListenerService"
+            android:label="@string/widget_music_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- RemoteViewsService for scrollable interactive task list inside the widget -->
         <service
             android:name=".GTaskWidgetService"

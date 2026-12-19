@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="2dp">
+
+    <ImageView
+        android:id="@+id/music_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="Music widget background" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <!-- Album artwork / fallback note card -->
+        <FrameLayout
+            android:id="@+id/music_art_frame"
+            android:layout_width="86dp"
+            android:layout_height="86dp"
+            android:background="@drawable/music_art_placeholder_bg">
+
+            <ImageView
+                android:id="@+id/music_art"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="Album artwork" />
+
+            <ImageView
+                android:id="@+id/music_art_fallback"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_music_note"
+                android:contentDescription="Music icon" />
+        </FrameLayout>
+
+        <!-- Track details, equalizer, progress & controls -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/music_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Nothing playing"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="#F1F4F8"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <!-- Animated equalizer when playing -->
+                <ViewFlipper
+                    android:id="@+id/music_eq_anim"
+                    android:layout_width="18dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="8dp"
+                    android:autoStart="true"
+                    android:flipInterval="220"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/music_eq_f1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/anim_eq_1"
+                        android:contentDescription="Equalizer frame 1" />
+
+                    <ImageView
+                        android:id="@+id/music_eq_f2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/anim_eq_2"
+                        android:contentDescription="Equalizer frame 2" />
+
+                    <ImageView
+                        android:id="@+id/music_eq_f3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/anim_eq_3"
+                        android:contentDescription="Equalizer frame 3" />
+
+                    <ImageView
+                        android:id="@+id/music_eq_f4"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/anim_eq_4"
+                        android:contentDescription="Equalizer frame 4" />
+                </ViewFlipper>
+
+                <ImageView
+                    android:id="@+id/music_eq_idle"
+                    android:layout_width="18dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/anim_eq_idle"
+                    android:contentDescription="Equalizer idle" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/music_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Tap to connect music"
+                android:textSize="12sp"
+                android:textColor="#DCE4F0"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <ProgressBar
+                android:id="@+id/music_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="10dp"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/music_progress_bar" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <Chronometer
+                    android:id="@+id/music_chrono"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
+                    android:textSize="11sp"
+                    android:textColor="#B8FFFFFF" />
+
+                <ImageButton
+                    android:id="@+id/music_btn_prev"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@android:color/transparent"
+                    android:src="@drawable/ic_widget_prev"
+                    android:padding="5dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Previous track" />
+
+                <ImageButton
+                    android:id="@+id/music_btn_play_pause"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/music_play_circle"
+                    android:src="@drawable/ic_widget_play"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Play or pause" />
+
+                <ImageButton
+                    android:id="@+id/music_btn_next"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@android:color/transparent"
+                    android:src="@drawable/ic_widget_next"
+                    android:padding="5dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Next track" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

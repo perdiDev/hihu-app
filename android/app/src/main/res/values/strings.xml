@@ -14,4 +14,18 @@
     <string name="widget_quick_add_description">Single-row quick add bar for normal and high-priority tasks.</string>
     <string name="widget_calendar_name">hihuu Calendar</string>
     <string name="widget_calendar_description">Frosted glass calendar with interactive Weekly arc and Monthly grid toggle.</string>
+    <string name="widget_notes_name">hihuu Notes</string>
+    <string name="widget_notes_description">Pinned and recent notes with quick capture straight to your editor.</string>
+    <string name="widget_time_date_name">hihuu Time &amp; Date</string>
+    <string name="widget_time_date_description">Modern frosted glass clock with animated live dot and full date.</string>
+    <string name="widget_time_now_name">hihuu Time Now</string>
+    <string name="widget_time_now_description">Sleek minimal time display with subtle animated live indicator.</string>
+    <string name="widget_time_date_square_name">hihuu Time &amp; Date 2×2</string>
+    <string name="widget_time_date_square_description">Compact 2×2 editorial clock with weekday, animated dot, and date.</string>
+    <string name="widget_time_now_square_name">hihuu Time Now 2×2</string>
+    <string name="widget_time_now_square_description">Bold stacked 2×2 hour and minute clock with animated live dot.</string>
+    <string name="widget_music_name">hihuu Music</string>
+    <string name="widget_music_description">Now playing glass card with animated equalizer and playback controls.</string>
+    <string name="widget_music_square_name">hihuu Music 2×2</string>
+    <string name="widget_music_square_description">Compact 2×2 music tile with album art, animated equalizer, and controls.</string>
 </resources>
