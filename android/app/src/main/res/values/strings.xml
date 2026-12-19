@@ -1,5 +1,13 @@
 <resources>
     <string name="app_name">GTask Widget</string>
-    <string name="widget_name">GTask Todo Widget</string>
-    <string name="widget_description">Interactive Google Tasks widget with custom theme, opacity, and accent color.</string>
+    <string name="widget_name">GTask Task List</string>
+    <string name="widget_description">Scrollable Google Tasks list with checkboxes, quick add, and sync.</string>
+    <string name="widget_focus_name">GTask Focus Pin</string>
+    <string name="widget_focus_description">Shows your pinned task queue with tap-to-complete and auto-advance to the next task.</string>
+    <string name="widget_today_name">GTask Today &amp; Due</string>
+    <string name="widget_today_description">Shows only overdue and due-today tasks sorted by urgency.</string>
+    <string name="widget_progress_name">GTask Progress</string>
+    <string name="widget_progress_description">Displays completion progress bar with pending, overdue, and done counts.</string>
+    <string name="widget_quick_add_name">GTask Quick Capture</string>
+    <string name="widget_quick_add_description">Single-row quick add bar for normal and high-priority tasks.</string>
 </resources>

@@ -1,0 +1,156 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/focus_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Background surface (customizable color & opacity, shifts on countdown/overdue) -->
+    <ImageView
+        android:id="@+id/focus_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_bg" />
+
+    <!-- Default hairline border -->
+    <ImageView
+        android:id="@+id/focus_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_border" />
+
+    <!-- Warm amber border shown when countdown is actively running -->
+    <ImageView
+        android:id="@+id/focus_countdown_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_countdown_border"
+        android:visibility="gone" />
+
+    <!-- Sharp crimson border shown ONLY when overdue -->
+    <ImageView
+        android:id="@+id/focus_urgent_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_urgent_border"
+        android:visibility="gone" />
+
+    <!-- Entire card is tappable to mark complete & advance queue -->
+    <FrameLayout
+        android:id="@+id/focus_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_focus_tap_ripple"
+        android:paddingStart="18dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="14dp">
+
+        <!-- Subtle queue counter in top-right when >1 task is queued -->
+        <TextView
+            android:id="@+id/focus_queue_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:fontFamily="monospace"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="0.04"
+            android:text="1/3"
+            android:textColor="#99F4F4F0"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Main centered column: top time pill + prominent hero title / quote -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <!-- Centered time / live countdown pill -->
+            <LinearLayout
+                android:id="@+id/focus_time_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/focus_time_pill"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <Chronometer
+                    android:id="@+id/focus_timer_chrono"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:fontFeatureSettings="tnum"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.02"
+                    android:maxLines="1"
+                    android:textColor="#FFFBBF24"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/focus_timer_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:fontFeatureSettings="tnum"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:maxLines="1"
+                    android:text="12:30"
+                    android:textColor="#FFF5F5F3"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- BIG, bold, centered hero task title OR motivational quote when finished -->
+            <TextView
+                android:id="@+id/focus_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.025"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="2"
+                android:text="The world will be better"
+                android:textAlignment="center"
+                android:textColor="#FFF5F5F3"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <!-- Quiet meta line shown only when needed (e.g. repeat days / overdue days) -->
+            <TextView
+                android:id="@+id/focus_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:ellipsize="end"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.08"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#999CA3AF"
+                android:textSize="10sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

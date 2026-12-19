@@ -11,16 +11,25 @@ import android.widget.RemoteViewsService
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 class GTaskWidgetService : RemoteViewsService() {
+    companion object {
+        const val EXTRA_MODE = "com.perdidev.gtaskwidget.EXTRA_MODE"
+        const val MODE_ALL = "all"
+        const val MODE_DUE = "due"
+    }
+
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
-        return GTaskRemoteViewsFactory(applicationContext)
+        val mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_ALL
+        return GTaskRemoteViewsFactory(applicationContext, mode)
     }
 }
 
 private class GTaskRemoteViewsFactory(
     private val context: Context,
+    private val mode: String,
 ) : RemoteViewsService.RemoteViewsFactory {
 
     private var snapshot: WidgetSnapshot = WidgetSnapshot()
+    private var visibleTasks: List<WidgetTaskItem> = emptyList()
 
     override fun onCreate() {
         loadSnapshot()
@@ -34,15 +43,20 @@ private class GTaskRemoteViewsFactory(
         val prefs = HomeWidgetPlugin.getData(context)
         val raw = prefs.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         snapshot = WidgetSnapshot.fromJson(raw)
+        visibleTasks = if (mode == GTaskWidgetService.MODE_DUE) {
+            snapshot.dueTasks.filter { !it.isCompleted }
+        } else {
+            snapshot.tasks
+        }
     }
 
     override fun onDestroy() {}
 
-    override fun getCount(): Int = if (snapshot.isSignedIn) snapshot.tasks.size else 0
+    override fun getCount(): Int = if (snapshot.isSignedIn) visibleTasks.size else 0
 
     override fun getViewAt(position: Int): RemoteViews? {
-        if (position < 0 || position >= snapshot.tasks.size) return null
-        val task = snapshot.tasks[position]
+        if (position < 0 || position >= visibleTasks.size) return null
+        val task = visibleTasks[position]
         val cfg = snapshot.config
         val isDark = cfg.isDark(context)
         val accent = cfg.accentColor()

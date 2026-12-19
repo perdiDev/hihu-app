@@ -2,7 +2,6 @@ package com.perdidev.gtaskwidget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -31,28 +30,27 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             val taskId = uri?.getQueryParameter("taskId")
             val nextCompleted = uri?.getQueryParameter("completed") == "true"
 
+            var shouldBroadcast = true
             if (!taskId.isNullOrBlank()) {
                 // 1) Optimistically update local snapshot so checkbox & strikethrough flip immediately
                 val prefs = HomeWidgetPlugin.getData(context)
+                val raw = prefs.getString(WidgetSnapshot.PAYLOAD_KEY, null)
                 val updatedJson = WidgetSnapshot.toggleTaskInJson(
-                    prefs.getString(WidgetSnapshot.PAYLOAD_KEY, null),
+                    raw,
                     taskId,
                     nextCompleted,
                 )
                 if (updatedJson != null) {
                     prefs.edit().putString(WidgetSnapshot.PAYLOAD_KEY, updatedJson).commit()
-                    val appWidgetManager = AppWidgetManager.getInstance(context)
-                    val ids = appWidgetManager.getAppWidgetIds(
-                        ComponentName(context, GTaskWidgetProvider::class.java)
-                    )
-                    if (ids.isNotEmpty()) {
-                        onUpdate(context, appWidgetManager, ids, prefs)
-                    }
+                    WidgetSnapshot.refreshAllWidgetProviders(context)
+                } else if (!raw.isNullOrBlank()) {
+                    // Already toggled (rapid double-tap) -> ignore duplicate broadcast.
+                    shouldBroadcast = false
                 }
             }
 
             // 2) Forward the toggle URI to home_widget's background receiver to sync with Google Tasks
-            if (uri != null) {
+            if (shouldBroadcast && uri != null) {
                 val bgIntent = Intent(context, HomeWidgetBackgroundReceiver::class.java).apply {
                     action = HOME_WIDGET_BACKGROUND_ACTION
                     data = uri

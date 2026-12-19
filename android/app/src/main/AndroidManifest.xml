@@ -36,7 +36,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Custom Google Tasks Home Screen Widget -->
+        <!-- 1. Full Scrollable Task List Widget -->
         <receiver
             android:name=".GTaskWidgetProvider"
             android:exported="true"
@@ -49,6 +49,59 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/gtask_widget_info" />
+        </receiver>
+
+        <!-- 2. Focus Pin Widget (monitors 1 task in 1 list; urgent when overdue) -->
+        <receiver
+            android:name=".GTaskFocusWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_TOGGLE_FOCUS" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_focus_widget_info" />
+        </receiver>
+
+        <!-- 3. Today & Due Widget (overdue + due today only) -->
+        <receiver
+            android:name=".GTaskTodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_today_widget_info" />
+        </receiver>
+
+        <!-- 4. Progress Summary Widget -->
+        <receiver
+            android:name=".GTaskProgressWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_progress_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_progress_widget_info" />
+        </receiver>
+
+        <!-- 5. Quick Capture Bar Widget -->
+        <receiver
+            android:name=".GTaskQuickAddWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_add_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_quick_add_widget_info" />
         </receiver>
 
         <!-- RemoteViewsService for scrollable interactive task list inside the widget -->
