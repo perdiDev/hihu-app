@@ -63,11 +63,11 @@ class WidgetBridgeService {
     final clock = now ?? DateTime.now();
     final pending = <TaskItemModel>[];
     for (final task in sourceTasks) {
-      if (!task.isCompleted) {
+      if (task.isPendingForToday(clock)) {
         pending.add(task);
       }
       for (final sub in task.subtasks) {
-        if (!sub.isCompleted) {
+        if (sub.isPendingForToday(clock)) {
           pending.add(sub);
         }
       }
@@ -123,11 +123,11 @@ class WidgetBridgeService {
     final pending = <({TaskItemModel task, String categoryTitle})>[];
     for (final entry in source) {
       if (hasFilter && entry.task.taskListId != filterId) continue;
-      if (!entry.task.isCompleted) {
+      if (entry.task.isPendingForToday(clock)) {
         pending.add(entry);
       }
       for (final sub in entry.task.subtasks) {
-        if (!sub.isCompleted) {
+        if (sub.isPendingForToday(clock)) {
           pending.add((task: sub, categoryTitle: entry.categoryTitle));
         }
       }
@@ -311,8 +311,10 @@ class WidgetBridgeService {
     final prefs = await SharedPreferences.getInstance();
     final resolvedThemePreset =
         themePreset ?? prefs.getString('app_theme_preset') ?? 'minimal';
-    final pendingTasks = tasks.where((t) => !t.isCompleted).toList();
-    final completedTasks = tasks.where((t) => t.isCompleted).toList();
+    final pendingTasks = tasks.where((t) => t.isPendingForToday()).toList();
+    final completedTasks = tasks
+        .where((t) => t.isCompleted || t.isRecurringCompletedToday())
+        .toList();
 
     final dueTasks = pendingTasks
         .where((t) => t.isOverdue || t.isDueToday)
@@ -332,7 +334,9 @@ class WidgetBridgeService {
     final dueTodayCount =
         pendingTasks.where((t) => t.isDueToday && !t.isOverdue).length;
 
-    final filteredTasks = config.showCompleted ? tasks : pendingTasks;
+    final filteredTasks = config.showCompleted
+        ? [...pendingTasks, ...completedTasks]
+        : pendingTasks;
     final limited = filteredTasks.take(config.maxTasks).toList();
 
     final payload = {
@@ -352,7 +356,13 @@ class WidgetBridgeService {
         'themePreset': resolvedThemePreset,
       },
       'themePreset': resolvedThemePreset,
-      'tasks': limited.map((t) => t.toWidgetJson()).toList(),
+      'tasks': limited.map((t) {
+        final json = t.toWidgetJson();
+        if (t.isRecurringCompletedToday()) {
+          json['isCompleted'] = true;
+        }
+        return json;
+      }).toList(),
       'dueTasks': dueTasks.map((t) => t.toWidgetJson()).toList(),
       'focusListId': focusList?.id,
       'focusListTitle': focusList?.title,
