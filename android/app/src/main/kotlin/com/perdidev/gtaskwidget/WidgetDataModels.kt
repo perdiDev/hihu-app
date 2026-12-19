@@ -84,6 +84,7 @@ data class WidgetVisualConfig(
     val quietAlignment: String = "left",
     val quietTypography: String = "sans",
     val quietShowCategoryLabel: Boolean = true,
+    val timeNowFont: String = "sans",
     val themePreset: String = "minimal",
 ) {
     fun customBackgroundBaseColor(): Int? {
@@ -185,6 +186,7 @@ data class WidgetSnapshot(
                     quietAlignment = cfgObj.optString("quietAlignment", "left"),
                     quietTypography = cfgObj.optString("quietTypography", "sans"),
                     quietShowCategoryLabel = cfgObj.optBoolean("quietShowCategoryLabel", true),
+                    timeNowFont = cfgObj.optString("timeNowFont", "sans"),
                     themePreset = cfgObj.optString(
                         "themePreset",
                         root.optString("themePreset", "minimal"),

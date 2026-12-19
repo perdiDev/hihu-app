@@ -19,18 +19,233 @@
         android:gravity="center"
         android:padding="14dp">
 
-        <TextClock
-            android:id="@+id/time_sq_hour"
+        <FrameLayout
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:format12Hour="hh"
-            android:format24Hour="HH"
-            android:fontFeatureSettings="tnum"
-            android:letterSpacing="-0.04"
-            android:textSize="48sp"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            android:textColor="#F1F4F8" />
+            android:layout_height="wrap_content">
+
+            <TextClock
+                android:id="@+id/time_sq_hour"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_serif"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_mono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="monospace"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_condensed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-condensed"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-light"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_thin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-thin"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_black"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-black"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_italic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold|italic"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_serif_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_serif_italic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold|italic"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_serif_mono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif-monospace"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_condensed_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-condensed-light"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_casual"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="casual"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.03"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+
+            <TextClock
+                android:id="@+id/time_sq_hour_cursive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="cursive"
+                android:format12Hour="hh"
+                android:format24Hour="HH"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="0.00"
+                android:textSize="50sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#F1F4F8" />
+        </FrameLayout>
 
         <ViewFlipper
             android:id="@+id/time_sq_pulse"
@@ -65,17 +280,232 @@
                 android:contentDescription="Live indicator" />
         </ViewFlipper>
 
-        <TextClock
-            android:id="@+id/time_sq_minute"
+        <FrameLayout
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:format12Hour="mm"
-            android:format24Hour="mm"
-            android:fontFeatureSettings="tnum"
-            android:letterSpacing="-0.04"
-            android:textSize="48sp"
-            android:textStyle="bold"
-            android:includeFontPadding="false"
-            android:textColor="#DCE4F0" />
+            android:layout_height="wrap_content">
+
+            <TextClock
+                android:id="@+id/time_sq_minute"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_serif"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_mono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="monospace"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_condensed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-condensed"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-light"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_thin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-thin"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_medium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_black"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-black"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_italic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold|italic"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_serif_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_serif_italic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="bold|italic"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_serif_mono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="serif-monospace"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_condensed_light"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-condensed-light"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.04"
+                android:textSize="48sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_casual"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="casual"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.03"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+
+            <TextClock
+                android:id="@+id/time_sq_minute_cursive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:fontFamily="cursive"
+                android:format12Hour="mm"
+                android:format24Hour="mm"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="0.00"
+                android:textSize="50sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:textColor="#DCE4F0" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>
