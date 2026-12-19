@@ -1,291 +1,274 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/task_item_model.dart';
 import '../models/widget_config.dart';
 import '../providers/tasks_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/widget_preview_card.dart';
+import 'widget_customizer_screen.dart';
 
+/// Grid gallery of all available home-screen widgets with live sample previews.
+/// Tapping a widget card opens [WidgetCustomizerScreen] to customize & pin it.
 class WidgetSettingsScreen extends StatelessWidget {
   const WidgetSettingsScreen({super.key});
-
-  Color _hexToColor(String hex) {
-    final clean = hex.replaceFirst('#', '');
-    final value = int.tryParse(clean, radix: 16) ?? 0x4F8CFF;
-    return Color(0xFF000000 | value);
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     final controller = context.watch<TasksController>();
     final config = controller.widgetConfig;
-    final lists = controller.taskLists;
     final targetList = controller.widgetTargetList;
+    final focusList = controller.focusTargetList;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Widget Customization'),
+        title: const Text('Widget Gallery'),
         actions: [
           IconButton(
-            tooltip: 'Sync widget now',
-            icon: const Icon(Icons.sync_rounded),
+            tooltip: 'Sync all widgets now',
+            icon: const Icon(Icons.sync_rounded, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Widget synced with Google Tasks')),
+                const SnackBar(content: Text('All widgets synced')),
               );
             },
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
         children: [
-          WidgetPreviewCard(
-            listTitle: targetList?.title ?? 'My Tasks',
-            tasks: controller.pendingTasks,
-            config: config,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    final supported = await controller.pinWidgetToHomeScreen();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          supported == true
-                              ? 'Follow the launcher prompt to pin the widget.'
-                              : 'Add "GTask Widget" manually from your home screen widgets.',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.add_to_home_screen_rounded),
-                  label: const Text('Pin to Home Screen'),
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+            child: Text(
+              'Tap a widget to customize background, opacity, and display.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
               ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const _SectionTitle('Task List on Widget'),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String?>(
-            initialValue: config.selectedTaskListId,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              isDense: true,
             ),
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Follow active list in app'),
-              ),
-              ...lists.map(
-                (list) => DropdownMenuItem<String?>(
-                  value: list.id,
-                  child: Text(list.title),
-                ),
-              ),
-            ],
-            onChanged: (value) {
-              controller.updateWidgetConfig(
-                value == null
-                    ? config.copyWith(clearSelectedTaskList: true)
-                    : config.copyWith(selectedTaskListId: value),
-              );
-            },
           ),
-          const SizedBox(height: 22),
-          const _SectionTitle('Theme'),
-          const SizedBox(height: 8),
-          SegmentedButton<WidgetThemePreference>(
-            segments: WidgetThemePreference.values
-                .map(
-                  (pref) => ButtonSegment<WidgetThemePreference>(
-                    value: pref,
-                    label: Text(pref.label),
-                    icon: Icon(
-                      switch (pref) {
-                        WidgetThemePreference.dark => Icons.dark_mode_rounded,
-                        WidgetThemePreference.light => Icons.light_mode_rounded,
-                        WidgetThemePreference.system =>
-                          Icons.brightness_auto_rounded,
-                      },
-                      size: 18,
-                    ),
-                  ),
-                )
-                .toList(),
-            selected: {config.themePreference},
-            onSelectionChanged: (selection) {
-              controller.updateWidgetConfig(
-                config.copyWith(themePreference: selection.first),
-              );
-            },
-          ),
-          const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const _SectionTitle('Background Opacity'),
-              Text(
-                '${(config.backgroundOpacity * 100).round()}%',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          Slider(
-            min: 0.25,
-            max: 1.0,
-            divisions: 15,
-            value: config.backgroundOpacity,
-            onChanged: (value) {
-              controller.updateWidgetConfig(
-                config.copyWith(backgroundOpacity: value),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          const _SectionTitle('Accent Color'),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            children: WidgetConfig.accentPresets.map((hex) {
-              final color = _hexToColor(hex);
-              final selected =
-                  config.accentColorHex.toUpperCase() == hex.toUpperCase();
-              return InkWell(
-                borderRadius: BorderRadius.circular(24),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 232,
+            ),
+            itemCount: WidgetKind.values.length,
+            itemBuilder: (context, index) {
+              final kind = WidgetKind.values[index];
+              return _WidgetGalleryCard(
+                kind: kind,
+                listTitle: targetList?.title ?? 'My Tasks',
+                tasks: controller.allTasks,
+                config: config,
+                focusListTitle: focusList?.title ?? targetList?.title,
+                focusTask: controller.focusTask,
+                focusQueueCount: controller.focusQueue.length,
                 onTap: () {
-                  controller.updateWidgetConfig(
-                    config.copyWith(accentColorHex: hex),
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => WidgetCustomizerScreen(kind: kind),
+                    ),
                   );
                 },
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: selected
-                        ? Border.all(
-                            color: theme.colorScheme.onSurface,
-                            width: 3,
-                          )
-                        : null,
-                  ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 22),
-          const _SectionTitle('Display Options'),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Compact mode'),
-            subtitle: const Text('Fit more tasks on the widget'),
-            value: config.compactMode,
-            onChanged: (value) => controller.updateWidgetConfig(
-              config.copyWith(compactMode: value),
-            ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Show due dates'),
-            value: config.showDueDate,
-            onChanged: (value) => controller.updateWidgetConfig(
-              config.copyWith(showDueDate: value),
-            ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Show priority indicators'),
-            value: config.showPriority,
-            onChanged: (value) => controller.updateWidgetConfig(
-              config.copyWith(showPriority: value),
-            ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Show completed tasks'),
-            value: config.showCompleted,
-            onChanged: (value) => controller.updateWidgetConfig(
-              config.copyWith(showCompleted: value),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const _SectionTitle('Background Sync Interval'),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 15, label: Text('15m')),
-              ButtonSegment(value: 30, label: Text('30m')),
-              ButtonSegment(value: 60, label: Text('60m')),
-            ],
-            selected: {config.syncIntervalMinutes},
-            onSelectionChanged: (selection) {
-              controller.updateWidgetConfig(
-                config.copyWith(syncIntervalMinutes: selection.first),
-                rescheduleSync: true,
               );
             },
           ),
-          const SizedBox(height: 28),
-          const Divider(),
-          const SizedBox(height: 8),
-          if (controller.user != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                child: Text(
-                  (controller.user!.displayName ?? controller.user!.email)
-                      .substring(0, 1)
-                      .toUpperCase(),
-                ),
-              ),
-              title: Text(controller.user!.displayName ?? 'Google Account'),
-              subtitle: Text(controller.user!.email),
-              trailing: TextButton.icon(
-                onPressed: () async {
-                  await controller.signOut();
-                  if (!context.mounted) return;
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: const Text('Sign out'),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
+class _WidgetGalleryCard extends StatelessWidget {
+  const _WidgetGalleryCard({
+    required this.kind,
+    required this.listTitle,
+    required this.tasks,
+    required this.config,
+    required this.onTap,
+    this.focusListTitle,
+    this.focusTask,
+    this.focusQueueCount = 0,
+  });
+
+  final WidgetKind kind;
+  final String listTitle;
+  final List<TaskItemModel> tasks;
+  final WidgetConfig config;
+  final VoidCallback onTap;
+  final String? focusListTitle;
+  final TaskItemModel? focusTask;
+  final int focusQueueCount;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final systemIsDark =
+        MediaQuery.of(context).platformBrightness == Brightness.dark;
+    final previewIsDark = config.resolveIsDark(systemIsDark);
+
+    final previewBgGradient = previewIsDark
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF1A1D26),
+              Color(0xFF12141A),
+              Color(0xFF181622),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFE7E8EC),
+              Color(0xFFEEECE5),
+              Color(0xFFE2E6EC),
+            ],
+          );
+
+    final dotColor = previewIsDark
+        ? Colors.white.withValues(alpha: 0.11)
+        : Colors.black.withValues(alpha: 0.10);
+
+    return Material(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: palette.hairline),
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Scaled live widget preview frame (r_inner = 16 - 6 = 10)
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: previewBgGradient),
+                    child: CustomPaint(
+                      painter: _GalleryDotPainter(color: dotColor),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Center(
+                          child: IgnorePointer(
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: SizedBox(
+                                width: 320,
+                                child: WidgetPreviewSurface(
+                                  kind: kind,
+                                  listTitle: listTitle,
+                                  tasks: tasks,
+                                  config: config,
+                                  focusListTitle: focusListTitle,
+                                  focusTask: focusTask,
+                                  focusQueueCount: focusQueueCount,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            kind.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            kind.sizeLabel,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: palette.textSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      kind.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.3,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _GalleryDotPainter extends CustomPainter {
+  const _GalleryDotPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 12.0;
+    final paint = Paint()..color = color;
+    for (double y = step / 2; y < size.height; y += step) {
+      for (double x = step / 2; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 0.85, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GalleryDotPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

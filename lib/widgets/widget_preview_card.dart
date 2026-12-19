@@ -1,44 +1,229 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/widget_config.dart';
 
-/// Live in-app preview of the Android Home Screen Widget.
+/// Live in-app preview of all 5 Android Home Screen Widget types.
 class WidgetPreviewCard extends StatelessWidget {
   const WidgetPreviewCard({
     super.key,
     required this.listTitle,
     required this.tasks,
     required this.config,
+    this.kind = WidgetKind.taskList,
+    this.focusListTitle,
+    this.focusTask,
+    this.focusQueueCount = 0,
   });
 
   final String listTitle;
   final List<TaskItemModel> tasks;
   final WidgetConfig config;
+  final WidgetKind kind;
+  final String? focusListTitle;
+  final TaskItemModel? focusTask;
+  final int focusQueueCount;
 
   @override
   Widget build(BuildContext context) {
     final systemIsDark =
         MediaQuery.of(context).platformBrightness == Brightness.dark;
-    final isDark = switch (config.themePreference) {
-      WidgetThemePreference.dark => true,
-      WidgetThemePreference.light => false,
-      WidgetThemePreference.system => systemIsDark,
+    final isDark = config.resolveIsDark(systemIsDark);
+
+    final frameBorder = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.08);
+
+    final bgGradient = isDark
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF1A1D26),
+              Color(0xFF12141A),
+              Color(0xFF181622),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFE7E8EC),
+              Color(0xFFEEECE5),
+              Color(0xFFE2E6EC),
+            ],
+          );
+
+    final dotColor = isDark
+        ? Colors.white.withValues(alpha: 0.11)
+        : Colors.black.withValues(alpha: 0.10);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: bgGradient,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: frameBorder),
+        ),
+        child: CustomPaint(
+          painter: _DotGridPainter(color: dotColor),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeOutCubic,
+              child: KeyedSubtree(
+                key: ValueKey(kind),
+                child: WidgetPreviewSurface(
+                  kind: kind,
+                  listTitle: listTitle,
+                  tasks: tasks,
+                  config: config,
+                  focusListTitle: focusListTitle,
+                  focusTask: focusTask,
+                  focusQueueCount: focusQueueCount,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders the bare home-screen widget card without an outer preview frame.
+/// Reused by both the full-size customizer preview and gallery grid thumbnails.
+class WidgetPreviewSurface extends StatelessWidget {
+  const WidgetPreviewSurface({
+    super.key,
+    required this.listTitle,
+    required this.tasks,
+    required this.config,
+    this.kind = WidgetKind.taskList,
+    this.focusListTitle,
+    this.focusTask,
+    this.focusQueueCount = 0,
+  });
+
+  final String listTitle;
+  final List<TaskItemModel> tasks;
+  final WidgetConfig config;
+  final WidgetKind kind;
+  final String? focusListTitle;
+  final TaskItemModel? focusTask;
+  final int focusQueueCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final systemIsDark =
+        MediaQuery.of(context).platformBrightness == Brightness.dark;
+    final isDark = config.resolveIsDark(systemIsDark);
+
+    final style = _PreviewStyle(
+      isDark: isDark,
+      config: config,
+    );
+
+    return switch (kind) {
+      WidgetKind.taskList => _TaskListPreview(
+          listTitle: listTitle,
+          tasks: tasks,
+          style: style,
+        ),
+      WidgetKind.focusTask => _FocusPinPreview(
+          task: focusTask,
+          queueCount: focusQueueCount,
+          style: style,
+        ),
+      WidgetKind.todayDue => _TodayDuePreview(
+          tasks: tasks,
+          style: style,
+        ),
+      WidgetKind.progressSummary => _ProgressPreview(
+          listTitle: listTitle,
+          tasks: tasks,
+          style: style,
+        ),
+      WidgetKind.quickCapture => _QuickCapturePreview(
+          listTitle: listTitle,
+          style: style,
+        ),
     };
+  }
+}
 
-    final bgBase = isDark ? const Color(0xFF141820) : const Color(0xFFFFFFFF);
-    final bgColor = bgBase.withValues(alpha: config.backgroundOpacity);
-    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
-    final textSecondary =
-        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final dividerColor =
-        isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08);
-    final accent = config.accentColor;
+class _PreviewStyle {
+  _PreviewStyle({
+    required this.isDark,
+    required this.config,
+  });
 
-    final visibleTasks = (config.showCompleted
+  final bool isDark;
+  final WidgetConfig config;
+
+  Color get bgBase =>
+      config.customBackgroundColor ??
+      (isDark ? const Color(0xFF16181D) : const Color(0xFFFFFFFF));
+  Color get bgColor =>
+      bgBase.withValues(alpha: config.backgroundOpacity.clamp(0.0, 1.0));
+  Color get textPrimary =>
+      isDark ? const Color(0xFFF2F2F0) : const Color(0xFF151514);
+  Color get textSecondary =>
+      isDark ? const Color(0xFF9EA3AE) : const Color(0xFF5E5D58);
+  Color get textMuted =>
+      isDark ? const Color(0xFF6B707B) : const Color(0xFF8C8A83);
+  Color get dividerColor => isDark
+      ? Colors.white.withValues(alpha: 0.10)
+      : Colors.black.withValues(alpha: 0.08);
+  Color get accent => config.accentColor;
+  Color get accentOnFill =>
+      accent.computeLuminance() > 0.56 ? const Color(0xFF151514) : Colors.white;
+
+  BoxDecoration cardDecoration({Color? overrideBg, Color? overrideBorder}) {
+    final opacity = config.backgroundOpacity.clamp(0.0, 1.0);
+    return BoxDecoration(
+      color: overrideBg ?? bgColor,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: overrideBorder ?? dividerColor,
+        width: overrideBorder != null ? 1.8 : 1.0,
+      ),
+      boxShadow: opacity > 0.08
+          ? [
+              BoxShadow(
+                color: Colors.black
+                    .withValues(alpha: (isDark ? 0.35 : 0.08) * opacity),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ]
+          : null,
+    );
+  }
+}
+
+class _TaskListPreview extends StatelessWidget {
+  const _TaskListPreview({
+    required this.listTitle,
+    required this.tasks,
+    required this.style,
+  });
+
+  final String listTitle;
+  final List<TaskItemModel> tasks;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final cfg = style.config;
+    final visibleTasks = (cfg.showCompleted
             ? tasks
             : tasks.where((t) => !t.isCompleted).toList())
-        .take(config.compactMode ? 5 : 4)
+        .take(cfg.compactMode ? 5 : 4)
         .toList();
 
     final displayTasks = visibleTasks.isNotEmpty
@@ -65,134 +250,724 @@ class WidgetPreviewCard extends StatelessWidget {
           ];
 
     return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF2B3554), Color(0xFF1B2234)]
-              : const [Color(0xFFDCE7FF), Color(0xFFF1F5F9)],
-        ),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: dividerColor),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        padding: EdgeInsets.all(config.compactMode ? 12 : 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    listTitle,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: config.compactMode ? 13 : 15,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Icon(Icons.refresh_rounded, size: 17, color: textSecondary),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.add_rounded,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Divider(height: 1, color: dividerColor),
-            const SizedBox(height: 6),
-            for (final task in displayTasks)
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: config.compactMode ? 3.5 : 6,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      task.isCompleted
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      size: config.compactMode ? 16 : 19,
-                      color: task.isCompleted ? accent : textSecondary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        task.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: task.isCompleted ? textSecondary : textPrimary,
-                          fontSize: config.compactMode ? 12 : 13.5,
-                          decoration: task.isCompleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                    ),
-                    if (config.showPriority &&
-                        task.priority != TaskPriority.none)
-                      Container(
-                        width: 7,
-                        height: 7,
-                        margin: const EdgeInsets.only(left: 6),
-                        decoration: BoxDecoration(
-                          color: task.priority.color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    if (config.showDueDate && task.due != null) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        task.isDueToday ? 'Today' : '${task.due!.day}/${task.due!.month}',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: task.isOverdue
-                              ? const Color(0xFFEF4444)
-                              : textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
+      decoration: style.cardDecoration(),
+      padding: EdgeInsets.all(cfg.compactMode ? 12 : 14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  shape: BoxShape.circle,
                 ),
               ),
-          ],
-        ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  listTitle,
+                  style: TextStyle(
+                    color: style.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    fontSize: cfg.compactMode ? 14 : 16,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(Icons.sync_rounded, size: 15, color: style.textMuted),
+              const SizedBox(width: 8),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 15,
+                  color: style.accentOnFill,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Divider(height: 1, color: style.dividerColor),
+          const SizedBox(height: 6),
+          for (final task in displayTasks) _TaskRow(task: task, style: style),
+        ],
       ),
     );
   }
+}
+
+class _FocusPinPreview extends StatefulWidget {
+  const _FocusPinPreview({
+    required this.task,
+    required this.queueCount,
+    required this.style,
+  });
+
+  final TaskItemModel? task;
+  final int queueCount;
+  final _PreviewStyle style;
+
+  @override
+  State<_FocusPinPreview> createState() => _FocusPinPreviewState();
+}
+
+class _FocusPinPreviewState extends State<_FocusPinPreview> {
+  Timer? _ticker;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _now = DateTime.now());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  static const _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _formatShortDate(DateTime date) {
+    final month = _monthNames[date.month - 1];
+    return date.year == _now.year
+        ? '${date.day} $month'
+        : '${date.day} $month ${date.year}';
+  }
+
+  String _formatDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds.abs();
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    if (hours > 0) {
+      return '$hours:$mm:$ss';
+    }
+    return '$mm:$ss';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
+    final queueCount = widget.queueCount;
+    final style = widget.style;
+
+    final activeTask = task ??
+        TaskItemModel(
+          id: 'focus_sample',
+          taskListId: 'sample',
+          title: 'Absen maganghub',
+          priority: TaskPriority.high,
+          due: DateTime(_now.year, _now.month, _now.day),
+          dueTime: '12:30',
+          isStarred: false,
+          remindBeforeMinutes: 60,
+        );
+    final isSample = task == null;
+    final shownQueueCount = isSample ? 3 : queueCount;
+    final isUrgent = !activeTask.isCompleted && activeTask.isOverdue;
+    final isCountdownActive = !isUrgent && activeTask.isInsideReminderWindow(_now);
+
+    final focusBase = isUrgent
+        ? (style.isDark ? const Color(0xFF2A0C10) : const Color(0xFFFEE2E2))
+        : isCountdownActive
+            ? (style.isDark ? const Color(0xFF2D1B06) : const Color(0xFFFEF3C7))
+            : (style.config.customBackgroundColor ??
+                (style.isDark
+                    ? const Color(0xFF111318)
+                    : const Color(0xFFF6F5F0)));
+    final minAlpha = isUrgent
+        ? 0.78
+        : isCountdownActive
+            ? 0.75
+            : 0.0;
+    final cardAlpha = style.config.backgroundOpacity.clamp(minAlpha, 1.0);
+    final cardBg = focusBase.withValues(alpha: cardAlpha);
+
+    final cardBorder = isUrgent
+        ? const Color(0xFFEF4444)
+        : isCountdownActive
+            ? const Color(0xFFF59E0B)
+            : (style.isDark
+                ? Colors.white.withValues(alpha: 0.16)
+                : Colors.black.withValues(alpha: 0.12));
+
+    final primaryText = isUrgent
+        ? (style.isDark ? Colors.white : const Color(0xFF7F1D1D))
+        : isCountdownActive
+            ? (style.isDark ? const Color(0xFFFFFBEB) : const Color(0xFF78350F))
+            : (style.isDark ? const Color(0xFFF5F5F3) : const Color(0xFF141413));
+    final secondaryText = isUrgent
+        ? (style.isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+        : isCountdownActive
+            ? (style.isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E))
+            : (style.isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B));
+
+    final pillBg = isUrgent
+        ? const Color(0xFFEF4444).withValues(alpha: 0.22)
+        : isCountdownActive
+            ? const Color(0xFFF59E0B).withValues(alpha: 0.22)
+            : (style.isDark
+                ? Colors.white.withValues(alpha: 0.12)
+                : Colors.black.withValues(alpha: 0.07));
+    final pillBorder = isUrgent
+        ? const Color(0xFFEF4444)
+        : isCountdownActive
+            ? const Color(0xFFF59E0B)
+            : (style.isDark
+                ? Colors.white.withValues(alpha: 0.24)
+                : Colors.black.withValues(alpha: 0.16));
+    final pillTextColor = isUrgent
+        ? (style.isDark ? const Color(0xFFFEE2E2) : const Color(0xFF991B1B))
+        : isCountdownActive
+            ? (style.isDark ? const Color(0xFFFEF3C7) : const Color(0xFF92400E))
+            : (style.isDark ? const Color(0xFFF5F5F3) : const Color(0xFF18181B));
+
+    final dueTarget = activeTask.dueDateTime;
+    String? pillLabel;
+    if (dueTarget != null) {
+      final delta = dueTarget.difference(_now);
+      if (isUrgent || delta.isNegative) {
+        final overdue = _now.difference(dueTarget);
+        if (overdue < const Duration(hours: 48)) {
+          pillLabel = '+${_formatDuration(overdue)}';
+        } else {
+          final lateDays = activeTask.overdueDays > 0
+              ? activeTask.overdueDays
+              : (overdue.inHours / 24).ceil().clamp(1, 9999);
+          pillLabel = '${lateDays}D LATE';
+        }
+      } else if (isCountdownActive && delta < const Duration(hours: 48)) {
+        pillLabel = _formatDuration(delta);
+      } else if (activeTask.hasDueTime) {
+        pillLabel = activeTask.dueTime;
+      } else if (activeTask.due != null) {
+        pillLabel = activeTask.isDueToday
+            ? 'TODAY'
+            : _formatShortDate(activeTask.due!).toUpperCase();
+      }
+    }
+
+    final metaText = isUrgent
+        ? (activeTask.overdueDays > 0
+            ? 'OVERDUE ${activeTask.overdueDays}D'
+            : 'OVERDUE · TAP TO CLEAR')
+        : isCountdownActive
+            ? 'COUNTDOWN ACTIVE'
+            : (activeTask.hasRepeat
+                ? activeTask.repeatLabel.toUpperCase()
+                : null);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      constraints: const BoxConstraints(minHeight: 112),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: cardBorder,
+          width: (isUrgent || isCountdownActive) ? 1.6 : 1.0,
+        ),
+        boxShadow: cardAlpha > 0.08
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: (style.isDark ? 0.40 : 0.08) * cardAlpha,
+                  ),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (shownQueueCount > 1)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Text(
+                '1/$shownQueueCount',
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: secondaryText.withValues(alpha: 0.78),
+                ),
+              ),
+            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (pillLabel != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pillBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: pillBorder, width: 1.1),
+                  ),
+                  child: Text(
+                    pillLabel,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: pillTextColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 11),
+              ],
+              Text(
+                activeTask.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: activeTask.title.length <= 22 ? 23 : 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  height: 1.15,
+                  color: primaryText,
+                ),
+              ),
+              if (metaText != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  metaText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                    color: secondaryText,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayDuePreview extends StatelessWidget {
+  const _TodayDuePreview({
+    required this.tasks,
+    required this.style,
+  });
+
+  final List<TaskItemModel> tasks;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final dueTasks = tasks
+        .where((t) => !t.isCompleted && (t.isOverdue || t.isDueToday))
+        .toList()
+      ..sort((a, b) => (a.isOverdue ? 0 : 1).compareTo(b.isOverdue ? 0 : 1));
+    final overdueCount = dueTasks.where((t) => t.isOverdue).length;
+
+    final displayTasks = dueTasks.isNotEmpty
+        ? dueTasks.take(3).toList()
+        : [
+            TaskItemModel(
+              id: 'due_1',
+              taskListId: 'preview',
+              title: 'Send invoice to client',
+              priority: TaskPriority.high,
+              due: DateTime.now().subtract(const Duration(days: 1)),
+            ),
+            TaskItemModel(
+              id: 'due_2',
+              taskListId: 'preview',
+              title: 'Standup meeting notes',
+              priority: TaskPriority.medium,
+              due: DateTime.now(),
+            ),
+          ];
+    final shownOverdue = dueTasks.isNotEmpty ? overdueCount : 1;
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Today & Due',
+                  style: TextStyle(
+                    color: style.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              if (shownOverdue > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDC2626),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    '$shownOverdue OVERDUE',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              Icon(Icons.sync_rounded, size: 15, color: style.textMuted),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Divider(height: 1, color: style.dividerColor),
+          const SizedBox(height: 6),
+          for (final task in displayTasks) _TaskRow(task: task, style: style),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressPreview extends StatelessWidget {
+  const _ProgressPreview({
+    required this.listTitle,
+    required this.tasks,
+    required this.style,
+  });
+
+  final String listTitle;
+  final List<TaskItemModel> tasks;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = tasks.isNotEmpty ? tasks.length : 12;
+    final done =
+        tasks.isNotEmpty ? tasks.where((t) => t.isCompleted).length : 7;
+    final pending =
+        tasks.isNotEmpty ? tasks.where((t) => !t.isCompleted).length : 5;
+    final overdue = tasks.isNotEmpty
+        ? tasks.where((t) => !t.isCompleted && t.isOverdue).length
+        : 1;
+    final percent =
+        total == 0 ? 0 : ((done / total) * 100).round().clamp(0, 100);
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  listTitle,
+                  style: TextStyle(
+                    color: style.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                '$percent%',
+                style: TextStyle(
+                  color: style.textPrimary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : done / total,
+              minHeight: 7,
+              backgroundColor: style.textMuted.withValues(alpha: 0.2),
+              valueColor: AlwaysStoppedAnimation<Color>(style.accent),
+            ),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$pending pending',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: style.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '$overdue overdue',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight:
+                        overdue > 0 ? FontWeight.w600 : FontWeight.w400,
+                    color: overdue > 0
+                        ? const Color(0xFFEF4444)
+                        : style.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '$done done',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: style.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickCapturePreview extends StatelessWidget {
+  const _QuickCapturePreview({
+    required this.listTitle,
+    required this.style,
+  });
+
+  final String listTitle;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: style.isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.add_rounded, size: 18, color: style.accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Add to $listTitle...',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: style.textPrimary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFDC2626),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.warning_rounded,
+              size: 16,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.sync_rounded, size: 18, color: style.textSecondary),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({
+    required this.task,
+    required this.style,
+  });
+
+  final TaskItemModel task;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final cfg = style.config;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: cfg.compactMode ? 4 : 6),
+      child: Row(
+        children: [
+          Container(
+            width: cfg.compactMode ? 14 : 16,
+            height: cfg.compactMode ? 14 : 16,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: task.isCompleted ? style.accent : Colors.transparent,
+              border: Border.all(
+                color: task.isCompleted
+                    ? style.accent
+                    : (cfg.showPriority && task.priority != TaskPriority.none)
+                        ? task.priority.color
+                        : style.textMuted,
+                width: 1.5,
+              ),
+            ),
+            child: task.isCompleted
+                ? Icon(
+                    Icons.check_rounded,
+                    size: cfg.compactMode ? 9 : 10,
+                    color: style.accentOnFill,
+                  )
+                : null,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              task.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: task.isCompleted ? style.textMuted : style.textPrimary,
+                fontSize: cfg.compactMode ? 13 : 14.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.15,
+                decoration:
+                    task.isCompleted ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          if (cfg.showDueDate && task.due != null) ...[
+            const SizedBox(width: 6),
+            Text(
+              task.isDueToday
+                  ? 'Today'
+                  : '${task.due!.day}/${task.due!.month}',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: task.isOverdue
+                    ? const Color(0xFFD14343)
+                    : style.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DotGridPainter extends CustomPainter {
+  const _DotGridPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 16.0;
+    final paint = Paint()..color = color;
+    for (double y = step / 2; y < size.height; y += step) {
+      for (double x = step / 2; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 1.0, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotGridPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
