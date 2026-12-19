@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../theme/app_theme.dart';
+import 'themed_checkmark.dart';
 
 class TaskTile extends StatefulWidget {
   const TaskTile({
@@ -53,6 +54,7 @@ class _TaskTileState extends State<TaskTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final task = widget.task;
     final hasSubtasks = task.subtasks.isNotEmpty;
 
@@ -67,10 +69,11 @@ class _TaskTileState extends State<TaskTile> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
-        decoration: BoxDecoration(
-          color: palette.dangerSurface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: palette.danger.withValues(alpha: 0.2)),
+        decoration: shape.cardDecoration(
+          palette,
+          colorOverride: palette.dangerSurface,
+          borderColorOverride: palette.danger.withValues(alpha: 0.25),
+          showShadow: false,
         ),
         child: Icon(
           Icons.delete_outline_rounded,
@@ -81,15 +84,12 @@ class _TaskTileState extends State<TaskTile> {
       onDismissed: (_) => widget.onDelete(),
       child: Container(
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: palette.hairline),
-        ),
+        decoration: shape.cardDecoration(palette),
         child: Material(
           color: Colors.transparent,
+          shape: shape.outlinedBorder(shape.cardRadius),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
             onTap: widget.onEdit,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -431,33 +431,18 @@ class _CheckCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shape = context.shape;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(padding),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: checked ? fillColor : Colors.transparent,
-            border: Border.all(
-              color: checked ? fillColor : ringColor,
-              width: 1.75,
-            ),
-          ),
-          child: checked
-              ? Icon(
-                  Icons.check_rounded,
-                  size: size * 0.65,
-                  color: fillColor.computeLuminance() > 0.56
-                      ? const Color(0xFF151514)
-                      : Colors.white,
-                )
-              : null,
+        child: ThemedCheckmark(
+          checked: checked,
+          checkShape: shape.checkShape,
+          ringColor: ringColor,
+          fillColor: fillColor,
+          size: size,
         ),
       ),
     );

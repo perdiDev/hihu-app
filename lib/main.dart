@@ -6,6 +6,7 @@ import 'package:workmanager/workmanager.dart';
 import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
 import 'providers/tasks_controller.dart';
+import 'providers/theme_controller.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/widget_settings_screen.dart';
@@ -33,6 +34,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
   late final GoogleAuthService _authService;
   late final TasksController _controller;
   late final CalendarController _calendarController;
+  late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
 
   @override
@@ -41,6 +43,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
     _authService = GoogleAuthService();
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
+    _themeController = ThemeController()..load();
     _controller.initialize().then((_) async {
       if (_controller.isSignedIn) {
         _calendarController.initializeIfNeeded();
@@ -110,6 +113,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
     _widgetClickSub?.cancel();
     _controller.dispose();
     _calendarController.dispose();
+    _themeController.dispose();
     super.dispose();
   }
 
@@ -121,17 +125,26 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
         ChangeNotifierProvider<CalendarController>.value(
           value: _calendarController,
         ),
+        ChangeNotifierProvider<ThemeController>.value(
+          value: _themeController,
+        ),
       ],
-      child: Consumer<TasksController>(
-        builder: (context, controller, _) {
-          final seedColor = controller.widgetConfig.accentColor;
+      child: Consumer2<TasksController, ThemeController>(
+        builder: (context, controller, themeController, _) {
+          final themeConfig = themeController.config;
           return MaterialApp(
             navigatorKey: _navKey,
-            title: 'GTask Widget',
+            title: 'hihuu',
             debugShowCheckedModeBanner: false,
-            themeMode: ThemeMode.system,
-            theme: AppTheme.light(seedColor),
-            darkTheme: AppTheme.dark(seedColor),
+            themeMode: themeConfig.themeMode,
+            theme: AppTheme.fromConfig(
+              themeConfig,
+              brightness: Brightness.light,
+            ),
+            darkTheme: AppTheme.fromConfig(
+              themeConfig,
+              brightness: Brightness.dark,
+            ),
             home: controller.isInitializing
                 ? const Scaffold(
                     body: Center(child: CircularProgressIndicator()),

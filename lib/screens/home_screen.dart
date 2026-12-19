@@ -5,6 +5,7 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/neko_cat_art.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
 
@@ -191,6 +192,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: theme.textTheme.titleLarge,
                         ),
                       ),
+                      if (context.shape.preset.hasCat) ...[
+                        const SizedBox(width: 6),
+                        NekoPeekingCat(
+                          width: 28,
+                          furColor: palette.surface,
+                          outlineColor: palette.textPrimary,
+                          accentColor: palette.accent,
+                          showPaws: false,
+                        ),
+                      ],
                       if (pending.isNotEmpty) ...[
                         const SizedBox(width: 8),
                         Container(
