@@ -104,6 +104,21 @@
                 android:resource="@xml/gtask_quick_add_widget_info" />
         </receiver>
 
+        <!-- 6. Calendar Widget (Weekly curved arc / Monthly grid toggle) -->
+        <receiver
+            android:name=".GTaskCalendarWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_calendar_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_CALENDAR_SET_MODE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_CALENDAR_SELECT_DAY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_calendar_widget_info" />
+        </receiver>
+
         <!-- RemoteViewsService for scrollable interactive task list inside the widget -->
         <service
             android:name=".GTaskWidgetService"

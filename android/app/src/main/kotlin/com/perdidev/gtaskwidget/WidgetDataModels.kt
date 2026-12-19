@@ -375,6 +375,13 @@ data class WidgetSnapshot(
             if (quickIds.isNotEmpty()) {
                 GTaskQuickAddWidgetProvider().onUpdate(context, manager, quickIds, prefs)
             }
+
+            val calendarIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskCalendarWidgetProvider::class.java)
+            )
+            if (calendarIds.isNotEmpty()) {
+                GTaskCalendarWidgetProvider().onUpdate(context, manager, calendarIds, prefs)
+            }
         }
     }
 }

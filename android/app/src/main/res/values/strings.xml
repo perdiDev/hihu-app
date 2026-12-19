@@ -10,4 +10,6 @@
     <string name="widget_progress_description">Displays completion progress bar with pending, overdue, and done counts.</string>
     <string name="widget_quick_add_name">hihuu Quick Capture</string>
     <string name="widget_quick_add_description">Single-row quick add bar for normal and high-priority tasks.</string>
+    <string name="widget_calendar_name">hihuu Calendar</string>
+    <string name="widget_calendar_description">Frosted glass calendar with interactive Weekly arc and Monthly grid toggle.</string>
 </resources>
