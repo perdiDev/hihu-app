@@ -24,12 +24,16 @@ class GTaskProgressWidgetProvider : HomeWidgetProvider() {
         val customBase = cfg.customBackgroundBaseColor()
         val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
         val accent = cfg.accentColor()
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 170,
             opacity = cfg.backgroundOpacity,
             customBase = customBase,
             cornerRadiusPx = 40f,
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.PROGRESS,
+            accentColor = accent,
         )
         val primaryText = glassPalette.primaryText
         val secondaryText = glassPalette.secondaryText

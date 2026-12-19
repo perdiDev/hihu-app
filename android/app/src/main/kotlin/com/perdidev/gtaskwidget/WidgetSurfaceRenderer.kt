@@ -75,6 +75,9 @@ object WidgetSurfaceRenderer {
         cornerRadiusPx: Float = 44f,
         minOpacity: Double = 0.45,
         strokeWidthPx: Float = 2f,
+        themePreset: String? = null,
+        mascotSlot: WidgetThemeMascotRenderer.WidgetMascotSlot? = null,
+        accentColor: Int = Color.parseColor("#4F8CFF"),
     ): Bitmap {
         val safeWidth = width.coerceAtLeast(16)
         val safeHeight = height.coerceAtLeast(16)
@@ -111,6 +114,19 @@ object WidgetSurfaceRenderer {
             rimMidAlpha = 26,
             rimBottomAlpha = 50,
         )
+        if (mascotSlot != null && WidgetThemeMascotRenderer.hasMascot(themePreset)) {
+            val useLightText = paletteForGlass(customBase).useLightText
+            WidgetThemeMascotRenderer.drawMascot(
+                canvas = canvas,
+                cardWidth = safeWidth,
+                cardHeight = safeHeight,
+                cornerRadiusPx = cornerRadiusPx,
+                themePreset = themePreset,
+                slot = mascotSlot,
+                accentColor = accentColor,
+                useLightText = useLightText,
+            )
+        }
         return bitmap
     }
 
@@ -126,6 +142,9 @@ object WidgetSurfaceRenderer {
         cornerRadiusPx: Float = 44f,
         minOpacity: Double = 0.75,
         strokeWidthPx: Float = 2f,
+        themePreset: String? = null,
+        mascotSlot: WidgetThemeMascotRenderer.WidgetMascotSlot? = null,
+        accentColor: Int = Color.parseColor("#4F8CFF"),
     ): Bitmap {
         val safeWidth = width.coerceAtLeast(16)
         val safeHeight = height.coerceAtLeast(16)
@@ -150,6 +169,18 @@ object WidgetSurfaceRenderer {
             rimMidAlpha = 26,
             rimBottomAlpha = 50,
         )
+        if (mascotSlot != null && WidgetThemeMascotRenderer.hasMascot(themePreset)) {
+            WidgetThemeMascotRenderer.drawMascot(
+                canvas = canvas,
+                cardWidth = safeWidth,
+                cardHeight = safeHeight,
+                cornerRadiusPx = cornerRadiusPx,
+                themePreset = themePreset,
+                slot = mascotSlot,
+                accentColor = accentColor,
+                useLightText = true,
+            )
+        }
         return bitmap
     }
 

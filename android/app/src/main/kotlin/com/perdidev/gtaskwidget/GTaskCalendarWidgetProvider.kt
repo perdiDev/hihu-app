@@ -156,11 +156,15 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
         val monthFormat = SimpleDateFormat("MMMM", Locale.getDefault())
         val shortDayFormat = SimpleDateFormat("EEE", Locale.getDefault())
 
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 410,
             opacity = cfg.backgroundOpacity,
             customBase = cfg.customBackgroundBaseColor(),
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.CALENDAR,
+            accentColor = cfg.accentColor(),
         )
         val arcBitmap = renderWeeklyArcBandBitmap(width = 480, height = 148)
 

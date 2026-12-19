@@ -110,14 +110,18 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
         val cfg = snapshot.config
         val customBase = cfg.customBackgroundBaseColor()
         val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val accentColor = cfg.accentColor()
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 420,
             height = 240,
             opacity = cfg.backgroundOpacity,
             customBase = customBase,
             cornerRadiusPx = 44f,
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.QUIET_FOCUS,
+            accentColor = accentColor,
         )
-        val accentColor = cfg.accentColor()
         val primaryText = glassPalette.primaryText
         val mutedText = Color.argb(
             (0.62 * 255).toInt(),

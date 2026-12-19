@@ -76,12 +76,16 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
         val customBase = cfg.customBackgroundBaseColor()
         val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
         val accentColor = cfg.accentColor()
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 360,
             opacity = cfg.backgroundOpacity,
             customBase = customBase,
             cornerRadiusPx = 44f,
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.TASK_LIST,
+            accentColor = accentColor,
         )
         val primaryText = glassPalette.primaryText
         val secondaryText = glassPalette.secondaryText

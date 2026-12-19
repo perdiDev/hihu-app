@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_theme_preset.dart';
+import '../services/widget_bridge_service.dart';
 
 /// Persists and broadcasts the active app theme preset, light/dark mode, and
 /// optional custom color overrides.
@@ -105,6 +106,7 @@ class ThemeController extends ChangeNotifier {
     await _setOrRemove(prefs, _keyCanvas, _config.customCanvasHex);
     await _setOrRemove(prefs, _keySurface, _config.customSurfaceHex);
     await _setOrRemove(prefs, _keyBorder, _config.customBorderHex);
+    await WidgetBridgeService.syncThemePreset(_config.preset.id);
   }
 
   Future<void> _setOrRemove(

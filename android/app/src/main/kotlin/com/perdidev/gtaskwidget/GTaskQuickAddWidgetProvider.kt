@@ -24,12 +24,16 @@ class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
         val cfg = snapshot.config
         val customBase = cfg.customBackgroundBaseColor()
         val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 120,
             opacity = cfg.backgroundOpacity,
             customBase = customBase,
             cornerRadiusPx = 36f,
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.QUICK_ADD,
+            accentColor = cfg.accentColor(),
         )
         val primaryText = glassPalette.primaryText
         val secondaryText = glassPalette.secondaryText

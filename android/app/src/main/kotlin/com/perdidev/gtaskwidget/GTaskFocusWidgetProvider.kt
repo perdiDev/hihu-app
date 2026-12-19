@@ -120,6 +120,8 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
                 nowMillis >= dueTargetMillis - (task.remindBeforeMinutes.toLong() * 60_000L))
 
         // Dynamic widget surface: frosted slate-blue glass by default, tinted glass on countdown/overdue
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
+        val accentColor = cfg.accentColor()
         val cardBitmap = when {
             isUrgentOverdue -> WidgetSurfaceRenderer.renderTintedGlassCardBitmap(
                 width = 420,
@@ -128,6 +130,9 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
                 baseColor = if (isDark) Color.parseColor("#2A0C10") else Color.parseColor("#FEE2E2"),
                 cornerRadiusPx = 44f,
                 minOpacity = 0.78,
+                themePreset = themePreset,
+                mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.FOCUS,
+                accentColor = accentColor,
             )
             isCountdownActive -> WidgetSurfaceRenderer.renderTintedGlassCardBitmap(
                 width = 420,
@@ -136,6 +141,9 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
                 baseColor = if (isDark) Color.parseColor("#2D1B06") else Color.parseColor("#FEF3C7"),
                 cornerRadiusPx = 44f,
                 minOpacity = 0.75,
+                themePreset = themePreset,
+                mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.FOCUS,
+                accentColor = accentColor,
             )
             else -> WidgetSurfaceRenderer.renderGlassCardBitmap(
                 width = 420,
@@ -143,6 +151,9 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
                 opacity = cfg.backgroundOpacity,
                 customBase = customBase,
                 cornerRadiusPx = 44f,
+                themePreset = themePreset,
+                mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.FOCUS,
+                accentColor = accentColor,
             )
         }
 

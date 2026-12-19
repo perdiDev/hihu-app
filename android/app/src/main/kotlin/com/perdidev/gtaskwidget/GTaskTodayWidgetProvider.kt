@@ -28,12 +28,16 @@ class GTaskTodayWidgetProvider : HomeWidgetProvider() {
         val cfg = snapshot.config
         val customBase = cfg.customBackgroundBaseColor()
         val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val themePreset = WidgetThemeMascotRenderer.resolveThemePreset(widgetData, snapshot)
         val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 260,
             opacity = cfg.backgroundOpacity,
             customBase = customBase,
             cornerRadiusPx = 42f,
+            themePreset = themePreset,
+            mascotSlot = WidgetThemeMascotRenderer.WidgetMascotSlot.TODAY,
+            accentColor = cfg.accentColor(),
         )
         val primaryText = glassPalette.primaryText
         val secondaryText = glassPalette.secondaryText
