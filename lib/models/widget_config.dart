@@ -22,7 +22,8 @@ enum WidgetKind {
   focusTask,
   todayDue,
   progressSummary,
-  quickCapture;
+  quickCapture,
+  calendar;
 
   String get androidProviderName {
     switch (this) {
@@ -36,6 +37,8 @@ enum WidgetKind {
         return 'GTaskProgressWidgetProvider';
       case WidgetKind.quickCapture:
         return 'GTaskQuickAddWidgetProvider';
+      case WidgetKind.calendar:
+        return 'GTaskCalendarWidgetProvider';
     }
   }
 
@@ -51,6 +54,8 @@ enum WidgetKind {
         return 'Progress';
       case WidgetKind.quickCapture:
         return 'Quick Capture';
+      case WidgetKind.calendar:
+        return 'Calendar';
     }
   }
 
@@ -66,6 +71,8 @@ enum WidgetKind {
         return '4×1';
       case WidgetKind.quickCapture:
         return '4×1';
+      case WidgetKind.calendar:
+        return '4×3';
     }
   }
 
@@ -81,6 +88,8 @@ enum WidgetKind {
         return 'Completion bar with pending, overdue, and done counts.';
       case WidgetKind.quickCapture:
         return 'Single-row bar to capture normal or high-priority tasks fast.';
+      case WidgetKind.calendar:
+        return 'Frosted glass calendar with interactive Weekly arc and Monthly grid toggle.';
     }
   }
 }

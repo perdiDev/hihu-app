@@ -13,6 +13,7 @@ import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
 import 'services/google_auth_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/calendar_event_sheet.dart';
 import 'widgets/task_editor_sheet.dart';
 
 Future<void> main() async {
@@ -71,6 +72,43 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
           builder: (_) => const WidgetSettingsScreen(),
         ),
       );
+      return;
+    }
+
+    if (uri.host == 'calendar') {
+      final dateStr = uri.queryParameters['date'];
+      final parsedDate = dateStr != null ? DateTime.tryParse(dateStr) : null;
+      if (parsedDate != null) {
+        _calendarController.selectDate(parsedDate);
+      }
+      await _calendarController.initializeIfNeeded();
+      return;
+    }
+
+    if (uri.host == 'new-event') {
+      await _calendarController.initializeIfNeeded();
+      if (!ctx.mounted) return;
+      final dateStr = uri.queryParameters['date'];
+      final initialDate = (dateStr != null ? DateTime.tryParse(dateStr) : null) ??
+          _calendarController.selectedDate;
+      final writable = _calendarController.writableCalendars;
+      if (writable.isEmpty) return;
+      final result = await CalendarEventSheet.show(
+        ctx,
+        calendars: writable,
+        initialDate: initialDate,
+      );
+      if (result != null && result.action == CalendarSheetAction.save) {
+        await _calendarController.createEvent(
+          calendarId: result.calendarId,
+          title: result.title,
+          start: result.start,
+          end: result.end,
+          isAllDay: result.isAllDay,
+          description: result.description,
+          location: result.location,
+        );
+      }
       return;
     }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/widget_config.dart';
@@ -150,6 +151,9 @@ class WidgetPreviewSurface extends StatelessWidget {
         ),
       WidgetKind.quickCapture => _QuickCapturePreview(
           listTitle: listTitle,
+          style: style,
+        ),
+      WidgetKind.calendar => _CalendarWidgetPreview(
           style: style,
         ),
     };
@@ -949,6 +953,452 @@ class _TaskRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CalendarWidgetPreview extends StatefulWidget {
+  const _CalendarWidgetPreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  State<_CalendarWidgetPreview> createState() => _CalendarWidgetPreviewState();
+}
+
+class _CalendarWidgetPreviewState extends State<_CalendarWidgetPreview> {
+  bool _isWeekly = true;
+  late DateTime _selectedDate = DateTime.now();
+
+  Color _blend(Color a, Color b, double t, double alpha) {
+    return Color.lerp(a, b, t)!.withValues(alpha: alpha);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cfg = widget.style.config;
+    final customBg = cfg.customBackgroundColor;
+    final opacity = cfg.backgroundOpacity.clamp(0.45, 1.0);
+
+    final topColor = customBg != null
+        ? _blend(customBg, const Color(0xFF949BA5), 0.55, opacity)
+        : const Color(0xFF949BA5).withValues(alpha: opacity);
+    final midColor = customBg != null
+        ? _blend(customBg, const Color(0xFF798AA3), 0.45, opacity)
+        : const Color(0xFF798AA3).withValues(alpha: opacity);
+    final bottomColor = customBg != null
+        ? _blend(customBg, const Color(0xFF91A6C2), 0.40, opacity)
+        : const Color(0xFF91A6C2).withValues(alpha: opacity);
+
+    final monthName = DateFormat('MMMM').format(_selectedDate);
+    final dayNum = _selectedDate.day.toString();
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: const [0.0, 0.56, 1.0],
+          colors: [topColor, midColor, bottomColor],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.22),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Top row: Weekly | Monthly toggle + gear icon
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 32,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF627187).withValues(alpha: 0.32),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      width: 0.75,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isWeekly = true),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _isWeekly
+                                  ? const Color(0xFFF1F3F6)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'Weekly',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: _isWeekly
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: _isWeekly
+                                    ? const Color(0xFF111827)
+                                    : const Color(0xFFDCE4F0),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _isWeekly = false),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: !_isWeekly
+                                  ? const Color(0xFFF1F3F6)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'Monthly',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: !_isWeekly
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: !_isWeekly
+                                    ? const Color(0xFF111827)
+                                    : const Color(0xFFDCE4F0),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF627187).withValues(alpha: 0.32),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    width: 0.75,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.settings_outlined,
+                  size: 16,
+                  color: Color(0xFFF1F5F9),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Hero Month + Day number
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  monthName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.9,
+                    height: 1.0,
+                    color: Color(0xFFF1F4F8),
+                  ),
+                ),
+              ),
+              Text(
+                dayNum,
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w300,
+                  height: 1.0,
+                  color: Color(0xFFF1F4F8),
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Weekly curved arc OR Monthly grid
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            child: _isWeekly
+                ? _buildWeeklyArc()
+                : _buildMonthlyGrid(),
+          ),
+          const SizedBox(height: 8),
+          // Bottom row: Add a note... | + New Event
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 14,
+                      color: const Color(0xFFE8EDF5).withValues(alpha: 0.88),
+                    ),
+                    const SizedBox(width: 6),
+                    const Flexible(
+                      child: Text(
+                        'Add a note...',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFDDE5F2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF566E90).withValues(alpha: 0.36),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    width: 0.75,
+                  ),
+                ),
+                child: const Text(
+                  '+ New Event',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFF1F4F8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeeklyArc() {
+    const arcOffsets = [18.0, 9.0, 2.5, 0.0, 2.5, 9.0, 18.0];
+    const alphas = [0.58, 0.84, 0.96, 1.0, 0.96, 0.84, 0.58];
+    final start = _selectedDate.subtract(const Duration(days: 3));
+
+    return SizedBox(
+      key: const ValueKey('weekly'),
+      height: 82,
+      child: CustomPaint(
+        painter: _WeeklyArcBandPainter(),
+        child: Row(
+          children: List.generate(7, (i) {
+            final day = start.add(Duration(days: i));
+            final isCenter = i == 3;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedDate = day),
+                child: Padding(
+                  padding: EdgeInsets.only(top: arcOffsets[i]),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DateFormat('EEE').format(day),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              isCenter ? FontWeight.w700 : FontWeight.w500,
+                          color: Colors.white.withValues(alpha: alphas[i]),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: isCenter
+                            ? BoxDecoration(
+                                color: const Color(0xFF5A7296)
+                                    .withValues(alpha: 0.88),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  width: 0.75,
+                                ),
+                              )
+                            : null,
+                        child: Text(
+                          day.day.toString(),
+                          style: TextStyle(
+                            fontSize: isCenter ? 13.5 : 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white.withValues(alpha: alphas[i]),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMonthlyGrid() {
+    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final first = DateTime(_selectedDate.year, _selectedDate.month, 1);
+    final offset = (first.weekday - 1) % 7;
+    final gridStart = first.subtract(Duration(days: offset));
+
+    return SizedBox(
+      key: const ValueKey('monthly'),
+      height: 112,
+      child: Column(
+        children: [
+          Row(
+            children: weekdays
+                .map(
+                  (d) => Expanded(
+                    child: Center(
+                      child: Text(
+                        d,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 2),
+          Expanded(
+            child: Column(
+              children: List.generate(5, (r) {
+                return Expanded(
+                  child: Row(
+                    children: List.generate(7, (c) {
+                      final day = gridStart.add(Duration(days: r * 7 + c));
+                      final inMonth = day.month == _selectedDate.month;
+                      final isSelected = day.year == _selectedDate.year &&
+                          day.month == _selectedDate.month &&
+                          day.day == _selectedDate.day;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedDate = day),
+                          child: Center(
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              alignment: Alignment.center,
+                              decoration: isSelected
+                                  ? BoxDecoration(
+                                      color: const Color(0xFF5A7296)
+                                          .withValues(alpha: 0.9),
+                                      shape: BoxShape.circle,
+                                    )
+                                  : null,
+                              child: Text(
+                                day.day.toString(),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: Colors.white.withValues(
+                                    alpha: isSelected
+                                        ? 1.0
+                                        : inMonth
+                                            ? 0.9
+                                            : 0.38,
+                                  ),
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeeklyArcBandPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(-10, size.height * 0.62)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height * 0.08,
+        size.width + 10,
+        size.height * 0.62,
+      )
+      ..lineTo(size.width + 10, size.height * 0.96)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height * 0.44,
+        -10,
+        size.height * 0.96,
+      )
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0.0),
+          Colors.white.withValues(alpha: 0.14),
+          Colors.white.withValues(alpha: 0.18),
+          Colors.white.withValues(alpha: 0.14),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.22, 0.5, 0.78, 1.0],
+      ).createShader(Offset.zero & size);
+
+    canvas.drawPath(path, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _DotGridPainter extends CustomPainter {
