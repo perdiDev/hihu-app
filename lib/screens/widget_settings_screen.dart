@@ -71,6 +71,8 @@ class WidgetSettingsScreen extends StatelessWidget {
                 focusListTitle: focusList?.title ?? targetList?.title,
                 focusTask: controller.focusTask,
                 focusQueueCount: controller.focusQueue.length,
+                quietFocusEntry: controller.quietFocusTopEntry,
+                quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -97,6 +99,8 @@ class _WidgetGalleryCard extends StatelessWidget {
     this.focusListTitle,
     this.focusTask,
     this.focusQueueCount = 0,
+    this.quietFocusEntry,
+    this.quietFocusCategoryTitle,
   });
 
   final WidgetKind kind;
@@ -107,6 +111,8 @@ class _WidgetGalleryCard extends StatelessWidget {
   final String? focusListTitle;
   final TaskItemModel? focusTask;
   final int focusQueueCount;
+  final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
+  final String? quietFocusCategoryTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +185,9 @@ class _WidgetGalleryCard extends StatelessWidget {
                                   focusListTitle: focusListTitle,
                                   focusTask: focusTask,
                                   focusQueueCount: focusQueueCount,
+                                  quietFocusEntry: quietFocusEntry,
+                                  quietFocusCategoryTitle:
+                                      quietFocusCategoryTitle,
                                 ),
                               ),
                             ),

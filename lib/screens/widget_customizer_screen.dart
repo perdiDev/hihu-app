@@ -136,6 +136,8 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             focusListTitle: focusList?.title ?? targetList?.title,
             focusTask: controller.focusTask,
             focusQueueCount: controller.focusQueue.length,
+            quietFocusEntry: controller.quietFocusTopEntry,
+            quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -398,7 +400,222 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               ),
             ],
           ),
-          if (kind == WidgetKind.focusTask) ...[
+          if (kind == WidgetKind.quietFocus) ...[
+            const SizedBox(height: 22),
+            const _SectionHeader('QUIET FOCUS'),
+            const SizedBox(height: 8),
+            _SettingsCard(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Category',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String?>(
+                        key: ValueKey(
+                          'quiet_cat_${config.quietFocusCategoryId ?? "all"}',
+                        ),
+                        initialValue: lists.any(
+                          (l) => l.id == config.quietFocusCategoryId,
+                        )
+                            ? config.quietFocusCategoryId
+                            : null,
+                        decoration: const InputDecoration(isDense: true),
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('All Categories'),
+                          ),
+                          ...lists.map(
+                            (list) => DropdownMenuItem<String?>(
+                              value: list.id,
+                              child: Text(list.title),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          controller.updateWidgetConfig(
+                            value == null
+                                ? config.copyWith(clearQuietFocusCategory: true)
+                                : config.copyWith(quietFocusCategoryId: value),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(color: palette.hairline),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Countdown trigger',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<QuietCountdownTrigger>(
+                        key: ValueKey(
+                          'quiet_trigger_${config.quietCountdownTrigger.name}',
+                        ),
+                        initialValue: config.quietCountdownTrigger,
+                        decoration: const InputDecoration(isDense: true),
+                        isExpanded: true,
+                        items: QuietCountdownTrigger.values
+                            .map(
+                              (rule) => DropdownMenuItem<QuietCountdownTrigger>(
+                                value: rule,
+                                child: Text(rule.label),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value == null) return;
+                          controller.updateWidgetConfig(
+                            config.copyWith(quietCountdownTrigger: value),
+                          );
+                        },
+                      ),
+                      if (config.quietCountdownTrigger ==
+                          QuietCountdownTrigger.custom) ...[
+                        const SizedBox(height: 10),
+                        _QuietCustomTriggerInput(
+                          minutes: config.quietCustomTriggerMinutes,
+                          onChanged: (mins) => controller.updateWidgetConfig(
+                            config.copyWith(quietCustomTriggerMinutes: mins),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Divider(color: palette.hairline),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Countdown format',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SegmentedButton<QuietCountdownFormat>(
+                        segments: QuietCountdownFormat.values
+                            .map(
+                              (fmt) => ButtonSegment<QuietCountdownFormat>(
+                                value: fmt,
+                                label: Text(fmt.label),
+                              ),
+                            )
+                            .toList(),
+                        selected: {config.quietCountdownFormat},
+                        onSelectionChanged: (selection) {
+                          controller.updateWidgetConfig(
+                            config.copyWith(
+                              quietCountdownFormat: selection.first,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            const _SectionHeader('QUIET DISPLAY'),
+            const SizedBox(height: 8),
+            _SettingsCard(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Alignment',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SegmentedButton<QuietTextAlignment>(
+                        segments: QuietTextAlignment.values
+                            .map(
+                              (align) => ButtonSegment<QuietTextAlignment>(
+                                value: align,
+                                label: Text(align.label),
+                              ),
+                            )
+                            .toList(),
+                        selected: {config.quietAlignment},
+                        onSelectionChanged: (selection) {
+                          controller.updateWidgetConfig(
+                            config.copyWith(quietAlignment: selection.first),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(color: palette.hairline),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Typography',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SegmentedButton<QuietTypography>(
+                        segments: QuietTypography.values
+                            .map(
+                              (typo) => ButtonSegment<QuietTypography>(
+                                value: typo,
+                                label: Text(typo.label),
+                              ),
+                            )
+                            .toList(),
+                        selected: {config.quietTypography},
+                        onSelectionChanged: (selection) {
+                          controller.updateWidgetConfig(
+                            config.copyWith(quietTypography: selection.first),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(color: palette.hairline),
+                _ToggleRow(
+                  title: 'Show category label',
+                  subtitle: 'Display list name next to the countdown',
+                  value: config.quietShowCategoryLabel,
+                  onChanged: (value) => controller.updateWidgetConfig(
+                    config.copyWith(quietShowCategoryLabel: value),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (kind == WidgetKind.focusTask) ...[
             const SizedBox(height: 22),
             const _SectionHeader('FOCUS PIN (AUTO-ADVANCE QUEUE)'),
             const SizedBox(height: 8),
@@ -525,45 +742,47 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               ],
             ),
           ],
-          const SizedBox(height: 22),
-          const _SectionHeader('DISPLAY'),
-          const SizedBox(height: 8),
-          _SettingsCard(
-            children: [
-              _ToggleRow(
-                title: 'Compact density',
-                subtitle: 'Show more tasks in less space',
-                value: config.compactMode,
-                onChanged: (value) => controller.updateWidgetConfig(
-                  config.copyWith(compactMode: value),
+          if (kind != WidgetKind.quietFocus) ...[
+            const SizedBox(height: 22),
+            const _SectionHeader('DISPLAY'),
+            const SizedBox(height: 8),
+            _SettingsCard(
+              children: [
+                _ToggleRow(
+                  title: 'Compact density',
+                  subtitle: 'Show more tasks in less space',
+                  value: config.compactMode,
+                  onChanged: (value) => controller.updateWidgetConfig(
+                    config.copyWith(compactMode: value),
+                  ),
                 ),
-              ),
-              Divider(color: palette.hairline),
-              _ToggleRow(
-                title: 'Due dates',
-                value: config.showDueDate,
-                onChanged: (value) => controller.updateWidgetConfig(
-                  config.copyWith(showDueDate: value),
+                Divider(color: palette.hairline),
+                _ToggleRow(
+                  title: 'Due dates',
+                  value: config.showDueDate,
+                  onChanged: (value) => controller.updateWidgetConfig(
+                    config.copyWith(showDueDate: value),
+                  ),
                 ),
-              ),
-              Divider(color: palette.hairline),
-              _ToggleRow(
-                title: 'Priority rings',
-                value: config.showPriority,
-                onChanged: (value) => controller.updateWidgetConfig(
-                  config.copyWith(showPriority: value),
+                Divider(color: palette.hairline),
+                _ToggleRow(
+                  title: 'Priority rings',
+                  value: config.showPriority,
+                  onChanged: (value) => controller.updateWidgetConfig(
+                    config.copyWith(showPriority: value),
+                  ),
                 ),
-              ),
-              Divider(color: palette.hairline),
-              _ToggleRow(
-                title: 'Completed tasks',
-                value: config.showCompleted,
-                onChanged: (value) => controller.updateWidgetConfig(
-                  config.copyWith(showCompleted: value),
+                Divider(color: palette.hairline),
+                _ToggleRow(
+                  title: 'Completed tasks',
+                  value: config.showCompleted,
+                  onChanged: (value) => controller.updateWidgetConfig(
+                    config.copyWith(showCompleted: value),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 22),
           const _SectionHeader('SYNC INTERVAL'),
           const SizedBox(height: 8),
@@ -1136,6 +1355,88 @@ class _ToggleRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _QuietCustomTriggerInput extends StatefulWidget {
+  const _QuietCustomTriggerInput({
+    required this.minutes,
+    required this.onChanged,
+  });
+
+  final int minutes;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuietCustomTriggerInput> createState() =>
+      _QuietCustomTriggerInputState();
+}
+
+class _QuietCustomTriggerInputState extends State<_QuietCustomTriggerInput> {
+  late bool _useHours;
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _useHours = widget.minutes >= 60 && widget.minutes % 60 == 0;
+    final initialValue = _useHours ? widget.minutes ~/ 60 : widget.minutes;
+    _controller = TextEditingController(text: initialValue.toString());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _emit(String raw) {
+    final parsed = int.tryParse(raw.trim());
+    if (parsed == null || parsed <= 0) return;
+    final mins = (_useHours ? parsed * 60 : parsed).clamp(1, 10080);
+    widget.onChanged(mins);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: _useHours ? 'Hours before due' : 'Minutes before due',
+            ),
+            onSubmitted: _emit,
+            onChanged: _emit,
+          ),
+        ),
+        const SizedBox(width: 10),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment<bool>(value: false, label: Text('min')),
+            ButtonSegment<bool>(value: true, label: Text('hr')),
+          ],
+          selected: {_useHours},
+          onSelectionChanged: (selection) {
+            final nextHours = selection.first;
+            if (nextHours == _useHours) return;
+            setState(() {
+              _useHours = nextHours;
+              final current = int.tryParse(_controller.text.trim()) ?? 45;
+              final nextDisplay = nextHours
+                  ? (current / 60).ceil().clamp(1, 168)
+                  : (current * 60).clamp(1, 10080);
+              _controller.text = nextDisplay.toString();
+            });
+            _emit(_controller.text);
+          },
+        ),
+      ],
     );
   }
 }

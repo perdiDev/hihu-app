@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/widget_config.dart';
+import '../services/widget_bridge_service.dart';
+import '../theme/app_theme.dart';
 
-/// Live in-app preview of all 5 Android Home Screen Widget types.
+/// Live in-app preview of all Android Home Screen Widget types.
 class WidgetPreviewCard extends StatelessWidget {
   const WidgetPreviewCard({
     super.key,
@@ -16,6 +18,8 @@ class WidgetPreviewCard extends StatelessWidget {
     this.focusListTitle,
     this.focusTask,
     this.focusQueueCount = 0,
+    this.quietFocusEntry,
+    this.quietFocusCategoryTitle,
   });
 
   final String listTitle;
@@ -25,6 +29,8 @@ class WidgetPreviewCard extends StatelessWidget {
   final String? focusListTitle;
   final TaskItemModel? focusTask;
   final int focusQueueCount;
+  final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
+  final String? quietFocusCategoryTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +92,8 @@ class WidgetPreviewCard extends StatelessWidget {
                   focusListTitle: focusListTitle,
                   focusTask: focusTask,
                   focusQueueCount: focusQueueCount,
+                  quietFocusEntry: quietFocusEntry,
+                  quietFocusCategoryTitle: quietFocusCategoryTitle,
                 ),
               ),
             ),
@@ -108,6 +116,8 @@ class WidgetPreviewSurface extends StatelessWidget {
     this.focusListTitle,
     this.focusTask,
     this.focusQueueCount = 0,
+    this.quietFocusEntry,
+    this.quietFocusCategoryTitle,
   });
 
   final String listTitle;
@@ -117,6 +127,8 @@ class WidgetPreviewSurface extends StatelessWidget {
   final String? focusListTitle;
   final TaskItemModel? focusTask;
   final int focusQueueCount;
+  final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
+  final String? quietFocusCategoryTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +139,7 @@ class WidgetPreviewSurface extends StatelessWidget {
     final style = _PreviewStyle(
       isDark: isDark,
       config: config,
+      cardRadius: context.shape.cardRadius,
     );
 
     return switch (kind) {
@@ -138,6 +151,11 @@ class WidgetPreviewSurface extends StatelessWidget {
       WidgetKind.focusTask => _FocusPinPreview(
           task: focusTask,
           queueCount: focusQueueCount,
+          style: style,
+        ),
+      WidgetKind.quietFocus => _QuietFocusPreview(
+          entry: quietFocusEntry,
+          categoryTitle: quietFocusCategoryTitle ?? listTitle,
           style: style,
         ),
       WidgetKind.todayDue => _TodayDuePreview(
@@ -164,10 +182,12 @@ class _PreviewStyle {
   _PreviewStyle({
     required this.isDark,
     required this.config,
+    this.cardRadius = 18,
   });
 
   final bool isDark;
   final WidgetConfig config;
+  final double cardRadius;
 
   Color get bgBase =>
       config.customBackgroundColor ??
@@ -592,6 +612,186 @@ class _FocusPinPreviewState extends State<_FocusPinPreview> {
                   ),
                 ),
               ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuietFocusPreview extends StatefulWidget {
+  const _QuietFocusPreview({
+    required this.entry,
+    required this.categoryTitle,
+    required this.style,
+  });
+
+  final ({TaskItemModel task, String categoryTitle})? entry;
+  final String categoryTitle;
+  final _PreviewStyle style;
+
+  @override
+  State<_QuietFocusPreview> createState() => _QuietFocusPreviewState();
+}
+
+class _QuietFocusPreviewState extends State<_QuietFocusPreview> {
+  Timer? _ticker;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _now = DateTime.now());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style;
+    final cfg = style.config;
+    final isCentered = cfg.quietAlignment == QuietTextAlignment.center;
+    final isSerif = cfg.quietTypography == QuietTypography.serif;
+    final textAlign = isCentered ? TextAlign.center : TextAlign.left;
+    final crossAlign =
+        isCentered ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+
+    final entry = widget.entry;
+    final task = entry?.task;
+    final isSample = task == null && widget.categoryTitle == 'All Categories';
+
+    final displayTitle = task != null
+        ? task.title
+        : (isSample ? 'Review quarterly roadmap notes' : 'All clear for now.');
+    final categoryLabel = task != null
+        ? entry!.categoryTitle
+        : (isSample ? 'Work' : widget.categoryTitle);
+
+    String? timeLabel;
+    if (task != null) {
+      final dueTarget = task.dueDateTime;
+      final useCountdown = WidgetBridgeService.shouldShowQuietCountdown(
+        dueTarget: dueTarget,
+        trigger: cfg.quietCountdownTrigger,
+        customMinutes: cfg.quietCustomTriggerMinutes,
+        now: _now,
+      );
+      if (useCountdown && dueTarget != null) {
+        timeLabel = cfg.quietCountdownFormat == QuietCountdownFormat.liveTimer
+            ? WidgetBridgeService.formatQuietLiveTimer(dueTarget, now: _now)
+            : WidgetBridgeService.formatQuietCalmCountdown(dueTarget, now: _now);
+      } else {
+        timeLabel = WidgetBridgeService.formatQuietStaticTime(task, now: _now);
+      }
+    } else if (isSample) {
+      final sampleTarget = _now.add(const Duration(minutes: 42, seconds: 18));
+      final useCountdown = WidgetBridgeService.shouldShowQuietCountdown(
+        dueTarget: sampleTarget,
+        trigger: cfg.quietCountdownTrigger,
+        customMinutes: cfg.quietCustomTriggerMinutes,
+        now: _now,
+      );
+      timeLabel = useCountdown
+          ? (cfg.quietCountdownFormat == QuietCountdownFormat.liveTimer
+              ? '00:42:18'
+              : 'in 42m')
+          : '${sampleTarget.hour.toString().padLeft(2, '0')}:${sampleTarget.minute.toString().padLeft(2, '0')}';
+    }
+
+    final titleColor = style.textPrimary;
+    final mutedFooterColor = style.textPrimary.withValues(alpha: 0.55);
+    final showCategory =
+        cfg.quietShowCategoryLabel && categoryLabel.trim().isNotEmpty;
+
+    final opacity = cfg.backgroundOpacity.clamp(0.0, 1.0);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 138),
+      decoration: BoxDecoration(
+        color: style.bgColor,
+        borderRadius: BorderRadius.circular(style.cardRadius),
+        border: Border.all(
+          color: style.dividerColor,
+          width: 1.0,
+        ),
+        boxShadow: opacity > 0.08
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: (style.isDark ? 0.32 : 0.07) * opacity,
+                  ),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: crossAlign,
+        children: [
+          const SizedBox(height: 8),
+          Text(
+            displayTitle,
+            textAlign: textAlign,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: isSerif ? 'serif' : null,
+              fontSize: 19,
+              fontWeight: FontWeight.w500,
+              height: 1.35,
+              letterSpacing: isSerif ? -0.1 : -0.35,
+              color: task == null && !isSample
+                  ? style.textPrimary.withValues(alpha: 0.72)
+                  : titleColor,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            alignment: isCentered ? WrapAlignment.center : WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (timeLabel != null)
+                Text(
+                  timeLabel,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: style.accent,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              if (timeLabel != null && showCategory)
+                Text(
+                  ' · ',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: mutedFooterColor,
+                  ),
+                ),
+              if (showCategory)
+                Text(
+                  categoryLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                    color: mutedFooterColor,
+                  ),
+                ),
             ],
           ),
         ],
