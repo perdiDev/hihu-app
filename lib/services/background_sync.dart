@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:workmanager/workmanager.dart';
+import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
 import 'google_auth_service.dart';
@@ -156,6 +157,41 @@ Future<void> _syncActiveListToWidget({
   );
   final focusTask = focusQueue.isNotEmpty ? focusQueue.first : null;
 
+  // Resolve Quiet Focus queue across all categories or the selected category.
+  final qCategoryId = config.quietFocusCategoryId;
+  String qCategoryTitle = 'All Categories';
+  final List<({TaskItemModel task, String categoryTitle})> qRaw = [];
+  if (qCategoryId != null && qCategoryId.isNotEmpty) {
+    final matching = lists.where((l) => l.id == qCategoryId);
+    if (matching.isNotEmpty) {
+      final list = matching.first;
+      qCategoryTitle = list.title;
+      final listTasks = list.id == activeList.id
+          ? tasks
+          : (list.id == focusList.id
+              ? focusSourceTasks
+              : await tasksService.fetchTasks(list.id, showCompleted: false));
+      for (final t in listTasks) {
+        qRaw.add((task: t, categoryTitle: list.title));
+      }
+    }
+  } else {
+    for (final list in lists) {
+      final listTasks = list.id == activeList.id
+          ? tasks
+          : (list.id == focusList.id
+              ? focusSourceTasks
+              : await tasksService.fetchTasks(list.id, showCompleted: false));
+      for (final t in listTasks) {
+        qRaw.add((task: t, categoryTitle: list.title));
+      }
+    }
+  }
+  final qQueue = WidgetBridgeService.resolveQuietFocusQueue(
+    qRaw,
+    categoryId: qCategoryId,
+  );
+
   await bridge.pushSnapshot(
     activeList: activeList,
     tasks: tasks,
@@ -164,6 +200,8 @@ Future<void> _syncActiveListToWidget({
     focusList: focusList,
     focusTask: focusTask,
     focusQueue: focusQueue,
+    quietFocusTasks: qQueue,
+    quietFocusCategoryTitle: qCategoryTitle,
     accountEmail: accountEmail,
   );
 }

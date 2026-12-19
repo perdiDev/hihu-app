@@ -122,6 +122,17 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       return;
     }
 
+    if (uri.host == 'list') {
+      final listId = uri.queryParameters['listId'];
+      if (listId != null &&
+          listId.isNotEmpty &&
+          listId != _controller.activeListId &&
+          _controller.taskLists.any((l) => l.id == listId)) {
+        await _controller.selectTaskList(listId);
+      }
+      return;
+    }
+
     if (uri.host == 'settings') {
       _navKey.currentState?.push(
         MaterialPageRoute<void>(

@@ -35,6 +35,7 @@ class TasksController extends ChangeNotifier {
   String? _activeListId;
   List<TaskItemModel> _tasks = [];
   List<TaskItemModel> _focusListTasks = [];
+  List<({TaskItemModel task, String categoryTitle})> _quietFocusEntries = [];
   WidgetConfig _widgetConfig = const WidgetConfig();
   TaskAlarmConfig _alarmConfig = const TaskAlarmConfig();
   AlarmPermissionStatus _alarmPermissions = const AlarmPermissionStatus();
@@ -108,6 +109,32 @@ class TasksController extends ChangeNotifier {
 
   TaskItemModel? get focusTask {
     final queue = focusQueue;
+    return queue.isNotEmpty ? queue.first : null;
+  }
+
+  /// Display label for the selected Quiet Focus category (or `All Categories`).
+  String get quietFocusCategoryTitle {
+    final categoryId = _widgetConfig.quietFocusCategoryId;
+    if (categoryId == null || categoryId.isEmpty) {
+      return 'All Categories';
+    }
+    final match = _taskLists.where((l) => l.id == categoryId).firstOrNull;
+    return match?.title ?? 'All Categories';
+  }
+
+  /// Resolved top task entry for Quiet Focus preview inside the app.
+  ({TaskItemModel task, String categoryTitle})? get quietFocusTopEntry {
+    final categoryId = _widgetConfig.quietFocusCategoryId;
+    final activeTitle = activeList?.title ?? 'My Tasks';
+    final source = _quietFocusEntries.isNotEmpty
+        ? _quietFocusEntries
+        : _tasks
+            .map((t) => (task: t, categoryTitle: activeTitle))
+            .toList();
+    final queue = WidgetBridgeService.resolveQuietFocusQueue(
+      source,
+      categoryId: categoryId,
+    );
     return queue.isNotEmpty ? queue.first : null;
   }
 
@@ -352,6 +379,11 @@ class TasksController extends ChangeNotifier {
           clearFocusTaskId: true,
         );
         _focusListTasks = [];
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
+      if (_widgetConfig.quietFocusCategoryId == listId) {
+        _widgetConfig = _widgetConfig.copyWith(clearQuietFocusCategory: true);
+        _quietFocusEntries = [];
         await _widgetBridge.saveConfig(_widgetConfig);
       }
       if (_activeListId == listId) {
@@ -721,6 +753,65 @@ class TasksController extends ChangeNotifier {
     }
     final fTask = fQueue.isNotEmpty ? fQueue.first : null;
 
+    // Resolve Quiet Focus queue (filtered by quietFocusCategoryId or across all lists)
+    final qCategoryId = _widgetConfig.quietFocusCategoryId;
+    final qCategoryTitle = quietFocusCategoryTitle;
+    final List<({TaskItemModel task, String categoryTitle})> qSource = [];
+    if (qCategoryId != null && qCategoryId.isNotEmpty) {
+      final matching = _taskLists.where((l) => l.id == qCategoryId).firstOrNull;
+      if (matching != null) {
+        List<TaskItemModel> catTasks;
+        if (matching.id == _activeListId) {
+          catTasks = _tasks;
+        } else if (matching.id == target?.id) {
+          catTasks = widgetTasks;
+        } else if (matching.id == fList?.id) {
+          catTasks = _focusListTasks;
+        } else {
+          try {
+            catTasks = await _tasksService.fetchTasks(
+              matching.id,
+              showCompleted: true,
+            );
+          } catch (_) {
+            catTasks = const [];
+          }
+        }
+        for (final t in catTasks) {
+          qSource.add((task: t, categoryTitle: matching.title));
+        }
+      }
+    } else {
+      for (final list in _taskLists) {
+        List<TaskItemModel> listTasks;
+        if (list.id == _activeListId) {
+          listTasks = _tasks;
+        } else if (list.id == target?.id) {
+          listTasks = widgetTasks;
+        } else if (list.id == fList?.id) {
+          listTasks = _focusListTasks;
+        } else {
+          try {
+            listTasks = await _tasksService.fetchTasks(
+              list.id,
+              showCompleted: false,
+            );
+          } catch (_) {
+            listTasks = const [];
+          }
+        }
+        for (final t in listTasks) {
+          qSource.add((task: t, categoryTitle: list.title));
+        }
+      }
+    }
+    final qQueue = WidgetBridgeService.resolveQuietFocusQueue(
+      qSource,
+      categoryId: qCategoryId,
+    );
+    _quietFocusEntries = qQueue;
+    notifyListeners();
+
     await _widgetBridge.pushSnapshot(
       activeList: target,
       tasks: widgetTasks,
@@ -729,6 +820,8 @@ class TasksController extends ChangeNotifier {
       focusList: fList,
       focusTask: fTask,
       focusQueue: fQueue,
+      quietFocusTasks: qQueue,
+      quietFocusCategoryTitle: qCategoryTitle,
       accountEmail: _user?.email,
     );
   }

@@ -84,6 +84,194 @@ class WidgetBridgeService {
     return pending;
   }
 
+  /// Flattens and sorts incomplete tasks for the Quiet Focus widget.
+  ///
+  /// Ordering:
+  /// 1. Tasks with a due date/time, ordered by absolute distance to [now]
+  ///    so either the most recent overdue task or the nearest upcoming task
+  ///    always appears first. Ties prefer overdue, then higher priority.
+  /// 2. Undated tasks after dated ones, sorted by priority.
+  static List<({TaskItemModel task, String categoryTitle})>
+      resolveQuietFocusQueue(
+    List<({TaskItemModel task, String categoryTitle})> source, {
+    String? categoryId,
+    DateTime? now,
+  }) {
+    final clock = now ?? DateTime.now();
+    final filterId = categoryId?.trim();
+    final hasFilter = filterId != null && filterId.isNotEmpty;
+
+    final pending = <({TaskItemModel task, String categoryTitle})>[];
+    for (final entry in source) {
+      if (hasFilter && entry.task.taskListId != filterId) continue;
+      if (!entry.task.isCompleted) {
+        pending.add(entry);
+      }
+      for (final sub in entry.task.subtasks) {
+        if (!sub.isCompleted) {
+          pending.add((task: sub, categoryTitle: entry.categoryTitle));
+        }
+      }
+    }
+
+    pending.sort((a, b) {
+      final aTarget = a.task.dueDateTime;
+      final bTarget = b.task.dueDateTime;
+      if (aTarget != null && bTarget != null) {
+        final aDelta = aTarget.difference(clock).inMilliseconds;
+        final bDelta = bTarget.difference(clock).inMilliseconds;
+        final byAbs = aDelta.abs().compareTo(bDelta.abs());
+        if (byAbs != 0) return byAbs;
+        final aOverdue = aDelta < 0;
+        final bOverdue = bDelta < 0;
+        if (aOverdue != bOverdue) return aOverdue ? -1 : 1;
+        return a.task.priority.sortWeight.compareTo(b.task.priority.sortWeight);
+      }
+      if (aTarget != null) return -1;
+      if (bTarget != null) return 1;
+      return a.task.priority.sortWeight.compareTo(b.task.priority.sortWeight);
+    });
+
+    return pending;
+  }
+
+  /// Determines whether Quiet Focus should display a countdown instead of a
+  /// static clock/date label for [dueTarget] at [now].
+  static bool shouldShowQuietCountdown({
+    required DateTime? dueTarget,
+    required QuietCountdownTrigger trigger,
+    required int customMinutes,
+    DateTime? now,
+  }) {
+    if (dueTarget == null) return false;
+    final clock = now ?? DateTime.now();
+    switch (trigger) {
+      case QuietCountdownTrigger.never:
+        return false;
+      case QuietCountdownTrigger.always:
+        return true;
+      case QuietCountdownTrigger.sameDay:
+        final isSameCalendarDay = dueTarget.year == clock.year &&
+            dueTarget.month == clock.month &&
+            dueTarget.day == clock.day;
+        return isSameCalendarDay || dueTarget.isBefore(clock);
+      case QuietCountdownTrigger.within15m:
+      case QuietCountdownTrigger.within30m:
+      case QuietCountdownTrigger.within1h:
+      case QuietCountdownTrigger.within3h:
+      case QuietCountdownTrigger.within6h:
+        final minutes = trigger.fixedMinutes ?? 60;
+        return !dueTarget.difference(clock).isNegative
+            ? dueTarget.difference(clock) <= Duration(minutes: minutes)
+            : true;
+      case QuietCountdownTrigger.custom:
+        final minutes = customMinutes.clamp(1, 10080);
+        return !dueTarget.difference(clock).isNegative
+            ? dueTarget.difference(clock) <= Duration(minutes: minutes)
+            : true;
+    }
+  }
+
+  /// Formats a calm relative countdown label such as `in 42m`, `in 1h 15m`,
+  /// `Now`, or `5m ago`.
+  static String formatQuietCalmCountdown(
+    DateTime dueTarget, {
+    DateTime? now,
+  }) {
+    final clock = now ?? DateTime.now();
+    final diff = dueTarget.difference(clock);
+    final absSeconds = diff.inSeconds.abs();
+
+    if (absSeconds < 60) {
+      return 'Now';
+    }
+
+    final totalMinutes = (diff.isNegative
+            ? absSeconds ~/ 60
+            : (absSeconds + 59) ~/ 60)
+        .clamp(1, 999999);
+    final days = totalMinutes ~/ (60 * 24);
+    final hours = (totalMinutes % (60 * 24)) ~/ 60;
+    final minutes = totalMinutes % 60;
+
+    String span;
+    if (days > 0) {
+      span = hours > 0 ? '${days}d ${hours}h' : '${days}d';
+    } else if (hours > 0) {
+      span = minutes > 0 ? '${hours}h ${minutes}m' : '${hours}h';
+    } else {
+      span = '${minutes}m';
+    }
+
+    return diff.isNegative ? '$span ago' : 'in $span';
+  }
+
+  /// Formats a live `HH:mm:ss` / `MM:SS` countdown for the in-app preview.
+  static String formatQuietLiveTimer(
+    DateTime dueTarget, {
+    DateTime? now,
+  }) {
+    final clock = now ?? DateTime.now();
+    final diff = dueTarget.difference(clock);
+    final absSeconds = diff.inSeconds.abs();
+    if (absSeconds < 1) return '00:00:00';
+    final hours = absSeconds ~/ 3600;
+    final minutes = (absSeconds % 3600) ~/ 60;
+    final seconds = absSeconds % 60;
+    final hh = hours.toString().padLeft(2, '0');
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    final prefix = diff.isNegative ? '+' : '';
+    return '$prefix$hh:$mm:$ss';
+  }
+
+  /// Formats a quiet static time/date label when not yet inside the countdown
+  /// window (or when trigger is set to "Never").
+  static String formatQuietStaticTime(
+    TaskItemModel task, {
+    DateTime? now,
+  }) {
+    final due = task.due;
+    if (due == null) return 'Anytime';
+    final clock = now ?? DateTime.now();
+    final today = DateTime(clock.year, clock.month, clock.day);
+    final dueDay = DateTime(due.year, due.month, due.day);
+    final dayDiff = dueDay.difference(today).inDays;
+
+    if (task.hasDueTime) {
+      if (dayDiff == 0) return task.dueTime!;
+      if (dayDiff == 1) return 'Tomorrow · ${task.dueTime!}';
+      if (dayDiff == -1) return 'Yesterday · ${task.dueTime!}';
+      return '${_quietShortDate(due, clock.year)} · ${task.dueTime!}';
+    }
+
+    if (dayDiff == 0) return 'Today';
+    if (dayDiff == 1) return 'Tomorrow';
+    if (dayDiff == -1) return 'Yesterday';
+    return _quietShortDate(due, clock.year);
+  }
+
+  static String _quietShortDate(DateTime date, int currentYear) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final label = months[date.month - 1];
+    return date.year == currentYear
+        ? '${date.day} $label'
+        : '${date.day} $label ${date.year}';
+  }
+
   /// Writes the current task snapshot + customization settings to native
   /// `SharedPreferences` and asks Android to redraw every widget type.
   Future<void> pushSnapshot({
@@ -94,6 +282,9 @@ class WidgetBridgeService {
     TaskListModel? focusList,
     TaskItemModel? focusTask,
     List<TaskItemModel> focusQueue = const [],
+    List<({TaskItemModel task, String categoryTitle})> quietFocusTasks =
+        const [],
+    String? quietFocusCategoryTitle,
     String? accountEmail,
     String? errorMessage,
   }) async {
@@ -140,6 +331,16 @@ class WidgetBridgeService {
       'focusListTitle': focusList?.title,
       'focusTask': focusTask?.toWidgetJson(),
       'focusQueue': focusQueue.map((t) => t.toWidgetJson()).toList(),
+      'quietFocusCategoryTitle': quietFocusCategoryTitle,
+      'quietFocusTasks': quietFocusTasks
+          .take(20)
+          .map(
+            (entry) => {
+              ...entry.task.toWidgetJson(),
+              'categoryTitle': entry.categoryTitle,
+            },
+          )
+          .toList(),
     };
 
     await HomeWidget.saveWidgetData<String>(payloadKey, jsonEncode(payload));

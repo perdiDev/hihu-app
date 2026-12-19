@@ -20,6 +20,7 @@ enum WidgetThemePreference {
 enum WidgetKind {
   taskList,
   focusTask,
+  quietFocus,
   todayDue,
   progressSummary,
   quickCapture,
@@ -31,6 +32,8 @@ enum WidgetKind {
         return 'GTaskWidgetProvider';
       case WidgetKind.focusTask:
         return 'GTaskFocusWidgetProvider';
+      case WidgetKind.quietFocus:
+        return 'GTaskQuietFocusWidgetProvider';
       case WidgetKind.todayDue:
         return 'GTaskTodayWidgetProvider';
       case WidgetKind.progressSummary:
@@ -48,6 +51,8 @@ enum WidgetKind {
         return 'Task List';
       case WidgetKind.focusTask:
         return 'Focus Pin';
+      case WidgetKind.quietFocus:
+        return 'Quiet Focus';
       case WidgetKind.todayDue:
         return 'Today & Due';
       case WidgetKind.progressSummary:
@@ -65,6 +70,8 @@ enum WidgetKind {
         return '4×3';
       case WidgetKind.focusTask:
         return '4×1';
+      case WidgetKind.quietFocus:
+        return '4×2';
       case WidgetKind.todayDue:
         return '4×2';
       case WidgetKind.progressSummary:
@@ -82,6 +89,8 @@ enum WidgetKind {
         return 'Scrollable list with interactive checkboxes and quick add.';
       case WidgetKind.focusTask:
         return 'Tap card to complete and auto-advance to the next task in queue.';
+      case WidgetKind.quietFocus:
+        return 'Calm minimalist card showing your next task and accented countdown.';
       case WidgetKind.todayDue:
         return 'Only overdue and due-today tasks, sorted by urgency.';
       case WidgetKind.progressSummary:
@@ -90,6 +99,100 @@ enum WidgetKind {
         return 'Single-row bar to capture normal or high-priority tasks fast.';
       case WidgetKind.calendar:
         return 'Frosted glass calendar with interactive Weekly arc and Monthly grid toggle.';
+    }
+  }
+}
+
+enum QuietCountdownTrigger {
+  always,
+  within15m,
+  within30m,
+  within1h,
+  within3h,
+  within6h,
+  sameDay,
+  never,
+  custom;
+
+  String get label {
+    switch (this) {
+      case QuietCountdownTrigger.always:
+        return 'Always countdown';
+      case QuietCountdownTrigger.within15m:
+        return 'Within 15 min';
+      case QuietCountdownTrigger.within30m:
+        return 'Within 30 min';
+      case QuietCountdownTrigger.within1h:
+        return 'Within 1 hour';
+      case QuietCountdownTrigger.within3h:
+        return 'Within 3 hours';
+      case QuietCountdownTrigger.within6h:
+        return 'Within 6 hours';
+      case QuietCountdownTrigger.sameDay:
+        return 'Same day';
+      case QuietCountdownTrigger.never:
+        return 'Never (time only)';
+      case QuietCountdownTrigger.custom:
+        return 'Custom';
+    }
+  }
+
+  int? get fixedMinutes {
+    switch (this) {
+      case QuietCountdownTrigger.within15m:
+        return 15;
+      case QuietCountdownTrigger.within30m:
+        return 30;
+      case QuietCountdownTrigger.within1h:
+        return 60;
+      case QuietCountdownTrigger.within3h:
+        return 180;
+      case QuietCountdownTrigger.within6h:
+        return 360;
+      default:
+        return null;
+    }
+  }
+}
+
+enum QuietCountdownFormat {
+  calmText,
+  liveTimer;
+
+  String get label {
+    switch (this) {
+      case QuietCountdownFormat.calmText:
+        return 'Calm Text';
+      case QuietCountdownFormat.liveTimer:
+        return 'Live Timer';
+    }
+  }
+}
+
+enum QuietTextAlignment {
+  left,
+  center;
+
+  String get label {
+    switch (this) {
+      case QuietTextAlignment.left:
+        return 'Left';
+      case QuietTextAlignment.center:
+        return 'Center';
+    }
+  }
+}
+
+enum QuietTypography {
+  sans,
+  serif;
+
+  String get label {
+    switch (this) {
+      case QuietTypography.sans:
+        return 'Sans-serif';
+      case QuietTypography.serif:
+        return 'Editorial Serif';
     }
   }
 }
@@ -107,6 +210,13 @@ class WidgetConfig {
     this.selectedTaskListId,
     this.focusTaskListId,
     this.focusTaskId,
+    this.quietFocusCategoryId,
+    this.quietCountdownTrigger = QuietCountdownTrigger.within1h,
+    this.quietCustomTriggerMinutes = 45,
+    this.quietCountdownFormat = QuietCountdownFormat.calmText,
+    this.quietAlignment = QuietTextAlignment.left,
+    this.quietTypography = QuietTypography.sans,
+    this.quietShowCategoryLabel = true,
     this.maxTasks = 15,
     this.syncIntervalMinutes = 30,
   });
@@ -122,6 +232,13 @@ class WidgetConfig {
   final String? selectedTaskListId;
   final String? focusTaskListId;
   final String? focusTaskId;
+  final String? quietFocusCategoryId;
+  final QuietCountdownTrigger quietCountdownTrigger;
+  final int quietCustomTriggerMinutes;
+  final QuietCountdownFormat quietCountdownFormat;
+  final QuietTextAlignment quietAlignment;
+  final QuietTypography quietTypography;
+  final bool quietShowCategoryLabel;
   final int maxTasks;
   final int syncIntervalMinutes;
 
@@ -193,6 +310,14 @@ class WidgetConfig {
     bool clearFocusTaskList = false,
     String? focusTaskId,
     bool clearFocusTaskId = false,
+    String? quietFocusCategoryId,
+    bool clearQuietFocusCategory = false,
+    QuietCountdownTrigger? quietCountdownTrigger,
+    int? quietCustomTriggerMinutes,
+    QuietCountdownFormat? quietCountdownFormat,
+    QuietTextAlignment? quietAlignment,
+    QuietTypography? quietTypography,
+    bool? quietShowCategoryLabel,
     int? maxTasks,
     int? syncIntervalMinutes,
   }) {
@@ -216,6 +341,19 @@ class WidgetConfig {
       focusTaskId: clearFocusTaskId
           ? null
           : (focusTaskId ?? this.focusTaskId),
+      quietFocusCategoryId: clearQuietFocusCategory
+          ? null
+          : (quietFocusCategoryId ?? this.quietFocusCategoryId),
+      quietCountdownTrigger:
+          quietCountdownTrigger ?? this.quietCountdownTrigger,
+      quietCustomTriggerMinutes:
+          (quietCustomTriggerMinutes ?? this.quietCustomTriggerMinutes)
+              .clamp(1, 10080),
+      quietCountdownFormat: quietCountdownFormat ?? this.quietCountdownFormat,
+      quietAlignment: quietAlignment ?? this.quietAlignment,
+      quietTypography: quietTypography ?? this.quietTypography,
+      quietShowCategoryLabel:
+          quietShowCategoryLabel ?? this.quietShowCategoryLabel,
       maxTasks: maxTasks ?? this.maxTasks,
       syncIntervalMinutes: syncIntervalMinutes ?? this.syncIntervalMinutes,
     );
@@ -233,6 +371,13 @@ class WidgetConfig {
         'selectedTaskListId': selectedTaskListId,
         'focusTaskListId': focusTaskListId,
         'focusTaskId': focusTaskId,
+        'quietFocusCategoryId': quietFocusCategoryId,
+        'quietCountdownTrigger': quietCountdownTrigger.name,
+        'quietCustomTriggerMinutes': quietCustomTriggerMinutes,
+        'quietCountdownFormat': quietCountdownFormat.name,
+        'quietAlignment': quietAlignment.name,
+        'quietTypography': quietTypography.name,
+        'quietShowCategoryLabel': quietShowCategoryLabel,
         'maxTasks': maxTasks,
         'syncIntervalMinutes': syncIntervalMinutes,
       };
@@ -244,6 +389,27 @@ class WidgetConfig {
       orElse: () => WidgetThemePreference.dark,
     );
     final rawBgHex = json['backgroundColorHex'] as String?;
+    final rawQuietCategory = json['quietFocusCategoryId'] as String?;
+    final triggerStr = json['quietCountdownTrigger'] as String? ?? 'within1h';
+    final trigger = QuietCountdownTrigger.values.firstWhere(
+      (value) => value.name == triggerStr,
+      orElse: () => QuietCountdownTrigger.within1h,
+    );
+    final formatStr = json['quietCountdownFormat'] as String? ?? 'calmText';
+    final format = QuietCountdownFormat.values.firstWhere(
+      (value) => value.name == formatStr,
+      orElse: () => QuietCountdownFormat.calmText,
+    );
+    final alignStr = json['quietAlignment'] as String? ?? 'left';
+    final alignment = QuietTextAlignment.values.firstWhere(
+      (value) => value.name == alignStr,
+      orElse: () => QuietTextAlignment.left,
+    );
+    final typoStr = json['quietTypography'] as String? ?? 'sans';
+    final typography = QuietTypography.values.firstWhere(
+      (value) => value.name == typoStr,
+      orElse: () => QuietTypography.sans,
+    );
     return WidgetConfig(
       themePreference: theme,
       backgroundOpacity:
@@ -259,6 +425,17 @@ class WidgetConfig {
       selectedTaskListId: json['selectedTaskListId'] as String?,
       focusTaskListId: json['focusTaskListId'] as String?,
       focusTaskId: json['focusTaskId'] as String?,
+      quietFocusCategoryId: (rawQuietCategory != null && rawQuietCategory.trim().isNotEmpty)
+          ? rawQuietCategory.trim()
+          : null,
+      quietCountdownTrigger: trigger,
+      quietCustomTriggerMinutes:
+          ((json['quietCustomTriggerMinutes'] as num?)?.toInt() ?? 45)
+              .clamp(1, 10080),
+      quietCountdownFormat: format,
+      quietAlignment: alignment,
+      quietTypography: typography,
+      quietShowCategoryLabel: json['quietShowCategoryLabel'] as bool? ?? true,
       maxTasks: (json['maxTasks'] as num?)?.toInt() ?? 15,
       syncIntervalMinutes: (json['syncIntervalMinutes'] as num?)?.toInt() ?? 30,
     );
