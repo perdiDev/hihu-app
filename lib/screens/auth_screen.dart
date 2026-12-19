@@ -136,21 +136,29 @@ class _BrandMark extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: palette.surface,
             borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: palette.hairline),
-          ),
-          child: Center(
-            child: Icon(
-              Icons.check_rounded,
-              size: 20,
-              color: palette.textPrimary,
+            gradient: const RadialGradient(
+              center: Alignment(-0.45, -0.6),
+              radius: 1.5,
+              colors: [
+                Color(0xFF202532),
+                Color(0xFF13151B),
+                Color(0xFF0D0E12),
+              ],
             ),
+            border: Border.all(
+              color: palette.isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.08),
+            ),
+          ),
+          child: CustomPaint(
+            painter: _HihuuMarkPainter(accentColor: palette.accent),
           ),
         ),
         const SizedBox(width: 12),
         Text(
-          'GTask',
+          'hihuu',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.4,
@@ -168,6 +176,52 @@ class _BrandMark extends StatelessWidget {
       ],
     );
   }
+}
+
+class _HihuuMarkPainter extends CustomPainter {
+  const _HihuuMarkPainter({required this.accentColor});
+
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 108;
+    final strokePaint = Paint()
+      ..color = const Color(0xFFF5F6FA)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11 * scale
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawLine(
+      Offset(39.5 * scale, 32.5 * scale),
+      Offset(39.5 * scale, 75.5 * scale),
+      strokePaint,
+    );
+
+    final archPath = Path()
+      ..moveTo(39.5 * scale, 60 * scale)
+      ..arcToPoint(
+        Offset(67.5 * scale, 60 * scale),
+        radius: Radius.circular(14 * scale),
+        clockwise: true,
+      )
+      ..lineTo(67.5 * scale, 75.5 * scale);
+    canvas.drawPath(archPath, strokePaint);
+
+    final dotPaint = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(
+      Offset(67.5 * scale, 34.5 * scale),
+      6.4 * scale,
+      dotPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HihuuMarkPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }
 
 class _PreviewTeaser extends StatelessWidget {

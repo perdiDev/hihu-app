@@ -151,7 +151,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     content: Text(
                       supported == true
                           ? 'Follow the prompt to pin ${kind.title}.'
-                          : 'Add "GTask ${kind.title}" from your launcher widgets.',
+                          : 'Add "hihuu ${kind.title}" from your launcher widgets.',
                     ),
                   ),
                 );

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <radialGradient id="bgGlow" cx="28%" cy="18%" r="85%">
+      <stop offset="0%" stop-color="#202532" />
+      <stop offset="55%" stop-color="#13151B" />
+      <stop offset="100%" stop-color="#0D0E12" />
+    </radialGradient>
+    <linearGradient id="accentDot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#76A7FF" />
+      <stop offset="100%" stop-color="#3E7BF7" />
+    </linearGradient>
+    <linearGradient id="hStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E6E8EE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed obsidian surface with subtle depth -->
+  <rect width="108" height="108" rx="24" fill="url(#bgGlow)" />
+
+  <!-- Subtle inner top highlight border for tactile craft -->
+  <rect x="0.75" y="0.75" width="106.5" height="106.5" rx="23.25"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1.5" />
+
+  <!-- Minimalist geometric 'h' monogram -->
+  <g fill="none" stroke="#F5F6FA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M39.5 32.5V75.5" />
+    <path d="M39.5 60A14 14 0 0 1 67.5 60V75.5" />
+  </g>
+
+  <!-- Signature hihuu accent dot -->
+  <circle cx="67.5" cy="34.5" r="6.4" fill="url(#accentDot)" />
+</svg>
