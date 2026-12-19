@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/time_date_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="2dp">
+
+    <ImageView
+        android:id="@+id/time_date_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="Time and Date background" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ViewFlipper
+                android:id="@+id/time_date_pulse"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:autoStart="true"
+                android:flipInterval="650"
+                android:inAnimation="@android:anim/fade_in"
+                android:outAnimation="@android:anim/fade_out">
+
+                <ImageView
+                    android:id="@+id/time_date_dot_1"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/anim_pulse_dot_1"
+                    android:contentDescription="Live indicator" />
+
+                <ImageView
+                    android:id="@+id/time_date_dot_2"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/anim_pulse_dot_2"
+                    android:contentDescription="Live indicator" />
+
+                <ImageView
+                    android:id="@+id/time_date_dot_3"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@drawable/anim_pulse_dot_3"
+                    android:contentDescription="Live indicator" />
+            </ViewFlipper>
+
+            <TextClock
+                android:id="@+id/time_date_day"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:format12Hour="EEEE"
+                android:format24Hour="EEEE"
+                android:textAllCaps="true"
+                android:letterSpacing="0.12"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#DCE4F0"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextClock
+                android:id="@+id/time_date_ampm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="a"
+                android:format24Hour="24H"
+                android:textAllCaps="true"
+                android:letterSpacing="0.08"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#B0FFFFFF" />
+        </LinearLayout>
+
+        <TextClock
+            android:id="@+id/time_date_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:format12Hour="hh:mm"
+            android:format24Hour="HH:mm"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="-0.03"
+            android:textSize="48sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false"
+            android:textColor="#F1F4F8" />
+
+        <TextClock
+            android:id="@+id/time_date_full_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:format12Hour="d MMMM yyyy"
+            android:format24Hour="d MMMM yyyy"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="0.01"
+            android:textSize="13sp"
+            android:textStyle="normal"
+            android:textColor="#DCE4F0" />
+    </LinearLayout>
+</FrameLayout>
