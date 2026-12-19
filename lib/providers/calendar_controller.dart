@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/calendar_event_model.dart';
+import '../services/app_database.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_calendar_service.dart';
 
 class CalendarController extends ChangeNotifier {
-  CalendarController({required GoogleAuthService authService})
-      : _authService = authService,
-        _calendarService = GoogleCalendarService(authService) {
+  CalendarController({
+    required GoogleAuthService authService,
+    AppDatabase? database,
+  })  : _authService = authService,
+        _calendarService = GoogleCalendarService(authService),
+        _db = database ?? AppDatabase.instance {
     final now = DateTime.now();
     _focusedMonth = DateTime(now.year, now.month);
     _selectedDate = DateTime(now.year, now.month, now.day);
@@ -17,7 +22,9 @@ class CalendarController extends ChangeNotifier {
 
   final GoogleAuthService _authService;
   final GoogleCalendarService _calendarService;
+  final AppDatabase _db;
 
+  String? _userId;
   List<CalendarInfoModel> _calendars = [];
   Set<String> _hiddenCalendarIds = {};
   List<CalendarEventModel> _events = [];
@@ -75,13 +82,78 @@ class CalendarController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Lifecycle & Permissions
+  // Lifecycle & Permissions (Local-First)
   // ---------------------------------------------------------------------------
 
-  Future<void> initializeIfNeeded() async {
-    if (_hasLoadedOnce || _isSyncing || !_authService.isSignedIn) return;
+  Future<String?> _resolveUserId([String? explicit]) async {
+    if (explicit != null && explicit.isNotEmpty) {
+      _userId = explicit;
+      return explicit;
+    }
+    if (_authService.currentUser?.id != null) {
+      _userId = _authService.currentUser!.id;
+      return _userId;
+    }
+    if (_userId != null && _userId!.isNotEmpty) {
+      return _userId;
+    }
+    try {
+      final session = await _db.getActiveSession();
+      _userId = session?.userId;
+    } catch (_) {
+      // Ignore DB lookup error.
+    }
+    return _userId;
+  }
+
+  ({DateTime timeMin, DateTime timeMax}) _monthBounds(DateTime month) {
+    // Include 7 days padding before & after month so grid edge dates stay complete.
+    return (
+      timeMin: DateTime(month.year, month.month, 1)
+          .subtract(const Duration(days: 7)),
+      timeMax: DateTime(month.year, month.month + 1, 1)
+          .add(const Duration(days: 7)),
+    );
+  }
+
+  Future<void> initializeIfNeeded({String? userId}) async {
+    if (_hasLoadedOnce || _isSyncing) return;
+    final resolvedUserId = await _resolveUserId(userId);
+    if (resolvedUserId == null && !_authService.isSignedIn) return;
+
     await _loadHiddenCalendars();
-    await refresh();
+
+    // Hydrate cached calendars & current month events from SQLite immediately.
+    if (resolvedUserId != null) {
+      await _hydrateMonthFromDatabase(resolvedUserId, _focusedMonth);
+    }
+
+    unawaited(refresh(silent: _calendars.isNotEmpty));
+  }
+
+  Future<void> _hydrateMonthFromDatabase(String userId, DateTime month) async {
+    try {
+      final cachedCalendars = await _db.getCalendars(userId);
+      final bounds = _monthBounds(month);
+      final cachedEvents = await _db.getEventsInRange(
+        userId,
+        timeMin: bounds.timeMin,
+        timeMax: bounds.timeMax,
+      );
+      if (cachedCalendars.isNotEmpty) {
+        _calendars = cachedCalendars.map((c) {
+          return c.copyWith(selected: !_hiddenCalendarIds.contains(c.id));
+        }).toList();
+        _hasLoadedOnce = true;
+      }
+      if (cachedEvents.isNotEmpty) {
+        _events = cachedEvents;
+      }
+      _lastSyncedAt ??= await _db.getLastSyncTime('$userId:calendars');
+      notifyListeners();
+    } catch (_) {
+      // Non-fatal cache read error.
+    }
   }
 
   Future<void> _loadHiddenCalendars() async {
@@ -121,6 +193,10 @@ class CalendarController extends ChangeNotifier {
         return false;
       }
       _needsPermission = false;
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        unawaited(_db.updateSessionCalendarAccess(userId, true));
+      }
       await refresh();
       return !_needsPermission && _errorMessage == null;
     } catch (e) {
@@ -133,6 +209,7 @@ class CalendarController extends ChangeNotifier {
   }
 
   void clear() {
+    _userId = null;
     _calendars = [];
     _events = [];
     _hasLoadedOnce = false;
@@ -197,10 +274,13 @@ class CalendarController extends ChangeNotifier {
   // Sync & CRUD
   // ---------------------------------------------------------------------------
 
-  Future<void> refresh() async {
-    if (!_authService.isSignedIn) return;
+  Future<void> refresh({bool silent = false}) async {
+    final userId = await _resolveUserId();
+    if (userId == null && !_authService.isSignedIn) return;
     _isSyncing = true;
-    _errorMessage = null;
+    if (!silent) {
+      _errorMessage = null;
+    }
     notifyListeners();
 
     try {
@@ -211,10 +291,18 @@ class CalendarController extends ChangeNotifier {
       _needsPermission = false;
       _hasLoadedOnce = true;
 
-      await _fetchEventsForMonthInternal(_focusedMonth);
-      _lastSyncedAt = DateTime.now();
+      final now = DateTime.now();
+      if (userId != null) {
+        unawaited(_db.replaceCalendars(userId, _calendars, syncedAt: now));
+        unawaited(_db.updateSessionCalendarAccess(userId, true));
+      }
+
+      await _fetchEventsForMonthInternal(_focusedMonth, userId: userId);
+      _lastSyncedAt = now;
     } catch (e) {
-      _handleApiError(e, fallbackPrefix: 'Could not sync Google Calendar');
+      if (!silent || _calendars.isEmpty) {
+        _handleApiError(e, fallbackPrefix: 'Could not sync Google Calendar');
+      }
     } finally {
       _isSyncing = false;
       notifyListeners();
@@ -222,10 +310,29 @@ class CalendarController extends ChangeNotifier {
   }
 
   Future<void> fetchMonthEvents(DateTime month) async {
-    if (!_authService.isSignedIn) return;
+    final userId = await _resolveUserId();
+    if (userId == null && !_authService.isSignedIn) return;
     if (_calendars.isEmpty) {
       await refresh();
       return;
+    }
+
+    // Load cached month events immediately so switching months is snappy.
+    if (userId != null) {
+      try {
+        final bounds = _monthBounds(month);
+        final cached = await _db.getEventsInRange(
+          userId,
+          timeMin: bounds.timeMin,
+          timeMax: bounds.timeMax,
+        );
+        if (cached.isNotEmpty) {
+          _events = cached;
+          notifyListeners();
+        }
+      } catch (_) {
+        // Non-fatal cache read failure.
+      }
     }
 
     _isSyncing = true;
@@ -233,7 +340,7 @@ class CalendarController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _fetchEventsForMonthInternal(month);
+      await _fetchEventsForMonthInternal(month, userId: userId);
       _lastSyncedAt = DateTime.now();
       _needsPermission = false;
     } catch (e) {
@@ -244,20 +351,19 @@ class CalendarController extends ChangeNotifier {
     }
   }
 
-  Future<void> _fetchEventsForMonthInternal(DateTime month) async {
-    // Include 7 days padding before & after month so grid edge dates stay complete.
-    final timeMin = DateTime(month.year, month.month, 1)
-        .subtract(const Duration(days: 7));
-    final timeMax = DateTime(month.year, month.month + 1, 1)
-        .add(const Duration(days: 7));
+  Future<void> _fetchEventsForMonthInternal(
+    DateTime month, {
+    String? userId,
+  }) async {
+    final bounds = _monthBounds(month);
 
     final results = await Future.wait(
       _calendars.map((cal) async {
         try {
           return await _calendarService.fetchEvents(
             calendar: cal,
-            timeMin: timeMin,
-            timeMax: timeMax,
+            timeMin: bounds.timeMin,
+            timeMax: bounds.timeMax,
           );
         } catch (e) {
           // If it's a scope/auth error, bubble it up so the permission banner shows.
@@ -267,7 +373,19 @@ class CalendarController extends ChangeNotifier {
       }),
     );
 
-    _events = results.expand((list) => list).toList();
+    final merged = results.expand((list) => list).toList();
+    _events = merged;
+
+    if (userId != null) {
+      unawaited(
+        _db.replaceEventsInRange(
+          userId,
+          timeMin: bounds.timeMin,
+          timeMax: bounds.timeMax,
+          events: merged,
+        ),
+      );
+    }
   }
 
   Future<bool> createEvent({
@@ -297,6 +415,10 @@ class CalendarController extends ChangeNotifier {
       );
       _events = [..._events, created];
       _lastSyncedAt = DateTime.now();
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        unawaited(_db.upsertCalendarEvent(userId, created));
+      }
       return true;
     } catch (e) {
       _handleApiError(e, fallbackPrefix: 'Failed to create event');
@@ -311,9 +433,14 @@ class CalendarController extends ChangeNotifier {
     final cal = _findCalendar(updatedEvent.calendarId);
     if (cal == null) return false;
 
+    final previous = _events;
+    _events = [
+      for (final e in _events) e.id == updatedEvent.id ? updatedEvent : e,
+    ];
     _isSyncing = true;
     _errorMessage = null;
     notifyListeners();
+
     try {
       final saved = await _calendarService.updateEvent(
         calendar: cal,
@@ -323,8 +450,13 @@ class CalendarController extends ChangeNotifier {
         for (final e in _events) e.id == saved.id ? saved : e,
       ];
       _lastSyncedAt = DateTime.now();
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        unawaited(_db.upsertCalendarEvent(userId, saved));
+      }
       return true;
     } catch (e) {
+      _events = previous;
       _handleApiError(e, fallbackPrefix: 'Failed to update event');
       return false;
     } finally {
@@ -334,18 +466,31 @@ class CalendarController extends ChangeNotifier {
   }
 
   Future<bool> deleteEvent(CalendarEventModel event) async {
+    final previous = _events;
+    _events = _events.where((e) => e.id != event.id).toList();
     _isSyncing = true;
     _errorMessage = null;
     notifyListeners();
+
     try {
       await _calendarService.deleteEvent(
         calendarId: event.calendarId,
         eventId: event.id,
       );
-      _events = _events.where((e) => e.id != event.id).toList();
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        unawaited(
+          _db.deleteCalendarEvent(
+            userId,
+            calendarId: event.calendarId,
+            eventId: event.id,
+          ),
+        );
+      }
       _lastSyncedAt = DateTime.now();
       return true;
     } catch (e) {
+      _events = previous;
       _handleApiError(e, fallbackPrefix: 'Failed to delete event');
       return false;
     } finally {

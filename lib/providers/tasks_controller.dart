@@ -6,10 +6,13 @@ import '../models/task_alarm_config.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/user_session.dart';
 import '../models/widget_config.dart';
+import '../services/app_database.dart';
 import '../services/background_sync.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_tasks_service.dart';
+import '../services/session_service.dart';
 import '../services/task_alarm_service.dart';
 import '../services/widget_bridge_service.dart';
 
@@ -18,19 +21,26 @@ class TasksController extends ChangeNotifier {
     GoogleAuthService? authService,
     WidgetBridgeService? widgetBridge,
     TaskAlarmService? alarmService,
+    AppDatabase? database,
+    SessionService? sessionService,
   })  : _authService = authService ?? GoogleAuthService(),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
-        _alarmService = alarmService ?? TaskAlarmService() {
+        _alarmService = alarmService ?? TaskAlarmService(),
+        _db = database ?? AppDatabase.instance,
+        _sessionService = sessionService ?? SessionService(database: database) {
     _tasksService = GoogleTasksService(_authService);
   }
 
   final GoogleAuthService _authService;
   final WidgetBridgeService _widgetBridge;
   final TaskAlarmService _alarmService;
+  final AppDatabase _db;
+  final SessionService _sessionService;
   late final GoogleTasksService _tasksService;
   StreamSubscription<GoogleSignInAccount?>? _authSub;
 
   GoogleSignInAccount? _user;
+  UserSession? _session;
   List<TaskListModel> _taskLists = [];
   String? _activeListId;
   List<TaskItemModel> _tasks = [];
@@ -52,7 +62,10 @@ class TasksController extends ChangeNotifier {
 
   // Getters
   GoogleSignInAccount? get user => _user;
-  bool get isSignedIn => _user != null;
+  UserSession? get session => _session;
+  String? get currentUserId => _user?.id ?? _session?.userId;
+  String? get currentUserEmail => _user?.email ?? _session?.email;
+  bool get isSignedIn => _user != null || _session != null;
   bool get isInitializing => _isInitializing;
   bool get isLoading => _isLoading;
   bool get isSyncing => _isSyncing;
@@ -161,26 +174,53 @@ class TasksController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Lifecycle & Auth
+  // Lifecycle & Auth (Local-First)
   // ---------------------------------------------------------------------------
 
   Future<void> initialize() async {
-    _widgetConfig = await _widgetBridge.loadConfig();
-    _alarmConfig = await _alarmService.loadConfig();
-    _alarmPermissions = await _alarmService.getPermissionStatus();
+    // Load local configuration and persisted session concurrently so the first
+    // frame renders as fast as possible.
+    final configFuture = _widgetBridge.loadConfig();
+    final alarmConfigFuture = _alarmService.loadConfig();
+    final alarmPermsFuture = _alarmService.getPermissionStatus();
+    final sessionFuture = _sessionService.loadActiveSession();
+
+    _widgetConfig = await configFuture;
+    _alarmConfig = await alarmConfigFuture;
+    _alarmPermissions = await alarmPermsFuture;
+    _session = await sessionFuture;
 
     _authSub = _authService.onCurrentUserChanged.listen((account) {
       _user = account;
+      if (account != null) {
+        unawaited(_persistSession(account));
+      }
       notifyListeners();
     });
 
     try {
+      final cachedSession = _session;
+      if (cachedSession != null) {
+        // Fast path: hydrate cached workspace from SQLite and show UI immediately.
+        await _hydrateFromDatabase(cachedSession);
+        _isInitializing = false;
+        notifyListeners();
+
+        // Re-verify Google session and sync in the background (stale-while-revalidate).
+        unawaited(_verifySessionAndSyncInBackground());
+        return;
+      }
+
+      // No local session yet — try silent sign-in once before showing AuthScreen.
       final account = await _authService.signInSilently();
       _user = account;
       if (account != null) {
-        await refreshAll();
-        await drainPendingAlarmActions();
-        await schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes);
+        _session = await _sessionService.saveFromGoogleAccount(account);
+        await _hydrateFromDatabase(_session!);
+        _isInitializing = false;
+        notifyListeners();
+
+        unawaited(_runPostSignInSync());
       } else {
         await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
         await _alarmService.cancelAll();
@@ -188,8 +228,82 @@ class TasksController extends ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Failed to initialize session: $e';
     } finally {
-      _isInitializing = false;
+      if (_isInitializing) {
+        _isInitializing = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _hydrateFromDatabase(UserSession session) async {
+    try {
+      final userId = session.userId;
+      final lists = await _db.getTaskLists(userId);
+      _taskLists = lists;
+
+      if (lists.isNotEmpty) {
+        final preferredListId = session.lastActiveListId ??
+            _widgetConfig.selectedTaskListId;
+        _activeListId = lists.any((l) => l.id == preferredListId)
+            ? preferredListId
+            : lists.first.id;
+
+        _tasks = await _db.getTasksForList(userId, _activeListId!);
+        _lastSyncedAt =
+            await _db.getLastSyncTime('$userId:tasks:$_activeListId') ??
+                await _db.getLastSyncTime('$userId:task_lists');
+
+        final focusId = focusTargetList?.id;
+        if (focusId != null && focusId != _activeListId) {
+          _focusListTasks = await _db.getTasksForList(userId, focusId);
+        } else {
+          _focusListTasks = const [];
+        }
+      } else {
+        _activeListId = null;
+        _tasks = [];
+        _focusListTasks = [];
+      }
+    } catch (_) {
+      // Non-fatal: background sync will repopulate the cache.
+    }
+  }
+
+  Future<void> _verifySessionAndSyncInBackground() async {
+    try {
+      final account = await _authService.signInSilently();
+      if (account == null) {
+        // Keep cached session accessible offline / during transient network
+        // failures. Explicit sign-out clears the session.
+        return;
+      }
+      _user = account;
+      _session = await _sessionService.saveFromGoogleAccount(
+        account,
+        lastActiveListId: _activeListId ?? _session?.lastActiveListId,
+      );
       notifyListeners();
+
+      await _runPostSignInSync();
+    } catch (_) {
+      // Keep showing cached data when offline or temporarily unable to refresh.
+    }
+  }
+
+  Future<void> _runPostSignInSync() async {
+    await refreshAll(silent: true);
+    await drainPendingAlarmActions();
+    await schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes);
+  }
+
+  Future<void> _persistSession(GoogleSignInAccount account) async {
+    try {
+      _session = await _sessionService.saveFromGoogleAccount(
+        account,
+        lastActiveListId: _activeListId ?? _session?.lastActiveListId,
+      );
+    } catch (_) {
+      // Non-fatal session write failure.
     }
   }
 
@@ -202,8 +316,10 @@ class TasksController extends ChangeNotifier {
         return false;
       }
       _user = account;
+      _session = await _sessionService.saveFromGoogleAccount(account);
+      await _hydrateFromDatabase(_session!);
       await refreshAll();
-      await schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes);
+      unawaited(schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes));
       return true;
     } catch (e) {
       _errorMessage = _formatSignInError(e);
@@ -233,11 +349,17 @@ class TasksController extends ChangeNotifier {
   Future<void> signOut() async {
     _setLoading(true);
     try {
+      final previousUserId = currentUserId;
       await _authService.signOut();
+      await _sessionService.clearSession(userId: previousUserId);
       _user = null;
+      _session = null;
       _taskLists = [];
       _tasks = [];
+      _focusListTasks = [];
+      _quietFocusEntries = [];
       _activeListId = null;
+      _lastSyncedAt = null;
       _errorMessage = null;
       await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
       await _alarmService.cancelAll();
@@ -259,66 +381,124 @@ class TasksController extends ChangeNotifier {
   Future<void> selectTaskList(String listId) async {
     if (_activeListId == listId) return;
     _activeListId = listId;
+
+    final userId = currentUserId;
+    if (userId != null) {
+      // Load cached list immediately so tab/list switching feels instant.
+      try {
+        _tasks = await _db.getTasksForList(userId, listId);
+      } catch (_) {
+        _tasks = [];
+      }
+      unawaited(_sessionService.setLastActiveList(userId, listId));
+      _session = _session?.copyWith(lastActiveListId: listId);
+    }
     notifyListeners();
-    await fetchActiveListTasks();
+
+    await fetchActiveListTasks(silent: _tasks.isNotEmpty);
   }
 
   // ---------------------------------------------------------------------------
   // Sync & Task Lists CRUD
   // ---------------------------------------------------------------------------
 
-  Future<void> refreshAll() async {
+  Future<void> refreshAll({bool silent = false}) async {
     if (!isSignedIn) return;
     _isSyncing = true;
-    _errorMessage = null;
+    if (!silent) {
+      _errorMessage = null;
+    }
     notifyListeners();
 
     try {
-      _taskLists = await _tasksService.fetchTaskLists();
+      final userId = currentUserId;
+      final fetchedLists = await _tasksService.fetchTaskLists();
+      _taskLists = fetchedLists;
+
+      final now = DateTime.now();
+      if (userId != null) {
+        unawaited(_db.replaceTaskLists(userId, fetchedLists, syncedAt: now));
+      }
+
       if (_taskLists.isEmpty) {
         _activeListId = null;
         _tasks = [];
       } else {
         final stillExists = _taskLists.any((l) => l.id == _activeListId);
         if (!stillExists) {
-          final preferred = _widgetConfig.selectedTaskListId;
+          final preferred =
+              _session?.lastActiveListId ?? _widgetConfig.selectedTaskListId;
           _activeListId = _taskLists.any((l) => l.id == preferred)
               ? preferred
               : _taskLists.first.id;
         }
-        _tasks = await _tasksService.fetchTasks(
-          _activeListId!,
+        final activeId = _activeListId!;
+        if (userId != null) {
+          unawaited(_sessionService.setLastActiveList(userId, activeId));
+          _session = _session?.copyWith(lastActiveListId: activeId);
+        }
+
+        final fetchedTasks = await _tasksService.fetchTasks(
+          activeId,
           showCompleted: true,
         );
+        _tasks = fetchedTasks;
+        if (userId != null) {
+          unawaited(
+            _db.replaceTasksForList(userId, activeId, fetchedTasks, syncedAt: now),
+          );
+        }
       }
-      _lastSyncedAt = DateTime.now();
-      await pushCurrentToWidget();
-      await _syncAlarms();
+      _lastSyncedAt = now;
+      notifyListeners();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
     } catch (e) {
-      _errorMessage = 'Could not sync with Google Tasks: $e';
+      if (!silent || _tasks.isEmpty) {
+        _errorMessage = 'Could not sync with Google Tasks: $e';
+      }
     } finally {
       _isSyncing = false;
       notifyListeners();
     }
   }
 
-  Future<void> fetchActiveListTasks() async {
+  Future<void> fetchActiveListTasks({bool silent = false}) async {
     final listId = _activeListId;
     if (!isSignedIn || listId == null) return;
     _isSyncing = true;
-    _errorMessage = null;
+    if (!silent) {
+      _errorMessage = null;
+    }
     notifyListeners();
 
     try {
-      _tasks = await _tasksService.fetchTasks(listId, showCompleted: true);
-      _lastSyncedAt = DateTime.now();
+      final fetched = await _tasksService.fetchTasks(
+        listId,
+        showCompleted: true,
+      );
+      if (_activeListId != listId) return;
+      final now = DateTime.now();
+      _tasks = fetched;
+      _lastSyncedAt = now;
+
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(
+          _db.replaceTasksForList(userId, listId, fetched, syncedAt: now),
+        );
+      }
+
       if (_widgetConfig.selectedTaskListId == null ||
           _widgetConfig.selectedTaskListId == listId) {
-        await pushCurrentToWidget();
+        unawaited(pushCurrentToWidget());
       }
-      await _syncAlarms();
+      unawaited(_syncAlarms());
     } catch (e) {
-      _errorMessage = 'Failed to load tasks: $e';
+      if (!silent || _tasks.isEmpty) {
+        _errorMessage = 'Failed to load tasks: $e';
+      }
     } finally {
       _isSyncing = false;
       notifyListeners();
@@ -335,7 +515,13 @@ class TasksController extends ChangeNotifier {
       _taskLists = [..._taskLists, created];
       _activeListId = created.id;
       _tasks = [];
-      await pushCurrentToWidget();
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(_db.upsertTaskList(userId, created));
+        unawaited(_sessionService.setLastActiveList(userId, created.id));
+        _session = _session?.copyWith(lastActiveListId: created.id);
+      }
+      unawaited(pushCurrentToWidget());
     } catch (e) {
       _errorMessage = 'Failed to create list: $e';
     } finally {
@@ -352,8 +538,12 @@ class TasksController extends ChangeNotifier {
       _taskLists = [
         for (final list in _taskLists) list.id == listId ? updated : list,
       ];
-      await pushCurrentToWidget();
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(_db.upsertTaskList(userId, updated));
+      }
       notifyListeners();
+      unawaited(pushCurrentToWidget());
     } catch (e) {
       _errorMessage = 'Failed to rename list: $e';
       notifyListeners();
@@ -369,6 +559,10 @@ class TasksController extends ChangeNotifier {
     try {
       await _tasksService.deleteTaskList(listId);
       _taskLists = _taskLists.where((l) => l.id != listId).toList();
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(_db.deleteTaskListById(userId, listId));
+      }
       if (_widgetConfig.selectedTaskListId == listId) {
         _widgetConfig = _widgetConfig.copyWith(clearSelectedTaskList: true);
         await _widgetBridge.saveConfig(_widgetConfig);
@@ -388,11 +582,16 @@ class TasksController extends ChangeNotifier {
       }
       if (_activeListId == listId) {
         _activeListId = _taskLists.first.id;
-        await fetchActiveListTasks();
+        if (userId != null) {
+          _tasks = await _db.getTasksForList(userId, _activeListId!);
+          unawaited(_sessionService.setLastActiveList(userId, _activeListId!));
+        }
+        notifyListeners();
+        unawaited(fetchActiveListTasks(silent: _tasks.isNotEmpty));
       } else {
-        await pushCurrentToWidget();
+        notifyListeners();
+        unawaited(pushCurrentToWidget());
       }
-      notifyListeners();
     } catch (e) {
       _errorMessage = 'Failed to delete list: $e';
       notifyListeners();
@@ -400,7 +599,7 @@ class TasksController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Tasks & Subtasks CRUD
+  // Tasks & Subtasks CRUD (Fast Local-First Updates)
   // ---------------------------------------------------------------------------
 
   Future<void> addTask({
@@ -420,7 +619,7 @@ class TasksController extends ChangeNotifier {
 
     _isAddingTask = true;
     try {
-      await _tasksService.createTask(
+      final created = await _tasksService.createTask(
         taskListId: targetListId,
         title: title,
         notes: notes,
@@ -432,12 +631,27 @@ class TasksController extends ChangeNotifier {
         remindBeforeMinutes: remindBeforeMinutes,
         parentId: parentId,
       );
+
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, created));
+      }
+
       if (targetListId == _activeListId) {
-        await fetchActiveListTasks();
+        _insertTaskInMemory(created);
       } else {
         _activeListId = targetListId;
-        await fetchActiveListTasks();
+        if (userId != null) {
+          _tasks = await _db.getTasksForList(userId, targetListId);
+          unawaited(_sessionService.setLastActiveList(userId, targetListId));
+        }
+        _insertTaskInMemory(created);
       }
+      _lastSyncedAt = DateTime.now();
+      notifyListeners();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
     } catch (e) {
       _errorMessage = 'Failed to add task: $e';
       notifyListeners();
@@ -447,10 +661,24 @@ class TasksController extends ChangeNotifier {
   }
 
   Future<void> updateTask(TaskItemModel task) async {
+    final previousTasks = _tasks;
+    _replaceTaskInMemory(task);
+    notifyListeners();
+
+    final userId = currentUserId;
     try {
-      await _tasksService.updateTask(task);
-      await fetchActiveListTasks();
+      final updated = await _tasksService.updateTask(task);
+      _replaceTaskInMemory(updated);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, updated));
+      }
+      _lastSyncedAt = DateTime.now();
+      notifyListeners();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
     } catch (e) {
+      _tasks = previousTasks;
       _errorMessage = 'Failed to update task: $e';
       notifyListeners();
     }
@@ -467,6 +695,7 @@ class TasksController extends ChangeNotifier {
     _inFlightToggleIds.add(task.id);
 
     final nextCompleted = !task.isCompleted;
+    final userId = currentUserId;
 
     if (nextCompleted && task.hasRepeat) {
       final nextDue = task.nextRepeatDate();
@@ -476,17 +705,30 @@ class TasksController extends ChangeNotifier {
           due: nextDue,
         );
         _replaceTaskInMemory(rescheduled);
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, rescheduled));
+        }
         notifyListeners();
 
         try {
-          await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
+          final saved =
+              await _tasksService.advanceRepeatingTask(task, nextDue: nextDue);
+          if (saved != null) {
+            _replaceTaskInMemory(saved);
+            if (userId != null) {
+              unawaited(_db.upsertTask(userId, saved));
+            }
+          }
           _lastSyncedAt = DateTime.now();
-          await pushCurrentToWidget();
-          await _syncAlarms();
           notifyListeners();
+          unawaited(pushCurrentToWidget());
+          unawaited(_syncAlarms());
           return nextDue;
         } catch (e) {
           _replaceTaskInMemory(task);
+          if (userId != null) {
+            unawaited(_db.upsertTask(userId, task));
+          }
           _errorMessage = 'Failed to reschedule repeating task: $e';
           notifyListeners();
           return null;
@@ -496,23 +738,35 @@ class TasksController extends ChangeNotifier {
       }
     }
 
-    // Optimistic UI update
-    _replaceTaskInMemory(task.copyWith(isCompleted: nextCompleted));
+    // Optimistic UI + local DB update
+    final optimistic = task.copyWith(isCompleted: nextCompleted);
+    _replaceTaskInMemory(optimistic);
+    if (userId != null) {
+      unawaited(_db.upsertTask(userId, optimistic));
+    }
     notifyListeners();
 
     try {
-      await _tasksService.toggleTaskCompletion(
+      final saved = await _tasksService.toggleTaskCompletion(
         taskListId: task.taskListId,
         taskId: task.id,
         completed: nextCompleted,
       );
+      final merged = saved.copyWith(subtasks: task.subtasks);
+      _replaceTaskInMemory(merged);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, merged));
+      }
       _lastSyncedAt = DateTime.now();
-      await pushCurrentToWidget();
-      await _syncAlarms();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
       return null;
     } catch (e) {
       // Revert on failure
       _replaceTaskInMemory(task);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, task));
+      }
       _errorMessage = 'Failed to update task status: $e';
       notifyListeners();
       return null;
@@ -522,22 +776,64 @@ class TasksController extends ChangeNotifier {
   }
 
   Future<TaskItemModel?> deleteTask(TaskItemModel task) async {
+    final previousTasks = _tasks;
+    _removeTaskFromMemory(task);
+    notifyListeners();
+
+    final userId = currentUserId;
     try {
       await _tasksService.deleteTask(
         taskListId: task.taskListId,
         taskId: task.id,
       );
+      if (userId != null) {
+        unawaited(_db.deleteTaskById(userId, task.id));
+      }
       if (_widgetConfig.focusTaskId == task.id) {
         _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
         await _widgetBridge.saveConfig(_widgetConfig);
       }
-      await fetchActiveListTasks();
+      _lastSyncedAt = DateTime.now();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
       return task;
     } catch (e) {
+      _tasks = previousTasks;
       _errorMessage = 'Failed to delete task: $e';
       notifyListeners();
       return null;
     }
+  }
+
+  void _insertTaskInMemory(TaskItemModel created) {
+    if (!created.isSubtask) {
+      final filtered = _tasks.where((t) => t.id != created.id).toList();
+      filtered.add(created);
+      _sortTasks(filtered);
+      _tasks = filtered;
+      return;
+    }
+
+    _tasks = _tasks.map((root) {
+      if (root.id != created.parent) return root;
+      final subs = root.subtasks.where((s) => s.id != created.id).toList()
+        ..add(created)
+        ..sort((a, b) => (a.position ?? '').compareTo(b.position ?? ''));
+      return root.copyWith(subtasks: subs);
+    }).toList();
+  }
+
+  void _removeTaskFromMemory(TaskItemModel task) {
+    if (!task.isSubtask) {
+      _tasks = _tasks.where((t) => t.id != task.id).toList();
+      return;
+    }
+    _tasks = _tasks.map((root) {
+      if (root.id != task.parent) return root;
+      return root.copyWith(
+        subtasks: root.subtasks.where((s) => s.id != task.id).toList(),
+      );
+    }).toList();
   }
 
   void _replaceTaskInMemory(TaskItemModel updated) {
@@ -545,22 +841,7 @@ class TasksController extends ChangeNotifier {
       final list = _tasks
           .map((t) => t.id == updated.id ? updated : t)
           .toList();
-      list.sort((a, b) {
-        if (a.isCompleted != b.isCompleted) {
-          return a.isCompleted ? 1 : -1;
-        }
-        final prioCompare = a.priority.sortWeight.compareTo(b.priority.sortWeight);
-        if (prioCompare != 0) return prioCompare;
-        if (a.due != null && b.due != null) {
-          final dueCompare = a.due!.compareTo(b.due!);
-          if (dueCompare != 0) return dueCompare;
-        } else if (a.due != null) {
-          return -1;
-        } else if (b.due != null) {
-          return 1;
-        }
-        return (a.position ?? '').compareTo(b.position ?? '');
-      });
+      _sortTasks(list);
       _tasks = list;
       return;
     }
@@ -572,6 +853,25 @@ class TasksController extends ChangeNotifier {
           .toList();
       return root.copyWith(subtasks: subs);
     }).toList();
+  }
+
+  void _sortTasks(List<TaskItemModel> list) {
+    list.sort((a, b) {
+      if (a.isCompleted != b.isCompleted) {
+        return a.isCompleted ? 1 : -1;
+      }
+      final prioCompare = a.priority.sortWeight.compareTo(b.priority.sortWeight);
+      if (prioCompare != 0) return prioCompare;
+      if (a.due != null && b.due != null) {
+        final dueCompare = a.due!.compareTo(b.due!);
+        if (dueCompare != 0) return dueCompare;
+      } else if (a.due != null) {
+        return -1;
+      } else if (b.due != null) {
+        return 1;
+      }
+      return (a.position ?? '').compareTo(b.position ?? '');
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -666,7 +966,7 @@ class TasksController extends ChangeNotifier {
       }
     }
     if (changed) {
-      await fetchActiveListTasks();
+      await fetchActiveListTasks(silent: true);
     }
   }
 
@@ -695,11 +995,27 @@ class TasksController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final userId = currentUserId;
+    if (userId != null) {
+      try {
+        final cached = await _db.getTasksForList(userId, listId);
+        if (cached.isNotEmpty) {
+          _focusListTasks = cached;
+          notifyListeners();
+        }
+      } catch (_) {
+        // Ignore cache read error.
+      }
+    }
     try {
-      _focusListTasks = await _tasksService.fetchTasks(
+      final fetched = await _tasksService.fetchTasks(
         listId,
         showCompleted: true,
       );
+      _focusListTasks = fetched;
+      if (userId != null) {
+        unawaited(_db.replaceTasksForList(userId, listId, fetched));
+      }
       notifyListeners();
     } catch (_) {
       // Ignore transient load failures in settings dropdown.
@@ -712,18 +1028,12 @@ class TasksController extends ChangeNotifier {
       return;
     }
 
+    final userId = currentUserId;
     final target = widgetTargetList;
     List<TaskItemModel> widgetTasks = _tasks;
 
     if (target != null && target.id != _activeListId) {
-      try {
-        widgetTasks = await _tasksService.fetchTasks(
-          target.id,
-          showCompleted: true,
-        );
-      } catch (_) {
-        // Fallback to active tasks if target fetch fails transiently.
-      }
+      widgetTasks = await _loadTasksCachedOrRemote(userId, target.id);
     }
 
     // Resolve the Focus Pin queue (defaults to target list, auto-advances past completed tasks)
@@ -736,15 +1046,8 @@ class TasksController extends ChangeNotifier {
       } else if (fList.id == target?.id) {
         source = widgetTasks;
       } else {
-        try {
-          _focusListTasks = await _tasksService.fetchTasks(
-            fList.id,
-            showCompleted: true,
-          );
-        } catch (_) {
-          // Keep cached _focusListTasks on transient error.
-        }
-        source = _focusListTasks;
+        source = await _loadTasksCachedOrRemote(userId, fList.id);
+        _focusListTasks = source;
       }
       fQueue = WidgetBridgeService.resolveFocusQueue(
         source,
@@ -768,14 +1071,7 @@ class TasksController extends ChangeNotifier {
         } else if (matching.id == fList?.id) {
           catTasks = _focusListTasks;
         } else {
-          try {
-            catTasks = await _tasksService.fetchTasks(
-              matching.id,
-              showCompleted: true,
-            );
-          } catch (_) {
-            catTasks = const [];
-          }
+          catTasks = await _loadTasksCachedOrRemote(userId, matching.id);
         }
         for (final t in catTasks) {
           qSource.add((task: t, categoryTitle: matching.title));
@@ -791,14 +1087,11 @@ class TasksController extends ChangeNotifier {
         } else if (list.id == fList?.id) {
           listTasks = _focusListTasks;
         } else {
-          try {
-            listTasks = await _tasksService.fetchTasks(
-              list.id,
-              showCompleted: false,
-            );
-          } catch (_) {
-            listTasks = const [];
-          }
+          listTasks = await _loadTasksCachedOrRemote(
+            userId,
+            list.id,
+            showCompleted: false,
+          );
         }
         for (final t in listTasks) {
           qSource.add((task: t, categoryTitle: list.title));
@@ -822,8 +1115,39 @@ class TasksController extends ChangeNotifier {
       focusQueue: fQueue,
       quietFocusTasks: qQueue,
       quietFocusCategoryTitle: qCategoryTitle,
-      accountEmail: _user?.email,
+      accountEmail: currentUserEmail,
     );
+  }
+
+  Future<List<TaskItemModel>> _loadTasksCachedOrRemote(
+    String? userId,
+    String listId, {
+    bool showCompleted = true,
+  }) async {
+    if (userId != null) {
+      try {
+        final cached = await _db.getTasksForList(userId, listId);
+        if (cached.isNotEmpty) {
+          return showCompleted
+              ? cached
+              : cached.where((t) => !t.isCompleted).toList();
+        }
+      } catch (_) {
+        // Fall through to remote fetch.
+      }
+    }
+    try {
+      final fetched = await _tasksService.fetchTasks(
+        listId,
+        showCompleted: showCompleted,
+      );
+      if (userId != null && showCompleted) {
+        unawaited(_db.replaceTasksForList(userId, listId, fetched));
+      }
+      return fetched;
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<bool?> pinWidgetToHomeScreen({
