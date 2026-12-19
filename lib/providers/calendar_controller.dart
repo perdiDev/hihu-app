@@ -116,7 +116,10 @@ class CalendarController extends ChangeNotifier {
     );
   }
 
-  Future<void> initializeIfNeeded({String? userId}) async {
+  Future<void> initializeIfNeeded({
+    String? userId,
+    bool syncRemote = true,
+  }) async {
     if (_hasLoadedOnce || _isSyncing) return;
     final resolvedUserId = await _resolveUserId(userId);
     if (resolvedUserId == null && !_authService.isSignedIn) return;
@@ -128,7 +131,9 @@ class CalendarController extends ChangeNotifier {
       await _hydrateMonthFromDatabase(resolvedUserId, _focusedMonth);
     }
 
-    unawaited(refresh(silent: _calendars.isNotEmpty));
+    if (syncRemote) {
+      unawaited(refresh(silent: _calendars.isNotEmpty));
+    }
   }
 
   Future<void> _hydrateMonthFromDatabase(String userId, DateTime month) async {

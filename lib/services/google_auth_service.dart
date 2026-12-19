@@ -29,6 +29,8 @@ class GoogleAuthService {
   static const String tasksScope = 'https://www.googleapis.com/auth/tasks';
   static const String calendarScope =
       'https://www.googleapis.com/auth/calendar';
+  static const String driveFileScope =
+      'https://www.googleapis.com/auth/drive.file';
 
   /// OAuth 2.0 **Web application** Client ID required by `google_sign_in` v7+
   /// on Android (Credential Manager). Pass via:
@@ -40,6 +42,7 @@ class GoogleAuthService {
   );
 
   static Future<void>? _initFuture;
+  static Future<GoogleSignInAccount?>? _silentSignInFuture;
   static GoogleSignInAccount? _cachedUser;
   static final StreamController<GoogleSignInAccount?> _userStreamController =
       StreamController<GoogleSignInAccount?>.broadcast();
@@ -50,7 +53,15 @@ class GoogleAuthService {
   /// Ensures [GoogleSignIn.instance.initialize] is called exactly once per
   /// isolate before any other sign-in or authorization calls.
   Future<void> ensureInitialized() {
-    return _initFuture ??= _initializeOnce();
+    final existing = _initFuture;
+    if (existing != null) return existing;
+    final future = _initializeOnce().catchError((Object error, StackTrace st) {
+      // Allow future callers to retry if initialization failed transiently.
+      _initFuture = null;
+      Error.throwWithStackTrace(error, st);
+    });
+    _initFuture = future;
+    return future;
   }
 
   Future<void> _initializeOnce() async {
@@ -93,15 +104,51 @@ class GoogleAuthService {
     }
   }
 
-  Future<GoogleSignInAccount?> signInSilently() async {
+  Future<bool> requestDriveFileScope() async {
     await ensureInitialized();
+    final account = _cachedUser ?? await signInSilently();
+    if (account == null) return false;
     try {
+      await account.authorizationClient.authorizeScopes(const [driveFileScope]);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Attempts to restore the active Google account without prompting the user
+  /// unnecessarily.
+  ///
+  /// Uses single-flight deduplication so concurrent callers on cold start (e.g.
+  /// Tasks + Calendar + widget deep-link) share a single Credential Manager
+  /// request instead of firing overlapping sign-in prompts.
+  Future<GoogleSignInAccount?> signInSilently() {
+    if (_cachedUser != null) {
+      return Future.value(_cachedUser);
+    }
+    final inFlight = _silentSignInFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _performSilentSignIn();
+    _silentSignInFuture = future;
+    return future;
+  }
+
+  Future<GoogleSignInAccount?> _performSilentSignIn() async {
+    try {
+      await ensureInitialized();
+      if (_cachedUser != null) return _cachedUser;
       final attempt = _googleSignIn.attemptLightweightAuthentication();
       final account = attempt != null ? await attempt : null;
-      _cachedUser = account;
-      return account;
+      if (account != null) {
+        _cachedUser = account;
+      }
+      return _cachedUser ?? account;
     } catch (_) {
-      return null;
+      return _cachedUser;
+    } finally {
+      _silentSignInFuture = null;
     }
   }
 
@@ -133,12 +180,14 @@ class GoogleAuthService {
 
   Future<void> signOut() async {
     await ensureInitialized();
+    _silentSignInFuture = null;
     await _googleSignIn.signOut();
     _cachedUser = null;
   }
 
   Future<void> disconnect() async {
     await ensureInitialized();
+    _silentSignInFuture = null;
     await _googleSignIn.disconnect();
     _cachedUser = null;
   }
