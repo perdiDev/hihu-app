@@ -5,6 +5,7 @@ import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
 import '../theme/app_theme.dart';
+import 'modern_dropdown_field.dart';
 
 class TaskEditorResult {
   const TaskEditorResult({
@@ -367,18 +368,19 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           if (!_isEditing && widget.taskLists.length > 1) ...[
             Text('LIST', style: theme.textTheme.labelSmall),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedListId,
-              items: widget.taskLists
+            ModernDropdownField<String>(
+              sheetTitle: 'List',
+              value: _selectedListId,
+              options: widget.taskLists
                   .map(
-                    (list) => DropdownMenuItem(
+                    (list) => AppDropdownOption<String>(
                       value: list.id,
-                      child: Text(list.title),
+                      label: list.title,
                     ),
                   )
                   .toList(),
               onChanged: (value) {
-                if (value != null) setState(() => _selectedListId = value);
+                setState(() => _selectedListId = value);
               },
             ),
             const SizedBox(height: 16),

@@ -6,6 +6,7 @@ import '../models/widget_config.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/modern_dropdown_field.dart';
 import '../widgets/widget_preview_card.dart';
 
 class WidgetCustomizerScreen extends StatefulWidget {
@@ -420,26 +421,22 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<String?>(
-                        key: ValueKey(
-                          'quiet_cat_${config.quietFocusCategoryId ?? "all"}',
-                        ),
-                        initialValue: lists.any(
+                      ModernDropdownField<String?>(
+                        sheetTitle: 'Category',
+                        value: lists.any(
                           (l) => l.id == config.quietFocusCategoryId,
                         )
                             ? config.quietFocusCategoryId
                             : null,
-                        decoration: const InputDecoration(isDense: true),
-                        isExpanded: true,
-                        items: [
-                          const DropdownMenuItem<String?>(
+                        options: [
+                          const AppDropdownOption<String?>(
                             value: null,
-                            child: Text('All Categories'),
+                            label: 'All Categories',
                           ),
                           ...lists.map(
-                            (list) => DropdownMenuItem<String?>(
+                            (list) => AppDropdownOption<String?>(
                               value: list.id,
-                              child: Text(list.title),
+                              label: list.title,
                             ),
                           ),
                         ],
@@ -467,23 +464,19 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<QuietCountdownTrigger>(
-                        key: ValueKey(
-                          'quiet_trigger_${config.quietCountdownTrigger.name}',
-                        ),
-                        initialValue: config.quietCountdownTrigger,
-                        decoration: const InputDecoration(isDense: true),
-                        isExpanded: true,
-                        items: QuietCountdownTrigger.values
+                      ModernDropdownField<QuietCountdownTrigger>(
+                        sheetTitle: 'Countdown trigger',
+                        value: config.quietCountdownTrigger,
+                        options: QuietCountdownTrigger.values
                             .map(
-                              (rule) => DropdownMenuItem<QuietCountdownTrigger>(
+                              (rule) =>
+                                  AppDropdownOption<QuietCountdownTrigger>(
                                 value: rule,
-                                child: Text(rule.label),
+                                label: rule.label,
                               ),
                             )
                             .toList(),
                         onChanged: (value) {
-                          if (value == null) return;
                           controller.updateWidgetConfig(
                             config.copyWith(quietCountdownTrigger: value),
                           );
@@ -635,15 +628,14 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<String?>(
-                        key: ValueKey('focus_list_${focusList?.id ?? "none"}'),
-                        initialValue: focusList?.id,
-                        decoration: const InputDecoration(isDense: true),
-                        items: lists
+                      ModernDropdownField<String?>(
+                        sheetTitle: 'List to monitor',
+                        value: focusList?.id,
+                        options: lists
                             .map(
-                              (list) => DropdownMenuItem<String?>(
+                              (list) => AppDropdownOption<String?>(
                                 value: list.id,
-                                child: Text(list.title),
+                                label: list.title,
                               ),
                             )
                             .toList(),
@@ -674,22 +666,19 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<String?>(
-                        key: ValueKey(
-                          'focus_task_${focusList?.id ?? "none"}_${validFocusTaskId ?? "none"}',
-                        ),
-                        initialValue: validFocusTaskId,
-                        decoration: const InputDecoration(isDense: true),
-                        isExpanded: true,
-                        items: [
-                          const DropdownMenuItem<String?>(
+                      ModernDropdownField<String?>(
+                        sheetTitle: 'Pinned task',
+                        value: validFocusTaskId,
+                        options: [
+                          const AppDropdownOption<String?>(
                             value: null,
-                            child: Text('None selected'),
+                            label: 'None selected',
                           ),
                           ...focusCandidates.map(
-                            (task) => DropdownMenuItem<String?>(
+                            (task) => AppDropdownOption<String?>(
                               value: task.id,
-                              child: _FocusTaskMenuItem(task: task),
+                              label: task.title,
+                              labelWidget: _FocusTaskMenuItem(task: task),
                             ),
                           ),
                         ],
@@ -717,18 +706,18 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: config.selectedTaskListId,
-                    decoration: const InputDecoration(isDense: true),
-                    items: [
-                      const DropdownMenuItem<String?>(
+                  child: ModernDropdownField<String?>(
+                    sheetTitle: 'Source list',
+                    value: config.selectedTaskListId,
+                    options: [
+                      const AppDropdownOption<String?>(
                         value: null,
-                        child: Text('Follow active list'),
+                        label: 'Follow active list',
                       ),
                       ...lists.map(
-                        (list) => DropdownMenuItem<String?>(
+                        (list) => AppDropdownOption<String?>(
                           value: list.id,
-                          child: Text(list.title),
+                          label: list.title,
                         ),
                       ),
                     ],
@@ -1256,7 +1245,7 @@ class _FocusTaskMenuItem extends StatelessWidget {
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 9,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

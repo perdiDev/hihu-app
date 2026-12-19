@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/calendar_event_model.dart';
 import '../theme/app_theme.dart';
+import 'modern_dropdown_field.dart';
 
 enum CalendarSheetAction { save, delete }
 
@@ -339,39 +340,28 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
 
             const SizedBox(height: 14),
             if (!_isEditing && widget.calendars.length > 1) ...[
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCalendarId,
-                decoration: const InputDecoration(
-                  labelText: 'Calendar',
-                  prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
-                ),
-                items: [
+              Text('CALENDAR', style: theme.textTheme.labelSmall),
+              const SizedBox(height: 8),
+              ModernDropdownField<String>(
+                sheetTitle: 'Calendar',
+                value: _selectedCalendarId,
+                options: [
                   for (final cal in widget.calendars)
-                    DropdownMenuItem(
+                    AppDropdownOption<String>(
                       value: cal.id,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: cal.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              cal.summary,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                      label: cal.summary,
+                      leading: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: cal.color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                 ],
                 onChanged: (val) {
-                  if (val != null) setState(() => _selectedCalendarId = val);
+                  setState(() => _selectedCalendarId = val);
                 },
               ),
               const SizedBox(height: 12),
