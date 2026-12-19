@@ -2,9 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/app_theme_preset.dart';
 import 'neko_cat_art.dart';
+import 'theme_shape_art.dart';
 
 /// Checkbox indicator that physically adapts its geometry to the active
-/// [AppCheckShape] (circle, square, rounded square, diamond, heart, or cat paw).
+/// [AppCheckShape].
 class ThemedCheckmark extends StatelessWidget {
   const ThemedCheckmark({
     super.key,
@@ -47,6 +48,163 @@ class ThemedCheckmark extends StatelessWidget {
             ),
           ),
         ),
+      );
+    }
+
+    if (checkShape == AppCheckShape.flower) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            child: BloomFlowerCheck(
+              key: ValueKey<bool>(checked),
+              checked: checked,
+              ringColor: ringColor,
+              fillColor: fillColor,
+              centerColor: _iconColor,
+              size: size + 1,
+              strokeWidth: strokeWidth,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (checkShape == AppCheckShape.leaf) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            child: PetalLeafCheck(
+              key: ValueKey<bool>(checked),
+              checked: checked,
+              ringColor: ringColor,
+              fillColor: fillColor,
+              veinColor: _iconColor,
+              size: size,
+              strokeWidth: strokeWidth,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (checkShape == AppCheckShape.pixel) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutCubic,
+        width: size,
+        height: size,
+        decoration: ShapeDecoration(
+          color: checked ? fillColor : Colors.transparent,
+          shape: PixelCornerBorder(
+            step: (size * 0.14).clamp(1.5, 3.0),
+            side: BorderSide(
+              color: checked ? fillColor : ringColor,
+              width: strokeWidth + 0.35,
+            ),
+          ),
+        ),
+        child: checked
+            ? Icon(
+                Icons.check_sharp,
+                size: size * 0.68,
+                color: _iconColor,
+              )
+            : null,
+      );
+    }
+
+    if (checkShape == AppCheckShape.glowCircle) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: checked ? fillColor : Colors.transparent,
+          border: Border.all(
+            color: checked ? fillColor : ringColor,
+            width: strokeWidth * 0.85,
+          ),
+          boxShadow: checked
+              ? [
+                  BoxShadow(
+                    color: fillColor.withValues(alpha: 0.45),
+                    blurRadius: 7,
+                    spreadRadius: 0.5,
+                  ),
+                ]
+              : null,
+        ),
+        child: checked
+            ? Icon(
+                Icons.check_rounded,
+                size: size * 0.64,
+                color: _iconColor,
+              )
+            : null,
+      );
+    }
+
+    if (checkShape == AppCheckShape.clayCircle) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final baseSurface = Theme.of(context).colorScheme.surface;
+      final highlight = isDark
+          ? shiftColorLightness(baseSurface, 0.10)
+          : Colors.white.withValues(alpha: 0.90);
+      final shade = isDark
+          ? Colors.black.withValues(alpha: 0.50)
+          : shiftColorLightness(baseSurface, -0.16).withValues(alpha: 0.72);
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: checked ? fillColor : baseSurface,
+          border: Border.all(
+            color: checked
+                ? fillColor
+                : ringColor.withValues(alpha: isDark ? 0.35 : 0.45),
+            width: 0.9,
+          ),
+          boxShadow: checked
+              ? [
+                  BoxShadow(
+                    color: fillColor.withValues(alpha: 0.32),
+                    offset: const Offset(0, 2),
+                    blurRadius: 4,
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: highlight,
+                    offset: const Offset(-1.5, -1.5),
+                    blurRadius: 3,
+                  ),
+                  BoxShadow(
+                    color: shade,
+                    offset: const Offset(2, 2),
+                    blurRadius: 4,
+                  ),
+                ],
+        ),
+        child: checked
+            ? Icon(
+                Icons.check_rounded,
+                size: size * 0.62,
+                color: _iconColor,
+              )
+            : null,
       );
     }
 

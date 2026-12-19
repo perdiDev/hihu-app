@@ -8,6 +8,11 @@ enum AppCheckShape {
   diamond,
   heart,
   paw,
+  glowCircle,
+  clayCircle,
+  flower,
+  pixel,
+  leaf,
 }
 
 /// How the bottom navigation bar is laid out per theme.
@@ -24,6 +29,11 @@ enum AppCardStyle {
   squishy,
   beveled,
   flatBordered,
+  frosted,
+  clay,
+  bloom,
+  pixel,
+  petal,
 }
 
 /// Curated app themes that transform both colors AND physical shape/geometry.
@@ -83,6 +93,46 @@ enum AppThemePreset {
     subtitle: 'Warm paper grain & serif headings',
     defaultAccentLight: Color(0xFF2D6A4F),
     defaultAccentDark: Color(0xFF52B788),
+  ),
+  frosted(
+    id: 'frosted',
+    name: 'Frosted',
+    badge: 'Glass',
+    subtitle: 'Translucent frosted glass & soft highlights',
+    defaultAccentLight: Color(0xFF0EA5E9),
+    defaultAccentDark: Color(0xFF38BDF8),
+  ),
+  clay(
+    id: 'clay',
+    name: 'Clay',
+    badge: 'Tactile',
+    subtitle: 'Soft neumorphic depth & raised buttons',
+    defaultAccentLight: Color(0xFF6366F1),
+    defaultAccentDark: Color(0xFF818CF8),
+  ),
+  bloom(
+    id: 'bloom',
+    name: 'Bloom ✿',
+    badge: 'Floral',
+    subtitle: 'Soft petals, double borders & blossom checks',
+    defaultAccentLight: Color(0xFFF472B6),
+    defaultAccentDark: Color(0xFFF9A8D4),
+  ),
+  pixel(
+    id: 'pixel',
+    name: 'Pixel',
+    badge: '8-Bit',
+    subtitle: 'Stepped pixel corners & crisp hard shadows',
+    defaultAccentLight: Color(0xFF8B5CF6),
+    defaultAccentDark: Color(0xFFA78BFA),
+  ),
+  petal(
+    id: 'petal',
+    name: 'Petal',
+    badge: 'Organic',
+    subtitle: 'Asymmetric leaf curves & calm sage borders',
+    defaultAccentLight: Color(0xFF4D7C0F),
+    defaultAccentDark: Color(0xFF84CC16),
   );
 
   const AppThemePreset({
@@ -105,6 +155,16 @@ enum AppThemePreset {
       this == AppThemePreset.mochi || this == AppThemePreset.neko;
 
   bool get hasCat => this == AppThemePreset.neko;
+
+  bool get hasFlower => this == AppThemePreset.bloom;
+
+  bool get isFrosted => this == AppThemePreset.frosted;
+
+  bool get isClay => this == AppThemePreset.clay;
+
+  bool get isPixel => this == AppThemePreset.pixel;
+
+  bool get isPetal => this == AppThemePreset.petal;
 
   Color defaultAccent(bool isDark) =>
       isDark ? defaultAccentDark : defaultAccentLight;

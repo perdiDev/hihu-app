@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/app_theme_preset.dart';
+import '../widgets/theme_shape_art.dart';
 
 /// Design tokens for the color palette of each theme.
 /// Kept as a [ThemeExtension] so screens never scatter raw surface hex codes.
@@ -73,12 +74,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
         ? (effectiveIsDark ? const Color(0xFF7B808C) : const Color(0xFF8A8882))
         : base.textMuted;
 
-    // Brutalist, Mochi & Neko shadow color follows border / tinted accent
-    final shadowColor = preset == AppThemePreset.brutalist
+    // Shadow color dynamically follows active border/accent/surface tokens
+    final shadowColor = (preset == AppThemePreset.brutalist ||
+            preset == AppThemePreset.pixel)
         ? hairline
-        : (preset == AppThemePreset.mochi || preset == AppThemePreset.neko)
+        : (preset == AppThemePreset.mochi ||
+                preset == AppThemePreset.neko ||
+                preset == AppThemePreset.bloom)
             ? (borderOverride ?? accent.withValues(alpha: isDark ? 0.35 : 0.28))
-            : base.shadowColor;
+            : preset == AppThemePreset.frosted
+                ? accent.withValues(alpha: isDark ? 0.16 : 0.10)
+                : preset == AppThemePreset.clay
+                    ? shiftColorLightness(canvas, isDark ? -0.09 : -0.14)
+                    : base.shadowColor;
 
     return base.copyWith(
       canvas: canvas,
@@ -234,6 +242,96 @@ class AppPalette extends ThemeExtension<AppPalette> {
           shadowColor: Colors.transparent,
           isDark: false,
         );
+      case AppThemePreset.frosted:
+        return AppPalette(
+          canvas: const Color(0xFFEAF2F8),
+          surface: const Color(0xFFFFFFFF),
+          surfaceSubtle: const Color(0xFFDCEBF5),
+          hairline: const Color(0xFFB8D4E6),
+          textPrimary: const Color(0xFF0F1E2B),
+          textSecondary: const Color(0xFF425B70),
+          textMuted: const Color(0xFF728BA0),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFD93F50),
+          dangerSurface: const Color(0xFFFCEEEF),
+          warning: const Color(0xFFD4811C),
+          success: const Color(0xFF0D9488),
+          shadowColor: const Color(0x1A0EA5E9),
+          isDark: false,
+        );
+      case AppThemePreset.clay:
+        return AppPalette(
+          canvas: const Color(0xFFE6EAF2),
+          surface: const Color(0xFFE9EDF5),
+          surfaceSubtle: const Color(0xFFDDE2EC),
+          hairline: const Color(0xFFD3DAE7),
+          textPrimary: const Color(0xFF1F2433),
+          textSecondary: const Color(0xFF555E75),
+          textMuted: const Color(0xFF848DA3),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFD6455D),
+          dangerSurface: const Color(0xFFF8E8EC),
+          warning: const Color(0xFFC97A22),
+          success: const Color(0xFF21966F),
+          shadowColor: const Color(0xFFC2C9D6),
+          isDark: false,
+        );
+      case AppThemePreset.bloom:
+        return AppPalette(
+          canvas: const Color(0xFFFFF5F9),
+          surface: const Color(0xFFFFFFFF),
+          surfaceSubtle: const Color(0xFFFDE8F1),
+          hairline: const Color(0xFFF2C6DA),
+          textPrimary: const Color(0xFF3A1E2B),
+          textSecondary: const Color(0xFF7A4B61),
+          textMuted: const Color(0xFFAD7D93),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFE04462),
+          dangerSurface: const Color(0xFFFFEBF0),
+          warning: const Color(0xFFD98032),
+          success: const Color(0xFF2B9E76),
+          shadowColor: const Color(0x38F472B6),
+          isDark: false,
+        );
+      case AppThemePreset.pixel:
+        return AppPalette(
+          canvas: const Color(0xFFF0ECF7),
+          surface: const Color(0xFFFFFFFF),
+          surfaceSubtle: const Color(0xFFE4DDF0),
+          hairline: const Color(0xFF1E1B2E),
+          textPrimary: const Color(0xFF181526),
+          textSecondary: const Color(0xFF4A4463),
+          textMuted: const Color(0xFF746D8F),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFD93250),
+          dangerSurface: const Color(0xFFFFE8EE),
+          warning: const Color(0xFFC7780C),
+          success: const Color(0xFF16A34A),
+          shadowColor: const Color(0xFF1E1B2E),
+          isDark: false,
+        );
+      case AppThemePreset.petal:
+        return AppPalette(
+          canvas: const Color(0xFFF4F6F0),
+          surface: const Color(0xFFFBFDF8),
+          surfaceSubtle: const Color(0xFFE8EDE0),
+          hairline: const Color(0xFFC5D0B8),
+          textPrimary: const Color(0xFF1E2617),
+          textSecondary: const Color(0xFF525F46),
+          textMuted: const Color(0xFF818E74),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFC84343),
+          dangerSurface: const Color(0xFFF9ECEC),
+          warning: const Color(0xFFB8741E),
+          success: const Color(0xFF4D7C0F),
+          shadowColor: Colors.transparent,
+          isDark: false,
+        );
     }
   }
 
@@ -362,6 +460,96 @@ class AppPalette extends ThemeExtension<AppPalette> {
           dangerSurface: const Color(0xFF2E1A1A),
           warning: const Color(0xFFE4A254),
           success: const Color(0xFF52B788),
+          shadowColor: Colors.transparent,
+          isDark: true,
+        );
+      case AppThemePreset.frosted:
+        return AppPalette(
+          canvas: const Color(0xFF0A141D),
+          surface: const Color(0xFF162636),
+          surfaceSubtle: const Color(0xFF1E3245),
+          hairline: const Color(0xFF36536E),
+          textPrimary: const Color(0xFFEDF6FD),
+          textSecondary: const Color(0xFF9EB9CE),
+          textMuted: const Color(0xFF6B879E),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF09141C),
+          danger: const Color(0xFFF26D7A),
+          dangerSurface: const Color(0xFF2B1820),
+          warning: const Color(0xFFF2AD4E),
+          success: const Color(0xFF2DD4BF),
+          shadowColor: const Color(0x2938BDF8),
+          isDark: true,
+        );
+      case AppThemePreset.clay:
+        return AppPalette(
+          canvas: const Color(0xFF1E212B),
+          surface: const Color(0xFF212530),
+          surfaceSubtle: const Color(0xFF1A1D26),
+          hairline: const Color(0xFF2C3140),
+          textPrimary: const Color(0xFFEEF1F8),
+          textSecondary: const Color(0xFFA0A8BD),
+          textMuted: const Color(0xFF6E768C),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF131524),
+          danger: const Color(0xFFF06E82),
+          dangerSurface: const Color(0xFF2E1B24),
+          warning: const Color(0xFFE8A452),
+          success: const Color(0xFF3EC495),
+          shadowColor: const Color(0xFF12141B),
+          isDark: true,
+        );
+      case AppThemePreset.bloom:
+        return AppPalette(
+          canvas: const Color(0xFF1B1218),
+          surface: const Color(0xFF261922),
+          surfaceSubtle: const Color(0xFF33212D),
+          hairline: const Color(0xFF523447),
+          textPrimary: const Color(0xFFFDEFF5),
+          textSecondary: const Color(0xFFD1A4B9),
+          textMuted: const Color(0xFF996E83),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF24111A),
+          danger: const Color(0xFFFA7A92),
+          dangerSurface: const Color(0xFF351921),
+          warning: const Color(0xFFF3AA6E),
+          success: const Color(0xFF5AD1A4),
+          shadowColor: const Color(0x47F9A8D4),
+          isDark: true,
+        );
+      case AppThemePreset.pixel:
+        return AppPalette(
+          canvas: const Color(0xFF13111E),
+          surface: const Color(0xFF1E1A2E),
+          surfaceSubtle: const Color(0xFF29243E),
+          hairline: const Color(0xFFE2DCF5),
+          textPrimary: const Color(0xFFF4F1FC),
+          textSecondary: const Color(0xFFB5ACCF),
+          textMuted: const Color(0xFF7D7499),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF151026),
+          danger: const Color(0xFFFF6B84),
+          dangerSurface: const Color(0xFF331824),
+          warning: const Color(0xFFFBBF24),
+          success: const Color(0xFF4ADE80),
+          shadowColor: const Color(0xFFE2DCF5),
+          isDark: true,
+        );
+      case AppThemePreset.petal:
+        return AppPalette(
+          canvas: const Color(0xFF10150E),
+          surface: const Color(0xFF182015),
+          surfaceSubtle: const Color(0xFF222D1D),
+          hairline: const Color(0xFF36452E),
+          textPrimary: const Color(0xFFEDF2E8),
+          textSecondary: const Color(0xFFA6B49B),
+          textMuted: const Color(0xFF707E66),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF141E09),
+          danger: const Color(0xFFEA7070),
+          dangerSurface: const Color(0xFF2D1919),
+          warning: const Color(0xFFE4A254),
+          success: const Color(0xFF84CC16),
           shadowColor: Colors.transparent,
           isDark: true,
         );
@@ -625,14 +813,132 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
           labelLetterSpacing: 0.9,
           headingFontFamily: 'serif',
         );
+      case AppThemePreset.frosted:
+        return const AppShapeTokens(
+          preset: AppThemePreset.frosted,
+          cardRadius: 20,
+          inputRadius: 16,
+          buttonRadius: 16,
+          sheetRadius: 28,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 1.0,
+          shadowOffset: Offset(0, 4),
+          shadowBlur: 12,
+          shadowSpread: -2,
+          cardStyle: AppCardStyle.frosted,
+          checkShape: AppCheckShape.glowCircle,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 62,
+          beveled: false,
+          labelLetterSpacing: 0.6,
+        );
+      case AppThemePreset.clay:
+        return const AppShapeTokens(
+          preset: AppThemePreset.clay,
+          cardRadius: 22,
+          inputRadius: 18,
+          buttonRadius: 18,
+          sheetRadius: 28,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 0.6,
+          shadowOffset: Offset(4, 4),
+          shadowBlur: 8,
+          shadowSpread: 0,
+          cardStyle: AppCardStyle.clay,
+          checkShape: AppCheckShape.clayCircle,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 64,
+          beveled: false,
+          labelLetterSpacing: 0.55,
+        );
+      case AppThemePreset.bloom:
+        return const AppShapeTokens(
+          preset: AppThemePreset.bloom,
+          cardRadius: 24,
+          inputRadius: 20,
+          buttonRadius: 999,
+          sheetRadius: 32,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 1.2,
+          shadowOffset: Offset(0, 2),
+          shadowBlur: 0,
+          shadowSpread: 1.0,
+          cardStyle: AppCardStyle.bloom,
+          checkShape: AppCheckShape.flower,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 66,
+          beveled: false,
+          labelLetterSpacing: 0.5,
+        );
+      case AppThemePreset.pixel:
+        return const AppShapeTokens(
+          preset: AppThemePreset.pixel,
+          cardRadius: 4,
+          inputRadius: 4,
+          buttonRadius: 4,
+          sheetRadius: 4,
+          chipRadius: 2,
+          navIndicatorRadius: 2,
+          borderWidth: 2.0,
+          shadowOffset: Offset(3, 3),
+          shadowBlur: 0,
+          shadowSpread: 0,
+          cardStyle: AppCardStyle.pixel,
+          checkShape: AppCheckShape.pixel,
+          navStyle: AppNavStyle.dockedBar,
+          navHeight: 64,
+          beveled: false,
+          labelLetterSpacing: 1.05,
+        );
+      case AppThemePreset.petal:
+        return const AppShapeTokens(
+          preset: AppThemePreset.petal,
+          cardRadius: 24,
+          inputRadius: 18,
+          buttonRadius: 999,
+          sheetRadius: 28,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 1.2,
+          shadowOffset: Offset.zero,
+          shadowBlur: 0,
+          shadowSpread: 0,
+          cardStyle: AppCardStyle.petal,
+          checkShape: AppCheckShape.leaf,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 62,
+          beveled: false,
+          labelLetterSpacing: 0.55,
+        );
     }
   }
 
   /// Border radius helper capped safely for inner nested shapes.
-  BorderRadius borderRadiusOf(double radius) => BorderRadius.circular(radius);
+  BorderRadius borderRadiusOf(double radius) {
+    if (cardStyle == AppCardStyle.petal) {
+      return leafBorderRadius(major: radius);
+    }
+    return BorderRadius.circular(radius);
+  }
 
-  /// Returns either a [BeveledRectangleBorder] or [RoundedRectangleBorder]
-  /// depending on the active theme's geometry.
+  /// Asymmetric leaf border radius for the Petal theme.
+  static BorderRadius leafBorderRadius({
+    double major = 24,
+    double minor = 6,
+  }) {
+    return BorderRadius.only(
+      topLeft: Radius.circular(major),
+      bottomRight: Radius.circular(major),
+      topRight: Radius.circular(minor),
+      bottomLeft: Radius.circular(minor),
+    );
+  }
+
+  /// Returns the theme's custom [OutlinedBorder] (beveled, pixel, petal leaf,
+  /// or rounded rectangle).
   OutlinedBorder outlinedBorder(
     double radius, {
     BorderSide side = BorderSide.none,
@@ -643,10 +949,40 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
         side: side,
       );
     }
+    if (cardStyle == AppCardStyle.pixel) {
+      return PixelCornerBorder(
+        step: radius.clamp(2.0, 4.0),
+        side: side,
+      );
+    }
+    if (cardStyle == AppCardStyle.petal) {
+      final minor = (radius * 0.25).clamp(3.0, 8.0);
+      return RoundedRectangleBorder(
+        borderRadius: leafBorderRadius(major: radius, minor: minor),
+        side: side,
+      );
+    }
     return RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
       side: side,
     );
+  }
+
+  /// Returns the themed shape for the primary '+' / FAB button.
+  OutlinedBorder fabShape({double radius = 16, BorderSide side = BorderSide.none}) {
+    if (cardStyle == AppCardStyle.bloom) {
+      return ScallopedFlowerBorder(petals: 8, depth: 0.16, side: side);
+    }
+    if (cardStyle == AppCardStyle.pixel) {
+      return PixelCornerBorder(step: 3.5, side: side);
+    }
+    if (cardStyle == AppCardStyle.petal) {
+      return RoundedRectangleBorder(
+        borderRadius: leafBorderRadius(major: 18, minor: 5),
+        side: side,
+      );
+    }
+    return outlinedBorder(radius, side: side);
   }
 
   /// Top-rounded sheet shape matching the active theme.
@@ -656,6 +992,9 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(sheetRadius)),
       );
     }
+    if (cardStyle == AppCardStyle.pixel) {
+      return const PixelCornerBorder(step: 4);
+    }
     return RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(sheetRadius)),
     );
@@ -664,9 +1003,9 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
   /// Input border matching the active theme's geometry.
   InputBorder inputBorder(Color color, {double? width}) {
     final side = BorderSide(color: color, width: width ?? borderWidth);
-    if (beveled) {
+    if (cardStyle == AppCardStyle.petal) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(inputRadius),
+        borderRadius: leafBorderRadius(major: inputRadius, minor: 5),
         borderSide: side,
       );
     }
@@ -684,11 +1023,144 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
     Color? borderColorOverride,
     double? borderWidthOverride,
     bool showShadow = true,
+    bool recessed = false,
   }) {
     final radius = radiusOverride ?? cardRadius;
     final fill = colorOverride ?? palette.surface;
     final border = borderColorOverride ?? palette.hairline;
     final bw = borderWidthOverride ?? borderWidth;
+
+    if (cardStyle == AppCardStyle.frosted) {
+      final alpha = palette.isDark ? 0.45 : 0.65;
+      final glassFill = colorOverride != null
+          ? fill
+          : fill.withValues(alpha: alpha);
+      final specularBorder = borderColorOverride ??
+          (palette.isDark
+              ? Colors.white.withValues(alpha: 0.20)
+              : Colors.white.withValues(alpha: 0.78));
+      return BoxDecoration(
+        color: glassFill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: specularBorder, width: bw),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: palette.shadowColor,
+                  offset: shadowOffset,
+                  blurRadius: shadowBlur,
+                  spreadRadius: shadowSpread,
+                ),
+              ]
+            : null,
+      );
+    }
+
+    if (cardStyle == AppCardStyle.clay) {
+      final baseFill = colorOverride ??
+          (recessed
+              ? shiftColorLightness(palette.canvas, palette.isDark ? -0.02 : -0.025)
+              : palette.surface);
+      final highlightColor = palette.isDark
+          ? shiftColorLightness(palette.canvas, 0.085)
+          : Colors.white.withValues(alpha: 0.88);
+      final darkShadowColor = palette.isDark
+          ? Colors.black.withValues(alpha: 0.48)
+          : shiftColorLightness(palette.canvas, -0.14).withValues(alpha: 0.75);
+      final shadows = !showShadow
+          ? null
+          : recessed
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: darkShadowColor.withValues(
+                      alpha: palette.isDark ? 0.18 : 0.22,
+                    ),
+                    offset: const Offset(1, 1),
+                    blurRadius: 2,
+                  ),
+                ]
+              : <BoxShadow>[
+                  BoxShadow(
+                    color: highlightColor,
+                    offset: const Offset(-3, -3),
+                    blurRadius: 6,
+                  ),
+                  BoxShadow(
+                    color: darkShadowColor,
+                    offset: const Offset(4, 4),
+                    blurRadius: 8,
+                  ),
+                ];
+      final borderColor = borderColorOverride ??
+          (recessed
+              ? palette.hairline.withValues(alpha: 0.45)
+              : palette.hairline.withValues(alpha: 0.35));
+      return BoxDecoration(
+        color: baseFill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor, width: bw),
+        boxShadow: shadows,
+      );
+    }
+
+    if (cardStyle == AppCardStyle.bloom) {
+      final outerBorder = borderColorOverride ?? palette.hairline;
+      final innerTint = palette.accent.withValues(
+        alpha: palette.isDark ? 0.22 : 0.14,
+      );
+      return BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: outerBorder, width: bw),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: innerTint,
+                  offset: Offset.zero,
+                  blurRadius: 0,
+                  spreadRadius: 1.5,
+                ),
+                BoxShadow(
+                  color: palette.shadowColor.withValues(
+                    alpha: palette.isDark ? 0.22 : 0.18,
+                  ),
+                  offset: const Offset(0, 3),
+                  blurRadius: 8,
+                  spreadRadius: -3,
+                ),
+              ]
+            : null,
+      );
+    }
+
+    if (cardStyle == AppCardStyle.pixel) {
+      final step = (radius.clamp(2.0, 4.0));
+      return ShapeDecoration(
+        color: fill,
+        shape: PixelCornerBorder(
+          step: step,
+          side: BorderSide(color: border, width: bw),
+        ),
+        shadows: showShadow
+            ? [
+                BoxShadow(
+                  color: palette.hairline,
+                  offset: shadowOffset,
+                  blurRadius: 0,
+                ),
+              ]
+            : null,
+      );
+    }
+
+    if (cardStyle == AppCardStyle.petal) {
+      final minor = (radius * 0.25).clamp(3.0, 7.0);
+      return BoxDecoration(
+        color: fill,
+        borderRadius: leafBorderRadius(major: radius, minor: minor),
+        border: Border.all(color: border, width: bw),
+      );
+    }
 
     final shadows = (showShadow && (shadowBlur > 0 || shadowOffset != Offset.zero))
         ? <BoxShadow>[
@@ -879,6 +1351,8 @@ class AppTheme {
             );
 
     final isBrutalist = shape.preset == AppThemePreset.brutalist;
+    final isPixel = shape.preset == AppThemePreset.pixel;
+    final isStrongHeading = isBrutalist || isPixel;
     final headingFont = shape.headingFontFamily;
 
     final textTheme = baseText.copyWith(
@@ -948,11 +1422,15 @@ class AppTheme {
     );
 
     final primaryBtnBg = shape.preset == AppThemePreset.mochi ||
-            shape.preset == AppThemePreset.brutalist
+            shape.preset == AppThemePreset.brutalist ||
+            shape.preset == AppThemePreset.bloom ||
+            shape.preset == AppThemePreset.pixel
         ? palette.accent
         : palette.textPrimary;
     final primaryBtnFg = shape.preset == AppThemePreset.mochi ||
-            shape.preset == AppThemePreset.brutalist
+            shape.preset == AppThemePreset.brutalist ||
+            shape.preset == AppThemePreset.bloom ||
+            shape.preset == AppThemePreset.pixel
         ? palette.onAccent
         : palette.surface;
 
@@ -1018,7 +1496,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: shape.outlinedBorder(
             shape.buttonRadius,
-            side: isBrutalist
+            side: isStrongHeading
                 ? BorderSide(color: palette.hairline, width: shape.borderWidth)
                 : BorderSide.none,
           ),
