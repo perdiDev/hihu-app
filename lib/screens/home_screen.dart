@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../providers/tasks_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
-import 'widget_settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -58,6 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
           priority: result.priority,
           due: result.due,
           clearDue: result.due == null,
+          dueTime: result.dueTime,
+          clearDueTime: result.due == null || result.dueTime == null,
+          repeatDays: result.repeatDays,
+          isStarred: result.isStarred,
+          remindBeforeMinutes: result.remindBeforeMinutes,
         ),
       );
     } else {
@@ -67,6 +72,10 @@ class _HomeScreenState extends State<HomeScreen> {
         notes: result.notes,
         priority: result.priority,
         due: result.due,
+        dueTime: result.dueTime,
+        repeatDays: result.repeatDays,
+        isStarred: result.isStarred,
+        remindBeforeMinutes: result.remindBeforeMinutes,
       );
     }
   }
@@ -79,13 +88,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'New Task List' : 'Rename List'),
+        title: Text(existing == null ? 'New list' : 'Rename list'),
         content: TextField(
           controller: textController,
           autofocus: true,
           decoration: const InputDecoration(
-            hintText: 'e.g. Work, Personal, Groceries',
-            border: OutlineInputBorder(),
+            hintText: 'Work, Personal, Errands',
           ),
           textInputAction: TextInputAction.done,
           onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
@@ -115,17 +123,22 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller,
     TaskListModel list,
   ) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Task List?'),
-        content: Text('All tasks inside "${list.title}" will be removed.'),
+        title: const Text('Delete list?'),
+        content: Text('Tasks inside "${list.title}" will be permanently removed.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
           ),
@@ -140,6 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     final controller = context.watch<TasksController>();
     final pending = controller.pendingTasks;
     final completed = controller.completedTasks;
@@ -151,21 +165,65 @@ class _HomeScreenState extends State<HomeScreen> {
             ? TextField(
                 controller: _searchController,
                 autofocus: true,
-                decoration: const InputDecoration(
+                style: theme.textTheme.bodyLarge,
+                decoration: InputDecoration(
                   hintText: 'Search tasks...',
+                  filled: false,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  hintStyle: TextStyle(color: palette.textMuted),
                 ),
                 onChanged: controller.setSearchQuery,
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(activeList?.title ?? 'GTask Widget'),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          activeList?.title ?? 'Tasks',
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
+                      if (pending.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${pending.length}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontSize: 11,
+                              color: palette.textSecondary,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                   if (controller.lastSyncedAt != null)
-                    Text(
-                      'Synced ${DateFormat('HH:mm').format(controller.lastSyncedAt!)}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Text(
+                        'Synced ${DateFormat('HH:mm').format(controller.lastSyncedAt!)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          color: palette.textMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                 ],
@@ -173,7 +231,10 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: _searching ? 'Close search' : 'Search',
-            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+            icon: Icon(
+              _searching ? Icons.close_rounded : Icons.search_rounded,
+              size: 21,
+            ),
             onPressed: () {
               setState(() {
                 _searching = !_searching;
@@ -187,27 +248,20 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Sync now',
             icon: controller.isSyncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: palette.textSecondary,
+                    ),
                   )
-                : const Icon(Icons.sync_rounded),
+                : const Icon(Icons.sync_rounded, size: 20),
             onPressed: controller.isSyncing ? null : controller.refreshAll,
-          ),
-          IconButton(
-            tooltip: 'Widget customization',
-            icon: const Icon(Icons.widgets_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const WidgetSettingsScreen(),
-                ),
-              );
-            },
           ),
           if (activeList != null)
             PopupMenuButton<String>(
+              icon: const Icon(Icons.more_horiz_rounded, size: 22),
               onSelected: (value) {
                 if (value == 'rename') {
                   _showListNameDialog(controller, existing: activeList);
@@ -215,98 +269,170 @@ class _HomeScreenState extends State<HomeScreen> {
                   _confirmDeleteList(controller, activeList);
                 }
               },
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'rename',
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Rename list'),
-                    contentPadding: EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: palette.textSecondary,
+                      ),
+                      const SizedBox(width: 12),
+                      const Text('Rename list'),
+                    ],
                   ),
                 ),
                 PopupMenuItem(
                   value: 'delete',
-                  child: ListTile(
-                    leading: Icon(Icons.delete_outline_rounded),
-                    title: Text('Delete list'),
-                    contentPadding: EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: palette.danger,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Delete list',
+                        style: TextStyle(color: palette.danger),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
-          // Task Lists horizontal chips
+          // Horizontal task list switcher
           SizedBox(
-            height: 48,
+            height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               children: [
                 for (final list in controller.taskLists)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(list.title),
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _ListTabChip(
+                      label: list.title,
                       selected: list.id == activeList?.id,
-                      onSelected: (_) => controller.selectTaskList(list.id),
+                      onTap: () => controller.selectTaskList(list.id),
                     ),
                   ),
-                ActionChip(
-                  avatar: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('New List'),
-                  onPressed: () => _showListNameDialog(controller),
+                _ListTabChip(
+                  label: 'New list',
+                  icon: Icons.add_rounded,
+                  selected: false,
+                  isAction: true,
+                  onTap: () => _showListNameDialog(controller),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 2),
+          Divider(color: palette.hairline),
           if (controller.errorMessage != null)
-            MaterialBanner(
-              content: Text(controller.errorMessage!),
-              backgroundColor: theme.colorScheme.errorContainer,
-              actions: [
-                TextButton(
-                  onPressed: controller.clearError,
-                  child: const Text('Dismiss'),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: palette.dangerSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.25),
                 ),
-              ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      controller.errorMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.danger,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: controller.clearError,
+                    style: TextButton.styleFrom(
+                      foregroundColor: palette.danger,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Dismiss'),
+                  ),
+                ],
+              ),
             ),
           Expanded(
             child: RefreshIndicator(
+              color: palette.accent,
+              backgroundColor: palette.surface,
               onRefresh: controller.refreshAll,
               child: pending.isEmpty && completed.isEmpty
                   ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.45,
+                          height: MediaQuery.of(context).size.height * 0.44,
                           child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.task_alt_rounded,
-                                  size: 54,
-                                  color: theme.colorScheme.outline,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  _searching
-                                      ? 'No matching tasks'
-                                      : 'All clear! Add a task below.',
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 32),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: palette.surface,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border:
+                                          Border.all(color: palette.hairline),
+                                    ),
+                                    child: Icon(
+                                      _searching
+                                          ? Icons.search_off_rounded
+                                          : Icons.check_rounded,
+                                      size: 20,
+                                      color: palette.textMuted,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    _searching
+                                        ? 'No matching tasks'
+                                        : 'Nothing left to do',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: palette.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _searching
+                                        ? 'Try a different keyword.'
+                                        : 'Capture a task below to keep it on your widget.',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: palette.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ],
                     )
                   : ListView(
-                      padding: const EdgeInsets.only(top: 6, bottom: 96),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       children: [
                         for (final task in pending)
                           TaskTile(
@@ -330,6 +456,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                         notes: deleted.notes,
                                         priority: deleted.priority,
                                         due: deleted.due,
+                                        dueTime: deleted.dueTime,
+                                        repeatDays: deleted.repeatDays,
+                                        isStarred: deleted.isStarred,
+                                        remindBeforeMinutes:
+                                            deleted.remindBeforeMinutes,
                                       );
                                     },
                                   ),
@@ -346,116 +477,225 @@ class _HomeScreenState extends State<HomeScreen> {
                             onDeleteSubtask: (sub) => controller.deleteTask(sub),
                           ),
                         if (completed.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () => setState(
-                                () => _showCompletedSection =
-                                    !_showCompletedSection,
+                          const SizedBox(height: 12),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => setState(
+                              () => _showCompletedSection =
+                                  !_showCompletedSection,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 10,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      'Completed (${completed.length})',
-                                      style:
-                                          theme.textTheme.titleSmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'COMPLETED',
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${completed.length}',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: palette.textSecondary,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
-                                    const Spacer(),
-                                    Icon(
-                                      _showCompletedSection
-                                          ? Icons.expand_less_rounded
-                                          : Icons.expand_more_rounded,
-                                      color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  const Spacer(),
+                                  AnimatedRotation(
+                                    turns: _showCompletedSection ? 0.5 : 0,
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutCubic,
+                                    child: Icon(
+                                      Icons.expand_more_rounded,
+                                      size: 18,
+                                      color: palette.textMuted,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          if (_showCompletedSection)
-                            for (final task in completed)
-                              TaskTile(
-                                task: task,
-                                compact: true,
-                                onToggle: () =>
-                                    controller.toggleTaskCompletion(task),
-                                onEdit: () =>
-                                    _openEditor(controller, existing: task),
-                                onDelete: () => controller.deleteTask(task),
-                                onToggleSubtask: (sub) =>
-                                    controller.toggleTaskCompletion(sub),
-                                onAddSubtask: (title) => controller.addTask(
-                                  title: title,
-                                  taskListId: task.taskListId,
-                                  parentId: task.id,
-                                ),
-                                onDeleteSubtask: (sub) =>
-                                    controller.deleteTask(sub),
-                              ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: _showCompletedSection
+                                ? Column(
+                                    children: [
+                                      for (final task in completed)
+                                        TaskTile(
+                                          task: task,
+                                          compact: true,
+                                          onToggle: () => controller
+                                              .toggleTaskCompletion(task),
+                                          onEdit: () => _openEditor(
+                                            controller,
+                                            existing: task,
+                                          ),
+                                          onDelete: () =>
+                                              controller.deleteTask(task),
+                                          onToggleSubtask: (sub) => controller
+                                              .toggleTaskCompletion(sub),
+                                          onAddSubtask: (title) =>
+                                              controller.addTask(
+                                            title: title,
+                                            taskListId: task.taskListId,
+                                            parentId: task.id,
+                                          ),
+                                          onDeleteSubtask: (sub) =>
+                                              controller.deleteTask(sub),
+                                        ),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
                         ],
                       ],
                     ),
             ),
           ),
-          // Quick-add bar at the bottom
+          // Quick-add composer bar
           SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
+                color: palette.canvas,
                 border: Border(
-                  top: BorderSide(
-                    color:
-                        theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
+                  top: BorderSide(color: palette.hairline),
                 ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _quickAddController,
-                      decoration: const InputDecoration(
-                        hintText: 'Quick add task...',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: palette.hairline),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _quickAddController,
+                        style: theme.textTheme.bodyMedium,
+                        decoration: InputDecoration(
+                          hintText: 'Add a task...',
+                          filled: false,
+                          isDense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintStyle: TextStyle(color: palette.textMuted),
                         ),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submitQuickAdd(controller),
                       ),
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _submitQuickAdd(controller),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: 'Add with details',
-                    icon: const Icon(Icons.tune_rounded),
-                    onPressed: () => _openEditor(controller),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton.filled(
-                    tooltip: 'Add task',
-                    icon: const Icon(Icons.add_rounded),
-                    onPressed: () => _submitQuickAdd(controller),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Add with details',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        size: 19,
+                        color: palette.textSecondary,
+                      ),
+                      onPressed: () => _openEditor(controller),
+                    ),
+                    const SizedBox(width: 2),
+                    SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: IconButton(
+                        tooltip: 'Add task',
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          backgroundColor: palette.accent,
+                          foregroundColor: palette.onAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                        onPressed: () => _submitQuickAdd(controller),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ListTabChip extends StatelessWidget {
+  const _ListTabChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.isAction = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final bool isAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final bgColor = selected ? palette.textPrimary : Colors.transparent;
+    final fgColor = selected
+        ? palette.surface
+        : isAction
+            ? palette.textMuted
+            : palette.textSecondary;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(
+          horizontal: isAction ? 10 : 12,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(9),
+          border: isAction
+              ? Border.all(color: palette.hairline)
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: fgColor),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontSize: 12.5,
+                    color: fgColor,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }

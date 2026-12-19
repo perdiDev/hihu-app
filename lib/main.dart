@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:workmanager/workmanager.dart';
+import 'models/task_priority.dart';
+import 'providers/calendar_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'screens/auth_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_shell.dart';
 import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
+import 'services/google_auth_service.dart';
+import 'theme/app_theme.dart';
 import 'widgets/task_editor_sheet.dart';
 
 Future<void> main() async {
@@ -26,14 +30,21 @@ class GTaskWidgetApp extends StatefulWidget {
 
 class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+  late final GoogleAuthService _authService;
   late final TasksController _controller;
+  late final CalendarController _calendarController;
   StreamSubscription<Uri?>? _widgetClickSub;
 
   @override
   void initState() {
     super.initState();
-    _controller = TasksController();
+    _authService = GoogleAuthService();
+    _controller = TasksController(authService: _authService);
+    _calendarController = CalendarController(authService: _authService);
     _controller.initialize().then((_) async {
+      if (_controller.isSignedIn) {
+        _calendarController.initializeIfNeeded();
+      }
       final launchUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
       if (launchUri != null) {
         _handleWidgetDeepLink(launchUri);
@@ -64,10 +75,19 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
       final listId = uri.queryParameters['listId'] ?? _controller.activeListId;
       if (listId == null || _controller.taskLists.isEmpty) return;
 
+      final priorityParam = uri.queryParameters['priority'];
+      final initialPriority = priorityParam == null
+          ? null
+          : TaskPriority.values.firstWhere(
+              (p) => p.name == priorityParam,
+              orElse: () => TaskPriority.none,
+            );
+
       final result = await TaskEditorSheet.show(
         ctx,
         taskLists: _controller.taskLists,
         initialListId: listId,
+        initialPriority: initialPriority,
       );
       if (result != null) {
         await _controller.addTask(
@@ -76,6 +96,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
           notes: result.notes,
           priority: result.priority,
           due: result.due,
+          dueTime: result.dueTime,
+          repeatDays: result.repeatDays,
+          isStarred: result.isStarred,
+          remindBeforeMinutes: result.remindBeforeMinutes,
         );
       }
     }
@@ -85,13 +109,19 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
   void dispose() {
     _widgetClickSub?.cancel();
     _controller.dispose();
+    _calendarController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<TasksController>.value(
-      value: _controller,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<TasksController>.value(value: _controller),
+        ChangeNotifierProvider<CalendarController>.value(
+          value: _calendarController,
+        ),
+      ],
       child: Consumer<TasksController>(
         builder: (context, controller, _) {
           final seedColor = controller.widgetConfig.accentColor;
@@ -100,26 +130,14 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp> {
             title: 'GTask Widget',
             debugShowCheckedModeBanner: false,
             themeMode: ThemeMode.system,
-            theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: seedColor,
-                brightness: Brightness.light,
-              ),
-            ),
-            darkTheme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: seedColor,
-                brightness: Brightness.dark,
-              ),
-            ),
+            theme: AppTheme.light(seedColor),
+            darkTheme: AppTheme.dark(seedColor),
             home: controller.isInitializing
                 ? const Scaffold(
                     body: Center(child: CircularProgressIndicator()),
                   )
                 : controller.isSignedIn
-                    ? const HomeScreen()
+                    ? const MainShell()
                     : const AuthScreen(),
           );
         },

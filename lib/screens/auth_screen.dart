@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/tasks_controller.dart';
+import '../theme/app_theme.dart';
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({super.key});
@@ -8,107 +9,108 @@ class AuthScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     final controller = context.watch<TasksController>();
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 46,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  const _BrandMark(),
+                  const SizedBox(height: 28),
                   Text(
-                    'GTask Widget',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    'Tasks that live\non your home screen.',
+                    style: theme.textTheme.headlineLarge,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Text(
-                    'Connect your Google account to sync Google Tasks directly to your Android home screen widget.',
-                    textAlign: TextAlign.center,
+                    'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.45,
+                      color: palette.textSecondary,
+                      height: 1.5,
                     ),
                   ),
                   const SizedBox(height: 28),
-                  const _FeatureBullet(
-                    icon: Icons.sync_rounded,
-                    text: 'Two-way sync with Google Tasks API (OAuth2)',
-                  ),
-                  const SizedBox(height: 10),
-                  const _FeatureBullet(
-                    icon: Icons.widgets_outlined,
-                    text: 'Interactive Android home screen widget',
-                  ),
-                  const SizedBox(height: 10),
-                  const _FeatureBullet(
-                    icon: Icons.palette_outlined,
-                    text: 'Custom theme, opacity, accent color & compact mode',
-                  ),
+                  _PreviewTeaser(palette: palette),
                   const SizedBox(height: 28),
                   if (controller.errorMessage != null) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
                       ),
-                      child: Text(
-                        controller.errorMessage!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
+                      decoration: BoxDecoration(
+                        color: palette.dangerSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: palette.danger.withValues(alpha: 0.25),
                         ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 18,
+                            color: palette.danger,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              controller.errorMessage!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.danger,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
                   ],
                   SizedBox(
                     width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
+                    height: 50,
+                    child: FilledButton(
                       onPressed: controller.isLoading
                           ? null
                           : () => controller.signIn(),
-                      icon: controller.isLoading
-                          ? const SizedBox(
+                      child: controller.isLoading
+                          ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: palette.textMuted,
+                              ),
                             )
-                          : const Icon(Icons.login_rounded),
-                      label: Text(
-                        controller.isLoading
-                            ? 'Signing in...'
-                            : 'Sign in with Google',
-                      ),
+                          : const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.account_circle_outlined, size: 19),
+                                SizedBox(width: 10),
+                                Text('Continue with Google'),
+                              ],
+                            ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Scope requested: https://www.googleapis.com/auth/tasks',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Center(
+                    child: Text(
+                      'Uses Google Tasks access only. No third-party servers.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                        color: palette.textMuted,
+                      ),
                     ),
                   ),
                 ],
@@ -121,25 +123,178 @@ class AuthScreen extends StatelessWidget {
   }
 }
 
-class _FeatureBullet extends StatelessWidget {
-  const _FeatureBullet({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = context.palette;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodyMedium,
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: palette.hairline),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.check_rounded,
+              size: 20,
+              color: palette.textPrimary,
+            ),
           ),
         ),
+        const SizedBox(width: 12),
+        Text(
+          'GTask',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
+        ),
+        Container(
+          width: 6,
+          height: 6,
+          margin: const EdgeInsets.only(left: 4, top: 2),
+          decoration: BoxDecoration(
+            color: palette.accent,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreviewTeaser extends StatelessWidget {
+  const _PreviewTeaser({required this.palette});
+
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: palette.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Today',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: palette.textPrimary,
+                    ),
+              ),
+              const Spacer(),
+              Text(
+                '3',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Divider(color: palette.hairline),
+          const SizedBox(height: 10),
+          _TeaserRow(
+            palette: palette,
+            title: 'Send Q4 roadmap notes',
+            meta: 'Today',
+            ringColor: const Color(0xFFD14343),
+          ),
+          const SizedBox(height: 10),
+          _TeaserRow(
+            palette: palette,
+            title: 'Book dentist appointment',
+            meta: 'Thu',
+            ringColor: palette.textMuted,
+          ),
+          const SizedBox(height: 10),
+          _TeaserRow(
+            palette: palette,
+            title: 'Order pour-over filters',
+            done: true,
+            ringColor: palette.accent,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeaserRow extends StatelessWidget {
+  const _TeaserRow({
+    required this.palette,
+    required this.title,
+    required this.ringColor,
+    this.meta,
+    this.done = false,
+  });
+
+  final AppPalette palette;
+  final String title;
+  final String? meta;
+  final Color ringColor;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 17,
+          height: 17,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? palette.accent : Colors.transparent,
+            border: Border.all(
+              color: done ? palette.accent : ringColor,
+              width: 1.6,
+            ),
+          ),
+          child: done
+              ? Icon(Icons.check_rounded, size: 11, color: palette.onAccent)
+              : null,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: done ? palette.textMuted : palette.textPrimary,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (meta != null)
+          Text(
+            meta!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: 11.5,
+                  color: palette.textMuted,
+                ),
+          ),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
+import '../theme/app_theme.dart';
 
 class TaskTile extends StatefulWidget {
   const TaskTile({
@@ -51,8 +52,13 @@ class _TaskTileState extends State<TaskTile> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     final task = widget.task;
     final hasSubtasks = task.subtasks.isNotEmpty;
+
+    final ringColor = task.priority != TaskPriority.none
+        ? task.priority.color
+        : palette.textMuted.withValues(alpha: 0.7);
 
     return Dismissible(
       key: ValueKey('task_${task.id}'),
@@ -60,242 +66,325 @@ class _TaskTileState extends State<TaskTile> {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
         decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
+          color: palette.dangerSurface,
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: palette.danger.withValues(alpha: 0.2)),
         ),
         child: Icon(
           Icons.delete_outline_rounded,
-          color: theme.colorScheme.onErrorContainer,
+          size: 20,
+          color: palette.danger,
         ),
       ),
       onDismissed: (_) => widget.onDelete(),
-      child: Card(
-        margin: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: widget.compact ? 2.5 : 4,
-        ),
-        elevation: 0,
-        shape: RoundedRectangleBorder(
+      child: Container(
+        margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
+        decoration: BoxDecoration(
+          color: palette.surface,
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-          ),
+          border: Border.all(color: palette.hairline),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: widget.onEdit,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: widget.compact ? 4 : 8,
-            ),
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Priority accent bar
-                    if (task.priority != TaskPriority.none)
-                      Container(
-                        width: 3,
-                        height: 32,
-                        margin: const EdgeInsets.only(top: 6, right: 2),
-                        decoration: BoxDecoration(
-                          color: task.priority.color,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: widget.onEdit,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                10,
+                widget.compact ? 8 : 11,
+                8,
+                widget.compact ? 8 : 11,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _CheckCircle(
+                        checked: task.isCompleted,
+                        ringColor: ringColor,
+                        fillColor: task.priority != TaskPriority.none
+                            ? task.priority.color
+                            : palette.accent,
+                        onTap: widget.onToggle,
+                        size: widget.compact ? 18 : 20,
                       ),
-                    Checkbox(
-                      value: task.isCompleted,
-                      shape: const CircleBorder(),
-                      activeColor: task.priority != TaskPriority.none
-                          ? task.priority.color
-                          : theme.colorScheme.primary,
-                      onChanged: (_) => widget.onToggle(),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              task.title,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                fontSize: widget.compact ? 14 : 15,
-                                fontWeight: FontWeight.w500,
-                                decoration: task.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: task.isCompleted
-                                    ? theme.colorScheme.onSurfaceVariant
-                                    : theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            if (!widget.compact && task.notes.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                task.notes,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                            if (task.due != null ||
-                                task.priority != TaskPriority.none ||
-                                hasSubtasks) ...[
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (task.due != null)
-                                    _MetaChip(
-                                      icon: Icons.event_rounded,
-                                      label: _formatDue(task),
-                                      color: task.isOverdue
-                                          ? theme.colorScheme.error
-                                          : task.isDueToday
-                                              ? theme.colorScheme.primary
-                                              : theme
-                                                  .colorScheme.onSurfaceVariant,
-                                    ),
-                                  if (task.priority != TaskPriority.none)
-                                    _MetaChip(
-                                      icon: Icons.flag_rounded,
-                                      label: task.priority.label,
-                                      color: task.priority.color,
-                                    ),
-                                  if (hasSubtasks)
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(8),
-                                      onTap: () => setState(
-                                        () => _expanded = !_expanded,
-                                      ),
-                                      child: _MetaChip(
-                                        icon: Icons.checklist_rounded,
-                                        label:
-                                            '${task.completedSubtaskCount}/${task.subtasks.length}',
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                  if (task.isStarred) ...[
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2, right: 5),
+                                      child: Icon(
+                                        Icons.star_rounded,
+                                        size: 14,
+                                        color: Color(0xFFF59E0B),
                                       ),
                                     ),
+                                  ],
+                                  Expanded(
+                                    child: Text(
+                                      task.title,
+                                      style: theme.textTheme.bodyLarge?.copyWith(
+                                        fontSize: widget.compact ? 13.5 : 14.5,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.35,
+                                        decoration: task.isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                        decorationColor: palette.textMuted,
+                                        color: task.isCompleted
+                                            ? palette.textMuted
+                                            : palette.textPrimary,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: _expanded ? 'Collapse subtasks' : 'Subtasks',
-                      icon: Icon(
-                        _expanded
-                            ? Icons.expand_less_rounded
-                            : hasSubtasks
-                                ? Icons.expand_more_rounded
-                                : Icons.subdirectory_arrow_right_rounded,
-                        size: 20,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _expanded = !_expanded;
-                          if (_expanded && !hasSubtasks) {
-                            _addingSubtask = true;
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                if (_expanded) ...[
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 42, right: 8),
-                    child: Column(
-                      children: [
-                        for (final sub in task.subtasks)
-                          Row(
-                            children: [
-                              Checkbox(
-                                value: sub.isCompleted,
-                                visualDensity: VisualDensity.compact,
-                                onChanged: (_) => widget.onToggleSubtask(sub),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  sub.title,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    decoration: sub.isCompleted
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                    color: sub.isCompleted
-                                        ? theme.colorScheme.onSurfaceVariant
-                                        : null,
+                              if (!widget.compact && task.notes.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  task.notes,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
                                   ),
                                 ),
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  size: 16,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              ],
+                              if (task.due != null ||
+                                  task.hasRepeat ||
+                                  hasSubtasks) ...[
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (task.due != null)
+                                      _MetaLabel(
+                                        icon: Icons.calendar_today_outlined,
+                                        label: _formatDue(task),
+                                        color: task.isOverdue
+                                            ? palette.danger
+                                            : task.isDueToday
+                                                ? palette.accent
+                                                : palette.textMuted,
+                                      ),
+                                    if (task.hasRepeat)
+                                      _MetaLabel(
+                                        icon: Icons.repeat_rounded,
+                                        label: task.repeatLabel,
+                                        color: palette.textMuted,
+                                      ),
+                                    if (hasSubtasks)
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(6),
+                                        onTap: () => setState(
+                                          () => _expanded = !_expanded,
+                                        ),
+                                        child: _MetaLabel(
+                                          icon: Icons.checklist_rounded,
+                                          label:
+                                              '${task.completedSubtaskCount}/${task.subtasks.length}',
+                                          color: palette.textMuted,
+                                          tabular: true,
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                                onPressed: () => widget.onDeleteSubtask(sub),
-                              ),
+                              ],
                             ],
                           ),
-                        if (_addingSubtask)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        height: 26,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: _expanded ? 'Collapse subtasks' : 'Subtasks',
+                          icon: AnimatedRotation(
+                            turns: _expanded && hasSubtasks ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            child: Icon(
+                              hasSubtasks
+                                  ? Icons.expand_more_rounded
+                                  : Icons.subdirectory_arrow_right_rounded,
+                              size: 18,
+                              color: palette.textMuted,
                             ),
-                            child: Row(
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _expanded = !_expanded;
+                              if (_expanded && !hasSubtasks) {
+                                _addingSubtask = true;
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _expanded
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              left: 34,
+                              right: 2,
+                              top: 10,
+                            ),
+                            child: Column(
                               children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _subtaskController,
-                                    autofocus: true,
-                                    decoration: const InputDecoration(
-                                      isDense: true,
-                                      hintText: 'New subtask...',
-                                      border: OutlineInputBorder(),
+                                Divider(color: palette.hairline),
+                                const SizedBox(height: 6),
+                                for (final sub in task.subtasks)
+                                  Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 3),
+                                    child: Row(
+                                      children: [
+                                        _CheckCircle(
+                                          checked: sub.isCompleted,
+                                          ringColor: palette.textMuted,
+                                          fillColor: palette.accent,
+                                          onTap: () =>
+                                              widget.onToggleSubtask(sub),
+                                          size: 16,
+                                          padding: 4,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            sub.title,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              fontSize: 13,
+                                              decoration: sub.isCompleted
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                              color: sub.isCompleted
+                                                  ? palette.textMuted
+                                                  : palette.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: IconButton(
+                                            padding: EdgeInsets.zero,
+                                            icon: Icon(
+                                              Icons.close_rounded,
+                                              size: 15,
+                                              color: palette.textMuted,
+                                            ),
+                                            onPressed: () =>
+                                                widget.onDeleteSubtask(sub),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _submitSubtask(),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                IconButton.filledTonal(
-                                  onPressed: _submitSubtask,
-                                  icon: const Icon(Icons.check_rounded, size: 18),
-                                ),
+                                if (_addingSubtask)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: TextField(
+                                            controller: _subtaskController,
+                                            autofocus: true,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(fontSize: 13),
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              hintText: 'Add a subtask...',
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 9,
+                                              ),
+                                            ),
+                                            textInputAction:
+                                                TextInputAction.done,
+                                            onSubmitted: (_) =>
+                                                _submitSubtask(),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        SizedBox(
+                                          width: 34,
+                                          height: 34,
+                                          child: IconButton(
+                                            padding: EdgeInsets.zero,
+                                            style: IconButton.styleFrom(
+                                              backgroundColor:
+                                                  palette.surfaceSubtle,
+                                              foregroundColor:
+                                                  palette.textPrimary,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                            onPressed: _submitSubtask,
+                                            icon: const Icon(
+                                              Icons.check_rounded,
+                                              size: 17,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 4,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        foregroundColor: palette.textSecondary,
+                                      ),
+                                      onPressed: () =>
+                                          setState(() => _addingSubtask = true),
+                                      icon: const Icon(
+                                        Icons.add_rounded,
+                                        size: 15,
+                                      ),
+                                      label: const Text(
+                                        'Add subtask',
+                                        style: TextStyle(fontSize: 12.5),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           )
-                        else
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () =>
-                                  setState(() => _addingSubtask = true),
-                              icon: const Icon(Icons.add_rounded, size: 16),
-                              label: const Text('Add subtask'),
-                            ),
-                          ),
-                      ],
-                    ),
+                        : const SizedBox.shrink(),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -305,52 +394,107 @@ class _TaskTileState extends State<TaskTile> {
 
   String _formatDue(TaskItemModel task) {
     final due = task.due!;
-    if (task.isDueToday) return 'Today';
-    final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    if (due.year == tomorrow.year &&
-        due.month == tomorrow.month &&
-        due.day == tomorrow.day) {
-      return 'Tomorrow';
+    final String datePart;
+    if (task.isDueToday) {
+      datePart = 'Today';
+    } else {
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      if (due.year == tomorrow.year &&
+          due.month == tomorrow.month &&
+          due.day == tomorrow.day) {
+        datePart = 'Tomorrow';
+      } else {
+        datePart = DateFormat('d MMM').format(due);
+      }
     }
-    return DateFormat('d MMM').format(due);
+    return task.hasDueTime ? '$datePart · ${task.dueTime}' : datePart;
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  const _MetaChip({
+class _CheckCircle extends StatelessWidget {
+  const _CheckCircle({
+    required this.checked,
+    required this.ringColor,
+    required this.fillColor,
+    required this.onTap,
+    this.size = 20,
+    this.padding = 4,
+  });
+
+  final bool checked;
+  final Color ringColor;
+  final Color fillColor;
+  final VoidCallback onTap;
+  final double size;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(padding),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: checked ? fillColor : Colors.transparent,
+            border: Border.all(
+              color: checked ? fillColor : ringColor,
+              width: 1.75,
+            ),
+          ),
+          child: checked
+              ? Icon(
+                  Icons.check_rounded,
+                  size: size * 0.65,
+                  color: fillColor.computeLuminance() > 0.56
+                      ? const Color(0xFF151514)
+                      : Colors.white,
+                )
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _MetaLabel extends StatelessWidget {
+  const _MetaLabel({
     required this.icon,
     required this.label,
     required this.color,
+    this.tabular = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final bool tabular;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: color,
+            fontFeatures:
+                tabular ? const [FontFeature.tabularFigures()] : null,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
