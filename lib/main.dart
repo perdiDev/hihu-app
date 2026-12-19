@@ -18,8 +18,10 @@ import 'widgets/task_editor_sheet.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Workmanager().initialize(workmanagerCallbackDispatcher);
-  await registerWidgetBackgroundHandlers();
+  await Future.wait([
+    Workmanager().initialize(workmanagerCallbackDispatcher),
+    registerWidgetBackgroundHandlers(),
+  ]);
   runApp(const GTaskWidgetApp());
 }
 
@@ -38,6 +40,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final CalendarController _calendarController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
+  bool _isDeepLinkSheetOpen = false;
+  bool _isWidgetSettingsOpen = false;
 
   @override
   void initState() {
@@ -49,7 +53,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _themeController = ThemeController()..load();
     _controller.initialize().then((_) async {
       if (_controller.isSignedIn) {
-        _calendarController.initializeIfNeeded();
+        _calendarController.initializeIfNeeded(
+          userId: _controller.currentUserId,
+        );
       }
       final launchUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
       if (launchUri != null) {
@@ -95,29 +101,34 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             _controller.allTasks.expand((t) => t.subtasks).where((s) => s.id == taskId),
           )
           .firstOrNull;
-      if (match == null) return;
-      final result = await TaskEditorSheet.show(
-        ctx,
-        taskLists: _controller.taskLists,
-        initialListId: match.taskListId,
-        existingTask: match,
-      );
-      if (result != null) {
-        await _controller.updateTask(
-          match.copyWith(
-            title: result.title,
-            notes: result.notes,
-            priority: result.priority,
-            taskListId: result.taskListId,
-            due: result.due,
-            clearDue: result.due == null,
-            dueTime: result.dueTime,
-            clearDueTime: result.dueTime == null,
-            repeatDays: result.repeatDays,
-            isStarred: result.isStarred,
-            remindBeforeMinutes: result.remindBeforeMinutes,
-          ),
+      if (match == null || _isDeepLinkSheetOpen) return;
+      _isDeepLinkSheetOpen = true;
+      try {
+        final result = await TaskEditorSheet.show(
+          ctx,
+          taskLists: _controller.taskLists,
+          initialListId: match.taskListId,
+          existingTask: match,
         );
+        if (result != null) {
+          await _controller.updateTask(
+            match.copyWith(
+              title: result.title,
+              notes: result.notes,
+              priority: result.priority,
+              taskListId: result.taskListId,
+              due: result.due,
+              clearDue: result.due == null,
+              dueTime: result.dueTime,
+              clearDueTime: result.dueTime == null,
+              repeatDays: result.repeatDays,
+              isStarred: result.isStarred,
+              remindBeforeMinutes: result.remindBeforeMinutes,
+            ),
+          );
+        }
+      } finally {
+        _isDeepLinkSheetOpen = false;
       }
       return;
     }
@@ -134,10 +145,19 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     }
 
     if (uri.host == 'settings') {
-      _navKey.currentState?.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const WidgetSettingsScreen(),
-        ),
+      if (_isWidgetSettingsOpen) return;
+      final nav = _navKey.currentState;
+      if (nav == null) return;
+      _isWidgetSettingsOpen = true;
+      unawaited(
+        nav
+            .push(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'widget_settings'),
+                builder: (_) => const WidgetSettingsScreen(),
+              ),
+            )
+            .whenComplete(() => _isWidgetSettingsOpen = false),
       );
       return;
     }
@@ -159,22 +179,27 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       final initialDate = (dateStr != null ? DateTime.tryParse(dateStr) : null) ??
           _calendarController.selectedDate;
       final writable = _calendarController.writableCalendars;
-      if (writable.isEmpty) return;
-      final result = await CalendarEventSheet.show(
-        ctx,
-        calendars: writable,
-        initialDate: initialDate,
-      );
-      if (result != null && result.action == CalendarSheetAction.save) {
-        await _calendarController.createEvent(
-          calendarId: result.calendarId,
-          title: result.title,
-          start: result.start,
-          end: result.end,
-          isAllDay: result.isAllDay,
-          description: result.description,
-          location: result.location,
+      if (writable.isEmpty || _isDeepLinkSheetOpen) return;
+      _isDeepLinkSheetOpen = true;
+      try {
+        final result = await CalendarEventSheet.show(
+          ctx,
+          calendars: writable,
+          initialDate: initialDate,
         );
+        if (result != null && result.action == CalendarSheetAction.save) {
+          await _calendarController.createEvent(
+            calendarId: result.calendarId,
+            title: result.title,
+            start: result.start,
+            end: result.end,
+            isAllDay: result.isAllDay,
+            description: result.description,
+            location: result.location,
+          );
+        }
+      } finally {
+        _isDeepLinkSheetOpen = false;
       }
       return;
     }
@@ -191,24 +216,30 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
               orElse: () => TaskPriority.none,
             );
 
-      final result = await TaskEditorSheet.show(
-        ctx,
-        taskLists: _controller.taskLists,
-        initialListId: listId,
-        initialPriority: initialPriority,
-      );
-      if (result != null) {
-        await _controller.addTask(
-          title: result.title,
-          taskListId: result.taskListId,
-          notes: result.notes,
-          priority: result.priority,
-          due: result.due,
-          dueTime: result.dueTime,
-          repeatDays: result.repeatDays,
-          isStarred: result.isStarred,
-          remindBeforeMinutes: result.remindBeforeMinutes,
+      if (_isDeepLinkSheetOpen) return;
+      _isDeepLinkSheetOpen = true;
+      try {
+        final result = await TaskEditorSheet.show(
+          ctx,
+          taskLists: _controller.taskLists,
+          initialListId: listId,
+          initialPriority: initialPriority,
         );
+        if (result != null) {
+          await _controller.addTask(
+            title: result.title,
+            taskListId: result.taskListId,
+            notes: result.notes,
+            priority: result.priority,
+            due: result.due,
+            dueTime: result.dueTime,
+            repeatDays: result.repeatDays,
+            isStarred: result.isStarred,
+            remindBeforeMinutes: result.remindBeforeMinutes,
+          );
+        }
+      } finally {
+        _isDeepLinkSheetOpen = false;
       }
     }
   }

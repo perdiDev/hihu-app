@@ -34,11 +34,12 @@ class SettingsScreen extends StatelessWidget {
     final calendar = context.watch<CalendarController>();
     final themeConfig = context.watch<ThemeController>().config;
     final user = tasks.user;
+    final session = tasks.session;
 
     final displayName = user?.displayName?.trim().isNotEmpty == true
         ? user!.displayName!.trim()
-        : 'Google Account';
-    final email = user?.email ?? 'Not signed in';
+        : (session != null ? session.effectiveDisplayName : 'Google Account');
+    final email = user?.email ?? session?.email ?? 'Not signed in';
     final initial = (displayName.isNotEmpty ? displayName : email)
         .substring(0, 1)
         .toUpperCase();
