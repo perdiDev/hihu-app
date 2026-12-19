@@ -145,15 +145,13 @@ class GoogleAuthService {
 
   /// Creates an authenticated HTTP client using the active Google account for
   /// the requested [scopes].
-  /// Throws [StateError] if no user is currently signed in or authorized.
+  ///
+  /// If [_cachedUser] is not yet hydrated in memory (e.g. immediately after a
+  /// fast local-first launch), it attempts a silent sign-in on first request.
   GoogleAuthClient createAuthClient({
     List<String> scopes = const [tasksScope],
     bool promptIfNecessary = false,
   }) {
-    final account = _cachedUser;
-    if (account == null) {
-      throw StateError('User is not signed in to Google.');
-    }
     return GoogleAuthClient(() async {
       final active = _cachedUser ?? await signInSilently();
       if (active == null) {

@@ -4,8 +4,10 @@ import 'package:workmanager/workmanager.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
+import 'app_database.dart';
 import 'google_auth_service.dart';
 import 'google_tasks_service.dart';
+import 'session_service.dart';
 import 'widget_bridge_service.dart';
 
 const String kPeriodicSyncTaskName = 'gtask_widget_periodic_sync';
@@ -24,7 +26,12 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
   final account = await auth.signInSilently();
 
   if (account == null) {
-    await bridge.clearWidgetOnSignOut(config);
+    // Do not wipe the widget to "Sign in required" when a silent auth call
+    // fails in a headless background isolate while a local session still exists.
+    final hasSession = await _hasActiveLocalSession();
+    if (!hasSession) {
+      await bridge.clearWidgetOnSignOut(config);
+    }
     return;
   }
 
@@ -65,17 +72,13 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
       tasksService: tasksService,
       bridge: bridge,
       config: config,
+      accountId: account.id,
       accountEmail: account.email,
     );
-  } catch (e) {
-    await bridge.pushSnapshot(
-      activeList: null,
-      tasks: const [],
-      config: config,
-      isSignedIn: true,
-      accountEmail: account.email,
-      errorMessage: 'Sync failed: $e',
-    );
+  } catch (e, stackTrace) {
+    // Keep the existing (optimistically updated) widget snapshot intact on
+    // transient sync/network failures instead of replacing it with an empty list.
+    debugPrint('widgetBackgroundCallback failed: $e\n$stackTrace');
   }
 }
 
@@ -90,8 +93,14 @@ void workmanagerCallbackDispatcher() {
     final account = await auth.signInSilently();
 
     if (account == null) {
-      await bridge.clearWidgetOnSignOut(config);
-      return true;
+      final hasSession = await _hasActiveLocalSession();
+      if (!hasSession) {
+        await bridge.clearWidgetOnSignOut(config);
+        return true;
+      }
+      // Transient silent-auth failure in background isolate; keep cached widget
+      // state and ask WorkManager to retry later.
+      return false;
     }
 
     try {
@@ -100,6 +109,7 @@ void workmanagerCallbackDispatcher() {
         tasksService: tasksService,
         bridge: bridge,
         config: config,
+        accountId: account.id,
         accountEmail: account.email,
       );
       return true;
@@ -109,13 +119,35 @@ void workmanagerCallbackDispatcher() {
   });
 }
 
+/// Returns `true` if a persisted local session exists in SQLite.
+///
+/// If reading the database fails transiently, returns `true` so callers fail
+/// safe and avoid wiping the home-screen widget to a signed-out state.
+Future<bool> _hasActiveLocalSession() async {
+  try {
+    final session = await SessionService().loadActiveSession();
+    return session != null;
+  } catch (_) {
+    return true;
+  }
+}
+
 Future<void> _syncActiveListToWidget({
   required GoogleTasksService tasksService,
   required WidgetBridgeService bridge,
   required WidgetConfig config,
+  required String accountId,
   required String accountEmail,
 }) async {
+  final db = AppDatabase.instance;
+  final now = DateTime.now();
   final lists = await tasksService.fetchTaskLists();
+  try {
+    await db.replaceTaskLists(accountId, lists, syncedAt: now);
+  } catch (_) {
+    // Non-fatal cache write failure during background sync.
+  }
+
   if (lists.isEmpty) {
     await bridge.pushSnapshot(
       activeList: null,
@@ -136,6 +168,12 @@ Future<void> _syncActiveListToWidget({
     activeList.id,
     showCompleted: true,
   );
+  try {
+    await db.replaceTasksForList(accountId, activeList.id, tasks, syncedAt: now);
+    await SessionService(database: db).markVerified(accountId);
+  } catch (_) {
+    // Non-fatal cache write failure during background sync.
+  }
 
   // Resolve the Focus Pin queue (may live in a different list than activeList).
   // Automatically falls back to activeList and advances to the next pending task
