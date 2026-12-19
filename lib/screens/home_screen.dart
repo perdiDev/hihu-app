@@ -7,6 +7,7 @@ import '../models/task_list_model.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
+import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
 
@@ -22,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   bool _searching = false;
   bool _showCompletedSection = false;
+  bool _showUpcomingSection = false;
 
   @override
   void dispose() {
@@ -121,6 +123,57 @@ class _HomeScreenState extends State<HomeScreen> {
       await controller.createTaskList(name);
     } else {
       await controller.renameTaskList(existing.id, name);
+    }
+  }
+
+  Future<bool> _confirmOrHandleDelete(
+    TasksController controller,
+    TaskItemModel task,
+  ) async {
+    if (!task.hasRepeat) return true;
+    final now = DateTime.now();
+    final anchor = task.due != null && !task.isRecurringCompletedToday(now)
+        ? task.due!
+        : DateTime(now.year, now.month, now.day);
+    final scope = await showRecurringDeleteDialog(
+      context,
+      taskTitle: task.title,
+      anchorDate: anchor,
+    );
+    if (scope == null || !mounted) return false;
+    switch (scope) {
+      case RecurringDeleteScope.thisOnly:
+        await controller.deleteRecurringTask(
+          task,
+          anchorDate: anchor,
+          mode: 'thisOnly',
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Skipped ${DateFormat('EEE, d MMM').format(anchor)}',
+              ),
+            ),
+          );
+        }
+        return false;
+      case RecurringDeleteScope.thisAndFollowing:
+        await controller.deleteRecurringTask(
+          task,
+          anchorDate: anchor,
+          mode: 'thisAndFollowing',
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Stopped repeating from this date'),
+            ),
+          );
+        }
+        return false;
+      case RecurringDeleteScope.allIncludingPrevious:
+        return true;
     }
   }
 
@@ -389,6 +442,96 @@ class _HomeScreenState extends State<HomeScreen> {
                           controller,
                           existing: task,
                         ),
+                        confirmDelete: task.hasRepeat
+                            ? () => _confirmOrHandleDelete(controller, task)
+                            : null,
+                        onDelete: () => controller.deleteTask(task),
+                        onToggleSubtask: (sub) =>
+                            controller.toggleTaskCompletion(sub),
+                        onAddSubtask: (title) => controller.addTask(
+                          title: title,
+                          taskListId: task.taskListId,
+                          parentId: task.id,
+                        ),
+                        onDeleteSubtask: (sub) => controller.deleteTask(sub),
+                      ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUpcomingSection(
+    BuildContext context,
+    TasksController controller,
+    List<TaskItemModel> upcoming,
+  ) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => setState(
+            () => _showUpcomingSection = !_showUpcomingSection,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Row(
+              children: [
+                Text(
+                  'UPCOMING',
+                  style: theme.textTheme.labelSmall,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${upcoming.length}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: palette.textSecondary,
+                    fontFeatures: const [
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                AnimatedRotation(
+                  turns: _showUpcomingSection ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _showUpcomingSection
+              ? Column(
+                  children: [
+                    for (final task in upcoming)
+                      TaskTile(
+                        task: task,
+                        compact: true,
+                        onToggle: () => controller.toggleTaskCompletion(task),
+                        onEdit: () => _openEditor(
+                          controller,
+                          existing: task,
+                        ),
+                        confirmDelete: task.hasRepeat
+                            ? () => _confirmOrHandleDelete(controller, task)
+                            : null,
                         onDelete: () => controller.deleteTask(task),
                         onToggleSubtask: (sub) =>
                             controller.toggleTaskCompletion(sub),
@@ -414,6 +557,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final controller = context.watch<TasksController>();
     final pending = controller.pendingTasks;
     final completed = controller.completedTasks;
+    final upcoming = controller.upcomingTasks;
     final activeList = controller.activeList;
 
     return Scaffold(
@@ -681,7 +825,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: palette.accent,
               backgroundColor: palette.surface,
               onRefresh: controller.refreshAll,
-              child: pending.isEmpty && completed.isEmpty
+              child: pending.isEmpty && completed.isEmpty && upcoming.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
@@ -769,6 +913,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                                 onEdit: () =>
                                     _openEditor(controller, existing: task),
+                                confirmDelete: task.hasRepeat
+                                    ? () =>
+                                        _confirmOrHandleDelete(controller, task)
+                                    : null,
                                 onDelete: () async {
                                   final deleted =
                                       await controller.deleteTask(task);
@@ -817,6 +965,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 controller,
                                 completed,
                               ),
+                            if (upcoming.isNotEmpty)
+                              _buildUpcomingSection(
+                                context,
+                                controller,
+                                upcoming,
+                              ),
                           ],
                         )
                       : ReorderableListView.builder(
@@ -832,11 +986,24 @@ class _HomeScreenState extends State<HomeScreen> {
                             newIndex,
                             adjustNewIndex: false,
                           ),
-                          footer: completed.isNotEmpty
-                              ? _buildCompletedSection(
-                                  context,
-                                  controller,
-                                  completed,
+                          footer: (completed.isNotEmpty || upcoming.isNotEmpty)
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (completed.isNotEmpty)
+                                      _buildCompletedSection(
+                                        context,
+                                        controller,
+                                        completed,
+                                      ),
+                                    if (upcoming.isNotEmpty)
+                                      _buildUpcomingSection(
+                                        context,
+                                        controller,
+                                        upcoming,
+                                      ),
+                                  ],
                                 )
                               : null,
                           itemBuilder: (context, index) {
@@ -871,6 +1038,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 },
                                 onEdit: () =>
                                     _openEditor(controller, existing: task),
+                                confirmDelete: task.hasRepeat
+                                    ? () =>
+                                        _confirmOrHandleDelete(controller, task)
+                                    : null,
                                 onDelete: () async {
                                   final deleted =
                                       await controller.deleteTask(task);

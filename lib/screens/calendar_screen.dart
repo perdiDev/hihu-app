@@ -7,6 +7,7 @@ import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/calendar_event_sheet.dart';
+import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/themed_checkmark.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -32,23 +33,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     List<TaskItemModel> allTasks,
     DateTime day,
   ) {
-    return allTasks.where((t) {
-      final due = t.due;
-      if (due == null) return false;
-      return due.year == day.year &&
-          due.month == day.month &&
-          due.day == day.day;
-    }).toList();
+    final matching = allTasks.where((t) => t.isVisibleOnDate(day)).toList();
+    matching.sort((a, b) {
+      final aDone = a.isCompletedOnDate(day);
+      final bDone = b.isCompletedOnDate(day);
+      if (aDone != bDone) return aDone ? 1 : -1;
+      if (a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
+      return 0;
+    });
+    return matching;
   }
 
   bool _hasTaskDueOn(List<TaskItemModel> allTasks, DateTime day) {
-    return allTasks.any((t) {
-      final due = t.due;
-      if (due == null) return false;
-      return due.year == day.year &&
-          due.month == day.month &&
-          due.day == day.day;
-    });
+    return allTasks.any((t) => t.isVisibleOnDate(day));
   }
 
   void _changeMonth(CalendarController controller, int delta) {
@@ -205,6 +202,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _handleDeleteCalendarTask(
+    TasksController tasksController,
+    TaskItemModel task,
+    DateTime selectedDate,
+  ) async {
+    if (!task.hasRepeat) {
+      await tasksController.deleteTask(task);
+      return;
+    }
+    final scope = await showRecurringDeleteDialog(
+      context,
+      taskTitle: task.title,
+      anchorDate: selectedDate,
+    );
+    if (scope == null || !mounted) return;
+    final mode = switch (scope) {
+      RecurringDeleteScope.thisOnly => 'thisOnly',
+      RecurringDeleteScope.thisAndFollowing => 'thisAndFollowing',
+      RecurringDeleteScope.allIncludingPrevious => 'all',
+    };
+    await tasksController.deleteRecurringTask(
+      task,
+      anchorDate: selectedDate,
+      mode: mode,
     );
   }
 
@@ -740,8 +764,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           for (var i = 0; i < dayTasks.length; i++) ...[
                             _DueTaskRow(
                               task: dayTasks[i],
+                              completedOnDay:
+                                  dayTasks[i].isCompletedOnDate(selectedDate),
+                              showOverdueBadge: isTodaySelected &&
+                                  !dayTasks[i].isCompletedOnDate(selectedDate) &&
+                                  dayTasks[i].isOverdue,
                               onToggle: () => tasksController
                                   .toggleTaskCompletion(dayTasks[i]),
+                              onLongPress: () => _handleDeleteCalendarTask(
+                                tasksController,
+                                dayTasks[i],
+                                selectedDate,
+                              ),
                             ),
                             if (i < dayTasks.length - 1)
                               Divider(
@@ -1154,11 +1188,17 @@ class _TimedEventRow extends StatelessWidget {
 class _DueTaskRow extends StatelessWidget {
   const _DueTaskRow({
     required this.task,
+    required this.completedOnDay,
+    required this.showOverdueBadge,
     required this.onToggle,
+    this.onLongPress,
   });
 
   final TaskItemModel task;
+  final bool completedOnDay;
+  final bool showOverdueBadge;
   final VoidCallback onToggle;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -1168,38 +1208,73 @@ class _DueTaskRow extends StatelessWidget {
 
     return InkWell(
       onTap: onToggle,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           children: [
             ThemedCheckmark(
-              checked: task.isCompleted,
+              checked: completedOnDay,
               checkShape: shape.checkShape,
-              ringColor: palette.textMuted,
+              ringColor: showOverdueBadge ? palette.danger : palette.textMuted,
               fillColor: palette.accent,
               size: 19,
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                task.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color:
-                      task.isCompleted ? palette.textMuted : palette.textPrimary,
-                  decoration:
-                      task.isCompleted ? TextDecoration.lineThrough : null,
-                ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: completedOnDay
+                            ? palette.textMuted
+                            : palette.textPrimary,
+                        decoration:
+                            completedOnDay ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                  ),
+                  if (task.hasRepeat) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.repeat_rounded,
+                      size: 13,
+                      color: palette.textMuted,
+                    ),
+                  ],
+                  if (showOverdueBadge) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      'Overdue',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: palette.danger,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (task.dueTime != null) ...[
+            if (completedOnDay && task.isRecurringCompletedToday() && task.due != null) ...[
+              const SizedBox(width: 10),
+              Text(
+                'Next: ${DateFormat('d MMM').format(task.due!)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  color: palette.textMuted,
+                ),
+              ),
+            ] else if (task.dueTime != null) ...[
               const SizedBox(width: 10),
               Text(
                 task.dueTime!,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontSize: 11.5,
-                  color: palette.textMuted,
+                  color: showOverdueBadge ? palette.danger : palette.textMuted,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),

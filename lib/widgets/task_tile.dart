@@ -14,6 +14,7 @@ class TaskTile extends StatefulWidget {
     required this.onToggle,
     required this.onEdit,
     required this.onDelete,
+    this.confirmDelete,
     required this.onToggleSubtask,
     required this.onAddSubtask,
     required this.onDeleteSubtask,
@@ -25,6 +26,7 @@ class TaskTile extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final Future<bool> Function()? confirmDelete;
   final ValueChanged<TaskItemModel> onToggleSubtask;
   final ValueChanged<String> onAddSubtask;
   final ValueChanged<TaskItemModel> onDeleteSubtask;
@@ -63,6 +65,8 @@ class _TaskTileState extends State<TaskTile> {
     final palette = context.palette;
     final shape = context.shape;
     final task = widget.task;
+    final isCompletedToday = task.isRecurringCompletedToday();
+    final isVisuallyCompleted = task.isCompleted || isCompletedToday;
     final hasSubtasks = task.subtasks.isNotEmpty;
 
     final ringColor = task.priority != TaskPriority.none
@@ -88,12 +92,15 @@ class _TaskTileState extends State<TaskTile> {
           color: palette.danger,
         ),
       ),
+      confirmDismiss: widget.confirmDelete != null
+          ? (_) => widget.confirmDelete!()
+          : null,
       onDismissed: (_) => widget.onDelete(),
       child: Container(
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
         decoration: shape.cardDecoration(
           palette,
-          recessed: task.isCompleted,
+          recessed: isVisuallyCompleted,
         ),
         foregroundDecoration: null,
         child: CustomPaint(
@@ -129,7 +136,7 @@ class _TaskTileState extends State<TaskTile> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _CheckCircle(
-                        checked: task.isCompleted,
+                        checked: isVisuallyCompleted,
                         ringColor: ringColor,
                         fillColor: task.priority != TaskPriority.none
                             ? task.priority.color
@@ -164,11 +171,11 @@ class _TaskTileState extends State<TaskTile> {
                                         fontSize: widget.compact ? 13.5 : 14.5,
                                         fontWeight: FontWeight.w500,
                                         height: 1.35,
-                                        decoration: task.isCompleted
+                                        decoration: isVisuallyCompleted
                                             ? TextDecoration.lineThrough
                                             : null,
                                         decorationColor: palette.textMuted,
-                                        color: task.isCompleted
+                                        color: isVisuallyCompleted
                                             ? palette.textMuted
                                             : palette.textPrimary,
                                       ),
@@ -199,15 +206,19 @@ class _TaskTileState extends State<TaskTile> {
                                     if (task.due != null)
                                       _MetaLabel(
                                         icon: task.hasDueTime &&
-                                                !task.isCompleted
+                                                !isVisuallyCompleted
                                             ? Icons.alarm_rounded
                                             : Icons.calendar_today_outlined,
-                                        label: _formatDue(task),
-                                        color: task.isOverdue
-                                            ? palette.danger
-                                            : task.isDueToday
-                                                ? palette.accent
-                                                : palette.textMuted,
+                                        label: isCompletedToday
+                                            ? 'Next: ${_formatDue(task)}'
+                                            : _formatDue(task),
+                                        color: isCompletedToday
+                                            ? palette.textMuted
+                                            : task.isOverdue
+                                                ? palette.danger
+                                                : task.isDueToday
+                                                    ? palette.accent
+                                                    : palette.textMuted,
                                       ),
                                     if (task.hasRepeat)
                                       _MetaLabel(
