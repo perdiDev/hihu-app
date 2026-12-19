@@ -71,6 +71,8 @@ class TaskRecurrence {
     this.endDate,
     this.maxOccurrences,
     this.completedCount = 0,
+    this.lastCompletedDate,
+    this.excludedDates = const [],
   });
 
   final RecurrenceFrequency frequency;
@@ -103,6 +105,15 @@ class TaskRecurrence {
 
   /// Number of completed occurrences so far (`>= 0`).
   final int completedCount;
+
+  /// Optional calendar date (`YYYY-MM-DD`) when the latest occurrence was
+  /// completed. Allows the UI, widget, and calendar to show a recurring task
+  /// as "completed today" while hiding tomorrow's rescheduled occurrence.
+  final DateTime? lastCompletedDate;
+
+  /// Optional sorted unique calendar dates (`YYYY-MM-DD`) explicitly skipped
+  /// or deleted from this recurrence series.
+  final List<DateTime> excludedDates;
 
   static const List<String> weekdayShortLabels = [
     'Mon',
@@ -237,8 +248,120 @@ class TaskRecurrence {
     return false;
   }
 
-  TaskRecurrence markOccurrenceCompleted() {
-    return copyWith(completedCount: safeCompletedCount + 1);
+  TaskRecurrence markOccurrenceCompleted({DateTime? completedDate}) {
+    final day = _dateOnly(completedDate ?? DateTime.now());
+    return copyWith(
+      completedCount: safeCompletedCount + 1,
+      lastCompletedDate: day,
+    );
+  }
+
+  TaskRecurrence unmarkOccurrenceCompleted() {
+    final nextCount = safeCompletedCount > 0 ? safeCompletedCount - 1 : 0;
+    return copyWith(
+      completedCount: nextCount,
+      clearLastCompletedDate: true,
+    );
+  }
+
+  static List<DateTime> normalizeExcludedDates(Iterable<DateTime> dates) {
+    final map = <String, DateTime>{};
+    for (final d in dates) {
+      final only = _dateOnly(d);
+      map[formatIsoDate(only)] = only;
+    }
+    final list = map.values.toList()..sort();
+    return List<DateTime>.unmodifiable(list);
+  }
+
+  List<DateTime> get normalizedExcludedDates =>
+      normalizeExcludedDates(excludedDates);
+
+  bool isExcludedOn(DateTime date) {
+    final target = _dateOnly(date);
+    return excludedDates.any(
+      (d) => d.year == target.year && d.month == target.month && d.day == target.day,
+    );
+  }
+
+  TaskRecurrence excludeDate(DateTime date) {
+    return copyWith(
+      excludedDates: normalizeExcludedDates([...excludedDates, date]),
+    );
+  }
+
+  TaskRecurrence endBefore(DateTime date) {
+    final cutoff = _dateOnly(date).subtract(const Duration(days: 1));
+    return copyWith(
+      endType: RecurrenceEndType.onDate,
+      endDate: cutoff,
+    );
+  }
+
+  bool isCompletedOn(DateTime date) {
+    final last = lastCompletedDate;
+    if (last == null) return false;
+    return last.year == date.year &&
+        last.month == date.month &&
+        last.day == date.day;
+  }
+
+  /// Returns `true` if this recurrence rule is scheduled to occur on [date]
+  /// (calendar day comparison), respecting [startDate], [endDate], [interval],
+  /// [daysOfWeek], and [dayOfMonth].
+  bool occursOnDate(DateTime date, {DateTime? currentDue}) {
+    final target = _dateOnly(date);
+    final start = startDate != null ? _dateOnly(startDate!) : null;
+    final due = currentDue != null ? _dateOnly(currentDue) : null;
+    final end = endType == RecurrenceEndType.onDate && endDate != null
+        ? _dateOnly(endDate!)
+        : null;
+
+    if (end != null && target.isAfter(end)) return false;
+    if (isExcludedOn(target)) return false;
+
+    final origin = start ?? due;
+    if (origin != null && target.isBefore(origin)) return false;
+    if (origin == null) return false;
+
+    if (due != null && target.isBefore(due)) return false;
+
+    final n = safeInterval;
+    switch (frequency) {
+      case RecurrenceFrequency.day:
+        final diffDays = target.difference(origin).inDays;
+        return diffDays >= 0 && diffDays % n == 0;
+
+      case RecurrenceFrequency.week:
+        final days = normalizedDays.isEmpty
+            ? <int>[origin.weekday]
+            : normalizedDays;
+        if (!days.contains(target.weekday)) return false;
+        final originMonday = _mondayOf(origin);
+        final targetMonday = _mondayOf(target);
+        final weeksDiff = targetMonday.difference(originMonday).inDays ~/ 7;
+        return weeksDiff >= 0 && weeksDiff % n == 0;
+
+      case RecurrenceFrequency.month:
+        final targetDay = (dayOfMonth ?? origin.day).clamp(1, 31);
+        final lastDayOfMonth = DateTime(target.year, target.month + 1, 0).day;
+        final effectiveDay =
+            targetDay > lastDayOfMonth ? lastDayOfMonth : targetDay;
+        if (target.day != effectiveDay) return false;
+        final monthsDiff =
+            (target.year - origin.year) * 12 + (target.month - origin.month);
+        return monthsDiff >= 0 && monthsDiff % n == 0;
+
+      case RecurrenceFrequency.year:
+        if (target.month != origin.month) return false;
+        final targetDay = (dayOfMonth ?? origin.day).clamp(1, 31);
+        final lastDayOfMonth = DateTime(target.year, target.month + 1, 0).day;
+        final effectiveDay =
+            targetDay > lastDayOfMonth ? lastDayOfMonth : targetDay;
+        if (target.day != effectiveDay) return false;
+        final yearsDiff = target.year - origin.year;
+        return yearsDiff >= 0 && yearsDiff % n == 0;
+    }
   }
 
   /// Formats the recurrence value inside `[Occurent:...]`.
@@ -274,6 +397,13 @@ class TaskRecurrence {
       }
     } else if (safeCompletedCount > 0) {
       parts.add('done=$safeCompletedCount');
+    }
+    if (lastCompletedDate != null) {
+      parts.add('lastDone=${formatIsoDate(lastCompletedDate!)}');
+    }
+    final skipped = normalizedExcludedDates;
+    if (skipped.isNotEmpty) {
+      parts.add('skip=${skipped.map(formatIsoDate).join(',')}');
     }
 
     return parts.join('; ');
@@ -320,6 +450,8 @@ class TaskRecurrence {
 
     DateTime? startDate;
     DateTime? endDate;
+    DateTime? lastCompletedDate;
+    final excludedDates = <DateTime>[];
     int? maxOccurrences;
     var completedCount = 0;
 
@@ -350,6 +482,17 @@ class TaskRecurrence {
           if (parsed != null && parsed >= 0) {
             completedCount = parsed;
           }
+        case 'lastdone':
+        case 'last_done':
+        case 'lastcompleted':
+          lastCompletedDate = parseIsoDate(value);
+        case 'skip':
+        case 'exclude':
+        case 'excluded':
+          for (final token in value.split(',')) {
+            final d = parseIsoDate(token);
+            if (d != null) excludedDates.add(d);
+          }
       }
     }
 
@@ -371,6 +514,8 @@ class TaskRecurrence {
       maxOccurrences:
           endType == RecurrenceEndType.afterCount ? maxOccurrences : null,
       completedCount: completedCount,
+      lastCompletedDate: lastCompletedDate,
+      excludedDates: normalizeExcludedDates(excludedDates),
     );
   }
 
@@ -564,7 +709,64 @@ class TaskRecurrence {
     if (end != null && candidate.isAfter(end)) {
       return null;
     }
+    var guard = 0;
+    while (isExcludedOn(candidate) && guard < 366) {
+      guard++;
+      final nextRec = copyWith(completedCount: safeCompletedCount);
+      final skipped = nextRec._stepOnceAfter(candidate);
+      if (skipped == null || (end != null && skipped.isAfter(end))) {
+        return null;
+      }
+      candidate = skipped;
+    }
+    if (isExcludedOn(candidate)) return null;
     return candidate;
+  }
+
+  DateTime? _stepOnceAfter(DateTime anchor) {
+    final n = safeInterval;
+    final start = startDate != null ? _dateOnly(startDate!) : null;
+    switch (frequency) {
+      case RecurrenceFrequency.day:
+        return anchor.add(Duration(days: n));
+      case RecurrenceFrequency.week:
+        final days = normalizedDays.isEmpty
+            ? <int>[(start ?? anchor).weekday]
+            : normalizedDays;
+        return _nextWeeklyCandidate(
+          searchAfter: anchor,
+          originMonday: _mondayOf(start ?? anchor),
+          intervalWeeks: n,
+          days: days,
+        );
+      case RecurrenceFrequency.month:
+        final base = start ?? anchor;
+        final targetDay = (dayOfMonth ?? base.day).clamp(1, 31);
+        var monthOffset =
+            (anchor.year - base.year) * 12 + (anchor.month - base.month);
+        if (monthOffset < 0) monthOffset = 0;
+        final remainder = monthOffset % n;
+        if (remainder != 0) monthOffset += n - remainder;
+        var candidate = _clampedMonthDate(base.year, base.month + monthOffset, targetDay);
+        while (!candidate.isAfter(anchor)) {
+          monthOffset += n;
+          candidate = _clampedMonthDate(base.year, base.month + monthOffset, targetDay);
+        }
+        return candidate;
+      case RecurrenceFrequency.year:
+        final base = start ?? anchor;
+        final targetDay = (dayOfMonth ?? base.day).clamp(1, 31);
+        var yearOffset = anchor.year - base.year;
+        if (yearOffset < 0) yearOffset = 0;
+        final remainder = yearOffset % n;
+        if (remainder != 0) yearOffset += n - remainder;
+        var candidate = _clampedYearDate(base.year + yearOffset, base.month, targetDay);
+        while (!candidate.isAfter(anchor)) {
+          yearOffset += n;
+          candidate = _clampedYearDate(base.year + yearOffset, base.month, targetDay);
+        }
+        return candidate;
+    }
   }
 
   static DateTime _mondayOf(DateTime date) {
@@ -623,6 +825,10 @@ class TaskRecurrence {
         if (endDate != null) 'endDate': formatIsoDate(endDate!),
         if (maxOccurrences != null) 'maxOccurrences': maxOccurrences,
         'completedCount': safeCompletedCount,
+        if (lastCompletedDate != null)
+          'lastCompletedDate': formatIsoDate(lastCompletedDate!),
+        if (excludedDates.isNotEmpty)
+          'excludedDates': normalizedExcludedDates.map(formatIsoDate).toList(),
       };
 
   String toJsonString() => jsonEncode(toJson());
@@ -643,6 +849,15 @@ class TaskRecurrence {
     final end = parseIsoDate(json['endDate'] as String?);
     final maxOcc = json['maxOccurrences'] as int?;
     final completed = json['completedCount'] as int? ?? 0;
+    final lastDone = parseIsoDate(json['lastCompletedDate'] as String?);
+    final rawExcluded = json['excludedDates'];
+    final excluded = rawExcluded is List
+        ? rawExcluded
+            .whereType<String>()
+            .map(parseIsoDate)
+            .whereType<DateTime>()
+            .toList()
+        : const <DateTime>[];
 
     return TaskRecurrence(
       frequency: freq,
@@ -657,6 +872,8 @@ class TaskRecurrence {
               ? maxOcc
               : null,
       completedCount: completed < 0 ? 0 : completed,
+      lastCompletedDate: lastDone,
+      excludedDates: normalizeExcludedDates(excluded),
     );
   }
 
@@ -690,6 +907,9 @@ class TaskRecurrence {
     int? maxOccurrences,
     bool clearMaxOccurrences = false,
     int? completedCount,
+    DateTime? lastCompletedDate,
+    bool clearLastCompletedDate = false,
+    List<DateTime>? excludedDates,
   }) {
     return TaskRecurrence(
       frequency: frequency ?? this.frequency,
@@ -704,6 +924,12 @@ class TaskRecurrence {
       maxOccurrences:
           clearMaxOccurrences ? null : (maxOccurrences ?? this.maxOccurrences),
       completedCount: completedCount ?? this.completedCount,
+      lastCompletedDate: clearLastCompletedDate
+          ? null
+          : (lastCompletedDate ?? this.lastCompletedDate),
+      excludedDates: excludedDates != null
+          ? normalizeExcludedDates(excludedDates)
+          : this.excludedDates,
     );
   }
 
@@ -719,7 +945,9 @@ class TaskRecurrence {
         other.endType == endType &&
         other.endDate == endDate &&
         other.maxOccurrences == maxOccurrences &&
-        other.safeCompletedCount == safeCompletedCount;
+        other.safeCompletedCount == safeCompletedCount &&
+        other.lastCompletedDate == lastCompletedDate &&
+        listEquals(other.normalizedExcludedDates, normalizedExcludedDates);
   }
 
   @override
@@ -733,5 +961,7 @@ class TaskRecurrence {
         endDate,
         maxOccurrences,
         safeCompletedCount,
+        lastCompletedDate,
+        Object.hashAll(normalizedExcludedDates),
       );
 }

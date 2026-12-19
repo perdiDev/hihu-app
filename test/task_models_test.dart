@@ -395,4 +395,144 @@ void main() {
       );
     });
   });
+
+  group('Recurring visibility, lastDone, and calendar sync', () {
+    test('round-trips lastDone in [Occurent:...] tag and JSON', () {
+      final rec = TaskRecurrence(
+        frequency: RecurrenceFrequency.day,
+        interval: 1,
+        startDate: DateTime(2026, 12, 1),
+        completedCount: 3,
+        lastCompletedDate: DateTime(2026, 12, 20),
+      );
+
+      final tag = rec.toTag();
+      expect(tag, contains('lastDone=2026-12-20'));
+      final parsed = TaskRecurrence.tryParseTagValue(
+        tag.substring('[Occurent:'.length, tag.length - 1),
+      );
+      expect(parsed, rec);
+      expect(parsed?.isCompletedOn(DateTime(2026, 12, 20)), isTrue);
+      expect(parsed?.isCompletedOn(DateTime(2026, 12, 21)), isFalse);
+
+      final fromJson = TaskRecurrence.fromJson(rec.toJson());
+      expect(fromJson, rec);
+    });
+
+    test('markOccurrenceCompleted and unmarkOccurrenceCompleted toggle state', () {
+      const rec = TaskRecurrence(frequency: RecurrenceFrequency.day);
+      final done = rec.markOccurrenceCompleted(
+        completedDate: DateTime(2026, 12, 20),
+      );
+      expect(done.completedCount, 1);
+      expect(done.lastCompletedDate, DateTime(2026, 12, 20));
+
+      final undone = done.unmarkOccurrenceCompleted();
+      expect(undone.completedCount, 0);
+      expect(undone.lastCompletedDate, isNull);
+    });
+
+    test('shows completed recurring task today and hides future occurrence', () {
+      final today = DateTime(2026, 12, 20);
+      final tomorrow = DateTime(2026, 12, 21);
+
+      final doneToday = TaskItemModel(
+        id: 'rd1',
+        taskListId: 'l1',
+        title: 'Olahraga',
+        due: tomorrow,
+        recurrence: TaskRecurrence(
+          frequency: RecurrenceFrequency.day,
+          completedCount: 1,
+          lastCompletedDate: today,
+        ),
+      );
+
+      expect(doneToday.isRecurringCompletedToday(today), isTrue);
+      expect(doneToday.isPendingForToday(today), isFalse);
+      expect(doneToday.isFutureRecurring(today), isFalse);
+
+      // Calendar stays synced: completed on today, pending on tomorrow
+      expect(doneToday.isVisibleOnDate(today, now: today), isTrue);
+      expect(doneToday.isCompletedOnDate(today, now: today), isTrue);
+      expect(doneToday.isVisibleOnDate(tomorrow, now: today), isTrue);
+      expect(doneToday.isCompletedOnDate(tomorrow, now: today), isFalse);
+
+      // Next day: no longer "completed today", becomes pending for today
+      expect(doneToday.isRecurringCompletedToday(tomorrow), isFalse);
+      expect(doneToday.isPendingForToday(tomorrow), isTrue);
+    });
+
+    test('hides future recurring task from pending today & widget queue', () {
+      final today = DateTime(2026, 12, 20);
+      final nextWeek = DateTime(2026, 12, 27);
+
+      final future = TaskItemModel(
+        id: 'rf1',
+        taskListId: 'l1',
+        title: 'Bayar listrik',
+        due: nextWeek,
+        recurrence: const TaskRecurrence(
+          frequency: RecurrenceFrequency.week,
+          daysOfWeek: [7],
+        ),
+      );
+
+      expect(future.isFutureRecurring(today), isTrue);
+      expect(future.isPendingForToday(today), isFalse);
+      expect(future.isRecurringCompletedToday(today), isFalse);
+      expect(
+        WidgetBridgeService.resolveFocusQueue([future], now: today),
+        isEmpty,
+      );
+
+      // Calendar still projects it onto its scheduled day
+      expect(future.isVisibleOnDate(today, now: today), isFalse);
+      expect(future.isVisibleOnDate(nextWeek, now: today), isTrue);
+      expect(
+        future.isVisibleOnDate(DateTime(2027, 1, 3), now: today),
+        isTrue,
+      );
+    });
+
+    test('supports skip/excludedDates and endBefore for recurring deletes', () {
+      final start = DateTime(2026, 12, 20);
+      final skippedDay = DateTime(2026, 12, 21);
+      final afterSkip = DateTime(2026, 12, 22);
+
+      final rec = TaskRecurrence(
+        frequency: RecurrenceFrequency.day,
+        startDate: start,
+      ).excludeDate(skippedDay);
+
+      final tag = rec.toTag();
+      expect(tag, contains('skip=2026-12-21'));
+      final parsed = TaskRecurrence.tryParseTagValue(
+        tag.substring('[Occurent:'.length, tag.length - 1),
+      );
+      expect(parsed, rec);
+      expect(parsed?.isExcludedOn(skippedDay), isTrue);
+      expect(parsed?.occursOnDate(skippedDay, currentDue: start), isFalse);
+      expect(
+        parsed?.nextDate(currentDue: start, now: start),
+        afterSkip,
+      );
+
+      final task = TaskItemModel(
+        id: 'rx1',
+        taskListId: 'l1',
+        title: 'Minum vitamin',
+        due: start,
+        recurrence: parsed,
+      );
+      expect(task.isVisibleOnDate(skippedDay, now: start), isFalse);
+      expect(task.isVisibleOnDate(afterSkip, now: start), isTrue);
+
+      final ended = parsed!.endBefore(DateTime(2026, 12, 25));
+      expect(ended.endType, RecurrenceEndType.onDate);
+      expect(ended.endDate, DateTime(2026, 12, 24));
+      expect(ended.occursOnDate(DateTime(2026, 12, 24), currentDue: start), isTrue);
+      expect(ended.occursOnDate(DateTime(2026, 12, 25), currentDue: start), isFalse);
+    });
+  });
 }

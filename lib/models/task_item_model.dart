@@ -324,6 +324,98 @@ class TaskItemModel {
         due!.day == now.day;
   }
 
+  static DateTime _dateOnly(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Returns `true` when this is a recurring task whose occurrence for today
+  /// has already been completed and rescheduled to a future date.
+  bool isRecurringCompletedToday([DateTime? now]) {
+    if (isCompleted || !hasRepeat) return false;
+    final rec = effectiveRecurrence!;
+    final today = _dateOnly(now ?? DateTime.now());
+    if (!rec.isCompletedOn(today)) return false;
+    if (due == null) return false;
+    return _dateOnly(due!).isAfter(today);
+  }
+
+  /// Returns `true` when this is a recurring task scheduled for a future day
+  /// and NOT completed today (hidden from today's active pending list & widget).
+  bool isFutureRecurring([DateTime? now]) {
+    if (isCompleted || !hasRepeat || due == null) return false;
+    final today = _dateOnly(now ?? DateTime.now());
+    final dueDay = _dateOnly(due!);
+    if (!dueDay.isAfter(today)) return false;
+    return !isRecurringCompletedToday(now);
+  }
+
+  /// Returns `true` when this task should appear in the active pending list
+  /// for today (includes non-recurring pending tasks, tasks due today, and
+  /// overdue tasks).
+  bool isPendingForToday([DateTime? now]) {
+    if (isCompleted) return false;
+    if (isRecurringCompletedToday(now)) return false;
+    if (isFutureRecurring(now)) return false;
+    return true;
+  }
+
+  /// Returns `true` when this task should appear as completed on [day] inside
+  /// the calendar agenda (supports virtual "completed today" recurring tasks).
+  bool isCompletedOnDate(DateTime day, {DateTime? now}) {
+    final target = _dateOnly(day);
+    if (isCompleted) {
+      return due != null && _isSameDay(due!, target);
+    }
+    if (hasRepeat && effectiveRecurrence!.isCompletedOn(target)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Returns `true` when this task should appear on [day] in the calendar view
+  /// (keeps Calendar synced with the task list while also projecting future
+  /// recurring occurrences onto future calendar days).
+  bool isVisibleOnDate(DateTime day, {DateTime? now}) {
+    final target = _dateOnly(day);
+    final today = _dateOnly(now ?? DateTime.now());
+
+    if (hasRepeat) {
+      final rec = effectiveRecurrence!;
+      // Explicitly skipped/deleted occurrence date
+      if (rec.isExcludedOn(target)) return false;
+      // Completed on this day (e.g. today after checking off)
+      if (rec.isCompletedOn(target)) return true;
+      // Direct due date match
+      if (due != null && _isSameDay(due!, target)) return true;
+      // Keep overdue recurring tasks visible on Today so Calendar matches Tasks
+      if (_isSameDay(target, today) &&
+          !isCompleted &&
+          due != null &&
+          _dateOnly(due!).isBefore(today)) {
+        return true;
+      }
+      // Project future recurring occurrences onto future calendar days
+      if (!isCompleted &&
+          target.isAfter(today) &&
+          rec.occursOnDate(target, currentDue: due)) {
+        return true;
+      }
+      return false;
+    }
+
+    if (due != null && _isSameDay(due!, target)) return true;
+    // Also show overdue non-recurring tasks on Today so Calendar matches Tasks
+    if (_isSameDay(target, today) &&
+        !isCompleted &&
+        due != null &&
+        _dateOnly(due!).isBefore(today)) {
+      return true;
+    }
+    return false;
+  }
+
   int get completedSubtaskCount =>
       subtasks.where((subtask) => subtask.isCompleted).length;
 
@@ -460,6 +552,8 @@ class TaskItemModel {
         'isOverdue': isOverdue,
         'overdueDays': overdueDays,
         'isDueToday': isDueToday,
+        'isCompletedToday': isRecurringCompletedToday(),
+        'isFutureRecurring': isFutureRecurring(),
         'subtaskTotal': subtasks.length,
         'subtaskDone': completedSubtaskCount,
       };
