@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GTask Widget</string>
+    <string name="widget_name">GTask Todo Widget</string>
+    <string name="widget_description">Interactive Google Tasks widget with custom theme, opacity, and accent color.</string>
+</resources>
