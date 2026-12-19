@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 import 'package:workmanager/workmanager.dart';
 import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
+import 'providers/notes_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/note_editor_screen.dart';
 import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
 import 'services/google_auth_service.dart';
@@ -38,6 +40,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final GoogleAuthService _authService;
   late final TasksController _controller;
   late final CalendarController _calendarController;
+  late final NotesController _notesController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
@@ -50,14 +53,21 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _authService = GoogleAuthService();
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
+    _notesController = NotesController();
     _themeController = ThemeController()..load();
+    _controller.addListener(_syncNotesSession);
     _controller.initialize().then((_) async {
+      final launchUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
+      final isQuickAddLaunch = launchUri?.host == 'quick-add';
       if (_controller.isSignedIn) {
         _calendarController.initializeIfNeeded(
           userId: _controller.currentUserId,
+          syncRemote: !isQuickAddLaunch,
+        );
+        _notesController.initializeIfNeeded(
+          userId: _controller.currentUserId,
         );
       }
-      final launchUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
       if (launchUri != null) {
         _handleWidgetDeepLink(launchUri);
       }
@@ -122,6 +132,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
               dueTime: result.dueTime,
               clearDueTime: result.dueTime == null,
               repeatDays: result.repeatDays,
+              recurrence: result.recurrence,
+              clearRecurrence: result.recurrence == null,
               isStarred: result.isStarred,
               remindBeforeMinutes: result.remindBeforeMinutes,
             ),
@@ -204,6 +216,50 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       return;
     }
 
+    if (uri.host == 'notes') {
+      await _notesController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted) return;
+      MainShell.switchToTab(ctx, 3);
+      return;
+    }
+
+    if (uri.host == 'new-note') {
+      await _notesController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted || _isDeepLinkSheetOpen) return;
+      _isDeepLinkSheetOpen = true;
+      try {
+        await NoteEditorScreen.open(ctx);
+      } finally {
+        _isDeepLinkSheetOpen = false;
+      }
+      return;
+    }
+
+    if (uri.host == 'note') {
+      final noteId = uri.queryParameters['noteId'];
+      if (noteId == null || noteId.isEmpty) return;
+      await _notesController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted || _isDeepLinkSheetOpen) return;
+      final note = _notesController.getNoteById(noteId);
+      if (note == null) {
+        MainShell.switchToTab(ctx, 3);
+        return;
+      }
+      _isDeepLinkSheetOpen = true;
+      try {
+        await NoteEditorScreen.open(ctx, existingNote: note);
+      } finally {
+        _isDeepLinkSheetOpen = false;
+      }
+      return;
+    }
+
     if (uri.host == 'quick-add') {
       final listId = uri.queryParameters['listId'] ?? _controller.activeListId;
       if (listId == null || _controller.taskLists.isEmpty) return;
@@ -234,6 +290,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             due: result.due,
             dueTime: result.dueTime,
             repeatDays: result.repeatDays,
+            recurrence: result.recurrence,
             isStarred: result.isStarred,
             remindBeforeMinutes: result.remindBeforeMinutes,
           );
@@ -244,12 +301,27 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     }
   }
 
+  void _syncNotesSession() {
+    if (!_controller.isSignedIn) {
+      if (_notesController.isInitialized) {
+        _notesController.clear();
+      }
+      return;
+    }
+    final uid = _controller.currentUserId;
+    if (uid != null && uid != _notesController.userId) {
+      _notesController.initializeIfNeeded(userId: uid);
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
+    _controller.removeListener(_syncNotesSession);
     _controller.dispose();
     _calendarController.dispose();
+    _notesController.dispose();
     _themeController.dispose();
     super.dispose();
   }
@@ -261,6 +333,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ChangeNotifierProvider<TasksController>.value(value: _controller),
         ChangeNotifierProvider<CalendarController>.value(
           value: _calendarController,
+        ),
+        ChangeNotifierProvider<NotesController>.value(
+          value: _notesController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,

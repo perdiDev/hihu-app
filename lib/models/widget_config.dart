@@ -24,7 +24,14 @@ enum WidgetKind {
   todayDue,
   progressSummary,
   quickCapture,
-  calendar;
+  calendar,
+  notes,
+  timeDate,
+  timeNow,
+  timeDateSquare,
+  timeNowSquare,
+  music,
+  musicSquare;
 
   String get androidProviderName {
     switch (this) {
@@ -42,6 +49,20 @@ enum WidgetKind {
         return 'GTaskQuickAddWidgetProvider';
       case WidgetKind.calendar:
         return 'GTaskCalendarWidgetProvider';
+      case WidgetKind.notes:
+        return 'GTaskNotesWidgetProvider';
+      case WidgetKind.timeDate:
+        return 'GTaskTimeDateWidgetProvider';
+      case WidgetKind.timeNow:
+        return 'GTaskTimeWidgetProvider';
+      case WidgetKind.timeDateSquare:
+        return 'GTaskTimeDateSquareWidgetProvider';
+      case WidgetKind.timeNowSquare:
+        return 'GTaskTimeSquareWidgetProvider';
+      case WidgetKind.music:
+        return 'GTaskMusicWidgetProvider';
+      case WidgetKind.musicSquare:
+        return 'GTaskMusicSquareWidgetProvider';
     }
   }
 
@@ -61,6 +82,20 @@ enum WidgetKind {
         return 'Quick Capture';
       case WidgetKind.calendar:
         return 'Calendar';
+      case WidgetKind.notes:
+        return 'Notes';
+      case WidgetKind.timeDate:
+        return 'Time & Date';
+      case WidgetKind.timeNow:
+        return 'Time Now';
+      case WidgetKind.timeDateSquare:
+        return 'Time & Date';
+      case WidgetKind.timeNowSquare:
+        return 'Time Now';
+      case WidgetKind.music:
+        return 'Music';
+      case WidgetKind.musicSquare:
+        return 'Music';
     }
   }
 
@@ -80,6 +115,20 @@ enum WidgetKind {
         return '4×1';
       case WidgetKind.calendar:
         return '4×3';
+      case WidgetKind.notes:
+        return '4×2';
+      case WidgetKind.timeDate:
+        return '4×2';
+      case WidgetKind.timeNow:
+        return '4×1';
+      case WidgetKind.timeDateSquare:
+        return '2×2';
+      case WidgetKind.timeNowSquare:
+        return '2×2';
+      case WidgetKind.music:
+        return '4×2';
+      case WidgetKind.musicSquare:
+        return '2×2';
     }
   }
 
@@ -99,6 +148,20 @@ enum WidgetKind {
         return 'Single-row bar to capture normal or high-priority tasks fast.';
       case WidgetKind.calendar:
         return 'Frosted glass calendar with interactive Weekly arc and Monthly grid toggle.';
+      case WidgetKind.notes:
+        return 'Pinned and recent notes with quick capture straight to your editor.';
+      case WidgetKind.timeDate:
+        return 'Modern wide clock with animated pulse indicator and full date.';
+      case WidgetKind.timeNow:
+        return 'Sleek minimal time display with gentle animated separator.';
+      case WidgetKind.timeDateSquare:
+        return 'Compact 2×2 editorial clock paired with day and date.';
+      case WidgetKind.timeNowSquare:
+        return 'Bold stacked 2×2 hour/minute clock with subtle live dot.';
+      case WidgetKind.music:
+        return 'Now playing glass card with animated equalizer and playback controls.';
+      case WidgetKind.musicSquare:
+        return 'Compact 2×2 music tile with album art, equalizer, and play controls.';
     }
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/task_item_model.dart';
 import '../models/widget_config.dart';
+import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widget_preview_card.dart';
@@ -138,6 +139,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             focusQueueCount: controller.focusQueue.length,
             quietFocusEntry: controller.quietFocusTopEntry,
             quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
+            notes: context.watch<NotesController>().allNotes,
           ),
           const SizedBox(height: 12),
           SizedBox(

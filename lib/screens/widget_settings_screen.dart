@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/widget_config.dart';
+import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widget_preview_card.dart';
@@ -17,6 +19,7 @@ class WidgetSettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final controller = context.watch<TasksController>();
+    final notesController = context.watch<NotesController>();
     final config = controller.widgetConfig;
     final targetList = controller.widgetTargetList;
     final focusList = controller.focusTargetList;
@@ -73,6 +76,7 @@ class WidgetSettingsScreen extends StatelessWidget {
                 focusQueueCount: controller.focusQueue.length,
                 quietFocusEntry: controller.quietFocusTopEntry,
                 quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
+                notes: notesController.allNotes,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -101,6 +105,7 @@ class _WidgetGalleryCard extends StatelessWidget {
     this.focusQueueCount = 0,
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
+    this.notes = const [],
   });
 
   final WidgetKind kind;
@@ -113,6 +118,7 @@ class _WidgetGalleryCard extends StatelessWidget {
   final int focusQueueCount;
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
+  final List<NoteModel> notes;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +194,7 @@ class _WidgetGalleryCard extends StatelessWidget {
                                   quietFocusEntry: quietFocusEntry,
                                   quietFocusCategoryTitle:
                                       quietFocusCategoryTitle,
+                                  notes: notes,
                                 ),
                               ),
                             ),

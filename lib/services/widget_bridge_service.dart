@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
@@ -8,7 +9,25 @@ import '../models/widget_config.dart';
 class WidgetBridgeService {
   static const String androidProviderName = 'GTaskWidgetProvider';
   static const String payloadKey = 'gtask_widget_payload';
+  static const String notesPayloadKey = 'gtask_notes_widget_payload';
+  static const String themePresetKey = 'gtask_theme_preset';
   static const String configPrefsKey = 'gtask_widget_config';
+
+  /// Saves the active app theme preset (e.g. `neko`, `mochi`, `bloom`, `petal`)
+  /// so native Android widgets render the matching themed mascot immediately.
+  static Future<void> syncThemePreset(String presetId) async {
+    try {
+      await HomeWidget.saveWidgetData<String>(themePresetKey, presetId);
+      for (final kind in WidgetKind.values) {
+        await HomeWidget.updateWidget(
+          name: kind.androidProviderName,
+          androidName: kind.androidProviderName,
+        );
+      }
+    } catch (_) {
+      // Ignore widget bridge errors in headless/test environments.
+    }
+  }
 
   Future<WidgetConfig> loadConfig() async {
     final prefs = await SharedPreferences.getInstance();
@@ -287,7 +306,11 @@ class WidgetBridgeService {
     String? quietFocusCategoryTitle,
     String? accountEmail,
     String? errorMessage,
+    String? themePreset,
   }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final resolvedThemePreset =
+        themePreset ?? prefs.getString('app_theme_preset') ?? 'minimal';
     final pendingTasks = tasks.where((t) => !t.isCompleted).toList();
     final completedTasks = tasks.where((t) => t.isCompleted).toList();
 
@@ -324,7 +347,11 @@ class WidgetBridgeService {
       'totalCount': tasks.length,
       'lastSyncedAt': DateTime.now().toIso8601String(),
       'errorMessage': errorMessage,
-      'config': config.toJson(),
+      'config': {
+        ...config.toJson(),
+        'themePreset': resolvedThemePreset,
+      },
+      'themePreset': resolvedThemePreset,
       'tasks': limited.map((t) => t.toWidgetJson()).toList(),
       'dueTasks': dueTasks.map((t) => t.toWidgetJson()).toList(),
       'focusListId': focusList?.id,
@@ -343,6 +370,7 @@ class WidgetBridgeService {
           .toList(),
     };
 
+    await HomeWidget.saveWidgetData<String>(themePresetKey, resolvedThemePreset);
     await HomeWidget.saveWidgetData<String>(payloadKey, jsonEncode(payload));
     for (final kind in WidgetKind.values) {
       await HomeWidget.updateWidget(
@@ -359,6 +387,84 @@ class WidgetBridgeService {
       config: config,
       isSignedIn: false,
     );
+    await pushNotesSnapshot(notes: const [], isSignedIn: false);
+  }
+
+  /// Pushes the latest non-archived, non-trashed notes snapshot (pinned first,
+  /// then most recently edited) to the Android Notes home-screen widget.
+  Future<void> pushNotesSnapshot({
+    required List<NoteModel> notes,
+    bool isSignedIn = true,
+  }) async {
+    final active = notes
+        .where((n) => !n.isTrashed && !n.isArchived)
+        .toList()
+      ..sort((a, b) {
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+
+    final now = DateTime.now();
+    final items = active.take(6).map((note) {
+      final preview = note.previewText.trim().isNotEmpty
+          ? note.previewText.replaceAll('\n', ' ').trim()
+          : note.checklist.isNotEmpty
+              ? note.checklist
+                  .take(2)
+                  .map((i) => i.text.trim())
+                  .where((t) => t.isNotEmpty)
+                  .join(' · ')
+              : note.tags.isNotEmpty
+                  ? note.tags.map((t) => '#$t').join(' ')
+                  : '';
+
+      return {
+        'id': note.id,
+        'title': note.displayTitle,
+        'preview': preview,
+        'isPinned': note.isPinned,
+        'checklistDone': note.checklistCompletedCount,
+        'checklistTotal': note.checklistTotalCount,
+        'updatedLabel': _formatCompactTimestamp(note.updatedAt, now),
+      };
+    }).toList();
+
+    final payload = {
+      'isSignedIn': isSignedIn,
+      'totalCount': active.length,
+      'notes': items,
+    };
+
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        notesPayloadKey,
+        jsonEncode(payload),
+      );
+      await HomeWidget.updateWidget(
+        name: WidgetKind.notes.androidProviderName,
+        androidName: WidgetKind.notes.androidProviderName,
+      );
+    } catch (_) {
+      // Ignore widget bridge errors in headless/test environments.
+    }
+  }
+
+  static String _formatCompactTimestamp(DateTime dateTime, DateTime now) {
+    final diff = now.difference(dateTime);
+    if (diff.inSeconds < 60) return 'now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24 &&
+        dateTime.day == now.day &&
+        dateTime.month == now.month &&
+        dateTime.year == now.year) {
+      return '${diff.inHours}h';
+    }
+    if (diff.inDays < 7) return '${diff.inDays.clamp(1, 6)}d';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[dateTime.month - 1]} ${dateTime.day}';
   }
 
   Future<bool?> requestPinWidget({

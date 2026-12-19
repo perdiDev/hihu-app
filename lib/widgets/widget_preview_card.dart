@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/widget_config.dart';
 import '../services/widget_bridge_service.dart';
 import '../theme/app_theme.dart';
+import 'widget_theme_mascot.dart';
 
 /// Live in-app preview of all Android Home Screen Widget types.
 class WidgetPreviewCard extends StatelessWidget {
@@ -20,6 +23,7 @@ class WidgetPreviewCard extends StatelessWidget {
     this.focusQueueCount = 0,
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
+    this.notes = const [],
   });
 
   final String listTitle;
@@ -31,6 +35,7 @@ class WidgetPreviewCard extends StatelessWidget {
   final int focusQueueCount;
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
+  final List<NoteModel> notes;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +99,7 @@ class WidgetPreviewCard extends StatelessWidget {
                   focusQueueCount: focusQueueCount,
                   quietFocusEntry: quietFocusEntry,
                   quietFocusCategoryTitle: quietFocusCategoryTitle,
+                  notes: notes,
                 ),
               ),
             ),
@@ -118,6 +124,7 @@ class WidgetPreviewSurface extends StatelessWidget {
     this.focusQueueCount = 0,
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
+    this.notes = const [],
   });
 
   final String listTitle;
@@ -129,6 +136,7 @@ class WidgetPreviewSurface extends StatelessWidget {
   final int focusQueueCount;
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
+  final List<NoteModel> notes;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +150,8 @@ class WidgetPreviewSurface extends StatelessWidget {
       cardRadius: context.shape.cardRadius,
     );
 
-    return switch (kind) {
+    final preset = context.shape.preset;
+    final widgetSurface = switch (kind) {
       WidgetKind.taskList => _TaskListPreview(
           listTitle: listTitle,
           tasks: tasks,
@@ -174,7 +183,44 @@ class WidgetPreviewSurface extends StatelessWidget {
       WidgetKind.calendar => _CalendarWidgetPreview(
           style: style,
         ),
+      WidgetKind.notes => _NotesWidgetPreview(
+          notes: notes,
+          style: style,
+        ),
+      WidgetKind.timeDate => _TimeDatePreview(style: style),
+      WidgetKind.timeNow => _TimeNowPreview(style: style),
+      WidgetKind.timeDateSquare => _TimeDateSquarePreview(style: style),
+      WidgetKind.timeNowSquare => _TimeNowSquarePreview(style: style),
+      WidgetKind.music => _MusicPreview(style: style),
+      WidgetKind.musicSquare => _MusicSquarePreview(style: style),
     };
+
+    if (!themeHasWidgetMascot(preset)) {
+      return widgetSurface;
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(
+        kind == WidgetKind.focusTask
+            ? 22
+            : kind == WidgetKind.quietFocus
+                ? style.cardRadius
+                : 18,
+      ),
+      child: Stack(
+        children: [
+          widgetSurface,
+          Positioned.fill(
+            child: WidgetThemeMascotOverlay(
+              preset: preset,
+              kind: kind,
+              accentColor: style.accent,
+              isDark: isDark,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1601,6 +1647,185 @@ class _WeeklyArcBandPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+class _NotesWidgetPreview extends StatelessWidget {
+  const _NotesWidgetPreview({
+    required this.notes,
+    required this.style,
+  });
+
+  final List<NoteModel> notes;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = notes.where((n) => !n.isTrashed && !n.isArchived).toList()
+      ..sort((a, b) {
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+
+    final now = DateTime.now();
+    final previewItems = active.isNotEmpty
+        ? active.take(3).toList()
+        : [
+            NoteModel(
+              id: 'sample_1',
+              title: 'Sprint Retrospective',
+              content: 'Offline notes caching felt instant.',
+              isPinned: true,
+              createdAt: now,
+              updatedAt: now.subtract(const Duration(minutes: 12)),
+            ),
+            NoteModel(
+              id: 'sample_2',
+              title: 'Weekend Groceries',
+              checklist: const [
+                NoteChecklistItem(id: 'c1', text: 'Coffee beans', isDone: true),
+                NoteChecklistItem(id: 'c2', text: 'Oat milk', isDone: false),
+              ],
+              createdAt: now,
+              updatedAt: now.subtract(const Duration(hours: 2)),
+            ),
+            NoteModel(
+              id: 'sample_3',
+              title: 'Book highlights',
+              content: 'Focus on calm defaults and less clutter.',
+              createdAt: now,
+              updatedAt: now.subtract(const Duration(days: 1)),
+            ),
+          ];
+
+    final dividerColor = style.isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.09);
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.fromLTRB(15, 13, 14, 13),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(
+                'NOTES',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: style.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${active.isNotEmpty ? active.length : previewItems.length}',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: style.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const Spacer(),
+              Icon(
+                Icons.add_rounded,
+                size: 18,
+                color: style.accent,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < previewItems.length; i++) ...[
+            if (i > 0)
+              Divider(height: 10, thickness: 0.8, color: dividerColor),
+            _NotesPreviewRow(note: previewItems[i], style: style),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NotesPreviewRow extends StatelessWidget {
+  const _NotesPreviewRow({
+    required this.note,
+    required this.style,
+  });
+
+  final NoteModel note;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = note.previewText.trim().isNotEmpty
+        ? note.previewText.replaceAll('\n', ' ').trim()
+        : note.checklist.isNotEmpty
+            ? note.checklist
+                .take(2)
+                .map((i) => i.text.trim())
+                .where((t) => t.isNotEmpty)
+                .join(' · ')
+            : '';
+
+    final meta = note.checklist.isNotEmpty
+        ? '${note.checklistCompletedCount}/${note.checklistTotalCount}'
+        : DateFormat('MMM d').format(note.updatedAt);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (note.isPinned) ...[
+              Container(
+                width: 6,
+                height: 6,
+                margin: const EdgeInsets.only(right: 6),
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
+            Expanded(
+              child: Text(
+                note.displayTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: style.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              meta,
+              style: TextStyle(
+                fontSize: 10,
+                color: style.textMuted,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        if (preview.isNotEmpty) ...[
+          const SizedBox(height: 1.5),
+          Text(
+            preview,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: style.textSecondary,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _DotGridPainter extends CustomPainter {
   const _DotGridPainter({required this.color});
 
@@ -1620,4 +1845,718 @@ class _DotGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DotGridPainter oldDelegate) =>
       oldDelegate.color != color;
+}
+
+class _LivePulseDot extends StatefulWidget {
+  const _LivePulseDot({
+    required this.color,
+    this.size = 8,
+  });
+
+  final Color color;
+  final double size;
+
+  @override
+  State<_LivePulseDot> createState() => _LivePulseDotState();
+}
+
+class _LivePulseDotState extends State<_LivePulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        final haloAlpha = 0.14 + (t * 0.24);
+        final coreScale = 0.85 + (t * 0.25);
+        return SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: widget.size,
+                height: widget.size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.color.withValues(alpha: haloAlpha),
+                ),
+              ),
+              Transform.scale(
+                scale: coreScale,
+                child: Container(
+                  width: widget.size * 0.52,
+                  height: widget.size * 0.52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AnimatedEqualizer extends StatefulWidget {
+  const _AnimatedEqualizer({
+    required this.color,
+    required this.isPlaying,
+    this.idleColor,
+  });
+
+  final Color color;
+  final bool isPlaying;
+  final Color? idleColor;
+
+  @override
+  State<_AnimatedEqualizer> createState() => _AnimatedEqualizerState();
+}
+
+class _AnimatedEqualizerState extends State<_AnimatedEqualizer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+    if (widget.isPlaying) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedEqualizer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPlaying && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.isPlaying && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor =
+        widget.isPlaying ? widget.color : (widget.idleColor ?? widget.color.withValues(alpha: 0.4));
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, __) {
+        const phases = [0.0, 0.35, 0.72, 0.18];
+        return SizedBox(
+          width: 18,
+          height: 14,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: List.generate(4, (i) {
+              final height = widget.isPlaying
+                  ? 4.0 +
+                      (math.sin((_controller.value + phases[i]) * math.pi * 2) *
+                                  0.5 +
+                              0.5) *
+                          10.0
+                  : 4.0;
+              return Container(
+                width: 2.6,
+                height: height,
+                decoration: BoxDecoration(
+                  color: activeColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              );
+            }),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LiveClockBuilder extends StatefulWidget {
+  const _LiveClockBuilder({required this.builder});
+
+  final Widget Function(BuildContext context, DateTime now) builder;
+
+  @override
+  State<_LiveClockBuilder> createState() => _LiveClockBuilderState();
+}
+
+class _LiveClockBuilderState extends State<_LiveClockBuilder> {
+  late DateTime _now;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _now = DateTime.now());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _now);
+}
+
+class _TimeDatePreview extends StatelessWidget {
+  const _TimeDatePreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: style.cardDecoration(),
+      child: _LiveClockBuilder(
+        builder: (_, now) {
+          final timeStr = DateFormat('HH:mm').format(now);
+          final dayStr = DateFormat('EEEE').format(now).toUpperCase();
+          final dateStr = DateFormat('d MMMM yyyy').format(now);
+          final secStr = DateFormat('ss').format(now);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _LivePulseDot(color: style.accent, size: 10),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      dayStr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: style.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    ':$secStr',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: style.textMuted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                timeStr,
+                style: TextStyle(
+                  fontSize: 44,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.4,
+                  height: 1.0,
+                  color: style.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                dateStr,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: style.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TimeNowPreview extends StatelessWidget {
+  const _TimeNowPreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: style.cardDecoration(),
+      child: _LiveClockBuilder(
+        builder: (_, now) {
+          final timeStr = DateFormat('HH:mm').format(now);
+          final dayShort = DateFormat('EEE').format(now).toUpperCase();
+          return Row(
+            children: [
+              _LivePulseDot(color: style.accent, size: 10),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  timeStr,
+                  style: TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.2,
+                    height: 1.0,
+                    color: style.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Text(
+                dayShort,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: style.textSecondary,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TimeDateSquarePreview extends StatelessWidget {
+  const _TimeDateSquarePreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: 168,
+        height: 168,
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: style.cardDecoration(),
+          child: _LiveClockBuilder(
+            builder: (_, now) {
+              final dayStr = DateFormat('EEE').format(now).toUpperCase();
+              final timeStr = DateFormat('HH:mm').format(now);
+              final dateStr = DateFormat('d MMM yyyy').format(now);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      _LivePulseDot(color: style.accent, size: 8),
+                      const SizedBox(width: 6),
+                      Text(
+                        dayStr,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: style.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    timeStr,
+                    style: TextStyle(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.3,
+                      height: 1.0,
+                      color: style.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    dateStr,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: style.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeNowSquarePreview extends StatelessWidget {
+  const _TimeNowSquarePreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: 168,
+        height: 168,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: style.cardDecoration(),
+          child: _LiveClockBuilder(
+            builder: (_, now) {
+              final hour = DateFormat('HH').format(now);
+              final minute = DateFormat('mm').format(now);
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    hour,
+                    style: TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.8,
+                      height: 0.95,
+                      color: style.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _LivePulseDot(color: style.accent, size: 9),
+                  const SizedBox(height: 4),
+                  Text(
+                    minute,
+                    style: TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.8,
+                      height: 0.95,
+                      color: style.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MusicPreview extends StatefulWidget {
+  const _MusicPreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  State<_MusicPreview> createState() => _MusicPreviewState();
+}
+
+class _MusicPreviewState extends State<_MusicPreview> {
+  bool _isPlaying = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style;
+    final playFg = style.isDark ? const Color(0xFF0F172A) : Colors.white;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: style.cardDecoration(),
+      child: Row(
+        children: [
+          Container(
+            width: 82,
+            height: 82,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  style.accent.withValues(alpha: 0.78),
+                  style.accent.withValues(alpha: 0.30),
+                ],
+              ),
+            ),
+            child: const Icon(
+              Icons.music_note_rounded,
+              color: Colors.white,
+              size: 32,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Midnight Echoes',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: style.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _AnimatedEqualizer(
+                      color: style.accent,
+                      isPlaying: _isPlaying,
+                      idleColor: style.textMuted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Ambient Collective',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: style.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: 0.44,
+                    minHeight: 3,
+                    backgroundColor: style.isDark
+                        ? Colors.white.withValues(alpha: 0.18)
+                        : Colors.black.withValues(alpha: 0.12),
+                    valueColor: AlwaysStoppedAnimation<Color>(style.textPrimary),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '1:28',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: style.textMuted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.skip_previous_rounded,
+                      size: 20,
+                      color: style.textPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () => setState(() => _isPlaying = !_isPlaying),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: style.textPrimary,
+                        ),
+                        child: Icon(
+                          _isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 18,
+                          color: playFg,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.skip_next_rounded,
+                      size: 20,
+                      color: style.textPrimary,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MusicSquarePreview extends StatefulWidget {
+  const _MusicSquarePreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  State<_MusicSquarePreview> createState() => _MusicSquarePreviewState();
+}
+
+class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
+  bool _isPlaying = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style;
+    final playFg = style.isDark ? const Color(0xFF0F172A) : Colors.white;
+    return Center(
+      child: SizedBox(
+        width: 168,
+        height: 168,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: style.cardDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          style.accent.withValues(alpha: 0.78),
+                          style.accent.withValues(alpha: 0.30),
+                        ],
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.music_note_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: _AnimatedEqualizer(
+                      color: style.accent,
+                      isPlaying: _isPlaying,
+                      idleColor: style.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Midnight Echoes',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: style.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                'Ambient Collective',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: style.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.skip_previous_rounded,
+                    size: 20,
+                    color: style.textPrimary,
+                  ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () => setState(() => _isPlaying = !_isPlaying),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: style.textPrimary,
+                      ),
+                      child: Icon(
+                        _isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 18,
+                        color: playFg,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(
+                    Icons.skip_next_rounded,
+                    size: 20,
+                    color: style.textPrimary,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
