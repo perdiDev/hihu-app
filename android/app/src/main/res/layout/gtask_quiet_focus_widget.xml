@@ -1,0 +1,135 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quiet_focus_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Background surface (customizable color & opacity) -->
+    <ImageView
+        android:id="@+id/quiet_focus_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_bg" />
+
+    <!-- Subtle hairline border -->
+    <ImageView
+        android:id="@+id/quiet_focus_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/focus_card_border" />
+
+    <!-- Ultra-minimalist Stoic Quote layout: no icons, no checkbox, no buttons -->
+    <LinearLayout
+        android:id="@+id/quiet_focus_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_focus_tap_ripple"
+        android:gravity="center_vertical|start"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="20dp">
+
+        <!-- Primary Block: Task title (Sans-serif variant) -->
+        <TextView
+            android:id="@+id/quiet_focus_title_sans"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:lineSpacingMultiplier="1.28"
+            android:maxLines="3"
+            android:text="All clear for now."
+            android:textColor="#FFF2F2F0"
+            android:textSize="19sp" />
+
+        <!-- Primary Block: Task title (Editorial Serif variant) -->
+        <TextView
+            android:id="@+id/quiet_focus_title_serif"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.005"
+            android:lineSpacingMultiplier="1.28"
+            android:maxLines="3"
+            android:text="All clear for now."
+            android:textColor="#FFF2F2F0"
+            android:textSize="19sp"
+            android:visibility="gone" />
+
+        <!-- Quote-attribution style footer: accented countdown · muted category -->
+        <LinearLayout
+            android:id="@+id/quiet_focus_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical|start"
+            android:orientation="horizontal">
+
+            <!-- Native Android Chronometer for zero-battery-cost Live Timer mode (API 24+) -->
+            <Chronometer
+                android:id="@+id/quiet_focus_chrono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.01"
+                android:maxLines="1"
+                android:textColor="#FF4F8CFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Static time or Calm Text countdown -->
+            <TextView
+                android:id="@+id/quiet_focus_time_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.01"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#FF4F8CFF"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Thin middle dot separator -->
+            <TextView
+                android:id="@+id/quiet_focus_sep"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text=" · "
+                android:textColor="#8CF2F2F0"
+                android:textSize="12.5sp"
+                android:visibility="gone" />
+
+            <!-- Muted category label (~0.55 opacity) -->
+            <TextView
+                android:id="@+id/quiet_focus_category"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="All Categories"
+                android:textColor="#8CF2F2F0"
+                android:textSize="12.5sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

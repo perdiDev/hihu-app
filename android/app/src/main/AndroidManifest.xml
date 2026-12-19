@@ -68,6 +68,20 @@
                 android:resource="@xml/gtask_focus_widget_info" />
         </receiver>
 
+        <!-- 2b. Quiet Focus Widget (minimalist quote card with single task & countdown) -->
+        <receiver
+            android:name=".GTaskQuietFocusWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quiet_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.perdidev.gtaskwidget.ACTION_QUIET_FOCUS_TICK" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/gtask_quiet_focus_widget_info" />
+        </receiver>
+
         <!-- 3. Today & Due Widget (overdue + due today only) -->
         <receiver
             android:name=".GTaskTodayWidgetProvider"

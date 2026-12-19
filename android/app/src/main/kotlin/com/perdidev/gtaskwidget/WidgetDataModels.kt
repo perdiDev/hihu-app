@@ -26,6 +26,7 @@ data class WidgetTaskItem(
     val isDueToday: Boolean,
     val subtaskTotal: Int,
     val subtaskDone: Int,
+    val categoryTitle: String = "",
 ) {
     fun priorityColor(): Int = when (priority) {
         "high" -> Color.parseColor("#EF4444")
@@ -62,6 +63,7 @@ data class WidgetTaskItem(
             isDueToday = item.optBoolean("isDueToday", false),
             subtaskTotal = item.optInt("subtaskTotal", 0),
             subtaskDone = item.optInt("subtaskDone", 0),
+            categoryTitle = if (item.isNull("categoryTitle")) "" else item.optString("categoryTitle", ""),
         )
     }
 }
@@ -75,6 +77,13 @@ data class WidgetVisualConfig(
     val showCompleted: Boolean = false,
     val showDueDate: Boolean = true,
     val showPriority: Boolean = true,
+    val quietFocusCategoryId: String? = null,
+    val quietCountdownTrigger: String = "within1h",
+    val quietCustomTriggerMinutes: Int = 45,
+    val quietCountdownFormat: String = "calmText",
+    val quietAlignment: String = "left",
+    val quietTypography: String = "sans",
+    val quietShowCategoryLabel: Boolean = true,
 ) {
     fun customBackgroundBaseColor(): Int? {
         val hex = backgroundColorHex?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -141,6 +150,8 @@ data class WidgetSnapshot(
     val focusListTitle: String? = null,
     val focusTask: WidgetTaskItem? = null,
     val focusQueue: List<WidgetTaskItem> = emptyList(),
+    val quietFocusCategoryTitle: String? = null,
+    val quietFocusTasks: List<WidgetTaskItem> = emptyList(),
 ) {
     val completionPercent: Int
         get() {
@@ -166,6 +177,13 @@ data class WidgetSnapshot(
                     showCompleted = cfgObj.optBoolean("showCompleted", false),
                     showDueDate = cfgObj.optBoolean("showDueDate", true),
                     showPriority = cfgObj.optBoolean("showPriority", true),
+                    quietFocusCategoryId = if (cfgObj.isNull("quietFocusCategoryId")) null else cfgObj.optString("quietFocusCategoryId").takeIf { it.isNotBlank() },
+                    quietCountdownTrigger = cfgObj.optString("quietCountdownTrigger", "within1h"),
+                    quietCustomTriggerMinutes = cfgObj.optInt("quietCustomTriggerMinutes", 45).coerceIn(1, 10080),
+                    quietCountdownFormat = cfgObj.optString("quietCountdownFormat", "calmText"),
+                    quietAlignment = cfgObj.optString("quietAlignment", "left"),
+                    quietTypography = cfgObj.optString("quietTypography", "sans"),
+                    quietShowCategoryLabel = cfgObj.optBoolean("quietShowCategoryLabel", true),
                 )
 
                 val tasks = parseTaskArray(root.optJSONArray("tasks"))
@@ -182,6 +200,7 @@ data class WidgetSnapshot(
                 val focusObj = root.optJSONObject("focusTask")
                 val focusTask = focusObj?.let { WidgetTaskItem.fromJson(it) }
                     ?: focusQueue.firstOrNull { !it.isCompleted }
+                val quietFocusTasks = parseTaskArray(root.optJSONArray("quietFocusTasks"))
 
                 val pending = root.optInt("pendingCount", 0)
                 val completed = root.optInt("completedCount", 0)
@@ -212,6 +231,8 @@ data class WidgetSnapshot(
                     focusListTitle = if (root.isNull("focusListTitle")) null else root.optString("focusListTitle"),
                     focusTask = focusTask,
                     focusQueue = focusQueue,
+                    quietFocusCategoryTitle = if (root.isNull("quietFocusCategoryTitle")) null else root.optString("quietFocusCategoryTitle"),
+                    quietFocusTasks = quietFocusTasks,
                 )
             } catch (_: Exception) {
                 WidgetSnapshot()
@@ -262,6 +283,7 @@ data class WidgetSnapshot(
                 updateArray("tasks")
                 updateArray("dueTasks")
                 updateArray("focusQueue")
+                updateArray("quietFocusTasks")
 
                 val focusObj = root.optJSONObject("focusTask")
                 if (focusObj != null && focusObj.optString("id") == taskId) {
@@ -353,6 +375,13 @@ data class WidgetSnapshot(
             )
             if (focusIds.isNotEmpty()) {
                 GTaskFocusWidgetProvider().onUpdate(context, manager, focusIds, prefs)
+            }
+
+            val quietFocusIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskQuietFocusWidgetProvider::class.java)
+            )
+            if (quietFocusIds.isNotEmpty()) {
+                GTaskQuietFocusWidgetProvider().onUpdate(context, manager, quietFocusIds, prefs)
             }
 
             val todayIds = manager.getAppWidgetIds(

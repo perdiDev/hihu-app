@@ -16,6 +16,7 @@ class TaskAlarmBootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED -> {
                 TaskAlarmScheduler.rescheduleAllFromStore(context)
+                GTaskQuietFocusWidgetProvider.refreshAndReschedule(context)
             }
         }
     }
