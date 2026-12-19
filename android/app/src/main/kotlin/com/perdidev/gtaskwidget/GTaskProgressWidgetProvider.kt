@@ -21,11 +21,18 @@ class GTaskProgressWidgetProvider : HomeWidgetProvider() {
             widgetData.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         )
         val cfg = snapshot.config
-        val isDark = cfg.isDark(context)
+        val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
         val accent = cfg.accentColor()
-        val bgColor = cfg.backgroundColor(context)
-        val primaryText = if (isDark) Color.parseColor("#F2F2F0") else Color.parseColor("#151514")
-        val secondaryText = if (isDark) Color.parseColor("#9EA3AE") else Color.parseColor("#5E5D58")
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
+            width = 480,
+            height = 170,
+            opacity = cfg.backgroundOpacity,
+            customBase = customBase,
+            cornerRadiusPx = 40f,
+        )
+        val primaryText = glassPalette.primaryText
+        val secondaryText = glassPalette.secondaryText
         val dangerText = if (snapshot.overdueCount > 0) Color.parseColor("#EF4444") else secondaryText
 
         val openAppIntent = HomeWidgetLaunchIntent.getActivity(
@@ -36,7 +43,7 @@ class GTaskProgressWidgetProvider : HomeWidgetProvider() {
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_progress_widget)
-            views.setInt(R.id.progress_bg, "setColorFilter", bgColor)
+            views.setImageViewBitmap(R.id.progress_bg, cardBitmap)
             views.setInt(R.id.progress_dot, "setColorFilter", accent)
             views.setTextViewText(
                 R.id.progress_list_title,

@@ -58,10 +58,10 @@ private class GTaskRemoteViewsFactory(
         if (position < 0 || position >= visibleTasks.size) return null
         val task = visibleTasks[position]
         val cfg = snapshot.config
-        val isDark = cfg.isDark(context)
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(cfg.customBackgroundBaseColor())
         val accent = cfg.accentColor()
-        val primaryText = if (isDark) Color.WHITE else Color.parseColor("#0F172A")
-        val secondaryText = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+        val primaryText = glassPalette.primaryText
+        val secondaryText = glassPalette.secondaryText
 
         val layoutRes = if (cfg.compactMode) {
             R.layout.gtask_widget_item_compact

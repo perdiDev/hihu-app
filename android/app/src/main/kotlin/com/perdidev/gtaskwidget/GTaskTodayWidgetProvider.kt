@@ -26,11 +26,18 @@ class GTaskTodayWidgetProvider : HomeWidgetProvider() {
             widgetData.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         )
         val cfg = snapshot.config
-        val isDark = cfg.isDark(context)
-        val bgColor = cfg.backgroundColor(context)
-        val primaryText = if (isDark) Color.parseColor("#F2F2F0") else Color.parseColor("#151514")
-        val secondaryText = if (isDark) Color.parseColor("#9EA3AE") else Color.parseColor("#5E5D58")
-        val dividerColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#18000000")
+        val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
+            width = 480,
+            height = 260,
+            opacity = cfg.backgroundOpacity,
+            customBase = customBase,
+            cornerRadiusPx = 42f,
+        )
+        val primaryText = glassPalette.primaryText
+        val secondaryText = glassPalette.secondaryText
+        val dividerColor = glassPalette.divider
 
         val refreshIntent = HomeWidgetBackgroundIntent.getBroadcast(
             context,
@@ -44,7 +51,7 @@ class GTaskTodayWidgetProvider : HomeWidgetProvider() {
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_today_widget)
-            views.setInt(R.id.today_bg, "setColorFilter", bgColor)
+            views.setImageViewBitmap(R.id.today_bg, cardBitmap)
             views.setTextColor(R.id.today_title, primaryText)
             views.setInt(R.id.today_divider, "setBackgroundColor", dividerColor)
             views.setInt(R.id.today_btn_refresh, "setColorFilter", secondaryText)

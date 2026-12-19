@@ -22,10 +22,17 @@ class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
             widgetData.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         )
         val cfg = snapshot.config
-        val isDark = cfg.isDark(context)
-        val bgColor = cfg.backgroundColor(context)
-        val primaryText = if (isDark) Color.parseColor("#F2F2F0") else Color.parseColor("#151514")
-        val secondaryText = if (isDark) Color.parseColor("#9EA3AE") else Color.parseColor("#5E5D58")
+        val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
+            width = 480,
+            height = 120,
+            opacity = cfg.backgroundOpacity,
+            customBase = customBase,
+            cornerRadiusPx = 36f,
+        )
+        val primaryText = glassPalette.primaryText
+        val secondaryText = glassPalette.secondaryText
 
         val listParam = Uri.encode(snapshot.listId)
         val addNormalIntent = HomeWidgetLaunchIntent.getActivity(
@@ -45,7 +52,7 @@ class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_quick_add_widget)
-            views.setInt(R.id.quick_bg, "setColorFilter", bgColor)
+            views.setImageViewBitmap(R.id.quick_bg, cardBitmap)
             views.setTextViewText(
                 R.id.quick_add_label,
                 if (snapshot.isSignedIn) "Add to ${snapshot.listTitle}..." else "Sign in to add tasks"

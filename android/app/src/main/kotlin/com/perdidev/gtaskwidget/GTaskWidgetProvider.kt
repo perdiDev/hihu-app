@@ -72,17 +72,25 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
         val snapshot = WidgetSnapshot.fromJson(
             widgetData.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         )
-        val isDark = snapshot.config.isDark(context)
-        val accentColor = snapshot.config.accentColor()
-        val bgColor = snapshot.config.backgroundColor(context)
-        val primaryText = if (isDark) Color.WHITE else Color.parseColor("#0F172A")
-        val secondaryText = if (isDark) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+        val cfg = snapshot.config
+        val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val accentColor = cfg.accentColor()
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
+            width = 480,
+            height = 360,
+            opacity = cfg.backgroundOpacity,
+            customBase = customBase,
+            cornerRadiusPx = 44f,
+        )
+        val primaryText = glassPalette.primaryText
+        val secondaryText = glassPalette.secondaryText
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_widget)
 
-            // Dynamic background color & opacity
-            views.setInt(R.id.widget_container, "setColorFilter", bgColor)
+            // Frosted glass background matching Calendar widget (true alpha, no white wash-out)
+            views.setImageViewBitmap(R.id.widget_container, cardBitmap)
             views.setInt(R.id.widget_accent_dot, "setColorFilter", accentColor)
             views.setInt(R.id.widget_btn_add_bg, "setColorFilter", accentColor)
 
@@ -98,8 +106,7 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             views.setInt(R.id.widget_btn_settings, "setColorFilter", secondaryText)
 
             // Divider tint
-            val dividerColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#18000000")
-            views.setInt(R.id.widget_divider, "setBackgroundColor", dividerColor)
+            views.setInt(R.id.widget_divider, "setBackgroundColor", glassPalette.divider)
 
             // Empty view
             views.setEmptyView(R.id.widget_task_list, R.id.widget_empty_view)

@@ -86,6 +86,7 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
         val cfg = snapshot.config
         val isDark = cfg.isDark(context)
         val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
 
         val pendingQueue = snapshot.focusQueue.filter { !it.isCompleted }
         val nowMillis = System.currentTimeMillis()
@@ -118,40 +119,50 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
             (task.remindBeforeMinutes <= 0 ||
                 nowMillis >= dueTargetMillis - (task.remindBeforeMinutes.toLong() * 60_000L))
 
-        // Dynamic widget surface color shifts when countdown is running (amber) or overdue (red)!
-        val baseSurface = when {
-            isUrgentOverdue -> if (isDark) Color.parseColor("#2A0C10") else Color.parseColor("#FEE2E2")
-            isCountdownActive -> if (isDark) Color.parseColor("#2D1B06") else Color.parseColor("#FEF3C7")
-            customBase != null -> customBase
-            isDark -> Color.parseColor("#111318")
-            else -> Color.parseColor("#F6F5F0")
+        // Dynamic widget surface: frosted slate-blue glass by default, tinted glass on countdown/overdue
+        val cardBitmap = when {
+            isUrgentOverdue -> WidgetSurfaceRenderer.renderTintedGlassCardBitmap(
+                width = 420,
+                height = 240,
+                opacity = cfg.backgroundOpacity,
+                baseColor = if (isDark) Color.parseColor("#2A0C10") else Color.parseColor("#FEE2E2"),
+                cornerRadiusPx = 44f,
+                minOpacity = 0.78,
+            )
+            isCountdownActive -> WidgetSurfaceRenderer.renderTintedGlassCardBitmap(
+                width = 420,
+                height = 240,
+                opacity = cfg.backgroundOpacity,
+                baseColor = if (isDark) Color.parseColor("#2D1B06") else Color.parseColor("#FEF3C7"),
+                cornerRadiusPx = 44f,
+                minOpacity = 0.75,
+            )
+            else -> WidgetSurfaceRenderer.renderGlassCardBitmap(
+                width = 420,
+                height = 240,
+                opacity = cfg.backgroundOpacity,
+                customBase = customBase,
+                cornerRadiusPx = 44f,
+            )
         }
-        val minAlpha = when {
-            isUrgentOverdue -> 0.78
-            isCountdownActive -> 0.75
-            else -> 0.0
-        }
-        val alpha = (cfg.backgroundOpacity.coerceIn(minAlpha, 1.0) * 255.0).roundToInt()
-        val bgColor = Color.argb(alpha, Color.red(baseSurface), Color.green(baseSurface), Color.blue(baseSurface))
 
         val primaryText = when {
             isUrgentOverdue -> if (isDark) Color.WHITE else Color.parseColor("#7F1D1D")
             isCountdownActive -> if (isDark) Color.parseColor("#FFFBEB") else Color.parseColor("#78350F")
-            isDark -> Color.parseColor("#F5F5F3")
-            else -> Color.parseColor("#141413")
+            else -> glassPalette.primaryText
         }
         val secondaryText = when {
             isUrgentOverdue -> if (isDark) Color.parseColor("#FCA5A5") else Color.parseColor("#991B1B")
             isCountdownActive -> if (isDark) Color.parseColor("#FCD34D") else Color.parseColor("#92400E")
-            isDark -> Color.parseColor("#A1A1AA")
-            else -> Color.parseColor("#52525B")
+            else -> glassPalette.secondaryText
         }
         val pillTextColor = when {
             isUrgentOverdue -> if (isDark) Color.parseColor("#FEE2E2") else Color.parseColor("#991B1B")
             isCountdownActive -> if (isDark) Color.parseColor("#FEF3C7") else Color.parseColor("#92400E")
-            isDark -> Color.parseColor("#F5F5F3")
+            glassPalette.useLightText -> Color.parseColor("#F5F5F3")
             else -> Color.parseColor("#18181B")
         }
+        val useLightPill = isUrgentOverdue || isCountdownActive || glassPalette.useLightText
 
         val openAppIntent = HomeWidgetLaunchIntent.getActivity(
             context,
@@ -167,17 +178,10 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_focus_widget)
-            views.setInt(R.id.focus_bg, "setColorFilter", bgColor)
+            views.setImageViewBitmap(R.id.focus_bg, cardBitmap)
 
-            // Border swaps cleanly between Default, Countdown Amber, and Overdue Red
-            views.setImageViewResource(
-                R.id.focus_border,
-                if (isDark) R.drawable.focus_card_border else R.drawable.focus_card_border_light
-            )
-            views.setViewVisibility(
-                R.id.focus_border,
-                if (!isUrgentOverdue && !isCountdownActive) View.VISIBLE else View.GONE
-            )
+            // Default glass rim is drawn directly in the bitmap; keep colored borders for countdown/overdue
+            views.setViewVisibility(R.id.focus_border, View.GONE)
             views.setViewVisibility(
                 R.id.focus_countdown_border,
                 if (isCountdownActive) View.VISIBLE else View.GONE
@@ -223,7 +227,7 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
                     dueTargetMillis = dueTargetMillis,
                     isUrgentOverdue = isUrgentOverdue,
                     isCountdownActive = isCountdownActive,
-                    isDark = isDark,
+                    isDark = useLightPill,
                     pillTextColor = pillTextColor,
                 )
 

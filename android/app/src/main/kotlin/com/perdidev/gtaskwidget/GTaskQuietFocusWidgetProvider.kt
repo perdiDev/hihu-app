@@ -108,18 +108,25 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
             widgetData.getString(WidgetSnapshot.PAYLOAD_KEY, null)
         )
         val cfg = snapshot.config
-        val isDark = cfg.isDark(context)
-        val bgColor = cfg.backgroundColor(context)
+        val customBase = cfg.customBackgroundBaseColor()
+        val glassPalette = WidgetSurfaceRenderer.paletteForGlass(customBase)
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
+            width = 420,
+            height = 240,
+            opacity = cfg.backgroundOpacity,
+            customBase = customBase,
+            cornerRadiusPx = 44f,
+        )
         val accentColor = cfg.accentColor()
-        val primaryText = if (isDark) Color.parseColor("#F2F2F0") else Color.parseColor("#151514")
+        val primaryText = glassPalette.primaryText
         val mutedText = Color.argb(
-            (0.55 * 255).toInt(),
+            (0.62 * 255).toInt(),
             Color.red(primaryText),
             Color.green(primaryText),
             Color.blue(primaryText),
         )
         val emptyTitleColor = Color.argb(
-            (0.72 * 255).toInt(),
+            (0.78 * 255).toInt(),
             Color.red(primaryText),
             Color.green(primaryText),
             Color.blue(primaryText),
@@ -140,11 +147,8 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_quiet_focus_widget)
-            views.setInt(R.id.quiet_focus_bg, "setColorFilter", bgColor)
-            views.setImageViewResource(
-                R.id.quiet_focus_border,
-                if (isDark) R.drawable.focus_card_border else R.drawable.focus_card_border_light
-            )
+            views.setImageViewBitmap(R.id.quiet_focus_bg, cardBitmap)
+            views.setViewVisibility(R.id.quiet_focus_border, View.GONE)
 
             // Alignment
             views.setInt(R.id.quiet_focus_content, "setGravity", gravity)

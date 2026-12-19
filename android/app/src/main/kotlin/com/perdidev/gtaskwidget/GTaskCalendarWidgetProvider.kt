@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Shader
 import android.net.Uri
 import android.util.TypedValue
@@ -157,7 +156,7 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
         val monthFormat = SimpleDateFormat("MMMM", Locale.getDefault())
         val shortDayFormat = SimpleDateFormat("EEE", Locale.getDefault())
 
-        val cardBitmap = renderGlassCardBitmap(
+        val cardBitmap = WidgetSurfaceRenderer.renderGlassCardBitmap(
             width = 480,
             height = 410,
             opacity = cfg.backgroundOpacity,
@@ -452,64 +451,6 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
         }
     }
 
-    private fun renderGlassCardBitmap(
-        width: Int,
-        height: Int,
-        opacity: Double,
-        customBase: Int?,
-    ): Bitmap {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val alpha = (opacity.coerceIn(0.45, 1.0) * 242.0).roundToInt()
-
-        val topColor = if (customBase != null) {
-            blendColor(customBase, Color.parseColor("#8D95A2"), 0.55f, alpha)
-        } else {
-            Color.argb(alpha, 148, 155, 165)
-        }
-        val midColor = if (customBase != null) {
-            blendColor(customBase, Color.parseColor("#7689A6"), 0.45f, alpha)
-        } else {
-            Color.argb(alpha, 121, 138, 163)
-        }
-        val bottomColor = if (customBase != null) {
-            blendColor(customBase, Color.parseColor("#8CA3C0"), 0.40f, alpha)
-        } else {
-            Color.argb(alpha, 145, 166, 194)
-        }
-
-        val rect = RectF(1f, 1f, width - 1f, height - 1f)
-        val radius = 44f
-
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, width * 0.25f, height.toFloat(),
-                intArrayOf(topColor, midColor, bottomColor),
-                floatArrayOf(0f, 0.56f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRoundRect(rect, radius, radius, bgPaint)
-
-        // Subtle soft glass rim highlight
-        val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2f
-            shader = LinearGradient(
-                0f, 0f, width.toFloat(), height.toFloat(),
-                intArrayOf(
-                    Color.argb(72, 255, 255, 255),
-                    Color.argb(26, 255, 255, 255),
-                    Color.argb(50, 255, 255, 255),
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRoundRect(rect, radius, radius, rimPaint)
-        return bitmap
-    }
-
     private fun renderWeeklyArcBandBitmap(width: Int, height: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -567,13 +508,5 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
         canvas.drawPath(bottomEdge, edgePaint)
 
         return bitmap
-    }
-
-    private fun blendColor(a: Int, b: Int, ratioB: Float, alpha: Int): Int {
-        val ratioA = 1f - ratioB
-        val r = (Color.red(a) * ratioA + Color.red(b) * ratioB).roundToInt().coerceIn(0, 255)
-        val g = (Color.green(a) * ratioA + Color.green(b) * ratioB).roundToInt().coerceIn(0, 255)
-        val bl = (Color.blue(a) * ratioA + Color.blue(b) * ratioB).roundToInt().coerceIn(0, 255)
-        return Color.argb(alpha, r, g, bl)
     }
 }
