@@ -37,7 +37,11 @@ class GTaskMusicSquareWidgetProvider : HomeWidgetProvider() {
         )
         val cfg = snapshot.config
         val hasAccess = WidgetMusicState.isNotificationAccessGranted(context)
-        val music = WidgetMusicState.load(context)
+        val music = if (hasAccess) {
+            GTaskMusicListenerService.syncActiveSession(context)
+        } else {
+            WidgetMusicState.load(context)
+        }
         val artBitmap = if (hasAccess && music.hasArtwork) {
             WidgetMusicState.loadArtworkBitmap(context)
         } else {
@@ -68,7 +72,8 @@ class GTaskMusicSquareWidgetProvider : HomeWidgetProvider() {
         val openIntent = actionIntent(context, GTaskMusicListenerService.ACTION_OPEN_PLAYER, 9204)
 
         val isPlaying = hasAccess && music.hasTrack && music.isPlaying
-        val playIconTint = if (glassPalette.useLightText) Color.parseColor("#0F172A") else Color.WHITE
+        // Play/pause button always uses a solid white circle background.
+        val playIconTint = Color.parseColor("#0F172A")
 
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.gtask_music_square_widget)

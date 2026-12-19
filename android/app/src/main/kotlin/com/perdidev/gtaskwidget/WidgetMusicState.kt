@@ -32,6 +32,9 @@ data class WidgetMusicState(
     val hasTrack: Boolean
         get() = title.isNotBlank()
 
+    val trackKey: String
+        get() = "$packageName|$title|$artist|$album"
+
     fun currentPositionMs(nowMs: Long = System.currentTimeMillis()): Long {
         if (!isPlaying || positionUpdatedAt <= 0L) return positionMs.coerceAtLeast(0L)
         val elapsed = (nowMs - positionUpdatedAt).coerceAtLeast(0L)
