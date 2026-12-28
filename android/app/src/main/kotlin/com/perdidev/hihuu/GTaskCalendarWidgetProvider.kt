@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -31,8 +31,8 @@ import kotlin.math.roundToInt
 class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
 
     companion object {
-        const val ACTION_SET_MODE = "com.perdidev.gtaskwidget.ACTION_CALENDAR_SET_MODE"
-        const val ACTION_SELECT_DAY = "com.perdidev.gtaskwidget.ACTION_CALENDAR_SELECT_DAY"
+        const val ACTION_SET_MODE = "com.perdidev.hihuu.ACTION_CALENDAR_SET_MODE"
+        const val ACTION_SELECT_DAY = "com.perdidev.hihuu.ACTION_CALENDAR_SELECT_DAY"
 
         private const val EXTRA_WIDGET_ID = "appWidgetId"
         private const val EXTRA_MODE = "mode"
@@ -172,12 +172,12 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
         val settingsIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://settings"),
+            Uri.parse("hihuu://settings"),
         )
         val noteIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://quick-add"),
+            Uri.parse("hihuu://quick-add"),
         )
 
         for (appWidgetId in appWidgetIds) {
@@ -222,7 +222,7 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
             val openCalendarIntent = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
-                Uri.parse("gtaskwidget://calendar?date=$selectedIso"),
+                Uri.parse("hihuu://calendar?date=$selectedIso"),
             )
             views.setOnClickPendingIntent(R.id.cal_header_row, openCalendarIntent)
 
@@ -231,7 +231,7 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
             val newEventIntent = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
-                Uri.parse("gtaskwidget://new-event?date=$selectedIso"),
+                Uri.parse("hihuu://new-event?date=$selectedIso"),
             )
             views.setOnClickPendingIntent(R.id.cal_btn_new_event, newEventIntent)
 

@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.content.Context
 import org.json.JSONArray

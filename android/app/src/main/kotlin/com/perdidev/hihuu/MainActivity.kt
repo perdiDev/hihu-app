@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -10,7 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val ALARM_CHANNEL = "com.perdidev.gtaskwidget/alarms"
+        private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
         private const val REQ_POST_NOTIFICATIONS = 4091
     }
 

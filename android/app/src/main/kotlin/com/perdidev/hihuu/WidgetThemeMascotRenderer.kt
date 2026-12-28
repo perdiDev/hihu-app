@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.content.SharedPreferences
 import android.graphics.Canvas
@@ -26,7 +26,7 @@ import kotlin.math.sin
  */
 object WidgetThemeMascotRenderer {
 
-    const val THEME_PRESET_KEY = "gtask_theme_preset"
+    const val THEME_PRESET_KEY = "hihuu_theme_preset"
 
     enum class Expression {
         HAPPY,

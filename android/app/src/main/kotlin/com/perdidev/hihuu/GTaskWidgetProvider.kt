@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -19,7 +19,7 @@ import es.antonborri.home_widget.HomeWidgetProvider
 class GTaskWidgetProvider : HomeWidgetProvider() {
 
     companion object {
-        const val ACTION_TOGGLE_TASK = "com.perdidev.gtaskwidget.ACTION_TOGGLE_TASK"
+        const val ACTION_TOGGLE_TASK = "com.perdidev.hihuu.ACTION_TOGGLE_TASK"
         private const val HOME_WIDGET_BACKGROUND_ACTION =
             "es.antonborri.home_widget.action.BACKGROUND"
     }
@@ -154,12 +154,12 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             // Refresh button -> background sync via home_widget callback
             val refreshIntent = HomeWidgetBackgroundIntent.getBroadcast(
                 context,
-                Uri.parse("gtaskwidget://refresh")
+                Uri.parse("hihuu://refresh")
             )
             views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshIntent)
 
             // Quick-add button -> opens Flutter app straight into TaskEditorSheet
-            val quickAddUri = Uri.parse("gtaskwidget://quick-add?listId=${snapshot.listId}")
+            val quickAddUri = Uri.parse("hihuu://quick-add?listId=${snapshot.listId}")
             val quickAddIntent = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
@@ -171,7 +171,7 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             val settingsIntent = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
-                Uri.parse("gtaskwidget://settings")
+                Uri.parse("hihuu://settings")
             )
             views.setOnClickPendingIntent(R.id.widget_btn_settings, settingsIntent)
 
@@ -179,7 +179,7 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             val openAppIntent = HomeWidgetLaunchIntent.getActivity(
                 context,
                 MainActivity::class.java,
-                Uri.parse("gtaskwidget://open")
+                Uri.parse("hihuu://open")
             )
             views.setOnClickPendingIntent(R.id.widget_title, openAppIntent)
             views.setOnClickPendingIntent(R.id.widget_empty_view, openAppIntent)

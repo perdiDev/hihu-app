@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.content.ComponentName
 import android.content.Context
@@ -50,7 +50,7 @@ data class WidgetMusicState(
     }
 
     companion object {
-        private const val PREFS_NAME = "gtask_widget_music_state"
+        private const val PREFS_NAME = "hihuu_music_state"
         private const val KEY_TITLE = "title"
         private const val KEY_ARTIST = "artist"
         private const val KEY_ALBUM = "album"

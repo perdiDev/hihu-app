@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.content.Context
 import android.content.Intent
@@ -12,7 +12,7 @@ import es.antonborri.home_widget.HomeWidgetPlugin
 
 class GTaskWidgetService : RemoteViewsService() {
     companion object {
-        const val EXTRA_MODE = "com.perdidev.gtaskwidget.EXTRA_MODE"
+        const val EXTRA_MODE = "com.perdidev.hihuu.EXTRA_MODE"
         const val MODE_ALL = "all"
         const val MODE_DUE = "due"
     }
@@ -122,7 +122,7 @@ private class GTaskRemoteViewsFactory(
 
         // Fill-in intent to toggle completion in background via HomeWidgetBackgroundIntent
         val toggleUri = Uri.parse(
-            "gtaskwidget://toggle?listId=${Uri.encode(task.taskListId)}" +
+            "hihuu://toggle?listId=${Uri.encode(task.taskListId)}" +
                 "&taskId=${Uri.encode(task.id)}" +
                 "&completed=${!task.isCompleted}"
         )

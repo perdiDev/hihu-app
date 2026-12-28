@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -23,7 +23,7 @@ import kotlin.math.abs
 class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
 
     companion object {
-        const val ACTION_QUIET_FOCUS_TICK = "com.perdidev.gtaskwidget.ACTION_QUIET_FOCUS_TICK"
+        const val ACTION_QUIET_FOCUS_TICK = "com.perdidev.hihuu.ACTION_QUIET_FOCUS_TICK"
         private const val ALARM_REQUEST_CODE = 8421
 
         fun refreshAndReschedule(context: Context) {
@@ -188,7 +188,7 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
                 val openIntent = HomeWidgetLaunchIntent.getActivity(
                     context,
                     MainActivity::class.java,
-                    Uri.parse("gtaskwidget://open")
+                    Uri.parse("hihuu://open")
                 )
                 views.setOnClickPendingIntent(R.id.quiet_focus_content, openIntent)
             } else if (selectedTask == null) {
@@ -201,9 +201,9 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
                 }
 
                 val listUri = if (!cfg.quietFocusCategoryId.isNullOrBlank()) {
-                    Uri.parse("gtaskwidget://list?listId=${Uri.encode(cfg.quietFocusCategoryId)}")
+                    Uri.parse("hihuu://list?listId=${Uri.encode(cfg.quietFocusCategoryId)}")
                 } else {
-                    Uri.parse("gtaskwidget://open")
+                    Uri.parse("hihuu://open")
                 }
                 val openIntent = HomeWidgetLaunchIntent.getActivity(
                     context,
@@ -281,7 +281,7 @@ class GTaskQuietFocusWidgetProvider : HomeWidgetProvider() {
 
                 // Tap opens task detail directly (never conflicts with Focus Pin's tap-to-complete)
                 val taskUri = Uri.parse(
-                    "gtaskwidget://task?listId=${Uri.encode(selectedTask.taskListId)}" +
+                    "hihuu://task?listId=${Uri.encode(selectedTask.taskListId)}" +
                         "&taskId=${Uri.encode(selectedTask.id)}"
                 )
                 val openTaskIntent = HomeWidgetLaunchIntent.getActivity(

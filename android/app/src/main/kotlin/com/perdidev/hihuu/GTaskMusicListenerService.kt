@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.Notification
 import android.appwidget.AppWidgetManager
@@ -121,10 +121,10 @@ class GTaskMusicListenerService : NotificationListenerService() {
     }
 
     companion object {
-        const val ACTION_PLAY_PAUSE = "com.perdidev.gtaskwidget.ACTION_MUSIC_PLAY_PAUSE"
-        const val ACTION_NEXT = "com.perdidev.gtaskwidget.ACTION_MUSIC_NEXT"
-        const val ACTION_PREV = "com.perdidev.gtaskwidget.ACTION_MUSIC_PREV"
-        const val ACTION_OPEN_PLAYER = "com.perdidev.gtaskwidget.ACTION_MUSIC_OPEN_PLAYER"
+        const val ACTION_PLAY_PAUSE = "com.perdidev.hihuu.ACTION_MUSIC_PLAY_PAUSE"
+        const val ACTION_NEXT = "com.perdidev.hihuu.ACTION_MUSIC_NEXT"
+        const val ACTION_PREV = "com.perdidev.hihuu.ACTION_MUSIC_PREV"
+        const val ACTION_OPEN_PLAYER = "com.perdidev.hihuu.ACTION_MUSIC_OPEN_PLAYER"
 
         private fun pickBestController(controllers: List<MediaController>): MediaController? {
             return controllers.firstOrNull {

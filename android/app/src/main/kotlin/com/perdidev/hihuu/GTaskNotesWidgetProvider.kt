@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -28,7 +28,7 @@ data class NotesWidgetSnapshot(
     val notes: List<WidgetNoteItem> = emptyList(),
 ) {
     companion object {
-        const val PAYLOAD_KEY = "gtask_notes_widget_payload"
+        const val PAYLOAD_KEY = "hihuu_notes_widget_payload"
 
         fun fromJson(raw: String?): NotesWidgetSnapshot {
             if (raw.isNullOrBlank()) return NotesWidgetSnapshot()
@@ -141,12 +141,12 @@ class GTaskNotesWidgetProvider : HomeWidgetProvider() {
         val openNotesIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://notes"),
+            Uri.parse("hihuu://notes"),
         )
         val newNoteIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://new-note"),
+            Uri.parse("hihuu://new-note"),
         )
 
         for (appWidgetId in appWidgetIds) {
@@ -225,7 +225,7 @@ class GTaskNotesWidgetProvider : HomeWidgetProvider() {
                         val noteIntent = HomeWidgetLaunchIntent.getActivity(
                             context,
                             MainActivity::class.java,
-                            Uri.parse("gtaskwidget://note?noteId=${Uri.encode(item.id)}"),
+                            Uri.parse("hihuu://note?noteId=${Uri.encode(item.id)}"),
                         )
                         views.setOnClickPendingIntent(slot.row, noteIntent)
                     } else {

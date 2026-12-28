@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.Manifest
 import android.app.AlarmManager
@@ -30,9 +30,9 @@ object TaskAlarmScheduler {
     const val EXTRA_USE_ALARM_CLOCK = "extra_use_alarm_clock"
     const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
 
-    const val ACTION_FIRE_ALARM = "com.perdidev.gtaskwidget.ACTION_FIRE_ALARM"
-    const val ACTION_SNOOZE = "com.perdidev.gtaskwidget.ACTION_SNOOZE"
-    const val ACTION_DONE = "com.perdidev.gtaskwidget.ACTION_DONE"
+    const val ACTION_FIRE_ALARM = "com.perdidev.hihuu.ACTION_FIRE_ALARM"
+    const val ACTION_SNOOZE = "com.perdidev.hihuu.ACTION_SNOOZE"
+    const val ACTION_DONE = "com.perdidev.hihuu.ACTION_DONE"
 
     fun notificationIdFor(taskId: String): Int {
         // Keep IDs positive and well inside signed 32-bit int range, avoiding 0.
@@ -145,7 +145,7 @@ object TaskAlarmScheduler {
         taskListId: String,
     ): PendingIntent {
         val uri = Uri.Builder()
-            .scheme("gtaskwidget")
+            .scheme("hihuu")
             .authority("task")
             .appendQueryParameter("taskId", taskId)
             .appendQueryParameter("listId", taskListId)

@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -45,12 +45,12 @@ class GTaskTodayWidgetProvider : HomeWidgetProvider() {
 
         val refreshIntent = HomeWidgetBackgroundIntent.getBroadcast(
             context,
-            Uri.parse("gtaskwidget://refresh")
+            Uri.parse("hihuu://refresh")
         )
         val openAppIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://open")
+            Uri.parse("hihuu://open")
         )
 
         for (appWidgetId in appWidgetIds) {

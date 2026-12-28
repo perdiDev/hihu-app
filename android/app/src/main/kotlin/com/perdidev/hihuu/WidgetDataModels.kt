@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -163,7 +163,7 @@ data class WidgetSnapshot(
         }
 
     companion object {
-        const val PAYLOAD_KEY = "gtask_widget_payload"
+        const val PAYLOAD_KEY = "hihuu_payload"
 
         fun fromJson(raw: String?): WidgetSnapshot {
             if (raw.isNullOrBlank()) return WidgetSnapshot()

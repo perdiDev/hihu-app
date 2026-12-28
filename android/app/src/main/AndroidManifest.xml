@@ -35,7 +35,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="gtaskwidget" />
+                <data android:scheme="hihuu" />
             </intent-filter>
         </activity>
 
@@ -46,8 +46,8 @@
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_TOGGLE_TASK" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_REFRESH" />
+                <action android:name="com.perdidev.hihuu.ACTION_TOGGLE_TASK" />
+                <action android:name="com.perdidev.hihuu.ACTION_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -61,7 +61,7 @@
             android:label="@string/widget_focus_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_TOGGLE_FOCUS" />
+                <action android:name="com.perdidev.hihuu.ACTION_TOGGLE_FOCUS" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -75,7 +75,7 @@
             android:label="@string/widget_quiet_focus_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_QUIET_FOCUS_TICK" />
+                <action android:name="com.perdidev.hihuu.ACTION_QUIET_FOCUS_TICK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -128,8 +128,8 @@
             android:label="@string/widget_calendar_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_CALENDAR_SET_MODE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_CALENDAR_SELECT_DAY" />
+                <action android:name="com.perdidev.hihuu.ACTION_CALENDAR_SET_MODE" />
+                <action android:name="com.perdidev.hihuu.ACTION_CALENDAR_SELECT_DAY" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -208,10 +208,10 @@
             android:label="@string/widget_music_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PLAY_PAUSE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_NEXT" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PREV" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_OPEN_PLAYER" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_PLAY_PAUSE" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_NEXT" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_PREV" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_OPEN_PLAYER" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -225,10 +225,10 @@
             android:label="@string/widget_music_square_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PLAY_PAUSE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_NEXT" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_PREV" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_MUSIC_OPEN_PLAYER" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_PLAY_PAUSE" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_NEXT" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_PREV" />
+                <action android:name="com.perdidev.hihuu.ACTION_MUSIC_OPEN_PLAYER" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -270,7 +270,7 @@
             android:name=".TaskAlarmReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.perdidev.gtaskwidget.ACTION_FIRE_ALARM" />
+                <action android:name="com.perdidev.hihuu.ACTION_FIRE_ALARM" />
             </intent-filter>
         </receiver>
 
@@ -278,8 +278,8 @@
             android:name=".TaskAlarmActionReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.perdidev.gtaskwidget.ACTION_SNOOZE" />
-                <action android:name="com.perdidev.gtaskwidget.ACTION_DONE" />
+                <action android:name="com.perdidev.hihuu.ACTION_SNOOZE" />
+                <action android:name="com.perdidev.hihuu.ACTION_DONE" />
             </intent-filter>
         </receiver>
 

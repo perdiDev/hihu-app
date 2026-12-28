@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -39,7 +39,7 @@ class GTaskTimeSquareWidgetProvider : HomeWidgetProvider() {
         val openAppIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://open"),
+            Uri.parse("hihuu://open"),
         )
 
         val hourVariants = mapOf(

@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -42,16 +42,16 @@ class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
         val addNormalIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://quick-add?listId=$listParam")
+            Uri.parse("hihuu://quick-add?listId=$listParam")
         )
         val addUrgentIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://quick-add?listId=$listParam&priority=high")
+            Uri.parse("hihuu://quick-add?listId=$listParam&priority=high")
         )
         val refreshIntent = HomeWidgetBackgroundIntent.getBroadcast(
             context,
-            Uri.parse("gtaskwidget://refresh")
+            Uri.parse("hihuu://refresh")
         )
 
         for (appWidgetId in appWidgetIds) {

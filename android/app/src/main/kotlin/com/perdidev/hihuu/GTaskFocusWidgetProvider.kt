@@ -1,4 +1,4 @@
-package com.perdidev.gtaskwidget
+package com.perdidev.hihuu
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 class GTaskFocusWidgetProvider : HomeWidgetProvider() {
 
     companion object {
-        const val ACTION_TOGGLE_FOCUS = "com.perdidev.gtaskwidget.ACTION_TOGGLE_FOCUS"
+        const val ACTION_TOGGLE_FOCUS = "com.perdidev.hihuu.ACTION_TOGGLE_FOCUS"
         private const val HOME_WIDGET_BACKGROUND_ACTION =
             "es.antonborri.home_widget.action.BACKGROUND"
 
@@ -178,7 +178,7 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
         val openAppIntent = HomeWidgetLaunchIntent.getActivity(
             context,
             MainActivity::class.java,
-            Uri.parse("gtaskwidget://open")
+            Uri.parse("hihuu://open")
         )
 
         val quoteIndex = abs(
@@ -270,7 +270,7 @@ class GTaskFocusWidgetProvider : HomeWidgetProvider() {
 
                 // Tap anywhere -> complete & advance queue
                 val toggleUri = Uri.parse(
-                    "gtaskwidget://toggle?listId=${Uri.encode(task.taskListId)}" +
+                    "hihuu://toggle?listId=${Uri.encode(task.taskListId)}" +
                         "&taskId=${Uri.encode(task.id)}" +
                         "&completed=true"
                 )
