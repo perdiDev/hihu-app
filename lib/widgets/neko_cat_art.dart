@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Cute chibi peeking kitten drawn as crisp vector art so it scales cleanly
 /// at any DPI and automatically adapts to light/dark modes and custom colors.

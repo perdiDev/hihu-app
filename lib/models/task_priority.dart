@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Priority levels stored inside Google Tasks `notes` as a lightweight tag
 /// (`[P1]`, `[P2]`, `[P3]`) because the Google Tasks API v1 does not have a

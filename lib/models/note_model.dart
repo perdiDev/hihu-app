@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Curated, calm background tints for note cards.
 /// Kept subtle so they stay harmonious across both light and dark themes.
