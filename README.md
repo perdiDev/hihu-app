@@ -56,7 +56,7 @@ lib/
 
 android/app/src/main/
 ├── AndroidManifest.xml
-├── kotlin/com/perdidev/gtaskwidget/
+├── kotlin/com/perdidev/hihuu/
 │   ├── MainActivity.kt
 │   ├── WidgetDataModels.kt
 │   ├── GTaskWidgetProvider.kt         # HomeWidgetProvider & PendingIntents
@@ -85,7 +85,7 @@ Karena aplikasi ini langsung menggunakan **Google Tasks API (OAuth2)**:
    keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
    ```
 5. Buat **OAuth client ID** bertipe **Android** di *APIs & Services → Credentials*:
-   - **Package name**: `com.perdidev.gtaskwidget`
+   - **Package name**: `com.perdidev.hihuu`
    - **SHA-1 certificate fingerprint**: hasil dari langkah 4.
 6. Buat **OAuth client ID** bertipe **Web application** (wajib untuk `google_sign_in` v7+ di Android):
    - Di halaman *Credentials* yang sama, klik **Create Credentials → OAuth client ID → Web application**.
