@@ -1,13 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/focus_controller.dart';
+import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
+import '../services/backup_service.dart';
+import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/note_lock_dialog.dart';
 import '../widgets/theme_preview_card.dart';
 import 'alarm_settings_screen.dart';
+import 'app_icon_settings_screen.dart';
+import 'onboarding_screen.dart';
 import 'theme_settings_screen.dart';
+import 'widget_settings_screen.dart';
 
 /// Unified Settings screen: theme & appearance preview, account profile,
 /// connected Google services, sync overview, and sign out.
@@ -244,6 +253,154 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
 
+          const SizedBox(height: 12),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AppIconSettingsScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: shape.cardDecoration(
+                          palette,
+                          radiusOverride: shape.chipRadius.clamp(3, 12),
+                          colorOverride: palette.accent.withValues(alpha: 0.14),
+                          borderColorOverride:
+                              palette.accent.withValues(alpha: 0.3),
+                          showShadow: false,
+                        ),
+                        child: Icon(
+                          Icons.apps_rounded,
+                          size: 18,
+                          color: palette.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'App icon',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Pilih 9 variasi icon dino',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WidgetSettingsScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: shape.cardDecoration(
+                          palette,
+                          radiusOverride: shape.chipRadius.clamp(3, 12),
+                          colorOverride: palette.accent.withValues(alpha: 0.14),
+                          borderColorOverride:
+                              palette.accent.withValues(alpha: 0.3),
+                          showShadow: false,
+                        ),
+                        child: Icon(
+                          Icons.widgets_outlined,
+                          size: 18,
+                          color: palette.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Widget',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Atur tampilan dan ukuran widget layar utama',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
@@ -409,6 +566,170 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.event_note_outlined,
                   title: 'Synced calendars',
                   value: '${calendar.calendars.length}',
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('DATA & BACKUP', style: theme.textTheme.labelSmall),
+          ),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.upload_file_rounded,
+                    size: 20,
+                    color: palette.textSecondary,
+                  ),
+                  title: const Text('Export backup (JSON)'),
+                  subtitle: const Text('Salin backup notes & sesi fokus'),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: palette.textMuted,
+                    size: 20,
+                  ),
+                  onTap: () async {
+                    final uid = tasks.currentUserId;
+                    if (uid == null) return;
+                    final jsonStr =
+                        await BackupService().exportBackupJson(uid);
+                    await Clipboard.setData(ClipboardData(text: jsonStr));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Backup JSON disalin ke clipboard.'),
+                      ),
+                    );
+                  },
+                ),
+                Divider(height: 1, color: palette.hairline, indent: 54),
+                ListTile(
+                  leading: Icon(
+                    Icons.download_rounded,
+                    size: 20,
+                    color: palette.textSecondary,
+                  ),
+                  title: const Text('Import backup (JSON)'),
+                  subtitle: const Text('Pulihkan dari teks JSON'),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: palette.textMuted,
+                    size: 20,
+                  ),
+                  onTap: () async {
+                    final uid = tasks.currentUserId;
+                    if (uid == null) return;
+                    final ctrl = TextEditingController();
+                    final raw = await showDialog<String>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Import Backup JSON'),
+                        content: TextField(
+                          controller: ctrl,
+                          maxLines: 6,
+                          decoration: const InputDecoration(
+                            hintText: 'Tempel JSON backup di sini...',
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Batal'),
+                          ),
+                          FilledButton(
+                            onPressed: () =>
+                                Navigator.of(ctx).pop(ctrl.text.trim()),
+                            child: const Text('Import'),
+                          ),
+                        ],
+                      ),
+                    );
+                    ctrl.dispose();
+                    if (raw == null || raw.isEmpty) return;
+                    try {
+                      final result =
+                          await BackupService().importBackupJson(uid, raw);
+                      if (!context.mounted) return;
+                      await context
+                          .read<NotesController>()
+                          .initializeIfNeeded(userId: uid);
+                      if (!context.mounted) return;
+                      await context.read<FocusController>().refreshStats();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Berhasil import ${result.notesCount} note & ${result.focusSessionsCount} sesi fokus.',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Gagal import backup: $e')),
+                      );
+                    }
+                  },
+                ),
+                Divider(height: 1, color: palette.hairline, indent: 54),
+                ListTile(
+                  leading: Icon(
+                    Icons.lock_outline_rounded,
+                    size: 20,
+                    color: palette.textSecondary,
+                  ),
+                  title: const Text('PIN Lock Notes'),
+                  subtitle: const Text('Kunci catatan pribadi dengan PIN'),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: palette.textMuted,
+                    size: 20,
+                  ),
+                  onTap: () async {
+                    final enabled = await NoteLockService.isEnabled();
+                    if (!context.mounted) return;
+                    if (enabled) {
+                      final verified =
+                          await NoteLockDialog.promptVerifyPin(context);
+                      if (!verified || !context.mounted) return;
+                      await NoteLockService.disable();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('PIN Lock Notes dinonaktifkan.'),
+                        ),
+                      );
+                    } else {
+                      final saved = await NoteLockDialog.promptSetPin(context);
+                      if (!saved || !context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('PIN Lock Notes berhasil diaktifkan.'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                Divider(height: 1, color: palette.hairline, indent: 54),
+                ListTile(
+                  leading: Icon(
+                    Icons.auto_stories_outlined,
+                    size: 20,
+                    color: palette.textSecondary,
+                  ),
+                  title: const Text('Lihat Onboarding'),
+                  subtitle: const Text('Panduan singkat fitur aplikasi'),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: palette.textMuted,
+                    size: 20,
+                  ),
+                  onTap: () => OnboardingScreen.open(context),
                 ),
               ],
             ),
