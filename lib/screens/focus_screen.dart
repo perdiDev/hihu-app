@@ -1,0 +1,924 @@
+import 'dart:math' as math;
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../models/focus_session_model.dart';
+import '../providers/focus_controller.dart';
+import '../providers/tasks_controller.dart';
+import '../theme/app_theme.dart';
+
+class FocusScreen extends StatefulWidget {
+  const FocusScreen({super.key});
+
+  static Future<void> open(
+    BuildContext context, {
+    String? taskId,
+    String? taskTitle,
+  }) async {
+    final focus = context.read<FocusController>();
+    final uid = context.read<TasksController>().currentUserId;
+    await focus.initializeIfNeeded(userId: uid);
+    if (taskId != null && taskTitle != null) {
+      focus.attachTask(id: taskId, title: taskTitle);
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'focus_timer'),
+        builder: (_) => const FocusScreen(),
+      ),
+    );
+  }
+
+  @override
+  State<FocusScreen> createState() => _FocusScreenState();
+}
+
+class _FocusScreenState extends State<FocusScreen> {
+  bool _showFocusMinutesChart = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final uid = context.read<TasksController>().currentUserId;
+      context.read<FocusController>().initializeIfNeeded(userId: uid);
+    });
+  }
+
+  String _formatClock(int totalSeconds) {
+    final m = totalSeconds ~/ 60;
+    final s = totalSeconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _pickTask(FocusController focus) async {
+    final tasks = context
+        .read<TasksController>()
+        .allTasks
+        .where((t) => !t.isCompleted)
+        .toList();
+
+    final palette = context.palette;
+    final selected = await showModalBottomSheet<String?>(
+      context: context,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pilih Task untuk Fokus',
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: palette.textPrimary,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              if (tasks.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text(
+                      'Tidak ada task aktif saat ini.',
+                      style: TextStyle(color: palette.textMuted),
+                    ),
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: tasks.length,
+                    itemBuilder: (_, i) {
+                      final t = tasks[i];
+                      final isSelected = t.id == focus.activeTaskId;
+                      return ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        selected: isSelected,
+                        leading: Icon(
+                          isSelected
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: isSelected
+                              ? palette.accent
+                              : palette.textMuted,
+                          size: 20,
+                        ),
+                        title: Text(
+                          t.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: palette.textPrimary),
+                        ),
+                        onTap: () => Navigator.of(ctx).pop(t.id),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected == null) return;
+    final match = tasks.where((t) => t.id == selected).firstOrNull;
+    if (match != null) {
+      focus.attachTask(id: match.id, title: match.title);
+    }
+  }
+
+  Future<void> _showDurationDialog(FocusController focus) async {
+    final palette = context.palette;
+    int focusMin = focus.durationFor(FocusTimerMode.focus);
+    int shortMin = focus.durationFor(FocusTimerMode.shortBreak);
+    int longMin = focus.durationFor(FocusTimerMode.longBreak);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: palette.surface,
+          title: const Text('Durasi Timer'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _DurationSliderRow(
+                label: 'Focus',
+                value: focusMin,
+                min: 5,
+                max: 60,
+                onChanged: (v) => setDialogState(() => focusMin = v),
+              ),
+              _DurationSliderRow(
+                label: 'Short Break',
+                value: shortMin,
+                min: 1,
+                max: 20,
+                onChanged: (v) => setDialogState(() => shortMin = v),
+              ),
+              _DurationSliderRow(
+                label: 'Long Break',
+                value: longMin,
+                min: 5,
+                max: 45,
+                onChanged: (v) => setDialogState(() => longMin = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                focus.setDurationMinutes(FocusTimerMode.focus, focusMin);
+                focus.setDurationMinutes(FocusTimerMode.shortBreak, shortMin);
+                focus.setDurationMinutes(FocusTimerMode.longBreak, longMin);
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+
+    return Consumer<FocusController>(
+      builder: (context, focus, _) {
+        final msg = focus.lastCompletedMessage;
+        if (msg != null) {
+          focus.consumeCompletedMessage();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(msg)),
+            );
+          });
+        }
+
+        final stats = focus.stats;
+
+        return Scaffold(
+          backgroundColor: palette.canvas,
+          appBar: AppBar(
+            title: const Text('Focus & Statistik'),
+            actions: [
+              IconButton(
+                tooltip: 'Atur durasi',
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: () => _showDurationDialog(focus),
+              ),
+            ],
+          ),
+          body: RefreshIndicator(
+            onRefresh: focus.refreshStats,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                // Mode switcher
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: shape.cardDecoration(palette, showShadow: false),
+                  child: Row(
+                    children: FocusTimerMode.values.map((m) {
+                      final selected = focus.mode == m;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => focus.setMode(m),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? palette.accent
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              m.label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected
+                                    ? palette.onAccent
+                                    : palette.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Timer card
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
+                  ),
+                  decoration: shape.cardDecoration(palette),
+                  child: Column(
+                    children: [
+                      // Linked task chip
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _pickTask(focus),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: palette.hairline),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                focus.activeTaskTitle != null
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.add_task_rounded,
+                                size: 15,
+                                color: palette.accent,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  focus.activeTaskTitle ?? 'Tautkan task',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (focus.activeTaskTitle != null) ...[
+                                const SizedBox(width: 4),
+                                GestureDetector(
+                                  onTap: focus.detachTask,
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 14,
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Circular timer ring
+                      SizedBox(
+                        width: 210,
+                        height: 210,
+                        child: CustomPaint(
+                          painter: _TimerRingPainter(
+                            progress: focus.progress,
+                            trackColor: palette.surfaceSubtle,
+                            progressColor: focus.mode == FocusTimerMode.focus
+                                ? palette.accent
+                                : const Color(0xFF10B981),
+                          ),
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _formatClock(focus.remainingSeconds),
+                                  style: TextStyle(
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    letterSpacing: -1,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  focus.mode.label,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Pomodoro cycle dots
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(4, (i) {
+                          final filled = i < focus.completedPomodorosInCycle;
+                          return Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: filled
+                                  ? palette.accent
+                                  : palette.surfaceSubtle,
+                              border: Border.all(
+                                color: filled
+                                    ? palette.accent
+                                    : palette.hairline,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 22),
+
+                      // Controls
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton.filledTonal(
+                            tooltip: 'Reset',
+                            onPressed: focus.reset,
+                            icon: const Icon(Icons.replay_rounded),
+                          ),
+                          const SizedBox(width: 16),
+                          SizedBox(
+                            height: 54,
+                            child: FilledButton.icon(
+                              onPressed: focus.startOrPause,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: palette.accent,
+                                foregroundColor: palette.onAccent,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                ),
+                              ),
+                              icon: Icon(
+                                focus.isRunning
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: 26,
+                              ),
+                              label: Text(
+                                focus.isRunning ? 'Jeda' : 'Mulai',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          IconButton.filledTonal(
+                            tooltip: 'Lewati sesi',
+                            onPressed: focus.skip,
+                            icon: const Icon(Icons.skip_next_rounded),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // Stats & Streak header
+                Text(
+                  'Statistik & Streak',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: palette.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: 12),
+
+                // Streak row
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.local_fire_department_rounded,
+                        iconColor: const Color(0xFFF97316),
+                        value: '${stats.currentStreakDays} hari',
+                        label: 'Streak Saat Ini',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.emoji_events_rounded,
+                        iconColor: const Color(0xFFEAB308),
+                        value: '${stats.bestStreakDays} hari',
+                        label: 'Streak Terbaik',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // Today row
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.timer_rounded,
+                        iconColor: palette.accent,
+                        value: '${stats.todayFocusMinutes} mnt',
+                        label: 'Fokus Hari Ini',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.task_alt_rounded,
+                        iconColor: const Color(0xFF10B981),
+                        value: '${stats.todayCompletedTasks} task',
+                        label: 'Selesai Hari Ini',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // 7-day activity chart
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: shape.cardDecoration(palette),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '7 Hari Terakhir',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                          _ChartToggleChip(
+                            label: 'Fokus',
+                            selected: _showFocusMinutesChart,
+                            onTap: () =>
+                                setState(() => _showFocusMinutesChart = true),
+                          ),
+                          const SizedBox(width: 6),
+                          _ChartToggleChip(
+                            label: 'Task',
+                            selected: !_showFocusMinutesChart,
+                            onTap: () =>
+                                setState(() => _showFocusMinutesChart = false),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _showFocusMinutesChart
+                            ? 'Total minggu ini: ${stats.weekFocusMinutes} menit'
+                            : 'Total minggu ini: ${stats.weekCompletedTasks} task selesai',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _WeeklyBarChart(
+                        points: stats.last7Days,
+                        showFocusMinutes: _showFocusMinutesChart,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Recent sessions
+                if (stats.recentSessions.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    'Sesi Fokus Terakhir',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: palette.textPrimary,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final s in stats.recentSessions.take(5))
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: shape.cardDecoration(
+                        palette,
+                        showShadow: false,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.timelapse_rounded,
+                            size: 18,
+                            color: palette.accent,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.taskTitle ?? 'Sesi fokus bebas',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat('d MMM · HH:mm')
+                                      .format(s.completedAt),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '${s.durationMinutes} mnt',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: palette.accent,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TimerRingPainter extends CustomPainter {
+  const _TimerRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  final double progress;
+  final Color trackColor;
+  final Color progressColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 10;
+    const strokeWidth = 10.0;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final progressPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+    final sweep = 2 * math.pi * progress.clamp(0.0, 1.0);
+    if (sweep > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        sweep,
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TimerRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.progressColor != progressColor;
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: shape.cardDecoration(palette),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 20, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: palette.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartToggleChip extends StatelessWidget {
+  const _ChartToggleChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? palette.accent : palette.surfaceSubtle,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? palette.onAccent : palette.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyBarChart extends StatelessWidget {
+  const _WeeklyBarChart({
+    required this.points,
+    required this.showFocusMinutes,
+  });
+
+  final List<DailyProductivityPoint> points;
+  final bool showFocusMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    if (points.isEmpty) {
+      return SizedBox(
+        height: 110,
+        child: Center(
+          child: Text(
+            'Belum ada data minggu ini.',
+            style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+          ),
+        ),
+      );
+    }
+
+    final maxValue = points.fold<int>(
+      1,
+      (prev, p) {
+        final v = showFocusMinutes ? p.focusMinutes : p.completedTasks;
+        return v > prev ? v : prev;
+      },
+    );
+    final today = DateTime.now();
+
+    return SizedBox(
+      height: 124,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: points.map((p) {
+          final value = showFocusMinutes ? p.focusMinutes : p.completedTasks;
+          final ratio = value / maxValue;
+          final isToday = p.date.year == today.year &&
+              p.date.month == today.month &&
+              p.date.day == today.day;
+
+          return Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  value > 0 ? '$value' : '',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  width: 22,
+                  height: math.max(6, ratio * 74),
+                  decoration: BoxDecoration(
+                    color: value == 0
+                        ? palette.surfaceSubtle
+                        : isToday
+                            ? palette.accent
+                            : palette.accent.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  DateFormat('E').format(p.date).substring(0, 2),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                    color: isToday ? palette.textPrimary : palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _DurationSliderRow extends StatelessWidget {
+  const _DurationSliderRow({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text('$value mnt'),
+          ],
+        ),
+        Slider(
+          value: value.toDouble(),
+          min: min.toDouble(),
+          max: max.toDouble(),
+          divisions: max - min,
+          onChanged: (v) => onChanged(v.round()),
+        ),
+      ],
+    );
+  }
+}

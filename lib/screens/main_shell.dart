@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/calendar_controller.dart';
@@ -9,13 +9,13 @@ import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
+import 'focus_screen.dart';
 import 'home_screen.dart';
 import 'notes_screen.dart';
 import 'settings_screen.dart';
-import 'widget_settings_screen.dart';
 
 /// Root navigation shell with tab order:
-/// 0: Todo | 1: Calendar | 2: Widget | 3: Note | 4: Setting
+/// 0: Todo | 1: Calendar | 2: Focus | 3: Note | 4: Setting
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
 
@@ -45,9 +45,9 @@ class _MainShellState extends State<MainShell> {
       activeIcon: Icons.calendar_today_rounded,
     ),
     _NavItemData(
-      label: 'Widget',
-      icon: Icons.widgets_outlined,
-      activeIcon: Icons.widgets_rounded,
+      label: 'Focus',
+      icon: Icons.timer_outlined,
+      activeIcon: Icons.timer_rounded,
     ),
     _NavItemData(
       label: 'Note',
@@ -225,7 +225,7 @@ class _MainShellState extends State<MainShell> {
         children: const [
           HomeScreen(),
           CalendarScreen(),
-          WidgetSettingsScreen(),
+          FocusScreen(),
           NotesScreen(),
           SettingsScreen(),
         ],
