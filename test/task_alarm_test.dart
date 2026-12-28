@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/task_alarm_config.dart';
-import 'package:gtask_widget/models/task_item_model.dart';
-import 'package:gtask_widget/models/task_priority.dart';
-import 'package:gtask_widget/services/task_alarm_service.dart';
+import 'package:hihuu/models/task_alarm_config.dart';
+import 'package:hihuu/models/task_item_model.dart';
+import 'package:hihuu/models/task_priority.dart';
+import 'package:hihuu/services/task_alarm_service.dart';
 
 class _FakeAlarmBackend implements TaskAlarmBackend {
   List<ScheduledTaskAlarm> lastReconciled = const [];

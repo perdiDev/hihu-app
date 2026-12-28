@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:googleapis/calendar/v3.dart' as gcal;
-import 'package:gtask_widget/models/calendar_event_model.dart';
+import 'package:hihuu/models/calendar_event_model.dart';
 
 void main() {
   group('CalendarEventModel', () {

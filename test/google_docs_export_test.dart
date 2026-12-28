@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/note_model.dart';
-import 'package:gtask_widget/services/google_docs_export_service.dart';
+import 'package:hihuu/models/note_model.dart';
+import 'package:hihuu/services/google_docs_export_service.dart';
 
 void main() {
   group('GoogleDocsExportService.buildNoteHtml', () {

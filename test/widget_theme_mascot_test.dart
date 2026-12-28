@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/app_theme_preset.dart';
-import 'package:gtask_widget/models/widget_config.dart';
-import 'package:gtask_widget/widgets/widget_theme_mascot.dart';
+import 'package:hihuu/models/app_theme_preset.dart';
+import 'package:hihuu/models/widget_config.dart';
+import 'package:hihuu/widgets/widget_theme_mascot.dart';
 
 void main() {
   group('Widget theme mascots', () {

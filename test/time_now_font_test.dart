@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/widget_config.dart';
+import 'package:hihuu/models/widget_config.dart';
 
 void main() {
   group('WidgetConfig Time Now font option', () {

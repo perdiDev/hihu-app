@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/user_session.dart';
+import 'package:hihuu/models/user_session.dart';
 
 void main() {
   group('UserSession', () {

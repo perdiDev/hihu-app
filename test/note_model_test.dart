@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/note_model.dart';
+import 'package:hihuu/models/note_model.dart';
 
 void main() {
   group('NoteModel', () {

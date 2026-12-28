@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gtask_widget/models/app_theme_preset.dart';
-import 'package:gtask_widget/theme/app_theme.dart';
+import 'package:hihuu/models/app_theme_preset.dart';
+import 'package:hihuu/theme/app_theme.dart';
 
 void main() {
   group('AppThemePreset', () {
