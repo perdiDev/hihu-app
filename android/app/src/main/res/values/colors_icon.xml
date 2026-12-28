@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#00100F</color>
+    <color name="ic_bg_kedip_hitam">#00100F</color>
+    <color name="ic_bg_berpikir_krem">#E9D8C4</color>
+    <color name="ic_bg_tidur_malam">#6C4B42</color>
+    <color name="ic_bg_melet_full_kuning">#FBC354</color>
+    <color name="ic_bg_kaget_meteor">#2C2626</color>
+    <color name="ic_bg_ceria_pesta">#343629</color>
+    <color name="ic_bg_senang_biru">#3189EB</color>
+    <color name="ic_bg_keren_jempol">#1B2A47</color>
+    <color name="ic_bg_melet_closeup_kuning">#F8C053</color>
+</resources>

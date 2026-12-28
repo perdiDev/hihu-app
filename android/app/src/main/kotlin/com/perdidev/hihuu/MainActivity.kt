@@ -1,6 +1,7 @@
 package com.perdidev.hihuu
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -11,7 +12,20 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
+        private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
         private const val REQ_POST_NOTIFICATIONS = 4091
+        private const val DEFAULT_ICON = "kedip_hitam"
+        private val ICON_KEYS = listOf(
+            "kedip_hitam",
+            "berpikir_krem",
+            "tidur_malam",
+            "melet_full_kuning",
+            "kaget_meteor",
+            "ceria_pesta",
+            "senang_biru",
+            "keren_jempol",
+            "melet_closeup_kuning",
+        )
     }
 
     private var pendingNotificationPermissionResult: MethodChannel.Result? = null
@@ -19,6 +33,46 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TaskAlarmScheduler.ensureNotificationChannel(this)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ICON_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getCurrentIcon" -> {
+                        val active = ICON_KEYS.firstOrNull { key ->
+                            val state = packageManager.getComponentEnabledSetting(
+                                ComponentName(this, "$packageName.IconAlias_$key")
+                            )
+                            state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                                (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && key == DEFAULT_ICON)
+                        } ?: DEFAULT_ICON
+                        result.success(active)
+                    }
+
+                    "setIcon" -> {
+                        val targetKey = call.argument<String>("iconKey") ?: DEFAULT_ICON
+                        if (targetKey !in ICON_KEYS) {
+                            result.error("INVALID_ICON", "Unknown icon key: $targetKey", null)
+                            return@setMethodCallHandler
+                        }
+                        ICON_KEYS.forEach { key ->
+                            val component = ComponentName(this, "$packageName.IconAlias_$key")
+                            val newState = if (key == targetKey) {
+                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            } else {
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                            }
+                            packageManager.setComponentEnabledSetting(
+                                component,
+                                newState,
+                                PackageManager.DONT_KILL_APP,
+                            )
+                        }
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ALARM_CHANNEL)
             .setMethodCallHandler { call, result ->

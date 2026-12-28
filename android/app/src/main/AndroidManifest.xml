@@ -25,11 +25,6 @@
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
 
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!-- Deep link intents from home screen widget -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -38,6 +33,124 @@
                 <data android:scheme="hihuu" />
             </intent-filter>
         </activity>
+
+        <!-- Dynamic App Icon Aliases -->
+        <activity-alias
+            android:name=".IconAlias_kedip_hitam"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kedip_hitam"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_berpikir_krem"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_berpikir_krem"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_tidur_malam"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tidur_malam"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_melet_full_kuning"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_melet_full_kuning"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_kaget_meteor"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kaget_meteor"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_ceria_pesta"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_ceria_pesta"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_senang_biru"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_senang_biru"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_keren_jempol"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_keren_jempol"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconAlias_melet_closeup_kuning"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_melet_closeup_kuning"
+            android:label="hihuu"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- 1. Full Scrollable Task List Widget -->
         <receiver
