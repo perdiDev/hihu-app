@@ -49,6 +49,7 @@ class SettingsScreen extends StatelessWidget {
         ? user!.displayName!.trim()
         : (session != null ? session.effectiveDisplayName : 'Google Account');
     final email = user?.email ?? session?.email ?? 'Not signed in';
+    final photoUrl = user?.photoUrl ?? session?.photoUrl;
     final initial = (displayName.isNotEmpty ? displayName : email)
         .substring(0, 1)
         .toUpperCase();
@@ -90,9 +91,9 @@ class SettingsScreen extends StatelessWidget {
                     showShadow: false,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: user?.photoUrl != null
+                  child: photoUrl != null && photoUrl.isNotEmpty
                       ? Image.network(
-                          user!.photoUrl!,
+                          photoUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Center(
                             child: Text(
@@ -406,6 +407,41 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text('CONNECTED SERVICES', style: theme.textTheme.labelSmall),
           ),
+          if (tasks.needsReauth) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: shape.cardDecoration(
+                palette,
+                colorOverride: palette.warning.withValues(alpha: 0.12),
+                borderColorOverride: palette.warning.withValues(alpha: 0.35),
+                showShadow: false,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: palette.warning,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Google session expired. Reconnect to resume sync.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: tasks.isLoading ? null : tasks.signIn,
+                    child: const Text('Reconnect'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Container(
             decoration: shape.cardDecoration(palette),
             child: Column(

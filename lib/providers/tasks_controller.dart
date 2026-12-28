@@ -30,6 +30,10 @@ class TasksController extends ChangeNotifier {
         _db = database ?? AppDatabase.instance,
         _sessionService = sessionService ?? SessionService(database: database) {
     _tasksService = GoogleTasksService(_authService, promptIfNecessary: true);
+    _silentTasksService = GoogleTasksService(
+      _authService,
+      promptIfNecessary: false,
+    );
   }
 
   final GoogleAuthService _authService;
@@ -38,7 +42,9 @@ class TasksController extends ChangeNotifier {
   final AppDatabase _db;
   final SessionService _sessionService;
   late final GoogleTasksService _tasksService;
+  late final GoogleTasksService _silentTasksService;
   StreamSubscription<GoogleSignInAccount?>? _authSub;
+  StreamSubscription<bool>? _reauthSub;
 
   GoogleSignInAccount? _user;
   UserSession? _session;
@@ -55,6 +61,7 @@ class TasksController extends ChangeNotifier {
   bool _isInitializing = true;
   bool _isLoading = false;
   bool _isSyncing = false;
+  bool _needsReauth = false;
   final Set<String> _inFlightToggleIds = <String>{};
   bool _isAddingTask = false;
   String? _errorMessage;
@@ -122,6 +129,7 @@ class TasksController extends ChangeNotifier {
   bool get isInitializing => _isInitializing;
   bool get isLoading => _isLoading;
   bool get isSyncing => _isSyncing;
+  bool get needsReauth => _needsReauth;
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
   DateTime? get lastSyncedAt => _lastSyncedAt;
@@ -259,9 +267,22 @@ class TasksController extends ChangeNotifier {
       notifyListeners();
     });
 
+    _needsReauth = _authService.needsReauth;
+    _reauthSub = _authService.onReauthRequiredChanged.listen((required) {
+      if (_needsReauth == required) return;
+      _needsReauth = required;
+      notifyListeners();
+    });
+
     try {
       final cachedSession = _session;
       if (cachedSession != null) {
+        // Seed the session identity so cold-start/background requests can
+        // obtain OAuth2 tokens silently without triggering Credential Manager.
+        _authService.setSessionHint(
+          userId: cachedSession.userId,
+          email: cachedSession.email,
+        );
         // Fast path: hydrate cached workspace from SQLite and show UI immediately.
         await _hydrateFromDatabase(cachedSession);
         _isInitializing = false;
@@ -340,22 +361,28 @@ class TasksController extends ChangeNotifier {
 
   Future<void> _verifySessionAndSyncInBackground() async {
     try {
-      // Avoid calling attemptLightweightAuthentication() automatically on cold
-      // start because Android Credential Manager may display an account-picker
-      // modal even for lightweight auth. Only sync immediately if an account is
-      // already cached in memory.
       final account = _authService.currentUser;
-      if (account == null) {
+      if (account != null) {
+        _user = account;
+        _session = await _sessionService.saveFromGoogleAccount(
+          account,
+          lastActiveListId: _activeListId ?? _session?.lastActiveListId,
+        );
+        notifyListeners();
+
+        await _runPostSignInSync();
         return;
       }
-      _user = account;
-      _session = await _sessionService.saveFromGoogleAccount(
-        account,
-        lastActiveListId: _activeListId ?? _session?.lastActiveListId,
+
+      final cachedSession = _session;
+      if (cachedSession == null) return;
+      final authorized = await _authService.hasSilentAuthorization(
+        const [GoogleAuthService.tasksScope],
       );
-      notifyListeners();
+      if (!authorized) return;
 
       await _runPostSignInSync();
+      unawaited(_sessionService.markVerified(cachedSession.userId));
     } catch (_) {
       // Keep showing cached data when offline or temporarily unable to refresh.
     }
@@ -387,7 +414,12 @@ class TasksController extends ChangeNotifier {
         return false;
       }
       _user = account;
-      _session = await _sessionService.saveFromGoogleAccount(account);
+      _needsReauth = false;
+      _session = await _sessionService.saveFromGoogleAccount(
+        account,
+        hasCalendarAccess: _authService.grantedScopes
+            .contains(GoogleAuthService.calendarScope),
+      );
       await _hydrateFromDatabase(_session!);
       await refreshAll();
       unawaited(schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes));
@@ -425,6 +457,7 @@ class TasksController extends ChangeNotifier {
       await _sessionService.clearSession(userId: previousUserId);
       _user = null;
       _session = null;
+      _needsReauth = false;
       _taskLists = [];
       _tasks = [];
       _focusListTasks = [];
@@ -490,8 +523,9 @@ class TasksController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final service = silent ? _silentTasksService : _tasksService;
       final userId = currentUserId;
-      final fetchedLists = await _tasksService.fetchTaskLists();
+      final fetchedLists = await service.fetchTaskLists();
       if (userId != null && _taskListOrder.isEmpty) {
         _taskListOrder = await _db.getIdOrder(_listOrderKey(userId));
       }
@@ -520,7 +554,7 @@ class TasksController extends ChangeNotifier {
           _session = _session?.copyWith(lastActiveListId: activeId);
         }
 
-        final fetchedTasks = await _tasksService.fetchTasks(
+        final fetchedTasks = await service.fetchTasks(
           activeId,
           showCompleted: true,
         );
@@ -561,7 +595,8 @@ class TasksController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fetched = await _tasksService.fetchTasks(
+      final service = silent ? _silentTasksService : _tasksService;
+      final fetched = await service.fetchTasks(
         listId,
         showCompleted: true,
       );
@@ -705,7 +740,7 @@ class TasksController extends ChangeNotifier {
 
     if (isSignedIn) {
       unawaited(
-        _tasksService
+        _silentTasksService
             .moveTask(
               taskListId: listId,
               taskId: moved.id,
@@ -1265,15 +1300,15 @@ class TasksController extends ChangeNotifier {
     var changed = false;
     for (final action in actions) {
       try {
-        final existing = await _tasksService.fetchTaskById(
+        final existing = await _silentTasksService.fetchTaskById(
           taskListId: action.taskListId,
           taskId: action.taskId,
         );
         if (existing != null && !existing.isCompleted) {
           if (existing.hasRepeat) {
-            await _tasksService.advanceRepeatingTask(existing);
+            await _silentTasksService.advanceRepeatingTask(existing);
           } else {
-            await _tasksService.toggleTaskCompletion(
+            await _silentTasksService.toggleTaskCompletion(
               taskListId: existing.taskListId,
               taskId: existing.id,
               completed: true,
@@ -1331,7 +1366,7 @@ class TasksController extends ChangeNotifier {
       }
     }
     try {
-      final fetched = await _tasksService.fetchTasks(
+      final fetched = await _silentTasksService.fetchTasks(
         listId,
         showCompleted: true,
       );
@@ -1468,7 +1503,7 @@ class TasksController extends ChangeNotifier {
       }
     }
     try {
-      final fetched = await _tasksService.fetchTasks(
+      final fetched = await _silentTasksService.fetchTasks(
         listId,
         showCompleted: showCompleted,
       );
@@ -1504,6 +1539,7 @@ class TasksController extends ChangeNotifier {
   @override
   void dispose() {
     _authSub?.cancel();
+    _reauthSub?.cancel();
     super.dispose();
   }
 }
