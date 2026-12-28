@@ -1,102 +1,63 @@
-# GTask Widget (Flutter + Android Home Screen Widget)
+# hihuu (Flutter + Custom Android Home Screen Widgets)
 
-Aplikasi Todo & **Custom Android Home Screen Widget** berbasis **Flutter** dengan integrasi penuh **Google Tasks API v1 (OAuth2)**.
+Aplikasi produktivitas **all-in-one** berbasis **Flutter** dengan integrasi **Google Tasks API v1**, **Google Calendar API**, **Notes**, **Pomodoro Focus Timer**, **Alarm**, dan **Custom Android Home Screen Widgets**.
 
 ## Fitur Utama
 
-- **Integrasi Penuh Google Tasks API (OAuth2)**:
-  - Login dengan akun Google (`https://www.googleapis.com/auth/tasks`).
-  - Sinkronisasi dua arah untuk Task Lists, Tasks, dan Subtasks.
+- **Integrasi Google Tasks & Calendar (OAuth2)**:
+  - Login dengan akun Google & sinkronisasi dua arah untuk Task Lists, Tasks, Subtasks, dan Calendar Events.
   - Background sync otomatis menggunakan `workmanager` (15 / 30 / 60 menit) dan tombol refresh langsung di widget.
+  - **Sync Status Indicator** live (`Syncing...`, `Offline`, `Synced HH:mm`, `Local`).
 - **Manajemen Todo Lengkap**:
-  - Checklist task, tambah cepat (quick add), edit detail, hapus (swipe-to-delete + Undo).
-  - Multiple task lists / tab kategori (buat, ubah nama, dan hapus list).
-  - Due date (menandai *Today*, *Tomorrow*, dan *Overdue*).
-  - Subtasks (memanfaatkan field `parent` bawaan Google Tasks).
-  - Prioritas (`High`, `Medium`, `Low`) yang disimpan sebagai tag `[P1]` / `[P2]` / `[P3]` di field `notes` Google Tasks sehingga ikut tersinkronisasi lintas perangkat.
-  - Pencarian task & bagian *Completed* yang bisa dilipat.
-- **Custom Android Home Screen Widget**:
+  - Checklist task, quick add, edit detail, swipe-to-delete + Undo, reorder drag & drop.
+  - Multiple task lists, due date (*Today*, *Tomorrow*, *Overdue*), subtasks, prioritas `[P1..P3]`, recurring tasks, dan alarm pengingat.
+  - Cross-list `#tags` dan **bidirectional links** (`[[task:id|title]]` / `[[note:id|title]]`) melalui `LinkAndTagUtils`.
+- **Pomodoro Focus Timer & Statistik Streak**:
+  - Timer *Focus*, *Short Break*, dan *Long Break* dengan tautan langsung ke task aktif.
+  - Siklus 4 pomodoro, durasi yang dapat diatur, dan penyimpanan riwayat di SQLite (`focus_sessions`).
+  - Statistik **Streak Saat Ini**, **Streak Terbaik**, **Fokus Hari Ini**, **Selesai Hari Ini**, serta grafik batang 7 hari terakhir.
+- **Notes & Keamanan**:
+  - Catatan lokal-first (SQLite) dengan **checklist**, **tags**, warna kartu, pin, archive, trash, dan export ke Google Docs.
+  - **PIN Lock** untuk melindungi Notes pribadi (`NoteLockService` & `NoteLockDialog`).
+- **Custom Android Home Screen Widgets**:
   - Native `AppWidgetProvider` + `RemoteViewsService` (scrollable list).
   - Checklist interaktif langsung dari home screen tanpa membuka aplikasi.
   - Tombol **Quick Add (+)**, **Refresh**, dan **Customize Widget** langsung di header widget.
-  - **Live Preview** di dalam aplikasi saat mengatur:
-    - Tema (`Dark`, `Light`, `System`)
-    - Transparansi background (25% – 100%)
-    - Warna aksen (7 preset)
-    - Compact mode
-    - Tampilkan/sembunyikan due date, prioritas, dan completed tasks
-    - Pilihan Task List spesifik untuk widget
-  - Tombol **Pin to Home Screen** langsung dari layar kustomisasi.
+  - Live Preview tema, transparansi, warna aksen, compact mode, filter list, dan maskot (*Neko / Bloom*).
+  - Mendukung deep-link untuk **Tasks**, **Calendar Agenda**, **Notes**, dan **Quick Capture**.
+- **Kustomisasi & Utilitas**:
+  - **Theme Customizer** (preset tema, mode terang/gelap/sistem, warna kustom).
+  - **App Icon Customizer** (9 variasi ikon dino).
+  - **Onboarding** 3 slide panduan fitur.
+  - **Local JSON Backup & Restore** di menu Setting (*Export / Import*).
 
-## Struktur Proyek
+## Struktur Proyek (Ringkas)
 
 ```text
 lib/
-├── main.dart                          # Bootstrap, WorkManager, deep-link widget
-├── models/
-│   ├── task_priority.dart             # Parser/composer tag prioritas [P1..P3]
-│   ├── task_list_model.dart
-│   ├── task_item_model.dart
-│   └── widget_config.dart             # Konfigurasi tema, opacity, aksen, compact mode
-├── providers/
-│   └── tasks_controller.dart          # State management & optimistic UI updates
-├── services/
-│   ├── google_auth_service.dart       # OAuth2 Google Sign-In & authenticated client
-│   ├── google_tasks_service.dart      # CRUD Google Tasks API v1 + hierarchy builder
-│   ├── widget_bridge_service.dart     # Bridge data ke native SharedPreferences
-│   └── background_sync.dart           # Callback home_widget & WorkManager
-├── screens/
-│   ├── auth_screen.dart
-│   ├── home_screen.dart
-│   └── widget_settings_screen.dart
-└── widgets/
-    ├── task_tile.dart
-    ├── task_editor_sheet.dart
-    └── widget_preview_card.dart
-
-android/app/src/main/
-├── AndroidManifest.xml
-├── kotlin/com/perdidev/hihuu/
-│   ├── MainActivity.kt
-│   ├── WidgetDataModels.kt
-│   ├── GTaskWidgetProvider.kt         # HomeWidgetProvider & PendingIntents
-│   └── GTaskWidgetService.kt          # RemoteViewsService (ListView interaktif)
-└── res/
-    ├── layout/
-    │   ├── gtask_widget.xml
-    │   ├── gtask_widget_item.xml
-    │   └── gtask_widget_item_compact.xml
-    ├── drawable/                      # Background rounded & vector icons
-    ├── values/
-    └── xml/gtask_widget_info.xml
+├── main.dart                          # Bootstrap, WorkManager, deep-link widget, MultiProvider
+├── models/                            # Task, List, Calendar, Note, FocusSession, Theme, WidgetConfig
+├── providers/                         # Tasks, Calendar, Notes, Focus, Theme controllers
+├── services/                          # Google Auth/Tasks/Calendar/Docs, AppDatabase (SQLite v4),
+│                                      # BackupService, NoteLockService, TaskAlarmService, WidgetBridge
+├── utils/                             # LinkAndTagUtils (cross-list #tags & bidirectional links)
+├── screens/                           # Auth, Onboarding, MainShell, Home, Calendar, Widget,
+│                                      # Notes, Focus & Statistik, Settings, Theme, AppIcon, Alarm
+└── widgets/                           # TaskTile, SyncStatusBadge, NoteLockDialog, Theme/Widget previews
 ```
 
-## Setup Google Cloud OAuth2 (Wajib)
-
-Karena aplikasi ini langsung menggunakan **Google Tasks API (OAuth2)**:
+## Setup Google Cloud OAuth2
 
 1. Buka [Google Cloud Console](https://console.cloud.google.com/) dan buat project baru.
-2. Aktifkan **Google Tasks API** di menu *APIs & Services → Library*.
-3. Konfigurasi **OAuth consent screen** (External / Testing) dan tambahkan:
-   - Scope: `https://www.googleapis.com/auth/tasks`
-   - Email akun Google Anda di *Test users*.
-4. Dapatkan **SHA-1** fingerprint debug keystore Anda:
+2. Aktifkan **Google Tasks API** dan **Google Calendar API** di *APIs & Services → Library*.
+3. Konfigurasi **OAuth consent screen** (External / Testing) dan tambahkan akun Google Anda di *Test users*.
+4. Dapatkan SHA-1 debug keystore:
    ```bash
    keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
    ```
-5. Buat **OAuth client ID** bertipe **Android** di *APIs & Services → Credentials*:
-   - **Package name**: `com.perdidev.hihuu`
-   - **SHA-1 certificate fingerprint**: hasil dari langkah 4.
-6. Buat **OAuth client ID** bertipe **Web application** (wajib untuk `google_sign_in` v7+ di Android):
-   - Di halaman *Credentials* yang sama, klik **Create Credentials → OAuth client ID → Web application**.
-   - Biarkan *Authorized JavaScript origins* dan *redirect URIs* kosong, lalu klik **Create**.
-   - Salin **Client ID** yang dihasilkan (`xxxx.apps.googleusercontent.com`) sebagai `GOOGLE_SERVER_CLIENT_ID`.
-
-> Untuk rilis produksi, buat release keystore sendiri dan daftarkan SHA-1 release di Google Cloud Console.
+5. Buat **OAuth client ID** bertipe **Android** (`com.perdidev.hihuu` + SHA-1) dan bertipe **Web application** (`GOOGLE_SERVER_CLIENT_ID`).
 
 ## Cara Menjalankan
-
-Pastikan **Flutter SDK (>= 3.4)** sudah terpasang dan ada di `PATH`:
 
 ```bash
 flutter pub get
@@ -104,28 +65,7 @@ flutter test
 flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID.apps.googleusercontent.com
 ```
 
-Agar tidak perlu mengetik Client ID berulang kali, buat file `dart_defines.json` di root project (sudah di-ignore di `.gitignore`):
-
-```json
-{
-  "GOOGLE_SERVER_CLIENT_ID": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
-}
-```
-
-Lalu jalankan dengan:
-
+Atau menggunakan file `dart_defines.json`:
 ```bash
 flutter run --dart-define-from-file=dart_defines.json
 ```
-
-Untuk memasang ikon launcher default apabila belum dibuat:
-```bash
-flutter create --platforms=android --org com.perdidev .
-```
-(Jangan menimpa `AndroidManifest.xml`, `kotlin/`, dan `res/layout/` widget yang sudah dibuat.)
-
-## Menambahkan Widget ke Home Screen
-
-1. Login dengan akun Google di aplikasi.
-2. Buka ikon **Widget** di AppBar untuk mengatur tema, transparansi, warna aksen, dan compact mode.
-3. Tekan **Pin to Home Screen**, atau tekan lama layar utama Android → **Widgets** → pilih **GTask Todo Widget**.
