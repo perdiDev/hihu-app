@@ -1,0 +1,191 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hihuu/services/backend_auth_client.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  test('authenticateWithGoogle parses session and token response', () async {
+    http.Request? captured;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com/',
+      httpClient: MockClient((req) async {
+        captured = req;
+        return http.Response(
+          jsonEncode({
+            'sessionToken': 'hhu_test_session_token',
+            'session': {'id': 'sess-1'},
+            'user': {
+              'id': 'google-sub-1',
+              'email': 'alice@example.com',
+              'displayName': 'Alice',
+              'photoUrl': 'https://example.com/alice.png',
+            },
+            'grantedScopes': ['https://www.googleapis.com/auth/tasks'],
+            'googleAccessToken': {
+              'accessToken': 'ya29.access',
+              'expiresAt': 1767003600,
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final result = await client.authenticateWithGoogle(
+      serverAuthCode: 'server-code-123',
+      idToken: 'id-token-abc',
+      clientType: 'android',
+      deviceName: 'Pixel 9',
+    );
+
+    expect(captured?.url.toString(), 'https://api.example.com/v1/auth/google');
+    expect(captured?.method, 'POST');
+    final body = jsonDecode(captured!.body) as Map<String, Object?>;
+    expect(body['serverAuthCode'], 'server-code-123');
+    expect(body['idToken'], 'id-token-abc');
+    expect(body['clientType'], 'android');
+    expect(body['deviceName'], 'Pixel 9');
+
+    expect(result.sessionToken, 'hhu_test_session_token');
+    expect(result.sessionId, 'sess-1');
+    expect(result.user.email, 'alice@example.com');
+    expect(result.googleAccessToken, 'ya29.access');
+    expect(
+      result.grantedScopes,
+      const ['https://www.googleapis.com/auth/tasks'],
+    );
+    expect(
+      result.googleAccessTokenExpiresAt.millisecondsSinceEpoch,
+      1767003600 * 1000,
+    );
+  });
+
+  test('fetchGoogleAccessToken sends bearer token and parses cached result',
+      () async {
+    http.Request? captured;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      httpClient: MockClient((req) async {
+        captured = req;
+        return http.Response(
+          jsonEncode({
+            'accessToken': 'ya29.cached',
+            'expiresAt': 1767007200,
+            'grantedScopes': ['https://www.googleapis.com/auth/tasks'],
+            'cached': true,
+          }),
+          200,
+        );
+      }),
+    );
+
+    final result = await client.fetchGoogleAccessToken(
+      sessionToken: 'hhu_session_abc',
+      scopes: const ['https://www.googleapis.com/auth/tasks'],
+    );
+
+    expect(
+      captured?.url.toString(),
+      'https://api.example.com/v1/auth/google/token',
+    );
+    expect(captured?.headers['Authorization'], 'Bearer hhu_session_abc');
+    expect(result.accessToken, 'ya29.cached');
+    expect(result.cached, isTrue);
+  });
+
+  test('upgradeScopes and logout send expected payloads', () async {
+    final requests = <http.Request>[];
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        if (req.url.path == '/v1/auth/google/scopes') {
+          return http.Response(
+            jsonEncode({
+              'grantedScopes': [
+                'https://www.googleapis.com/auth/calendar',
+                'https://www.googleapis.com/auth/tasks',
+              ],
+              'googleAccessToken': {
+                'accessToken': 'ya29.upgraded',
+                'expiresAt': 1767009000,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'ok': true}), 200);
+      }),
+    );
+
+    final upgraded = await client.upgradeScopes(
+      sessionToken: 'hhu_session_abc',
+      serverAuthCode: 'inc-code',
+    );
+    expect(upgraded.googleAccessToken, 'ya29.upgraded');
+    expect(upgraded.grantedScopes, hasLength(2));
+
+    await client.logout(
+      sessionToken: 'hhu_session_abc',
+      revokeGoogle: true,
+    );
+    final logoutBody = jsonDecode(requests.last.body) as Map<String, Object?>;
+    expect(requests.last.url.path, '/v1/auth/logout');
+    expect(logoutBody['revokeGoogle'], isTrue);
+  });
+
+  test('parses structured error envelopes and network failures', () async {
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/v1/auth/google/token') {
+          return http.Response(
+            jsonEncode({
+              'error': {
+                'code': 'INSUFFICIENT_SCOPE',
+                'message': 'Missing scope',
+                'details': {
+                  'missingScopes': ['https://www.googleapis.com/auth/calendar'],
+                },
+              },
+            }),
+            403,
+          );
+        }
+        return http.Response('Bad Gateway', 502);
+      }),
+    );
+
+    await expectLater(
+      () => client.fetchGoogleAccessToken(sessionToken: 'hhu_abc'),
+      throwsA(
+        isA<BackendAuthException>()
+            .having((e) => e.isInsufficientScope, 'isInsufficientScope', isTrue)
+            .having((e) => e.missingScopes, 'missingScopes',
+                const ['https://www.googleapis.com/auth/calendar']),
+      ),
+    );
+
+    await expectLater(
+      () => client.logout(sessionToken: 'hhu_abc'),
+      throwsA(
+        isA<BackendAuthException>()
+            .having((e) => e.statusCode, 'statusCode', 502)
+            .having((e) => e.code, 'code', 'HTTP_502'),
+      ),
+    );
+
+    final failingClient = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      httpClient: MockClient((_) async => throw http.ClientException('offline')),
+    );
+    await expectLater(
+      () => failingClient.fetchGoogleAccessToken(sessionToken: 'hhu_abc'),
+      throwsA(
+        isA<BackendAuthException>().having((e) => e.code, 'code', 'NETWORK_ERROR'),
+      ),
+    );
+  });
+}
