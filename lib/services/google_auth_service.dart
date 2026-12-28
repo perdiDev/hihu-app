@@ -38,7 +38,7 @@ class GoogleAuthService {
   /// or `--dart-define-from-file=dart_defines.json`.
   static const String _serverClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '905035486692-6umaapbd0rte76bn29amsd28h4s0649k.apps.googleusercontent.com',
+    defaultValue: '1024974905280-6bhk9b91v1k16kbn3u7kai84nv3mhk46.apps.googleusercontent.com',
   );
 
   static Future<void>? _initFuture;
