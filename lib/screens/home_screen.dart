@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +8,7 @@ import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/recurring_delete_dialog.dart';
+import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
 
@@ -625,16 +626,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ],
                   ),
-                  if (controller.lastSyncedAt != null)
+                  if (controller.lastSyncedAt != null ||
+                      controller.isSyncing ||
+                      controller.errorMessage != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: Text(
-                        'Synced ${DateFormat('HH:mm').format(controller.lastSyncedAt!)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 11.5,
-                          color: palette.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      child: SyncStatusBadge(
+                        isSyncing: controller.isSyncing,
+                        lastSyncedAt: controller.lastSyncedAt,
+                        hasError: controller.errorMessage != null,
+                        onTap: controller.isSyncing
+                            ? null
+                            : controller.refreshAll,
                       ),
                     ),
                 ],
