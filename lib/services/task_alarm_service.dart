@@ -22,7 +22,7 @@ class MethodChannelTaskAlarmBackend implements TaskAlarmBackend {
     MethodChannel? channel,
   }) : _channel = channel ?? const MethodChannel(_channelName);
 
-  static const String _channelName = 'com.perdidev.gtaskwidget/alarms';
+  static const String _channelName = 'com.perdidev.hihuu/alarms';
   final MethodChannel _channel;
 
   bool get _isSupported =>

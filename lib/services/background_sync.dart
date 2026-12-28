@@ -10,7 +10,7 @@ import 'google_tasks_service.dart';
 import 'session_service.dart';
 import 'widget_bridge_service.dart';
 
-const String kPeriodicSyncTaskName = 'gtask_widget_periodic_sync';
+const String kPeriodicSyncTaskName = 'hihuu_periodic_sync';
 
 /// Entry point invoked by `home_widget` when the user taps an interactive
 /// widget control (checkbox toggle or refresh button) while the app is in the

@@ -8,10 +8,10 @@ import '../models/widget_config.dart';
 
 class WidgetBridgeService {
   static const String androidProviderName = 'GTaskWidgetProvider';
-  static const String payloadKey = 'gtask_widget_payload';
-  static const String notesPayloadKey = 'gtask_notes_widget_payload';
-  static const String themePresetKey = 'gtask_theme_preset';
-  static const String configPrefsKey = 'gtask_widget_config';
+  static const String payloadKey = 'hihuu_payload';
+  static const String notesPayloadKey = 'hihuu_notes_widget_payload';
+  static const String themePresetKey = 'hihuu_theme_preset';
+  static const String configPrefsKey = 'hihuu_config';
 
   /// Saves the active app theme preset (e.g. `neko`, `mochi`, `bloom`, `petal`)
   /// so native Android widgets render the matching themed mascot immediately.
