@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/calendar_event_model.dart';
+import '../models/focus_session_model.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
@@ -32,7 +33,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   final DatabaseFactory? _factory;
   final String? _customPath;
@@ -183,6 +184,18 @@ class AppDatabase {
       )
     ''');
 
+    batch.execute('''
+      CREATE TABLE focus_sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        task_id TEXT,
+        task_title TEXT,
+        duration_minutes INTEGER NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'focus',
+        completed_at TEXT NOT NULL
+      )
+    ''');
+
     // Indexes tuned for startup reads, list switches, and month calendar queries.
     batch.execute(
       'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
@@ -204,6 +217,9 @@ class AppDatabase {
     );
     batch.execute(
       'CREATE INDEX idx_notes_user_status ON notes(user_id, is_trashed, is_archived, is_pinned, updated_at)',
+    );
+    batch.execute(
+      'CREATE INDEX idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
     );
 
     await batch.commit(noResult: true);
@@ -234,6 +250,22 @@ class AppDatabase {
     if (oldVersion < 3) {
       await db.execute(
         'ALTER TABLE tasks ADD COLUMN recurrence_json TEXT',
+      );
+    }
+    if (oldVersion < 4) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS focus_sessions (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          task_id TEXT,
+          task_title TEXT,
+          duration_minutes INTEGER NOT NULL,
+          mode TEXT NOT NULL DEFAULT 'focus',
+          completed_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
       );
     }
   }
@@ -317,6 +349,7 @@ class AppDatabase {
         );
         await txn.delete('calendars', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete('notes', where: 'user_id = ?', whereArgs: [userId]);
+        await txn.delete('focus_sessions', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete('sessions', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete(
           'sync_meta',
@@ -329,6 +362,7 @@ class AppDatabase {
         await txn.delete('calendar_events');
         await txn.delete('calendars');
         await txn.delete('notes');
+        await txn.delete('focus_sessions');
         await txn.delete('sessions');
         await txn.delete('sync_meta');
       }
@@ -910,5 +944,49 @@ class AppDatabase {
       where: 'user_id = ? AND is_trashed = 1',
       whereArgs: [userId],
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Focus Sessions (Pomodoro & Productivity Stats)
+  // ---------------------------------------------------------------------------
+
+  Future<void> insertFocusSession(FocusSessionModel session) async {
+    final db = await database;
+    await db.insert(
+      'focus_sessions',
+      session.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<FocusSessionModel>> getFocusSessionsSince(
+    String userId,
+    DateTime since,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'focus_sessions',
+      where: 'user_id = ? AND completed_at >= ?',
+      whereArgs: [userId, since.toIso8601String()],
+      orderBy: 'completed_at DESC',
+    );
+    return rows.map(FocusSessionModel.fromMap).toList();
+  }
+
+  Future<List<DateTime>> getCompletedTaskTimestampsSince(
+    String userId,
+    DateTime since,
+  ) async {
+    final db = await database;
+    final rows = await db.query(
+      'tasks',
+      columns: ['completed_at'],
+      where: 'user_id = ? AND is_completed = 1 AND completed_at IS NOT NULL AND completed_at >= ?',
+      whereArgs: [userId, since.toIso8601String()],
+    );
+    return rows
+        .map((r) => DateTime.tryParse(r['completed_at'] as String? ?? ''))
+        .whereType<DateTime>()
+        .toList();
   }
 }
