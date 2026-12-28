@@ -29,7 +29,7 @@ class TasksController extends ChangeNotifier {
         _alarmService = alarmService ?? TaskAlarmService(),
         _db = database ?? AppDatabase.instance,
         _sessionService = sessionService ?? SessionService(database: database) {
-    _tasksService = GoogleTasksService(_authService);
+    _tasksService = GoogleTasksService(_authService, promptIfNecessary: true);
   }
 
   final GoogleAuthService _authService;
@@ -272,20 +272,10 @@ class TasksController extends ChangeNotifier {
         return;
       }
 
-      // No local session yet — try silent sign-in once before showing AuthScreen.
-      final account = await _authService.signInSilently();
-      _user = account;
-      if (account != null) {
-        _session = await _sessionService.saveFromGoogleAccount(account);
-        await _hydrateFromDatabase(_session!);
-        _isInitializing = false;
-        notifyListeners();
-
-        unawaited(_runPostSignInSync());
-      } else {
-        await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
-        await _alarmService.cancelAll();
-      }
+      // No local session yet — show AuthScreen directly without triggering
+      // Credential Manager's account-picker sheet on cold start.
+      await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
+      await _alarmService.cancelAll();
     } catch (e) {
       _errorMessage = 'Failed to initialize session: $e';
     } finally {
@@ -350,10 +340,12 @@ class TasksController extends ChangeNotifier {
 
   Future<void> _verifySessionAndSyncInBackground() async {
     try {
-      final account = await _authService.signInSilently();
+      // Avoid calling attemptLightweightAuthentication() automatically on cold
+      // start because Android Credential Manager may display an account-picker
+      // modal even for lightweight auth. Only sync immediately if an account is
+      // already cached in memory.
+      final account = _authService.currentUser;
       if (account == null) {
-        // Keep cached session accessible offline / during transient network
-        // failures. Explicit sign-out clears the session.
         return;
       }
       _user = account;

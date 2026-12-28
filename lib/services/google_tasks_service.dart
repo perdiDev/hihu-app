@@ -6,13 +6,18 @@ import '../models/task_recurrence.dart';
 import 'google_auth_service.dart';
 
 class GoogleTasksService {
-  GoogleTasksService(this._authService);
+  GoogleTasksService(
+    this._authService, {
+    this.promptIfNecessary = false,
+  });
 
   final GoogleAuthService _authService;
+  final bool promptIfNecessary;
 
   Future<T> _withApi<T>(Future<T> Function(gtasks.TasksApi api) action) async {
     final client = _authService.createAuthClient(
       scopes: const [GoogleAuthService.tasksScope],
+      promptIfNecessary: promptIfNecessary,
     );
     try {
       final api = gtasks.TasksApi(client);
