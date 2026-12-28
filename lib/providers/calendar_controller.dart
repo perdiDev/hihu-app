@@ -33,6 +33,7 @@ class CalendarController extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isSyncing = false;
+  bool _isInitializing = false;
   bool _hasLoadedOnce = false;
   bool _needsPermission = false;
   String? _errorMessage;
@@ -100,6 +101,12 @@ class CalendarController extends ChangeNotifier {
     try {
       final session = await _db.getActiveSession();
       _userId = session?.userId;
+      if (session != null) {
+        _authService.setSessionHint(
+          userId: session.userId,
+          email: session.email,
+        );
+      }
     } catch (_) {
       // Ignore DB lookup error.
     }
@@ -120,19 +127,24 @@ class CalendarController extends ChangeNotifier {
     String? userId,
     bool syncRemote = true,
   }) async {
-    if (_hasLoadedOnce || _isSyncing) return;
-    final resolvedUserId = await _resolveUserId(userId);
-    if (resolvedUserId == null && !_authService.isSignedIn) return;
+    if (_hasLoadedOnce || _isSyncing || _isInitializing) return;
+    _isInitializing = true;
+    try {
+      final resolvedUserId = await _resolveUserId(userId);
+      if (resolvedUserId == null && !_authService.isSignedIn) return;
 
-    await _loadHiddenCalendars();
+      await _loadHiddenCalendars();
 
-    // Hydrate cached calendars & current month events from SQLite immediately.
-    if (resolvedUserId != null) {
-      await _hydrateMonthFromDatabase(resolvedUserId, _focusedMonth);
-    }
+      // Hydrate cached calendars & current month events from SQLite immediately.
+      if (resolvedUserId != null) {
+        await _hydrateMonthFromDatabase(resolvedUserId, _focusedMonth);
+      }
 
-    if (syncRemote) {
-      unawaited(refresh(silent: _calendars.isNotEmpty));
+      if (syncRemote) {
+        unawaited(refresh(silent: _calendars.isNotEmpty));
+      }
+    } finally {
+      _isInitializing = false;
     }
   }
 
@@ -218,6 +230,7 @@ class CalendarController extends ChangeNotifier {
     _calendars = [];
     _events = [];
     _hasLoadedOnce = false;
+    _isInitializing = false;
     _needsPermission = false;
     _errorMessage = null;
     _lastSyncedAt = null;

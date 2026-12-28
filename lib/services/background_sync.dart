@@ -22,16 +22,21 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
 
   final bridge = WidgetBridgeService();
   final config = await bridge.loadConfig();
-  final auth = GoogleAuthService();
-  final account = await auth.signInSilently();
+  final session = await SessionService().loadActiveSession();
 
-  if (account == null) {
-    // Do not wipe the widget to "Sign in required" when a silent auth call
+  if (session == null) {
+    await bridge.clearWidgetOnSignOut(config);
+    return;
+  }
+
+  final auth = GoogleAuthService()
+    ..setSessionHint(userId: session.userId, email: session.email);
+  final authorized = await auth.hasSilentAuthorization(
+    const [GoogleAuthService.tasksScope],
+  );
+  if (!authorized) {
+    // Do not wipe the widget to "Sign in required" when silent scope lookup
     // fails in a headless background isolate while a local session still exists.
-    final hasSession = await _hasActiveLocalSession();
-    if (!hasSession) {
-      await bridge.clearWidgetOnSignOut(config);
-    }
     return;
   }
 
@@ -72,8 +77,8 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
       tasksService: tasksService,
       bridge: bridge,
       config: config,
-      accountId: account.id,
-      accountEmail: account.email,
+      accountId: session.userId,
+      accountEmail: session.email,
     );
   } catch (e, stackTrace) {
     // Keep the existing (optimistically updated) widget snapshot intact on
@@ -89,15 +94,19 @@ void workmanagerCallbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     final bridge = WidgetBridgeService();
     final config = await bridge.loadConfig();
-    final auth = GoogleAuthService();
-    final account = await auth.signInSilently();
+    final session = await SessionService().loadActiveSession();
 
-    if (account == null) {
-      final hasSession = await _hasActiveLocalSession();
-      if (!hasSession) {
-        await bridge.clearWidgetOnSignOut(config);
-        return true;
-      }
+    if (session == null) {
+      await bridge.clearWidgetOnSignOut(config);
+      return true;
+    }
+
+    final auth = GoogleAuthService()
+      ..setSessionHint(userId: session.userId, email: session.email);
+    final authorized = await auth.hasSilentAuthorization(
+      const [GoogleAuthService.tasksScope],
+    );
+    if (!authorized) {
       // Transient silent-auth failure in background isolate; keep cached widget
       // state and ask WorkManager to retry later.
       return false;
@@ -109,27 +118,14 @@ void workmanagerCallbackDispatcher() {
         tasksService: tasksService,
         bridge: bridge,
         config: config,
-        accountId: account.id,
-        accountEmail: account.email,
+        accountId: session.userId,
+        accountEmail: session.email,
       );
       return true;
     } catch (_) {
       return false;
     }
   });
-}
-
-/// Returns `true` if a persisted local session exists in SQLite.
-///
-/// If reading the database fails transiently, returns `true` so callers fail
-/// safe and avoid wiping the home-screen widget to a signed-out state.
-Future<bool> _hasActiveLocalSession() async {
-  try {
-    final session = await SessionService().loadActiveSession();
-    return session != null;
-  } catch (_) {
-    return true;
-  }
 }
 
 Future<void> _syncActiveListToWidget({
