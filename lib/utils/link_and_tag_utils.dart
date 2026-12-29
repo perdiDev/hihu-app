@@ -25,6 +25,10 @@ class LinkAndTagUtils {
   static final RegExp _tagRegex = RegExp(r'(?:^|\s)#([a-zA-Z0-9_-]{1,32})');
   static final RegExp _linkRegex =
       RegExp(r'\[\[(task|note):([^\]|]+)\|([^\]]+)\]\]');
+  static final RegExp _urlRegex = RegExp(
+    r'https?://[^\s<>()\[\]{}"]+',
+    caseSensitive: false,
+  );
 
   static List<String> extractTags(String text) {
     final seen = <String>{};
@@ -48,6 +52,41 @@ class LinkAndTagUtils {
     }).toList();
   }
 
+  static List<String> extractUrls(String text) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final m in _urlRegex.allMatches(text)) {
+      var raw = m.group(0)!;
+      while (raw.isNotEmpty && '.,;:!?'.contains(raw[raw.length - 1])) {
+        raw = raw.substring(0, raw.length - 1);
+      }
+      if (raw.isEmpty) continue;
+      final uri = Uri.tryParse(raw);
+      if (uri == null || uri.host.isEmpty) continue;
+      if (seen.add(raw)) {
+        result.add(raw);
+      }
+    }
+    return result;
+  }
+
+  static String shortUrlLabel(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || uri.host.isEmpty) return rawUrl;
+    final host = uri.host.replaceFirst(RegExp(r'^www\.'), '');
+    if (uri.path.isEmpty || uri.path == '/') return host;
+    final path = uri.path.length > 18 ? '${uri.path.substring(0, 18)}…' : uri.path;
+    return '$host$path';
+  }
+
+  static String stripLinks(String text) {
+    return text
+        .replaceAll(_linkRegex, '')
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+  }
+
   static String appendLink(String existingText, EntityLink link) {
     final markup = link.toMarkup();
     if (existingText.contains('[[${link.type}:${link.id}|')) {
@@ -56,5 +95,15 @@ class LinkAndTagUtils {
     final trimmed = existingText.trimRight();
     if (trimmed.isEmpty) return markup;
     return '$trimmed\n$markup';
+  }
+
+  static String removeLink(String existingText, EntityLink link) {
+    final pattern = RegExp(
+      '\\[\\[${RegExp.escape(link.type)}:${RegExp.escape(link.id)}\\|[^\\]]+\\]\\]',
+    );
+    return existingText
+        .replaceAll(pattern, '')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
   }
 }
