@@ -39,7 +39,7 @@ extension TasksControllerCrud on TasksController {
 
       final userId = currentUserId;
       if (userId != null) {
-        unawaited(_db.upsertTask(userId, created));
+        await _db.upsertTask(userId, created);
       }
 
       if (targetListId == _activeListId) {
@@ -113,7 +113,7 @@ extension TasksControllerCrud on TasksController {
       final updated = await _tasksService.updateTask(task);
       _replaceTaskInMemory(updated);
       if (userId != null) {
-        unawaited(_db.upsertTask(userId, updated));
+        await _db.upsertTask(userId, updated);
       }
       _lastSyncedAt = DateTime.now();
       _notify();
@@ -220,10 +220,10 @@ extension TasksControllerCrud on TasksController {
       );
 
       if (userId != null) {
-        unawaited(_db.deleteTaskById(userId, task.id));
-        unawaited(_db.upsertTask(userId, movedTask));
+        await _db.deleteTaskById(userId, task.id);
+        await _db.upsertTask(userId, movedTask);
         for (final sub in copiedSubtasks) {
-          unawaited(_db.upsertTask(userId, sub));
+          await _db.upsertTask(userId, sub);
         }
       }
 
@@ -241,6 +241,65 @@ extension TasksControllerCrud on TasksController {
       unawaited(_syncAlarms());
       return movedTask;
     } catch (e) {
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final localTaskId = OfflineSyncQueue.newLocalTaskId();
+        final localSubtasks = <TaskItemModel>[
+          for (final sub in task.subtasks)
+            sub.copyWith(
+              id: OfflineSyncQueue.newLocalTaskId(),
+              taskListId: targetListId,
+              parent: localTaskId,
+              updated: DateTime.now(),
+            ),
+        ];
+        final localMoved = source.copyWith(
+          id: localTaskId,
+          taskListId: targetListId,
+          clearParent: true,
+          updated: DateTime.now(),
+          subtasks: localSubtasks,
+        );
+
+        await _db.deleteTaskById(userId, task.id);
+        await _db.upsertTask(userId, localMoved);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'create',
+          entityId: localMoved.id,
+          taskListId: targetListId,
+          payload: OfflineSyncQueue.serializeTask(localMoved),
+        );
+        for (final sub in localSubtasks) {
+          await _db.upsertTask(userId, sub);
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'create',
+            entityId: sub.id,
+            taskListId: targetListId,
+            payload: OfflineSyncQueue.serializeTask(sub),
+          );
+        }
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'delete',
+          entityId: task.id,
+          taskListId: task.taskListId,
+          payload: const <String, Object?>{},
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+
+        if (targetListId == _activeListId) {
+          _insertTaskInMemory(localMoved);
+        }
+        if (_widgetConfig.focusTaskId == task.id) {
+          _widgetConfig = _widgetConfig.copyWith(focusTaskId: localMoved.id);
+          await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return localMoved;
+      }
       _tasks = previousTasks;
       _errorMessage = 'Failed to move task: $e';
       _notify();
@@ -285,7 +344,7 @@ extension TasksControllerCrud on TasksController {
         if (saved != null) {
           _replaceTaskInMemory(saved);
           if (userId != null) {
-            unawaited(_db.upsertTask(userId, saved));
+            await _db.upsertTask(userId, saved);
           }
         }
         _lastSyncedAt = DateTime.now();
@@ -355,7 +414,7 @@ extension TasksControllerCrud on TasksController {
         if (saved != null) {
           _replaceTaskInMemory(saved);
           if (userId != null) {
-            unawaited(_db.upsertTask(userId, saved));
+            await _db.upsertTask(userId, saved);
           }
         }
         _lastSyncedAt = DateTime.now();
@@ -411,7 +470,7 @@ extension TasksControllerCrud on TasksController {
       final merged = saved.copyWith(subtasks: task.subtasks);
       _replaceTaskInMemory(merged);
       if (userId != null) {
-        unawaited(_db.upsertTask(userId, merged));
+        await _db.upsertTask(userId, merged);
       }
       _lastSyncedAt = DateTime.now();
       unawaited(pushCurrentToWidget());
