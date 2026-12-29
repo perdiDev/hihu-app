@@ -156,7 +156,6 @@ class _FocusScreenState extends State<FocusScreen> {
 
   Future<void> _showDurationDialog(FocusController focus) async {
     final l10n = AppLocalizations.of(context);
-    final palette = context.palette;
     int focusMin = focus.durationFor(FocusTimerMode.focus);
     int shortMin = focus.durationFor(FocusTimerMode.shortBreak);
     int longMin = focus.durationFor(FocusTimerMode.longBreak);
@@ -165,7 +164,6 @@ class _FocusScreenState extends State<FocusScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: palette.surface,
           title: Text(l10n.focusDurationDialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,

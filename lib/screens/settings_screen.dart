@@ -65,10 +65,7 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         final palette = dialogContext.palette;
-        final shape = dialogContext.shape;
         return AlertDialog(
-          backgroundColor: palette.surface,
-          shape: shape.outlinedBorder(shape.cardRadius),
           title: Text(l10n.languagePickerTitle),
           contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
           content: Column(
