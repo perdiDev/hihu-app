@@ -32,7 +32,7 @@ class NoteEditorScreen extends StatefulWidget {
     final lockEnabled = await NoteLockService.isEnabled();
     if (lockEnabled && !NoteLockService.isSessionUnlocked) {
       if (!context.mounted) return;
-      final unlocked = await NoteLockDialog.promptVerifyPin(context);
+      final unlocked = await NoteLockDialog.promptUnlock(context);
       if (!unlocked || !context.mounted) return;
     }
     if (!context.mounted) return;

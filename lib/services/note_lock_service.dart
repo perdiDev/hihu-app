@@ -4,7 +4,46 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Abstraction for device biometric hardware checks and prompts.
+abstract interface class BiometricAuthenticator {
+  Future<bool> isAvailable();
+  Future<bool> authenticate({required String reason});
+}
+
+class _LocalBiometricAuthenticator implements BiometricAuthenticator {
+  _LocalBiometricAuthenticator({LocalAuthentication? localAuth})
+      : _localAuth = localAuth ?? LocalAuthentication();
+
+  final LocalAuthentication _localAuth;
+
+  @override
+  Future<bool> isAvailable() async {
+    try {
+      final supported = await _localAuth.canCheckBiometrics;
+      if (!supported) return false;
+      final enrolled = await _localAuth.getAvailableBiometrics();
+      return enrolled.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> authenticate({required String reason}) async {
+    try {
+      return await _localAuth.authenticate(
+        localizedReason: reason,
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+}
 
 /// Storage abstraction for PIN lock secrets and lockout metadata.
 abstract interface class NoteLockStore {
@@ -97,6 +136,7 @@ class NoteLockService {
   static const String _recordKey = 'notes_lock_record_v2';
   static const String _attemptsKey = 'notes_lock_failed_attempts_v2';
   static const String _lockUntilKey = 'notes_lock_until_ms_v2';
+  static const String _biometricEnabledKey = 'notes_lock_biometric_enabled_v2';
 
   // Legacy SharedPreferences keys from v1 (Base64 obfuscation).
   static const String _legacyEnabledKey = 'notes_lock_enabled_v1';
@@ -112,24 +152,31 @@ class NoteLockService {
   static const int _maxLockoutSeconds = 15 * 60;
 
   static NoteLockStore _store = _SecureNoteLockStore();
+  static BiometricAuthenticator _biometrics = _LocalBiometricAuthenticator();
   static DateTime Function() _nowFn = DateTime.now;
   static bool _skipLegacyMigrationForTesting = false;
   static bool _sessionUnlocked = false;
+  static bool _biometricAuthInProgress = false;
 
   /// Incremented whenever lock configuration or session unlock state changes.
   static final ValueNotifier<int> stateVersion = ValueNotifier<int>(0);
 
-  /// Whether the current in-memory app session has already verified the PIN.
+  /// Whether the current in-memory app session has already verified the PIN
+  /// or biometrics.
   static bool get isSessionUnlocked => _sessionUnlocked;
 
-  /// Clears the in-memory unlock state so Notes require the PIN again.
+  /// Whether a system biometric authentication prompt is currently active.
+  /// Used by lifecycle observers to avoid auto-locking mid-prompt.
+  static bool get isBiometricAuthInProgress => _biometricAuthInProgress;
+
+  /// Clears the in-memory unlock state so Notes require verification again.
   static void lockSession() {
     if (!_sessionUnlocked) return;
     _sessionUnlocked = false;
     stateVersion.value++;
   }
 
-  /// Marks the current in-memory session as unlocked after PIN verification.
+  /// Marks the current in-memory session as unlocked after verification.
   static void unlockSession() {
     if (_sessionUnlocked) return;
     _sessionUnlocked = true;
@@ -139,21 +186,67 @@ class NoteLockService {
   @visibleForTesting
   static void configureForTesting({
     required NoteLockStore store,
+    BiometricAuthenticator? biometrics,
     DateTime Function()? nowFn,
     bool skipLegacyMigration = true,
   }) {
     _store = store;
+    _biometrics = biometrics ?? _LocalBiometricAuthenticator();
     _nowFn = nowFn ?? DateTime.now;
     _skipLegacyMigrationForTesting = skipLegacyMigration;
     _sessionUnlocked = false;
+    _biometricAuthInProgress = false;
   }
 
   @visibleForTesting
   static void resetForTesting() {
     _store = _SecureNoteLockStore();
+    _biometrics = _LocalBiometricAuthenticator();
     _nowFn = DateTime.now;
     _skipLegacyMigrationForTesting = false;
     _sessionUnlocked = false;
+    _biometricAuthInProgress = false;
+  }
+
+  static Future<bool> isBiometricAvailable() => _biometrics.isAvailable();
+
+  static Future<bool> isBiometricEnabled() async {
+    final raw = await _store.read(_biometricEnabledKey);
+    return raw == '1';
+  }
+
+  static Future<void> setBiometricEnabled(bool enabled) async {
+    if (enabled) {
+      await _store.write(_biometricEnabledKey, '1');
+    } else {
+      await _store.delete(_biometricEnabledKey);
+    }
+    stateVersion.value++;
+  }
+
+  /// Prompts the user for biometric authentication when enabled and available.
+  ///
+  /// Returns `true` and unlocks the session on success. Returns `false` if
+  /// disabled, unavailable, canceled, or failed so callers can fall back to
+  /// the Notes PIN.
+  static Future<bool> authenticateWithBiometrics({
+    String reason = 'Verifikasi biometrik untuk membuka Notes',
+    bool requireEnabled = true,
+  }) async {
+    if (requireEnabled && !await isBiometricEnabled()) return false;
+    if (!await isBiometricAvailable()) return false;
+    _biometricAuthInProgress = true;
+    try {
+      final ok = await _biometrics.authenticate(reason: reason);
+      if (ok && requireEnabled) {
+        await _resetLockout();
+        _sessionUnlocked = true;
+        stateVersion.value++;
+      }
+      return ok;
+    } finally {
+      _biometricAuthInProgress = false;
+    }
   }
 
   static Future<bool> isEnabled() async {
@@ -284,6 +377,7 @@ class NoteLockService {
 
   static Future<void> disable() async {
     await _store.delete(_recordKey);
+    await _store.delete(_biometricEnabledKey);
     await _resetLockout();
     await _clearLegacyPrefs();
     _sessionUnlocked = false;

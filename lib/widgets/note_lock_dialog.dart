@@ -13,6 +13,16 @@ class NoteLockDialog {
     return saved == true;
   }
 
+  /// Unlocks Notes using biometrics when enabled & available, and always falls
+  /// back to the Notes PIN dialog if biometrics are unavailable, canceled, or
+  /// fail.
+  static Future<bool> promptUnlock(BuildContext context) async {
+    final bioOk = await NoteLockService.authenticateWithBiometrics();
+    if (bioOk) return true;
+    if (!context.mounted) return false;
+    return promptVerifyPin(context);
+  }
+
   static Future<bool> promptVerifyPin(BuildContext context) async {
     final verified = await showDialog<bool>(
       context: context,
@@ -115,11 +125,32 @@ class _VerifyPinDialog extends StatefulWidget {
 class _VerifyPinDialogState extends State<_VerifyPinDialog> {
   final TextEditingController _controller = TextEditingController();
   String? _error;
+  bool _canUseBiometrics = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometrics();
+  }
+
+  Future<void> _checkBiometrics() async {
+    final enabled = await NoteLockService.isBiometricEnabled();
+    final available = enabled && await NoteLockService.isBiometricAvailable();
+    if (!mounted) return;
+    setState(() => _canUseBiometrics = available);
+  }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _tryBiometric() async {
+    final ok = await NoteLockService.authenticateWithBiometrics();
+    if (ok && mounted) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _submit() async {
@@ -167,6 +198,12 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
+        if (_canUseBiometrics)
+          IconButton(
+            tooltip: 'Gunakan biometrik',
+            onPressed: _tryBiometric,
+            icon: const Icon(Icons.fingerprint_rounded),
+          ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Batal'),

@@ -956,6 +956,8 @@ class _NoteLockSettingsTile extends StatefulWidget {
 
 class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
   bool? _enabled;
+  bool _biometricAvailable = false;
+  bool _biometricEnabled = false;
 
   @override
   void initState() {
@@ -966,8 +968,15 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
 
   Future<void> _loadStatus() async {
     final enabled = await NoteLockService.isEnabled();
+    final bioAvailable = await NoteLockService.isBiometricAvailable();
+    final bioEnabled =
+        enabled && await NoteLockService.isBiometricEnabled();
     if (!mounted) return;
-    setState(() => _enabled = enabled);
+    setState(() {
+      _enabled = enabled;
+      _biometricAvailable = bioAvailable;
+      _biometricEnabled = bioEnabled;
+    });
   }
 
   @override
@@ -976,53 +985,103 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
     super.dispose();
   }
 
+  Future<void> _toggleBiometric(bool nextValue) async {
+    if (nextValue) {
+      final verified = await NoteLockService.authenticateWithBiometrics(
+        reason: 'Verifikasi biometrik untuk mengaktifkan fitur ini',
+        requireEnabled: false,
+      );
+      if (!verified) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Verifikasi biometrik dibatalkan atau gagal.'),
+          ),
+        );
+        return;
+      }
+    }
+    await NoteLockService.setBiometricEnabled(nextValue);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextValue
+              ? 'Buka Notes dengan biometrik diaktifkan.'
+              : 'Buka Notes dengan biometrik dinonaktifkan.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final enabled = _enabled == true;
 
-    return ListTile(
-      leading: Icon(
-        enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
-        size: 20,
-        color: enabled ? palette.accent : palette.textSecondary,
-      ),
-      title: const Text('PIN Lock Notes'),
-      subtitle: Text(
-        _enabled == null
-            ? 'Memeriksa status...'
-            : enabled
-                ? 'Aktif · Catatan pribadi terlindungi PIN'
-                : 'Nonaktif · Kunci catatan pribadi dengan PIN',
-      ),
-      trailing: Icon(
-        Icons.chevron_right_rounded,
-        color: palette.textMuted,
-        size: 20,
-      ),
-      onTap: () async {
-        final isEnabled = await NoteLockService.isEnabled();
-        if (!context.mounted) return;
-        if (isEnabled) {
-          final verified = await NoteLockDialog.promptVerifyPin(context);
-          if (!verified || !context.mounted) return;
-          await NoteLockService.disable();
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('PIN Lock Notes dinonaktifkan.'),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: Icon(
+            enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
+            size: 20,
+            color: enabled ? palette.accent : palette.textSecondary,
+          ),
+          title: const Text('PIN Lock Notes'),
+          subtitle: Text(
+            _enabled == null
+                ? 'Memeriksa status...'
+                : enabled
+                    ? _biometricEnabled
+                        ? 'Aktif · PIN & Biometrik'
+                        : 'Aktif · Catatan pribadi terlindungi PIN'
+                    : 'Nonaktif · Kunci catatan pribadi dengan PIN',
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: palette.textMuted,
+            size: 20,
+          ),
+          onTap: () async {
+            final isEnabled = await NoteLockService.isEnabled();
+            if (!context.mounted) return;
+            if (isEnabled) {
+              final verified = await NoteLockDialog.promptVerifyPin(context);
+              if (!verified || !context.mounted) return;
+              await NoteLockService.disable();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('PIN Lock Notes dinonaktifkan.'),
+                ),
+              );
+            } else {
+              final saved = await NoteLockDialog.promptSetPin(context);
+              if (!saved || !context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('PIN Lock Notes berhasil diaktifkan.'),
+                ),
+              );
+            }
+          },
+        ),
+        if (enabled && _biometricAvailable) ...[
+          Divider(height: 1, color: palette.hairline, indent: 54),
+          SwitchListTile(
+            secondary: Icon(
+              Icons.fingerprint_rounded,
+              size: 20,
+              color: _biometricEnabled ? palette.accent : palette.textSecondary,
             ),
-          );
-        } else {
-          final saved = await NoteLockDialog.promptSetPin(context);
-          if (!saved || !context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('PIN Lock Notes berhasil diaktifkan.'),
-            ),
-          );
-        }
-      },
+            title: const Text('Buka dengan Biometrik'),
+            subtitle: const Text('Sidik jari / wajah (PIN tetap sebagai cadangan)'),
+            value: _biometricEnabled,
+            onChanged: _toggleBiometric,
+          ),
+        ],
+      ],
     );
   }
 }

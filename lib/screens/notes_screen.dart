@@ -24,6 +24,7 @@ class _NotesScreenState extends State<NotesScreen>
   final TextEditingController _searchController = TextEditingController();
   bool _searching = false;
   bool _pinLockEnabled = false;
+  bool _biometricEnabled = false;
   bool _lockChecked = false;
 
   @override
@@ -36,9 +37,12 @@ class _NotesScreenState extends State<NotesScreen>
 
   Future<void> _refreshLockState() async {
     final enabled = await NoteLockService.isEnabled();
+    final bioEnabled =
+        enabled && await NoteLockService.isBiometricEnabled();
     if (!mounted) return;
     setState(() {
       _pinLockEnabled = enabled;
+      _biometricEnabled = bioEnabled;
       _lockChecked = true;
     });
   }
@@ -47,7 +51,7 @@ class _NotesScreenState extends State<NotesScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      if (_pinLockEnabled) {
+      if (_pinLockEnabled && !NoteLockService.isBiometricAuthInProgress) {
         NoteLockService.lockSession();
       }
     }
@@ -62,7 +66,7 @@ class _NotesScreenState extends State<NotesScreen>
   }
 
   Future<void> _promptUnlock() async {
-    final ok = await NoteLockDialog.promptVerifyPin(context);
+    final ok = await NoteLockDialog.promptUnlock(context);
     if (!ok || !mounted) return;
     setState(() {});
   }
@@ -452,8 +456,15 @@ class _NotesScreenState extends State<NotesScreen>
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _promptUnlock,
-                  icon: const Icon(Icons.lock_open_rounded, size: 18),
-                  label: const Text('Buka dengan PIN'),
+                  icon: Icon(
+                    _biometricEnabled
+                        ? Icons.fingerprint_rounded
+                        : Icons.lock_open_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _biometricEnabled ? 'Buka Notes' : 'Buka dengan PIN',
+                  ),
                 ),
               ],
             ),
