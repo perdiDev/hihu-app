@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
+import '../models/habit_templates.dart';
 import '../theme/app_theme.dart';
 
 class HabitEditorResult {
@@ -9,11 +10,17 @@ class HabitEditorResult {
     this.description = '',
     this.iconKey = HabitIcons.defaultKey,
     this.colorHex = HabitColors.defaultHex,
+    this.habitType = HabitType.build,
     this.frequency = HabitFrequency.daily,
     this.targetDays = const [1, 2, 3, 4, 5, 6, 7],
     this.targetCount = 1,
+    this.unit = '',
+    this.stepSize = 1,
+    this.category = '',
+    this.focusDurationMinutes = 0,
     this.weeklyTarget = 0,
     this.reminderTime,
+    this.timeOfDay = HabitTimeOfDay.anytime,
     this.deleteRequested = false,
     this.archiveToggled = false,
   });
@@ -22,11 +29,17 @@ class HabitEditorResult {
   final String description;
   final String iconKey;
   final String colorHex;
+  final HabitType habitType;
   final HabitFrequency frequency;
   final List<int> targetDays;
   final int targetCount;
+  final String unit;
+  final int stepSize;
+  final String category;
+  final int focusDurationMinutes;
   final int weeklyTarget;
   final String? reminderTime;
+  final HabitTimeOfDay timeOfDay;
   final bool deleteRequested;
   final bool archiveToggled;
 }
@@ -58,13 +71,23 @@ class HabitEditorSheet extends StatefulWidget {
 class _HabitEditorSheetState extends State<HabitEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
+  late final TextEditingController _targetController;
+  late final TextEditingController _unitController;
+  late final TextEditingController _stepController;
+  late final TextEditingController _categoryController;
   late String _iconKey;
   late String _colorHex;
+  late HabitType _habitType;
   late HabitFrequency _frequency;
   late Set<int> _selectedDays;
   late int _targetCount;
+  late int _stepSize;
+  late int _focusDurationMinutes;
   late int _weeklyTarget;
+  late HabitTimeOfDay _timeOfDay;
   String? _reminderTime;
+
+  static const List<int> _focusPresets = [0, 10, 15, 20, 25, 30, 45, 60];
 
   static const List<({int day, String labelEn, String labelId})> _weekdays = [
     (day: 1, labelEn: 'M', labelId: 'S'),
@@ -86,25 +109,66 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
     _descController = TextEditingController(text: habit?.description ?? '');
     _iconKey = habit?.iconKey ?? HabitIcons.defaultKey;
     _colorHex = habit?.colorHex ?? HabitColors.defaultHex;
+    _habitType = habit?.habitType ?? HabitType.build;
     _frequency = habit?.frequency ?? HabitFrequency.daily;
     _selectedDays = Set<int>.of(
       habit?.targetDays ?? const [1, 2, 3, 4, 5, 6, 7],
     );
     _targetCount = habit?.safeTargetCount ?? 1;
+    _stepSize = habit?.safeStepSize ?? 1;
+    _focusDurationMinutes = habit?.focusDurationMinutes ?? 0;
     _weeklyTarget = (habit?.weeklyTarget ?? 0) > 0 ? habit!.weeklyTarget : 3;
+    _timeOfDay = habit?.timeOfDay ?? HabitTimeOfDay.anytime;
     _reminderTime = habit?.reminderTime;
+    _targetController = TextEditingController(text: '$_targetCount');
+    _unitController = TextEditingController(text: habit?.unit ?? '');
+    _stepController = TextEditingController(text: '$_stepSize');
+    _categoryController = TextEditingController(text: habit?.category ?? '');
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descController.dispose();
+    _targetController.dispose();
+    _unitController.dispose();
+    _stepController.dispose();
+    _categoryController.dispose();
     super.dispose();
+  }
+
+  void _applyTemplate(HabitTemplate tpl, bool isId) {
+    setState(() {
+      _titleController.text = tpl.title(isId);
+      _descController.text = tpl.description(isId);
+      _iconKey = tpl.iconKey;
+      _colorHex = tpl.colorHex;
+      _habitType = tpl.habitType;
+      _frequency = tpl.frequency;
+      _targetCount = tpl.targetCount < 1 ? 1 : tpl.targetCount;
+      _stepSize = tpl.stepSize < 1 ? 1 : tpl.stepSize.clamp(1, _targetCount);
+      _weeklyTarget = tpl.weeklyTarget > 0 ? tpl.weeklyTarget : 3;
+      _timeOfDay = tpl.timeOfDay;
+      _focusDurationMinutes = tpl.focusDurationMinutes;
+      _reminderTime = tpl.reminderTime;
+      _targetController.text = '$_targetCount';
+      _unitController.text = tpl.unit;
+      _stepController.text = '$_stepSize';
+      _categoryController.text = tpl.category(isId);
+    });
   }
 
   void _save() {
     final title = _titleController.text.trim();
     if (title.isEmpty) return;
+    final parsedTarget = int.tryParse(_targetController.text.trim()) ?? _targetCount;
+    final safeTarget = _habitType == HabitType.quit
+        ? 1
+        : (parsedTarget < 1 ? 1 : parsedTarget);
+    final parsedStep = int.tryParse(_stepController.text.trim()) ?? _stepSize;
+    final safeStep = _habitType == HabitType.quit
+        ? 1
+        : (parsedStep < 1 ? 1 : parsedStep.clamp(1, safeTarget));
     final days = _frequency == HabitFrequency.specificDays
         ? (_selectedDays.isEmpty
             ? const [1, 2, 3, 4, 5, 6, 7]
@@ -116,14 +180,36 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
         description: _descController.text.trim(),
         iconKey: _iconKey,
         colorHex: _colorHex,
+        habitType: _habitType,
         frequency: _frequency,
         targetDays: days,
-        targetCount: _targetCount,
+        targetCount: safeTarget,
+        unit: _habitType == HabitType.quit ? '' : _unitController.text.trim(),
+        stepSize: safeStep,
+        category: _categoryController.text.trim(),
+        focusDurationMinutes:
+            _habitType == HabitType.quit ? 0 : _focusDurationMinutes,
         weeklyTarget:
             _frequency == HabitFrequency.weeklyTarget ? _weeklyTarget : 0,
         reminderTime: _reminderTime,
+        timeOfDay: _timeOfDay,
       ),
     );
+  }
+
+  String _timeOfDayLabel(AppLocalizations l10n, HabitTimeOfDay slot) {
+    switch (slot) {
+      case HabitTimeOfDay.morning:
+        return l10n.habitTimeOfDayMorning;
+      case HabitTimeOfDay.afternoon:
+        return l10n.habitTimeOfDayAfternoon;
+      case HabitTimeOfDay.evening:
+        return l10n.habitTimeOfDayEvening;
+      case HabitTimeOfDay.night:
+        return l10n.habitTimeOfDayNight;
+      case HabitTimeOfDay.anytime:
+        return l10n.habitTimeOfDayAnytime;
+    }
   }
 
   Future<void> _pickReminderTime() async {
@@ -222,6 +308,76 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                     },
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (!_isEditing) ...[
+              Text(
+                l10n.habitTemplatesLabel,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textMuted,
+                ),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 36,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: HabitTemplates.all.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) {
+                    final tpl = HabitTemplates.all[i];
+                    final c = HabitColors.parse(tpl.colorHex);
+                    return ActionChip(
+                      avatar: Icon(
+                        HabitIcons.resolve(tpl.iconKey),
+                        size: 16,
+                        color: c,
+                      ),
+                      label: Text(
+                        tpl.title(isId),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      onPressed: () => _applyTemplate(tpl, isId),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    avatar: Icon(
+                      Icons.trending_up_rounded,
+                      size: 16,
+                      color: _habitType == HabitType.build
+                          ? selectedColor
+                          : palette.textSecondary,
+                    ),
+                    label: Text(l10n.habitTypeBuild),
+                    selected: _habitType == HabitType.build,
+                    onSelected: (_) =>
+                        setState(() => _habitType = HabitType.build),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    avatar: Icon(
+                      Icons.block_rounded,
+                      size: 16,
+                      color: _habitType == HabitType.quit
+                          ? selectedColor
+                          : palette.textSecondary,
+                    ),
+                    label: Text(l10n.habitTypeQuit),
+                    selected: _habitType == HabitType.quit,
+                    onSelected: (_) =>
+                        setState(() => _habitType = HabitType.quit),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -439,51 +595,151 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
               ),
             ],
             const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.habitTargetCountLabel,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: palette.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        l10n.habitTargetCountHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    ],
+            Text(
+              l10n.habitTimeOfDayLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: palette.textMuted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: HabitTimeOfDay.values.map((slot) {
+                final selected = _timeOfDay == slot;
+                return ChoiceChip(
+                  avatar: Icon(
+                    slot.icon,
+                    size: 16,
+                    color: selected ? selectedColor : palette.textSecondary,
                   ),
-                ),
-                IconButton.outlined(
-                  onPressed: _targetCount > 1
-                      ? () => setState(() => _targetCount -= 1)
-                      : null,
-                  icon: const Icon(Icons.remove_rounded, size: 18),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Text(
-                    '$_targetCount',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  label: Text(_timeOfDayLabel(l10n, slot)),
+                  selected: selected,
+                  onSelected: (_) => setState(() => _timeOfDay = slot),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              l10n.habitCategoryLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: palette.textMuted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final cat in (isId
+                    ? HabitTemplates.suggestedCategoriesId
+                    : HabitTemplates.suggestedCategoriesEn))
+                  ChoiceChip(
+                    label: Text(cat, style: const TextStyle(fontSize: 12)),
+                    selected: _categoryController.text.trim().toLowerCase() ==
+                        cat.toLowerCase(),
+                    onSelected: (sel) => setState(
+                      () => _categoryController.text = sel ? cat : '',
                     ),
                   ),
-                ),
-                IconButton.outlined(
-                  onPressed: _targetCount < 20
-                      ? () => setState(() => _targetCount += 1)
-                      : null,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                ),
               ],
             ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _categoryController,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: l10n.habitCategoryCustomLabel,
+                hintText: l10n.habitCategoryHint,
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_habitType == HabitType.build) ...[
+              const SizedBox(height: 18),
+              Text(
+                l10n.habitTargetCountLabel,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textMuted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _targetController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: l10n.habitTargetFieldLabel,
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        final n = int.tryParse(v.trim());
+                        if (n != null && n >= 1) {
+                          setState(() => _targetCount = n);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _unitController,
+                      decoration: InputDecoration(
+                        labelText: l10n.habitUnitLabel,
+                        hintText: l10n.habitUnitHint,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _stepController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: l10n.habitStepLabel,
+                        isDense: true,
+                      ),
+                      onChanged: (v) {
+                        final n = int.tryParse(v.trim());
+                        if (n != null && n >= 1) {
+                          setState(() => _stepSize = n);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.habitFocusTimerLabel,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textMuted,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _focusPresets.map((m) {
+                  final selected = _focusDurationMinutes == m;
+                  return ChoiceChip(
+                    label: Text(
+                      m == 0 ? l10n.habitFocusTimerOff : '${m}m',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    selected: selected,
+                    onSelected: (_) =>
+                        setState(() => _focusDurationMinutes = m),
+                  );
+                }).toList(),
+              ),
+            ],
             const SizedBox(height: 14),
             Row(
               children: [

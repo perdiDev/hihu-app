@@ -28,9 +28,17 @@ class DashboardHabitsSection extends StatelessWidget {
       description: result.description,
       iconKey: result.iconKey,
       colorHex: result.colorHex,
+      habitType: result.habitType,
       frequency: result.frequency,
       targetDays: result.targetDays,
       targetCount: result.targetCount,
+      unit: result.unit,
+      stepSize: result.stepSize,
+      category: result.category,
+      focusDurationMinutes: result.focusDurationMinutes,
+      weeklyTarget: result.weeklyTarget,
+      reminderTime: result.reminderTime,
+      timeOfDay: result.timeOfDay,
     );
   }
 
@@ -229,7 +237,9 @@ class _CompactHabitRow extends StatelessWidget {
                           ),
                           const SizedBox(width: 2),
                           Text(
-                            l10n.habitsStreakDays(streak),
+                            habit.frequency == HabitFrequency.weeklyTarget
+                                ? l10n.habitsStreakWeeks(streak)
+                                : l10n.habitsStreakDays(streak),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,

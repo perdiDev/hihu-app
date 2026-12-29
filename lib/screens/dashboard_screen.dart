@@ -112,11 +112,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       description: result.description,
       iconKey: result.iconKey,
       colorHex: result.colorHex,
+      habitType: result.habitType,
       frequency: result.frequency,
       targetDays: result.targetDays,
       targetCount: result.targetCount,
+      unit: result.unit,
+      stepSize: result.stepSize,
+      category: result.category,
+      focusDurationMinutes: result.focusDurationMinutes,
       weeklyTarget: result.weeklyTarget,
       reminderTime: result.reminderTime,
+      timeOfDay: result.timeOfDay,
     );
   }
 
