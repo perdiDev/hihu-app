@@ -79,8 +79,26 @@ class _TaskTileState extends State<TaskTile> {
 
     return Dismissible(
       key: ValueKey('task_${task.id}'),
-      direction: DismissDirection.endToStart,
+      direction: DismissDirection.horizontal,
       background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
+        decoration: shape.cardDecoration(
+          palette,
+          colorOverride: palette.success.withValues(alpha: 0.14),
+          borderColorOverride: palette.success.withValues(alpha: 0.30),
+          showShadow: false,
+        ),
+        child: Icon(
+          isVisuallyCompleted
+              ? Icons.replay_rounded
+              : Icons.check_circle_outline_rounded,
+          size: 20,
+          color: palette.success,
+        ),
+      ),
+      secondaryBackground: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
@@ -96,9 +114,16 @@ class _TaskTileState extends State<TaskTile> {
           color: palette.danger,
         ),
       ),
-      confirmDismiss: widget.confirmDelete != null
-          ? (_) => widget.confirmDelete!()
-          : null,
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          widget.onToggle();
+          return false;
+        }
+        if (widget.confirmDelete != null) {
+          return widget.confirmDelete!();
+        }
+        return true;
+      },
       onDismissed: (_) => widget.onDelete(),
       child: Container(
         margin: EdgeInsets.only(bottom: widget.compact ? 6 : 8),
