@@ -2327,4 +2327,275 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsFontCategoryMono => 'Monospace';
+
+  @override
+  String get habitTimeOfDayLabel => 'WAKTU PELAKSANAAN';
+
+  @override
+  String get habitTimeOfDayMorning => 'Pagi';
+
+  @override
+  String get habitTimeOfDayAfternoon => 'Siang';
+
+  @override
+  String get habitTimeOfDayEvening => 'Sore';
+
+  @override
+  String get habitTimeOfDayNight => 'Malam';
+
+  @override
+  String get habitTimeOfDayAnytime => 'Kapan saja';
+
+  @override
+  String habitsStreakWeeks(int weeks) {
+    return '${weeks}m';
+  }
+
+  @override
+  String habitBestStreakWeeksLabel(int weeks) {
+    return 'Terbaik: ${weeks}m';
+  }
+
+  @override
+  String habitsRestDaySectionTitle(int count) {
+    return 'Hari istirahat ($count)';
+  }
+
+  @override
+  String get habitsRestDayBadge => 'Hari istirahat';
+
+  @override
+  String get habitsReorderTooltip => 'Urutkan habit';
+
+  @override
+  String get habitsReorderDone => 'Selesai';
+
+  @override
+  String get habitsReorderBanner =>
+      'Geser pegangan untuk mengubah urutan habit';
+
+  @override
+  String get habitsSwipeCompleteLabel => 'Selesai';
+
+  @override
+  String get habitsSwipeIncrementLabel => '+1';
+
+  @override
+  String get habitsSwipeSkipLabel => 'Lewati';
+
+  @override
+  String get habitsSwipeUnskipLabel => 'Batal lewati';
+
+  @override
+  String get habitsUndoAction => 'Urungkan';
+
+  @override
+  String habitsCompletedSnackbar(String title) {
+    return '\"$title\" selesai';
+  }
+
+  @override
+  String habitsIncrementedSnackbar(String title, int count, int target) {
+    return '\"$title\" ($count/$target)';
+  }
+
+  @override
+  String habitsSkippedSnackbar(String title) {
+    return '\"$title\" dilewati';
+  }
+
+  @override
+  String habitsUnskippedSnackbar(String title) {
+    return 'Lewati untuk \"$title\" dibatalkan';
+  }
+
+  @override
+  String get habitsDecrementTooltip => 'Kurangi hitungan';
+
+  @override
+  String habitsSummary7d(int percent) {
+    return '7h: $percent%';
+  }
+
+  @override
+  String habitsSummary30d(int percent) {
+    return '30h: $percent%';
+  }
+
+  @override
+  String get habitDetailCurrentStreak => 'Streak saat ini';
+
+  @override
+  String get habitDetailBestStreak => 'Streak terbaik';
+
+  @override
+  String get habitDetailRate30d => 'Konsistensi 30h';
+
+  @override
+  String get habitDetailTotalDone => 'Total selesai';
+
+  @override
+  String habitDetailTotalUnits(int units) {
+    return '$units total';
+  }
+
+  @override
+  String get habitDetailConsistencyTitle => 'Konsistensi';
+
+  @override
+  String get habitDetailRate7dLabel => '7 hari terakhir';
+
+  @override
+  String get habitDetailRate30dLabel => '30 hari terakhir';
+
+  @override
+  String get habitDetailRateAllLabel => 'Keseluruhan';
+
+  @override
+  String get habitDetailHeatmapTitle => 'Heatmap aktivitas';
+
+  @override
+  String get habitDetailHeatmapLegendLess => 'Kurang';
+
+  @override
+  String get habitDetailHeatmapLegendMore => 'Penuh';
+
+  @override
+  String get habitDetailMonthlyLogTitle => 'Log bulanan';
+
+  @override
+  String get habitDetailWeekdayPatternTitle => 'Pola hari';
+
+  @override
+  String get habitDetailWeekdayPatternHint =>
+      'Tingkat selesai per hari (90 hari terakhir)';
+
+  @override
+  String get habitDetailNotesTitle => 'Catatan check-in';
+
+  @override
+  String get habitDetailNotesEmpty =>
+      'Belum ada catatan. Ketuk tanggal di atas untuk menulis refleksi.';
+
+  @override
+  String get habitDetailDayStatusDone => 'Selesai';
+
+  @override
+  String habitDetailDayStatusPartial(int count, int target) {
+    return 'Sebagian ($count/$target)';
+  }
+
+  @override
+  String get habitDetailDayStatusSkipped => 'Dilewati';
+
+  @override
+  String get habitDetailDayStatusMissed => 'Belum selesai';
+
+  @override
+  String get habitDetailNoteLabel => 'Catatan refleksi';
+
+  @override
+  String get habitDetailNoteHint => 'Bagaimana progresmu hari ini?';
+
+  @override
+  String get habitDetailMarkDone => 'Tandai selesai';
+
+  @override
+  String get habitDetailMarkUndone => 'Reset';
+
+  @override
+  String get habitDetailSkipDay => 'Lewati / Freeze';
+
+  @override
+  String get habitDetailUnskipDay => 'Batal lewati';
+
+  @override
+  String get habitDetailFrequencyDailyShort => 'Harian';
+
+  @override
+  String habitDetailFrequencyWeeklyShort(int count) {
+    return '${count}x / minggu';
+  }
+
+  @override
+  String habitDetailFrequencySpecificShort(int count) {
+    return '${count}h / minggu';
+  }
+
+  @override
+  String get habitDetailFutureDayHint =>
+      'Tanggal mendatang — bisa dicatat saat harinya tiba.';
+
+  @override
+  String get habitTemplatesLabel => 'Template cepat';
+
+  @override
+  String get habitTypeBuild => 'Bangun habit';
+
+  @override
+  String get habitTypeQuit => 'Hentikan habit buruk';
+
+  @override
+  String get habitQuitBadge => 'Berhenti';
+
+  @override
+  String get habitCategoryLabel => 'Kategori';
+
+  @override
+  String get habitCategoryCustomLabel => 'Kategori kustom (opsional)';
+
+  @override
+  String get habitCategoryHint => 'mis. Kesehatan, Belajar, Kerja';
+
+  @override
+  String get habitsCategoryAll => 'Semua';
+
+  @override
+  String get habitTargetFieldLabel => 'Target';
+
+  @override
+  String get habitUnitLabel => 'Satuan';
+
+  @override
+  String get habitUnitHint => 'ml, min, hal';
+
+  @override
+  String get habitStepLabel => 'Tambah (+)';
+
+  @override
+  String get habitFocusTimerLabel => 'Hubungkan Focus Timer';
+
+  @override
+  String get habitFocusTimerOff => 'Mati';
+
+  @override
+  String habitStartFocusTooltip(int minutes) {
+    return 'Mulai sesi fokus ${minutes}m';
+  }
+
+  @override
+  String get habitMilestoneTitle => 'Milestone tercapai!';
+
+  @override
+  String habitMilestoneBody(String title, String streak) {
+    return 'Konsistensi luar biasa untuk \"$title\" — kamu mencapai $streak!';
+  }
+
+  @override
+  String get habitMilestoneButton => 'Lanjutkan';
+
+  @override
+  String get calendarHabitsLayerTitle => 'HABITS';
+
+  @override
+  String get calendarHabitsShow => 'Tampilkan';
+
+  @override
+  String get calendarHabitsHide => 'Sembunyikan';
+
+  @override
+  String get searchFilterHabits => 'Habits';
+
+  @override
+  String get searchSectionHabits => 'Habits';
 }

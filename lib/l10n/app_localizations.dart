@@ -4306,6 +4306,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monospace'**
   String get settingsFontCategoryMono;
+
+  /// No description provided for @habitTimeOfDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME OF DAY'**
+  String get habitTimeOfDayLabel;
+
+  /// No description provided for @habitTimeOfDayMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get habitTimeOfDayMorning;
+
+  /// No description provided for @habitTimeOfDayAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get habitTimeOfDayAfternoon;
+
+  /// No description provided for @habitTimeOfDayEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get habitTimeOfDayEvening;
+
+  /// No description provided for @habitTimeOfDayNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get habitTimeOfDayNight;
+
+  /// No description provided for @habitTimeOfDayAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anytime'**
+  String get habitTimeOfDayAnytime;
+
+  /// No description provided for @habitsStreakWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}w'**
+  String habitsStreakWeeks(int weeks);
+
+  /// No description provided for @habitBestStreakWeeksLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {weeks}w'**
+  String habitBestStreakWeeksLabel(int weeks);
+
+  /// No description provided for @habitsRestDaySectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day ({count})'**
+  String habitsRestDaySectionTitle(int count);
+
+  /// No description provided for @habitsRestDayBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day'**
+  String get habitsRestDayBadge;
+
+  /// No description provided for @habitsReorderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder habits'**
+  String get habitsReorderTooltip;
+
+  /// No description provided for @habitsReorderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get habitsReorderDone;
+
+  /// No description provided for @habitsReorderBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag handles to change habit order'**
+  String get habitsReorderBanner;
+
+  /// No description provided for @habitsSwipeCompleteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get habitsSwipeCompleteLabel;
+
+  /// No description provided for @habitsSwipeIncrementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'+1'**
+  String get habitsSwipeIncrementLabel;
+
+  /// No description provided for @habitsSwipeSkipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get habitsSwipeSkipLabel;
+
+  /// No description provided for @habitsSwipeUnskipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unskip'**
+  String get habitsSwipeUnskipLabel;
+
+  /// No description provided for @habitsUndoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get habitsUndoAction;
+
+  /// No description provided for @habitsCompletedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed \"{title}\"'**
+  String habitsCompletedSnackbar(String title);
+
+  /// No description provided for @habitsIncrementedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" ({count}/{target})'**
+  String habitsIncrementedSnackbar(String title, int count, int target);
+
+  /// No description provided for @habitsSkippedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped \"{title}\"'**
+  String habitsSkippedSnackbar(String title);
+
+  /// No description provided for @habitsUnskippedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed skip for \"{title}\"'**
+  String habitsUnskippedSnackbar(String title);
+
+  /// No description provided for @habitsDecrementTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease count'**
+  String get habitsDecrementTooltip;
+
+  /// No description provided for @habitsSummary7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7d: {percent}%'**
+  String habitsSummary7d(int percent);
+
+  /// No description provided for @habitsSummary30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30d: {percent}%'**
+  String habitsSummary30d(int percent);
+
+  /// No description provided for @habitDetailCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak'**
+  String get habitDetailCurrentStreak;
+
+  /// No description provided for @habitDetailBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak'**
+  String get habitDetailBestStreak;
+
+  /// No description provided for @habitDetailRate30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30-day rate'**
+  String get habitDetailRate30d;
+
+  /// No description provided for @habitDetailTotalDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Total done'**
+  String get habitDetailTotalDone;
+
+  /// No description provided for @habitDetailTotalUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{units} total'**
+  String habitDetailTotalUnits(int units);
+
+  /// No description provided for @habitDetailConsistencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get habitDetailConsistencyTitle;
+
+  /// No description provided for @habitDetailRate7dLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get habitDetailRate7dLabel;
+
+  /// No description provided for @habitDetailRate30dLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get habitDetailRate30dLabel;
+
+  /// No description provided for @habitDetailRateAllLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get habitDetailRateAllLabel;
+
+  /// No description provided for @habitDetailHeatmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity heatmap'**
+  String get habitDetailHeatmapTitle;
+
+  /// No description provided for @habitDetailHeatmapLegendLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get habitDetailHeatmapLegendLess;
+
+  /// No description provided for @habitDetailHeatmapLegendMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get habitDetailHeatmapLegendMore;
+
+  /// No description provided for @habitDetailMonthlyLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly log'**
+  String get habitDetailMonthlyLogTitle;
+
+  /// No description provided for @habitDetailWeekdayPatternTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day-of-week pattern'**
+  String get habitDetailWeekdayPatternTitle;
+
+  /// No description provided for @habitDetailWeekdayPatternHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion rate by day (last 90 days)'**
+  String get habitDetailWeekdayPatternHint;
+
+  /// No description provided for @habitDetailNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in notes'**
+  String get habitDetailNotesTitle;
+
+  /// No description provided for @habitDetailNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet. Tap any day above to add a reflection.'**
+  String get habitDetailNotesEmpty;
+
+  /// No description provided for @habitDetailDayStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get habitDetailDayStatusDone;
+
+  /// No description provided for @habitDetailDayStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial ({count}/{target})'**
+  String habitDetailDayStatusPartial(int count, int target);
+
+  /// No description provided for @habitDetailDayStatusSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get habitDetailDayStatusSkipped;
+
+  /// No description provided for @habitDetailDayStatusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get habitDetailDayStatusMissed;
+
+  /// No description provided for @habitDetailNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reflection note'**
+  String get habitDetailNoteLabel;
+
+  /// No description provided for @habitDetailNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it go today?'**
+  String get habitDetailNoteHint;
+
+  /// No description provided for @habitDetailMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get habitDetailMarkDone;
+
+  /// No description provided for @habitDetailMarkUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get habitDetailMarkUndone;
+
+  /// No description provided for @habitDetailSkipDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip / Freeze'**
+  String get habitDetailSkipDay;
+
+  /// No description provided for @habitDetailUnskipDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo skip'**
+  String get habitDetailUnskipDay;
+
+  /// No description provided for @habitDetailFrequencyDailyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get habitDetailFrequencyDailyShort;
+
+  /// No description provided for @habitDetailFrequencyWeeklyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}x / week'**
+  String habitDetailFrequencyWeeklyShort(int count);
+
+  /// No description provided for @habitDetailFrequencySpecificShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d / week'**
+  String habitDetailFrequencySpecificShort(int count);
+
+  /// No description provided for @habitDetailFutureDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Future date — you can log it once the day arrives.'**
+  String get habitDetailFutureDayHint;
+
+  /// No description provided for @habitTemplatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick templates'**
+  String get habitTemplatesLabel;
+
+  /// No description provided for @habitTypeBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build habit'**
+  String get habitTypeBuild;
+
+  /// No description provided for @habitTypeQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit bad habit'**
+  String get habitTypeQuit;
+
+  /// No description provided for @habitQuitBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get habitQuitBadge;
+
+  /// No description provided for @habitCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get habitCategoryLabel;
+
+  /// No description provided for @habitCategoryCustomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom category (optional)'**
+  String get habitCategoryCustomLabel;
+
+  /// No description provided for @habitCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Health, Study, Work'**
+  String get habitCategoryHint;
+
+  /// No description provided for @habitsCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get habitsCategoryAll;
+
+  /// No description provided for @habitTargetFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get habitTargetFieldLabel;
+
+  /// No description provided for @habitUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get habitUnitLabel;
+
+  /// No description provided for @habitUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ml, min, p'**
+  String get habitUnitHint;
+
+  /// No description provided for @habitStepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step (+)'**
+  String get habitStepLabel;
+
+  /// No description provided for @habitFocusTimerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Focus Timer'**
+  String get habitFocusTimerLabel;
+
+  /// No description provided for @habitFocusTimerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get habitFocusTimerOff;
+
+  /// No description provided for @habitStartFocusTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {minutes}m focus session'**
+  String habitStartFocusTooltip(int minutes);
+
+  /// No description provided for @habitMilestoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone reached!'**
+  String get habitMilestoneTitle;
+
+  /// No description provided for @habitMilestoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Awesome consistency on \"{title}\" — you hit {streak}!'**
+  String habitMilestoneBody(String title, String streak);
+
+  /// No description provided for @habitMilestoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get habitMilestoneButton;
+
+  /// No description provided for @calendarHabitsLayerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HABITS'**
+  String get calendarHabitsLayerTitle;
+
+  /// No description provided for @calendarHabitsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get calendarHabitsShow;
+
+  /// No description provided for @calendarHabitsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get calendarHabitsHide;
+
+  /// No description provided for @searchFilterHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get searchFilterHabits;
+
+  /// No description provided for @searchSectionHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get searchSectionHabits;
 }
 
 class _AppLocalizationsDelegate

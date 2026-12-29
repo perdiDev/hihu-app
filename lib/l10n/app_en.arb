@@ -1045,5 +1045,139 @@
   "settingsFontCategoryRounded": "Rounded",
   "settingsFontCategoryGeometric": "Geometric",
   "settingsFontCategorySerif": "Serif",
-  "settingsFontCategoryMono": "Monospace"
+  "settingsFontCategoryMono": "Monospace",
+  "habitTimeOfDayLabel": "TIME OF DAY",
+  "habitTimeOfDayMorning": "Morning",
+  "habitTimeOfDayAfternoon": "Afternoon",
+  "habitTimeOfDayEvening": "Evening",
+  "habitTimeOfDayNight": "Night",
+  "habitTimeOfDayAnytime": "Anytime",
+  "habitsStreakWeeks": "{weeks}w",
+  "@habitsStreakWeeks": {
+    "placeholders": { "weeks": { "type": "int" } }
+  },
+  "habitBestStreakWeeksLabel": "Best: {weeks}w",
+  "@habitBestStreakWeeksLabel": {
+    "placeholders": { "weeks": { "type": "int" } }
+  },
+  "habitsRestDaySectionTitle": "Rest day ({count})",
+  "@habitsRestDaySectionTitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "habitsRestDayBadge": "Rest day",
+  "habitsReorderTooltip": "Reorder habits",
+  "habitsReorderDone": "Done",
+  "habitsReorderBanner": "Drag handles to change habit order",
+  "habitsSwipeCompleteLabel": "Complete",
+  "habitsSwipeIncrementLabel": "+1",
+  "habitsSwipeSkipLabel": "Skip",
+  "habitsSwipeUnskipLabel": "Unskip",
+  "habitsUndoAction": "Undo",
+  "habitsCompletedSnackbar": "Completed \"{title}\"",
+  "@habitsCompletedSnackbar": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "habitsIncrementedSnackbar": "\"{title}\" ({count}/{target})",
+  "@habitsIncrementedSnackbar": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "count": { "type": "int" },
+      "target": { "type": "int" }
+    }
+  },
+  "habitsSkippedSnackbar": "Skipped \"{title}\"",
+  "@habitsSkippedSnackbar": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "habitsUnskippedSnackbar": "Removed skip for \"{title}\"",
+  "@habitsUnskippedSnackbar": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "habitsDecrementTooltip": "Decrease count",
+  "habitsSummary7d": "7d: {percent}%",
+  "@habitsSummary7d": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "habitsSummary30d": "30d: {percent}%",
+  "@habitsSummary30d": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "habitDetailCurrentStreak": "Current streak",
+  "habitDetailBestStreak": "Best streak",
+  "habitDetailRate30d": "30-day rate",
+  "habitDetailTotalDone": "Total done",
+  "habitDetailTotalUnits": "{units} total",
+  "@habitDetailTotalUnits": {
+    "placeholders": { "units": { "type": "int" } }
+  },
+  "habitDetailConsistencyTitle": "Consistency",
+  "habitDetailRate7dLabel": "Last 7 days",
+  "habitDetailRate30dLabel": "Last 30 days",
+  "habitDetailRateAllLabel": "All time",
+  "habitDetailHeatmapTitle": "Activity heatmap",
+  "habitDetailHeatmapLegendLess": "Less",
+  "habitDetailHeatmapLegendMore": "More",
+  "habitDetailMonthlyLogTitle": "Monthly log",
+  "habitDetailWeekdayPatternTitle": "Day-of-week pattern",
+  "habitDetailWeekdayPatternHint": "Completion rate by day (last 90 days)",
+  "habitDetailNotesTitle": "Check-in notes",
+  "habitDetailNotesEmpty": "No notes yet. Tap any day above to add a reflection.",
+  "habitDetailDayStatusDone": "Completed",
+  "habitDetailDayStatusPartial": "Partial ({count}/{target})",
+  "@habitDetailDayStatusPartial": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "target": { "type": "int" }
+    }
+  },
+  "habitDetailDayStatusSkipped": "Skipped",
+  "habitDetailDayStatusMissed": "Not completed",
+  "habitDetailNoteLabel": "Reflection note",
+  "habitDetailNoteHint": "How did it go today?",
+  "habitDetailMarkDone": "Mark done",
+  "habitDetailMarkUndone": "Reset",
+  "habitDetailSkipDay": "Skip / Freeze",
+  "habitDetailUnskipDay": "Undo skip",
+  "habitDetailFrequencyDailyShort": "Daily",
+  "habitDetailFrequencyWeeklyShort": "{count}x / week",
+  "@habitDetailFrequencyWeeklyShort": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "habitDetailFrequencySpecificShort": "{count}d / week",
+  "@habitDetailFrequencySpecificShort": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "habitDetailFutureDayHint": "Future date — you can log it once the day arrives.",
+  "habitTemplatesLabel": "Quick templates",
+  "habitTypeBuild": "Build habit",
+  "habitTypeQuit": "Quit bad habit",
+  "habitQuitBadge": "Quit",
+  "habitCategoryLabel": "Category",
+  "habitCategoryCustomLabel": "Custom category (optional)",
+  "habitCategoryHint": "e.g. Health, Study, Work",
+  "habitsCategoryAll": "All",
+  "habitTargetFieldLabel": "Target",
+  "habitUnitLabel": "Unit",
+  "habitUnitHint": "ml, min, p",
+  "habitStepLabel": "Step (+)",
+  "habitFocusTimerLabel": "Link Focus Timer",
+  "habitFocusTimerOff": "Off",
+  "habitStartFocusTooltip": "Start {minutes}m focus session",
+  "@habitStartFocusTooltip": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "habitMilestoneTitle": "Milestone reached!",
+  "habitMilestoneBody": "Awesome consistency on \"{title}\" — you hit {streak}!",
+  "@habitMilestoneBody": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "streak": { "type": "String" }
+    }
+  },
+  "habitMilestoneButton": "Keep going",
+  "calendarHabitsLayerTitle": "HABITS",
+  "calendarHabitsShow": "Show",
+  "calendarHabitsHide": "Hide",
+  "searchFilterHabits": "Habits",
+  "searchSectionHabits": "Habits"
 }

@@ -2317,4 +2317,274 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFontCategoryMono => 'Monospace';
+
+  @override
+  String get habitTimeOfDayLabel => 'TIME OF DAY';
+
+  @override
+  String get habitTimeOfDayMorning => 'Morning';
+
+  @override
+  String get habitTimeOfDayAfternoon => 'Afternoon';
+
+  @override
+  String get habitTimeOfDayEvening => 'Evening';
+
+  @override
+  String get habitTimeOfDayNight => 'Night';
+
+  @override
+  String get habitTimeOfDayAnytime => 'Anytime';
+
+  @override
+  String habitsStreakWeeks(int weeks) {
+    return '${weeks}w';
+  }
+
+  @override
+  String habitBestStreakWeeksLabel(int weeks) {
+    return 'Best: ${weeks}w';
+  }
+
+  @override
+  String habitsRestDaySectionTitle(int count) {
+    return 'Rest day ($count)';
+  }
+
+  @override
+  String get habitsRestDayBadge => 'Rest day';
+
+  @override
+  String get habitsReorderTooltip => 'Reorder habits';
+
+  @override
+  String get habitsReorderDone => 'Done';
+
+  @override
+  String get habitsReorderBanner => 'Drag handles to change habit order';
+
+  @override
+  String get habitsSwipeCompleteLabel => 'Complete';
+
+  @override
+  String get habitsSwipeIncrementLabel => '+1';
+
+  @override
+  String get habitsSwipeSkipLabel => 'Skip';
+
+  @override
+  String get habitsSwipeUnskipLabel => 'Unskip';
+
+  @override
+  String get habitsUndoAction => 'Undo';
+
+  @override
+  String habitsCompletedSnackbar(String title) {
+    return 'Completed \"$title\"';
+  }
+
+  @override
+  String habitsIncrementedSnackbar(String title, int count, int target) {
+    return '\"$title\" ($count/$target)';
+  }
+
+  @override
+  String habitsSkippedSnackbar(String title) {
+    return 'Skipped \"$title\"';
+  }
+
+  @override
+  String habitsUnskippedSnackbar(String title) {
+    return 'Removed skip for \"$title\"';
+  }
+
+  @override
+  String get habitsDecrementTooltip => 'Decrease count';
+
+  @override
+  String habitsSummary7d(int percent) {
+    return '7d: $percent%';
+  }
+
+  @override
+  String habitsSummary30d(int percent) {
+    return '30d: $percent%';
+  }
+
+  @override
+  String get habitDetailCurrentStreak => 'Current streak';
+
+  @override
+  String get habitDetailBestStreak => 'Best streak';
+
+  @override
+  String get habitDetailRate30d => '30-day rate';
+
+  @override
+  String get habitDetailTotalDone => 'Total done';
+
+  @override
+  String habitDetailTotalUnits(int units) {
+    return '$units total';
+  }
+
+  @override
+  String get habitDetailConsistencyTitle => 'Consistency';
+
+  @override
+  String get habitDetailRate7dLabel => 'Last 7 days';
+
+  @override
+  String get habitDetailRate30dLabel => 'Last 30 days';
+
+  @override
+  String get habitDetailRateAllLabel => 'All time';
+
+  @override
+  String get habitDetailHeatmapTitle => 'Activity heatmap';
+
+  @override
+  String get habitDetailHeatmapLegendLess => 'Less';
+
+  @override
+  String get habitDetailHeatmapLegendMore => 'More';
+
+  @override
+  String get habitDetailMonthlyLogTitle => 'Monthly log';
+
+  @override
+  String get habitDetailWeekdayPatternTitle => 'Day-of-week pattern';
+
+  @override
+  String get habitDetailWeekdayPatternHint =>
+      'Completion rate by day (last 90 days)';
+
+  @override
+  String get habitDetailNotesTitle => 'Check-in notes';
+
+  @override
+  String get habitDetailNotesEmpty =>
+      'No notes yet. Tap any day above to add a reflection.';
+
+  @override
+  String get habitDetailDayStatusDone => 'Completed';
+
+  @override
+  String habitDetailDayStatusPartial(int count, int target) {
+    return 'Partial ($count/$target)';
+  }
+
+  @override
+  String get habitDetailDayStatusSkipped => 'Skipped';
+
+  @override
+  String get habitDetailDayStatusMissed => 'Not completed';
+
+  @override
+  String get habitDetailNoteLabel => 'Reflection note';
+
+  @override
+  String get habitDetailNoteHint => 'How did it go today?';
+
+  @override
+  String get habitDetailMarkDone => 'Mark done';
+
+  @override
+  String get habitDetailMarkUndone => 'Reset';
+
+  @override
+  String get habitDetailSkipDay => 'Skip / Freeze';
+
+  @override
+  String get habitDetailUnskipDay => 'Undo skip';
+
+  @override
+  String get habitDetailFrequencyDailyShort => 'Daily';
+
+  @override
+  String habitDetailFrequencyWeeklyShort(int count) {
+    return '${count}x / week';
+  }
+
+  @override
+  String habitDetailFrequencySpecificShort(int count) {
+    return '${count}d / week';
+  }
+
+  @override
+  String get habitDetailFutureDayHint =>
+      'Future date — you can log it once the day arrives.';
+
+  @override
+  String get habitTemplatesLabel => 'Quick templates';
+
+  @override
+  String get habitTypeBuild => 'Build habit';
+
+  @override
+  String get habitTypeQuit => 'Quit bad habit';
+
+  @override
+  String get habitQuitBadge => 'Quit';
+
+  @override
+  String get habitCategoryLabel => 'Category';
+
+  @override
+  String get habitCategoryCustomLabel => 'Custom category (optional)';
+
+  @override
+  String get habitCategoryHint => 'e.g. Health, Study, Work';
+
+  @override
+  String get habitsCategoryAll => 'All';
+
+  @override
+  String get habitTargetFieldLabel => 'Target';
+
+  @override
+  String get habitUnitLabel => 'Unit';
+
+  @override
+  String get habitUnitHint => 'ml, min, p';
+
+  @override
+  String get habitStepLabel => 'Step (+)';
+
+  @override
+  String get habitFocusTimerLabel => 'Link Focus Timer';
+
+  @override
+  String get habitFocusTimerOff => 'Off';
+
+  @override
+  String habitStartFocusTooltip(int minutes) {
+    return 'Start ${minutes}m focus session';
+  }
+
+  @override
+  String get habitMilestoneTitle => 'Milestone reached!';
+
+  @override
+  String habitMilestoneBody(String title, String streak) {
+    return 'Awesome consistency on \"$title\" — you hit $streak!';
+  }
+
+  @override
+  String get habitMilestoneButton => 'Keep going';
+
+  @override
+  String get calendarHabitsLayerTitle => 'HABITS';
+
+  @override
+  String get calendarHabitsShow => 'Show';
+
+  @override
+  String get calendarHabitsHide => 'Hide';
+
+  @override
+  String get searchFilterHabits => 'Habits';
+
+  @override
+  String get searchSectionHabits => 'Habits';
 }
