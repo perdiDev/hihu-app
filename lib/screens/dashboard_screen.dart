@@ -8,22 +8,28 @@ import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
+import '../widgets/calendar_event_sheet.dart';
+import '../widgets/dashboard/dashboard_events_section.dart';
 import '../widgets/dashboard/dashboard_habits_section.dart';
 import '../widgets/dashboard/dashboard_todos_section.dart';
 import '../widgets/dashboard/focus_quick_card.dart';
 import '../widgets/dashboard/recent_notes_section.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
+import '../widgets/habit_editor_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'global_search_screen.dart';
+import 'note_editor_screen.dart';
 import 'settings_screen.dart';
 
 /// Beranda (Home Dashboard):
-/// - Top-right Settings button (moved out of bottom navbar)
+/// - Top-right Search & Settings buttons
 /// - 1-week interactive calendar strip
 /// - Quick Focus start / live timer card
+/// - Google Calendar events for the selected date
 /// - Todo & Habits stacked together for the selected date
-/// - Up to 3 most recent active Notes
-/// - Floating Action Button to create a Todo
+/// - Up to 3 most recent active unlocked Notes
+/// - Speed-dial Floating Action Button (Todo, Habit, Note, Event)
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -33,6 +39,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   late DateTime _selectedDate;
+  bool _dialOpen = false;
 
   @override
   void initState() {
@@ -57,7 +64,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return l10n.dashboardGreetingNight;
   }
 
+  void _toggleDial() {
+    setState(() => _dialOpen = !_dialOpen);
+  }
+
+  void _closeDial() {
+    if (!_dialOpen) return;
+    setState(() => _dialOpen = false);
+  }
+
   Future<void> _openCreateTodo(TasksController controller) async {
+    _closeDial();
     final activeId = controller.activeListId;
     if (activeId == null || controller.taskLists.isEmpty) return;
 
@@ -80,6 +97,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
       recurrence: result.recurrence,
       isStarred: result.isStarred,
       remindBeforeMinutes: result.remindBeforeMinutes,
+    );
+  }
+
+  Future<void> _openCreateHabit(HabitsController controller) async {
+    _closeDial();
+    final result = await HabitEditorSheet.show(context);
+    if (result == null) return;
+
+    await controller.createHabit(
+      title: result.title,
+      description: result.description,
+      iconKey: result.iconKey,
+      colorHex: result.colorHex,
+      frequency: result.frequency,
+      targetDays: result.targetDays,
+      targetCount: result.targetCount,
+      weeklyTarget: result.weeklyTarget,
+      reminderTime: result.reminderTime,
+    );
+  }
+
+  Future<void> _openCreateNote() async {
+    _closeDial();
+    await NoteEditorScreen.open(context);
+  }
+
+  Future<void> _openCreateEvent(CalendarController calController) async {
+    _closeDial();
+    final l10n = AppLocalizations.of(context);
+    if (calController.needsPermission) {
+      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
+      await calController.grantCalendarAccess();
+      return;
+    }
+    final writable = calController.writableCalendars;
+    if (writable.isEmpty) {
+      AppFeedback.showInfo(context, l10n.calendarNoWritable);
+      return;
+    }
+    final result = await CalendarEventSheet.show(
+      context,
+      calendars: writable,
+      initialDate: _selectedDate,
+    );
+    if (result == null) return;
+    await calController.createEvent(
+      calendarId: result.calendarId,
+      title: result.title,
+      start: result.start,
+      end: result.end,
+      isAllDay: result.isAllDay,
+      description: result.description,
+      location: result.location,
     );
   }
 
@@ -174,39 +244,141 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: l10n.dashboardNewTodoTooltip,
-        onPressed: () => _openCreateTodo(tasks),
-        child: const Icon(Icons.add_rounded, size: 24),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            MediaQuery.paddingOf(context).bottom + 96,
-          ),
-          children: [
-            WeeklyCalendarStrip(
-              selectedDate: _selectedDate,
-              onSelectDate: (date) => setState(() => _selectedDate = date),
-              hasMarkerForDate: (date) =>
-                  _hasMarkerOn(date, tasks, habits, calendar),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (_dialOpen) ...[
+            _SpeedDialItem(
+              label: l10n.dashboardSpeedDialEvent,
+              icon: Icons.event_outlined,
+              onTap: () => _openCreateEvent(calendar),
+            ),
+            const SizedBox(height: 10),
+            _SpeedDialItem(
+              label: l10n.dashboardSpeedDialNote,
+              icon: Icons.sticky_note_2_outlined,
+              onTap: _openCreateNote,
+            ),
+            const SizedBox(height: 10),
+            _SpeedDialItem(
+              label: l10n.dashboardSpeedDialHabit,
+              icon: Icons.repeat_rounded,
+              onTap: () => _openCreateHabit(habits),
+            ),
+            const SizedBox(height: 10),
+            _SpeedDialItem(
+              label: l10n.dashboardNewTodoTooltip,
+              icon: Icons.check_circle_outline_rounded,
+              onTap: () => _openCreateTodo(tasks),
             ),
             const SizedBox(height: 14),
-            const FocusQuickCard(),
-            const SizedBox(height: 20),
-            DashboardTodosSection(selectedDate: _selectedDate),
-            const SizedBox(height: 20),
-            DashboardHabitsSection(selectedDate: _selectedDate),
-            const SizedBox(height: 20),
-            const RecentNotesSection(),
           ],
-        ),
+          FloatingActionButton(
+            tooltip: l10n.dashboardNewTodoTooltip,
+            onPressed: _toggleDial,
+            child: AnimatedRotation(
+              turns: _dialOpen ? 0.125 : 0,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              child: const Icon(Icons.add_rounded, size: 24),
+            ),
+          ),
+        ],
       ),
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: _onRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                MediaQuery.paddingOf(context).bottom + 96,
+              ),
+              children: [
+                WeeklyCalendarStrip(
+                  selectedDate: _selectedDate,
+                  onSelectDate: (date) => setState(() => _selectedDate = date),
+                  hasMarkerForDate: (date) =>
+                      _hasMarkerOn(date, tasks, habits, calendar),
+                ),
+                const SizedBox(height: 14),
+                const FocusQuickCard(),
+                const SizedBox(height: 20),
+                DashboardEventsSection(selectedDate: _selectedDate),
+                const SizedBox(height: 20),
+                DashboardTodosSection(selectedDate: _selectedDate),
+                const SizedBox(height: 20),
+                DashboardHabitsSection(selectedDate: _selectedDate),
+                const SizedBox(height: 20),
+                const RecentNotesSection(),
+              ],
+            ),
+          ),
+          if (_dialOpen)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _closeDial,
+                child: ColoredBox(
+                  color: Colors.black.withValues(
+                    alpha: palette.isDark ? 0.45 : 0.24,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpeedDialItem extends StatelessWidget {
+  const _SpeedDialItem({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: shape.cardDecoration(
+            palette,
+            radiusOverride: shape.chipRadius.clamp(6, 12),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: palette.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        FloatingActionButton.small(
+          heroTag: null,
+          backgroundColor: palette.surface,
+          foregroundColor: palette.accent,
+          onPressed: onTap,
+          child: Icon(icon, size: 20),
+        ),
+      ],
     );
   }
 }
