@@ -10,6 +10,7 @@ extension TasksControllerCrud on TasksController {
     String? taskListId,
     String notes = '',
     TaskPriority priority = TaskPriority.none,
+    TaskStatus status = TaskStatus.todo,
     DateTime? due,
     String? dueTime,
     List<int> repeatDays = const [],
@@ -28,6 +29,7 @@ extension TasksControllerCrud on TasksController {
         title: title,
         notes: notes,
         priority: priority,
+        status: status,
         due: due,
         dueTime: dueTime,
         repeatDays: repeatDays,
@@ -66,6 +68,8 @@ extension TasksControllerCrud on TasksController {
           title: title.trim(),
           notes: notes,
           priority: priority,
+          status: status,
+          isCompleted: status == TaskStatus.done,
           due: due,
           dueTime: dueTime,
           repeatDays: repeatDays,
@@ -171,6 +175,7 @@ extension TasksControllerCrud on TasksController {
         title: source.title,
         notes: source.notes,
         priority: source.priority,
+        status: source.status,
         due: source.due,
         dueTime: source.dueTime,
         repeatDays: source.repeatDays,
@@ -194,6 +199,7 @@ extension TasksControllerCrud on TasksController {
           title: sub.title,
           notes: sub.notes,
           priority: sub.priority,
+          status: sub.status,
           due: sub.due,
           dueTime: sub.dueTime,
           repeatDays: sub.repeatDays,
@@ -305,6 +311,49 @@ extension TasksControllerCrud on TasksController {
       _notify();
       return null;
     }
+  }
+
+  /// Transitions [task] to [newStatus], delegating completion transitions to
+  /// [toggleTaskCompletion] so recurring schedules, alarms, and widgets stay
+  /// consistent. Returns the next due date if a recurring task was completed.
+  Future<DateTime?> setTaskStatus(
+    TaskItemModel task,
+    TaskStatus newStatus,
+  ) async {
+    if (task.effectiveStatus == newStatus) return null;
+
+    if (newStatus == TaskStatus.done) {
+      if (!task.isCompleted && !task.isRecurringCompletedToday()) {
+        return toggleTaskCompletion(task);
+      }
+      return null;
+    }
+
+    if (task.isRecurringCompletedToday()) {
+      await toggleTaskCompletion(task);
+      if (newStatus != TaskStatus.todo) {
+        final refreshed = _tasks.where((t) => t.id == task.id).firstOrNull;
+        if (refreshed != null) {
+          await updateTask(
+            refreshed.copyWith(
+              status: newStatus,
+              isCompleted: false,
+              clearCompletedAt: true,
+            ),
+          );
+        }
+      }
+      return null;
+    }
+
+    await updateTask(
+      task.copyWith(
+        status: newStatus,
+        isCompleted: false,
+        clearCompletedAt: true,
+      ),
+    );
+    return null;
   }
 
   /// Toggles completion for [task].
@@ -504,12 +553,51 @@ extension TasksControllerCrud on TasksController {
     }
   }
 
-  Future<TaskItemModel?> deleteTask(TaskItemModel task) async {
+  Future<TaskItemModel?> deleteTask(
+    TaskItemModel task, {
+    bool moveToTrash = true,
+  }) async {
     final previousTasks = _tasks;
     _removeTaskFromMemory(task);
     _notify();
 
     final userId = currentUserId;
+
+    Future<void> recordInTrash() async {
+      if (!moveToTrash || userId == null) return;
+      final listTitle = _taskLists
+              .where((l) => l.id == task.taskListId)
+              .firstOrNull
+              ?.title ??
+          '';
+      final trashed = TrashedTaskModel(
+        id: task.id,
+        taskListId: task.taskListId,
+        taskListTitle: listTitle,
+        task: task,
+        trashedAt: DateTime.now(),
+      );
+      _trashedTasks = [
+        trashed,
+        ..._trashedTasks.where((t) => t.id != trashed.id),
+      ];
+      await _db.upsertTrashedTask(userId, trashed);
+      _notify();
+    }
+
+    if (isLocalGuest && userId != null) {
+      await _db.deleteTaskById(userId, task.id);
+      await recordInTrash();
+      if (_widgetConfig.focusTaskId == task.id) {
+        _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
+      _notify();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return task;
+    }
+
     try {
       await _tasksService.deleteTask(
         taskListId: task.taskListId,
@@ -518,6 +606,7 @@ extension TasksControllerCrud on TasksController {
       if (userId != null) {
         unawaited(_db.deleteTaskById(userId, task.id));
       }
+      await recordInTrash();
       if (_widgetConfig.focusTaskId == task.id) {
         _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
         await _widgetBridge.saveConfig(_widgetConfig);
@@ -540,6 +629,7 @@ extension TasksControllerCrud on TasksController {
             payload: const <String, Object?>{},
           );
         }
+        await recordInTrash();
         _pendingSyncCount = await _db.getPendingMutationCount(userId);
         if (_widgetConfig.focusTaskId == task.id) {
           _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
@@ -555,6 +645,202 @@ extension TasksControllerCrud on TasksController {
       _notify();
       return null;
     }
+  }
+
+  /// Restores a soft-deleted task (and its subtasks) from the 30-day Trash Bin.
+  Future<TaskItemModel?> restoreTrashedTask(String trashedTaskId) async {
+    final userId = currentUserId;
+    final entry =
+        _trashedTasks.where((t) => t.id == trashedTaskId).firstOrNull;
+    if (entry == null || userId == null) return null;
+
+    final targetListId = _taskLists.any((l) => l.id == entry.taskListId)
+        ? entry.taskListId
+        : (_activeListId ?? _taskLists.firstOrNull?.id);
+    if (targetListId == null) return null;
+
+    final source = entry.task;
+
+    if (isLocalGuest) {
+      final localId = OfflineSyncQueue.newLocalTaskId();
+      final localSubs = <TaskItemModel>[
+        for (final sub in source.subtasks)
+          sub.copyWith(
+            id: OfflineSyncQueue.newLocalTaskId(),
+            taskListId: targetListId,
+            parent: localId,
+            updated: DateTime.now(),
+          ),
+      ];
+      final localTask = source.copyWith(
+        id: localId,
+        taskListId: targetListId,
+        clearParent: true,
+        updated: DateTime.now(),
+        subtasks: localSubs,
+      );
+      await _db.upsertTask(userId, localTask);
+      for (final sub in localSubs) {
+        await _db.upsertTask(userId, sub);
+      }
+      await _db.deleteTrashedTaskPermanently(userId, entry.id);
+      _trashedTasks = _trashedTasks.where((t) => t.id != entry.id).toList();
+      if (targetListId == _activeListId) {
+        _insertTaskInMemory(localTask);
+      }
+      _notify();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return localTask;
+    }
+
+    try {
+      var restored = await _tasksService.createTask(
+        taskListId: targetListId,
+        title: source.title,
+        notes: source.notes,
+        priority: source.priority,
+        status: source.status,
+        due: source.due,
+        dueTime: source.dueTime,
+        repeatDays: source.repeatDays,
+        recurrence: source.effectiveRecurrence,
+        isStarred: source.isStarred,
+        remindBeforeMinutes: source.remindBeforeMinutes,
+      );
+
+      if (source.isCompleted) {
+        restored = await _tasksService.toggleTaskCompletion(
+          taskListId: targetListId,
+          taskId: restored.id,
+          completed: true,
+        );
+      }
+
+      final restoredSubtasks = <TaskItemModel>[];
+      for (final sub in source.subtasks) {
+        var createdSub = await _tasksService.createTask(
+          taskListId: targetListId,
+          title: sub.title,
+          notes: sub.notes,
+          priority: sub.priority,
+          status: sub.status,
+          due: sub.due,
+          dueTime: sub.dueTime,
+          repeatDays: sub.repeatDays,
+          recurrence: sub.effectiveRecurrence,
+          isStarred: sub.isStarred,
+          remindBeforeMinutes: sub.remindBeforeMinutes,
+          parentId: restored.id,
+        );
+        if (sub.isCompleted) {
+          createdSub = await _tasksService.toggleTaskCompletion(
+            taskListId: targetListId,
+            taskId: createdSub.id,
+            completed: true,
+          );
+        }
+        restoredSubtasks.add(createdSub);
+      }
+
+      final fullRestored = restored.copyWith(subtasks: restoredSubtasks);
+      await _db.upsertTask(userId, fullRestored);
+      for (final sub in restoredSubtasks) {
+        await _db.upsertTask(userId, sub);
+      }
+      await _db.deleteTrashedTaskPermanently(userId, entry.id);
+      _trashedTasks = _trashedTasks.where((t) => t.id != entry.id).toList();
+      if (targetListId == _activeListId) {
+        _insertTaskInMemory(fullRestored);
+      }
+      _lastSyncedAt = DateTime.now();
+      _notify();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return fullRestored;
+    } catch (e) {
+      if (OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final localId = OfflineSyncQueue.newLocalTaskId();
+        final localSubs = <TaskItemModel>[
+          for (final sub in source.subtasks)
+            sub.copyWith(
+              id: OfflineSyncQueue.newLocalTaskId(),
+              taskListId: targetListId,
+              parent: localId,
+              updated: DateTime.now(),
+            ),
+        ];
+        final localTask = source.copyWith(
+          id: localId,
+          taskListId: targetListId,
+          clearParent: true,
+          updated: DateTime.now(),
+          subtasks: localSubs,
+        );
+        await _db.upsertTask(userId, localTask);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'create',
+          entityId: localTask.id,
+          taskListId: targetListId,
+          payload: OfflineSyncQueue.serializeTask(localTask),
+        );
+        for (final sub in localSubs) {
+          await _db.upsertTask(userId, sub);
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'create',
+            entityId: sub.id,
+            taskListId: targetListId,
+            payload: OfflineSyncQueue.serializeTask(sub),
+          );
+        }
+        await _db.deleteTrashedTaskPermanently(userId, entry.id);
+        _trashedTasks = _trashedTasks.where((t) => t.id != entry.id).toList();
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        if (targetListId == _activeListId) {
+          _insertTaskInMemory(localTask);
+        }
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return localTask;
+      }
+      _errorMessage = 'Failed to restore task: $e';
+      _notify();
+      return null;
+    }
+  }
+
+  Future<void> deleteTrashedTaskPermanently(String trashedTaskId) async {
+    final userId = currentUserId;
+    if (userId == null) return;
+    _trashedTasks = _trashedTasks.where((t) => t.id != trashedTaskId).toList();
+    _notify();
+    await _db.deleteTrashedTaskPermanently(userId, trashedTaskId);
+  }
+
+  Future<void> emptyTaskTrash() async {
+    final userId = currentUserId;
+    if (userId == null) return;
+    if (_trashedTasks.isEmpty) return;
+    _trashedTasks = [];
+    _notify();
+    await _db.emptyTaskTrash(userId);
+  }
+
+  Future<void> purgeExpiredTaskTrash({DateTime? now}) async {
+    final userId = currentUserId;
+    if (userId == null) return;
+    final cutoff = TrashRetention.cutoffDate(now: now);
+    final before = _trashedTasks.length;
+    _trashedTasks = _trashedTasks
+        .where((t) => !t.trashedAt.isBefore(cutoff))
+        .toList();
+    if (_trashedTasks.length != before) {
+      _notify();
+    }
+    await _db.purgeExpiredTrashedTasks(userId, cutoff);
   }
 
   /// Applies a recurring delete action:

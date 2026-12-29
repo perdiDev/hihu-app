@@ -5,6 +5,7 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
@@ -20,6 +21,7 @@ class TaskEditorResult {
     required this.title,
     required this.notes,
     required this.priority,
+    this.status = TaskStatus.todo,
     required this.taskListId,
     this.due,
     this.dueTime,
@@ -38,6 +40,7 @@ class TaskEditorResult {
         title = '',
         notes = '',
         priority = TaskPriority.none,
+        status = TaskStatus.todo,
         taskListId = '',
         due = null,
         dueTime = null,
@@ -50,6 +53,7 @@ class TaskEditorResult {
   final String title;
   final String notes;
   final TaskPriority priority;
+  final TaskStatus status;
   final String taskListId;
   final DateTime? due;
   final String? dueTime;
@@ -72,6 +76,7 @@ class TaskEditorSheet extends StatefulWidget {
     this.initialTitle,
     this.initialNotes,
     this.initialPriority,
+    this.initialStatus,
     this.initialDue,
     this.initialDueTime,
     this.initialIsStarred = false,
@@ -85,6 +90,7 @@ class TaskEditorSheet extends StatefulWidget {
   final String? initialTitle;
   final String? initialNotes;
   final TaskPriority? initialPriority;
+  final TaskStatus? initialStatus;
   final DateTime? initialDue;
   final String? initialDueTime;
   final bool initialIsStarred;
@@ -99,6 +105,7 @@ class TaskEditorSheet extends StatefulWidget {
     String? initialTitle,
     String? initialNotes,
     TaskPriority? initialPriority,
+    TaskStatus? initialStatus,
     DateTime? initialDue,
     String? initialDueTime,
     bool initialIsStarred = false,
@@ -116,6 +123,7 @@ class TaskEditorSheet extends StatefulWidget {
         initialTitle: initialTitle,
         initialNotes: initialNotes,
         initialPriority: initialPriority,
+        initialStatus: initialStatus,
         initialDue: initialDue,
         initialDueTime: initialDueTime,
         initialIsStarred: initialIsStarred,
@@ -174,7 +182,13 @@ class TaskEditorSheet extends StatefulWidget {
           case RecurringDeleteScope.allIncludingPrevious:
             await controller.deleteTask(existing);
             messenger?.showSnackBar(
-              SnackBar(content: Text(l10n.homeDeletedTask(existing.title))),
+              SnackBar(
+                content: Text(l10n.trashMovedToTrashFeedback(existing.title)),
+                action: SnackBarAction(
+                  label: l10n.commonUndo,
+                  onPressed: () => controller.restoreTrashedTask(existing.id),
+                ),
+              ),
             );
             return;
         }
@@ -182,7 +196,13 @@ class TaskEditorSheet extends StatefulWidget {
 
       await controller.deleteTask(existing);
       messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.homeDeletedTask(existing.title))),
+        SnackBar(
+          content: Text(l10n.trashMovedToTrashFeedback(existing.title)),
+          action: SnackBarAction(
+            label: l10n.commonUndo,
+            onPressed: () => controller.restoreTrashedTask(existing.id),
+          ),
+        ),
       );
       return;
     }
@@ -191,6 +211,7 @@ class TaskEditorSheet extends StatefulWidget {
       title: result.title,
       notes: result.notes,
       priority: result.priority,
+      status: result.status,
       due: result.due,
       clearDue: result.due == null,
       dueTime: result.dueTime,
@@ -227,7 +248,10 @@ class TaskEditorSheet extends StatefulWidget {
 class _TaskEditorSheetState extends State<TaskEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
+  late final FocusNode _titleFocus;
+  late final FocusNode _notesFocus;
   late TaskPriority _priority;
+  late TaskStatus _status;
   late String _selectedListId;
   DateTime? _dueDate;
   TimeOfDay? _dueTime;
@@ -269,8 +293,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     super.initState();
     _titleController = TextEditingController();
     _notesController = TextEditingController();
+    _titleFocus = FocusNode()..addListener(_handleFieldFocusChange);
+    _notesFocus = FocusNode()..addListener(_handleFieldFocusChange);
     _isViewMode = widget.existingTask != null && !widget.startInEditMode;
     _initFieldsFromTask();
+  }
+
+  void _handleFieldFocusChange() {
+    if (mounted) setState(() {});
   }
 
   void _initFieldsFromTask() {
@@ -278,6 +308,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     _titleController.text = task?.title ?? widget.initialTitle ?? '';
     _notesController.text = task?.notes ?? widget.initialNotes ?? '';
     _priority = task?.priority ?? widget.initialPriority ?? TaskPriority.none;
+    _status = task?.effectiveStatus ?? widget.initialStatus ?? TaskStatus.todo;
     _selectedListId = task?.taskListId ?? widget.initialListId;
     _dueDate = task?.due ?? widget.initialDue;
     _dueTime = _parseTimeOfDay(task?.dueTime ?? widget.initialDueTime);
@@ -490,6 +521,10 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
 
   @override
   void dispose() {
+    _titleFocus.removeListener(_handleFieldFocusChange);
+    _notesFocus.removeListener(_handleFieldFocusChange);
+    _titleFocus.dispose();
+    _notesFocus.dispose();
     _titleController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -531,6 +566,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
         title: title,
         notes: _notesController.text.trim(),
         priority: _priority,
+        status: _status,
         taskListId: _selectedListId,
         due: _dueDate,
         dueTime: _dueDate != null ? _formatTimeOfDay(_dueTime) : null,
@@ -590,22 +626,6 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     final matchingList = widget.taskLists
         .where((l) => l.id == task.taskListId)
         .firstOrNull;
-
-    final statusColor = isVisuallyCompleted
-        ? palette.success
-        : task.isOverdue
-            ? palette.danger
-            : palette.accent;
-    final statusIcon = isVisuallyCompleted
-        ? Icons.check_circle_rounded
-        : task.isOverdue
-            ? Icons.schedule_rounded
-            : Icons.radio_button_unchecked_rounded;
-    final statusLabel = isVisuallyCompleted
-        ? l10n.taskViewStatusCompleted
-        : task.isOverdue
-            ? l10n.taskViewStatusOverdue
-            : l10n.taskViewStatusActive;
 
     final detailRows = <Widget>[];
     if (matchingList != null && widget.taskLists.length > 1) {
@@ -688,10 +708,16 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             runSpacing: 6,
             children: [
               _ViewBadge(
-                icon: statusIcon,
-                label: statusLabel,
-                color: statusColor,
+                icon: task.effectiveStatus.icon,
+                label: task.effectiveStatus.localizedLabel(l10n),
+                color: task.effectiveStatus.color,
               ),
+              if (!isVisuallyCompleted && task.isOverdue)
+                _ViewBadge(
+                  icon: Icons.schedule_rounded,
+                  label: l10n.taskViewStatusOverdue,
+                  color: palette.danger,
+                ),
               if (task.priority != TaskPriority.none)
                 _ViewBadge(
                   dotColor: task.priority.color,
@@ -1029,28 +1055,76 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ],
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _titleController,
-            autofocus: !_isEditing,
-            textCapitalization: TextCapitalization.sentences,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w500,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              color: palette.surfaceSubtle,
+              borderRadius: context.shape.borderRadiusOf(
+                context.shape.inputRadius,
+              ),
+              border: Border.all(
+                color: (_titleFocus.hasFocus || _notesFocus.hasFocus)
+                    ? palette.accent
+                    : palette.hairline,
+                width: (_titleFocus.hasFocus || _notesFocus.hasFocus) ? 1.4 : 1,
+              ),
             ),
-            decoration: InputDecoration(
-              hintText: l10n.taskEditorTitleHint,
-            ),
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _notesController,
-            maxLines: 3,
-            minLines: 1,
-            textCapitalization: TextCapitalization.sentences,
-            style: theme.textTheme.bodyMedium,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: l10n.taskEditorNotesHint,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  key: const ValueKey('task_editor_title_field'),
+                  controller: _titleController,
+                  focusNode: _titleFocus,
+                  autofocus: !_isEditing,
+                  minLines: 1,
+                  maxLines: 2,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _notesFocus.requestFocus(),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: l10n.taskEditorTitleHint,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  ),
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 14,
+                  endIndent: 14,
+                  color: palette.hairline,
+                ),
+                TextField(
+                  key: const ValueKey('task_editor_notes_field'),
+                  controller: _notesController,
+                  focusNode: _notesFocus,
+                  minLines: 1,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: theme.textTheme.bodyMedium,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: l10n.taskEditorNotesHint,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -1107,6 +1181,75 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
             const SizedBox(height: 16),
           ],
+          Text(l10n.taskEditorStatusSection, style: theme.textTheme.labelSmall),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: palette.surfaceSubtle,
+              borderRadius: context.shape.borderRadiusOf(
+                context.shape.inputRadius.clamp(4, 14),
+              ),
+              border: Border.all(color: palette.hairline),
+            ),
+            child: Row(
+              children: TaskStatus.values.map((status) {
+                final selected = _status == status;
+                return Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _status = status),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 8,
+                        horizontal: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected ? palette.surface : Colors.transparent,
+                        borderRadius: context.shape.borderRadiusOf(
+                          (context.shape.inputRadius.clamp(4.0, 14.0) - 3.0)
+                              .clamp(2.0, 11.0),
+                        ),
+                        border: selected
+                            ? Border.all(
+                                color: status.color.withValues(alpha: 0.45),
+                              )
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            status.icon,
+                            size: 13,
+                            color: selected
+                                ? status.color
+                                : palette.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              status.localizedLabel(l10n),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 11.5,
+                                color: selected
+                                    ? palette.textPrimary
+                                    : palette.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(l10n.taskEditorPrioritySection, style: theme.textTheme.labelSmall),
           const SizedBox(height: 8),
           Container(

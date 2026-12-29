@@ -73,6 +73,8 @@ extension TasksControllerAuthAndSync on TasksController {
   Future<void> _hydrateFromDatabase(UserSession session) async {
     try {
       final userId = session.userId;
+      await _db.purgeExpiredTrashedTasks(userId, TrashRetention.cutoffDate());
+      _trashedTasks = await _db.getTrashedTasks(userId);
       _taskListOrder =
           await _db.getIdOrder(TasksController._listOrderKey(userId));
       _pendingSyncCount = await _db.getPendingMutationCount(userId);
@@ -258,6 +260,7 @@ extension TasksControllerAuthAndSync on TasksController {
       _needsReauth = false;
       _taskLists = [];
       _tasks = [];
+      _trashedTasks = [];
       _focusListTasks = [];
       _quietFocusEntries = [];
       _activeListId = null;

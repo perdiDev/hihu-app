@@ -3,6 +3,7 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
 import 'google_auth_service.dart';
 
 class GoogleTasksService {
@@ -138,6 +139,7 @@ class GoogleTasksService {
     required String title,
     String notes = '',
     TaskPriority priority = TaskPriority.none,
+    TaskStatus status = TaskStatus.todo,
     DateTime? due,
     String? dueTime,
     List<int> repeatDays = const [],
@@ -147,12 +149,14 @@ class GoogleTasksService {
     String? parentId,
   }) async {
     return _withApi((api) async {
+      final isDone = status == TaskStatus.done;
       final payload = gtasks.Task(
         title: title.trim(),
         notes: TaskItemModel.composeTaskNotes(
           priority,
           due != null ? dueTime : null,
           notes,
+          status: status,
           repeatDays: repeatDays,
           recurrence: recurrence,
           isStarred: isStarred,
@@ -161,7 +165,7 @@ class GoogleTasksService {
         due: due != null
             ? DateTime.utc(due.year, due.month, due.day).toIso8601String()
             : null,
-        status: 'needsAction',
+        status: isDone ? 'completed' : 'needsAction',
       );
       final created = await api.tasks.insert(
         payload,
@@ -244,6 +248,7 @@ class GoogleTasksService {
 
     final rescheduled = task.copyWith(
       isCompleted: false,
+      status: TaskStatus.todo,
       due: targetDue,
       recurrence: updatedRec,
     );

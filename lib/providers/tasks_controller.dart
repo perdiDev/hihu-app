@@ -7,6 +7,8 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
+import '../models/trash_item_model.dart';
 import '../models/user_session.dart';
 import '../models/widget_config.dart';
 import '../services/app_database.dart';
@@ -64,6 +66,7 @@ class TasksController extends ChangeNotifier {
   List<TaskListModel> _taskLists = [];
   String? _activeListId;
   List<TaskItemModel> _tasks = [];
+  List<TrashedTaskModel> _trashedTasks = [];
   List<TaskItemModel> _focusListTasks = [];
   List<({TaskItemModel task, String categoryTitle})> _quietFocusEntries = [];
   WidgetConfig _widgetConfig = const WidgetConfig();
@@ -231,9 +234,24 @@ class TasksController extends ChangeNotifier {
 
   List<TaskItemModel> get allTasks => List.unmodifiable(_tasks);
 
+  List<TrashedTaskModel> get trashedTasks => List.unmodifiable(_trashedTasks);
+
+  int get trashedCount => _trashedTasks.length;
+
   List<TaskItemModel> get pendingTasks {
     return _applySearch(_tasks.where((t) => t.isPendingForToday()).toList());
   }
+
+  List<TaskItemModel> get inProgressTasks => pendingTasks
+      .where((t) => t.effectiveStatus == TaskStatus.inProgress)
+      .toList();
+
+  List<TaskItemModel> get todoTasks =>
+      pendingTasks.where((t) => t.effectiveStatus == TaskStatus.todo).toList();
+
+  List<TaskItemModel> get blockedTasks => pendingTasks
+      .where((t) => t.effectiveStatus == TaskStatus.blocked)
+      .toList();
 
   List<TaskItemModel> get completedTasks {
     return _applySearch(

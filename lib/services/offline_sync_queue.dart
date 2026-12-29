@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
 import 'app_database.dart';
 import 'google_tasks_service.dart';
 
@@ -65,6 +66,7 @@ class OfflineSyncQueue {
       'title': task.title,
       'notes': task.notes,
       'priority': task.priority.name,
+      'status': task.status.name,
       'isCompleted': task.isCompleted,
       'due': task.due?.toIso8601String(),
       'dueTime': task.dueTime,
@@ -94,13 +96,18 @@ class OfflineSyncQueue {
         ? repeatDaysRaw.whereType<num>().map((n) => n.toInt()).toList()
         : const <int>[];
 
+    final isCompleted = map['isCompleted'] as bool? ?? false;
     return TaskItemModel(
       id: map['id'] as String? ?? '',
       taskListId: map['taskListId'] as String? ?? '',
       title: map['title'] as String? ?? '',
       notes: map['notes'] as String? ?? '',
       priority: _parsePriority(map['priority'] as String?),
-      isCompleted: map['isCompleted'] as bool? ?? false,
+      status: TaskStatus.fromStorageName(
+        map['status'] as String?,
+        isCompleted: isCompleted,
+      ),
+      isCompleted: isCompleted,
       due: map['due'] is String ? DateTime.tryParse(map['due'] as String) : null,
       dueTime: map['dueTime'] as String?,
       repeatDays: repeatDays,
@@ -191,6 +198,7 @@ class OfflineSyncQueue {
           title: task.title,
           notes: task.notes,
           priority: task.priority,
+          status: task.status,
           due: task.due,
           dueTime: task.dueTime,
           repeatDays: task.repeatDays,

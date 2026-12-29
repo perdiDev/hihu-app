@@ -1,6 +1,7 @@
 import 'package:googleapis/tasks/v1.dart' as gtasks;
 import 'task_priority.dart';
 import 'task_recurrence.dart';
+import 'task_status.dart';
 
 class TaskItemModel {
   const TaskItemModel({
@@ -9,6 +10,7 @@ class TaskItemModel {
     required this.title,
     this.notes = '',
     this.priority = TaskPriority.none,
+    TaskStatus? status,
     this.isCompleted = false,
     this.due,
     this.dueTime,
@@ -21,13 +23,18 @@ class TaskItemModel {
     this.updated,
     this.completedAt,
     this.subtasks = const [],
-  });
+  }) : status = isCompleted
+            ? TaskStatus.done
+            : (status == null || status == TaskStatus.done
+                ? TaskStatus.todo
+                : status);
 
   final String id;
   final String taskListId;
   final String title;
   final String notes;
   final TaskPriority priority;
+  final TaskStatus status;
   final bool isCompleted;
   final DateTime? due;
 
@@ -89,11 +96,13 @@ class TaskItemModel {
     return _validTimePattern.hasMatch(trimmed) ? trimmed : null;
   }
 
-  /// Extracts optional metadata tags (`[P1]`–`[P3]`, `[Time:HH.mm]`,
-  /// `[Occurent:...]`, legacy `[T:HH:mm]`/`[R:...]`, `[S]`, `[W:...]`) and
-  /// clean user notes from raw Google Tasks `notes`.
+  /// Extracts optional metadata tags (`[P1]`–`[P3]`, `[Status:doing]`,
+  /// `[Status:blocked]`, `[Time:HH.mm]`, `[Occurent:...]`, legacy
+  /// `[T:HH:mm]`/`[R:...]`, `[S]`, `[W:...]`) and clean user notes from raw
+  /// Google Tasks `notes`.
   static ({
     TaskPriority priority,
+    TaskStatus? status,
     String? dueTime,
     List<int> repeatDays,
     TaskRecurrence? recurrence,
@@ -104,6 +113,7 @@ class TaskItemModel {
     if (raw == null || raw.isEmpty) {
       return (
         priority: TaskPriority.none,
+        status: null,
         dueTime: null,
         repeatDays: const [],
         recurrence: null,
@@ -115,6 +125,7 @@ class TaskItemModel {
 
     var working = raw.trimLeft();
     var priority = TaskPriority.none;
+    TaskStatus? status;
     String? dueTime;
     List<int> repeatDays = const [];
     TaskRecurrence? recurrence;
@@ -122,12 +133,19 @@ class TaskItemModel {
     var remindBeforeMinutes = 60;
     var hasWindow = false;
 
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 10; i++) {
       final pParsed = TaskPriority.parseNotes(working);
       if (pParsed.priority != TaskPriority.none &&
           priority == TaskPriority.none) {
         priority = pParsed.priority;
         working = pParsed.cleanNotes;
+        continue;
+      }
+
+      final statusParsed = TaskStatus.parseNotes(working);
+      if (statusParsed.status != null && status == null) {
+        status = statusParsed.status;
+        working = statusParsed.cleanNotes;
         continue;
       }
 
@@ -183,6 +201,7 @@ class TaskItemModel {
 
     return (
       priority: priority,
+      status: status,
       dueTime: dueTime,
       repeatDays: repeatDays,
       recurrence: recurrence,
@@ -192,9 +211,9 @@ class TaskItemModel {
     );
   }
 
-  /// Combines priority, due time (`[Time:HH.mm]`), recurrence
-  /// (`[Occurent:...]`), starred flag, reminder window, and plain user notes
-  /// into Google Tasks `notes`.
+  /// Combines priority, status (`[Status:doing]` / `[Status:blocked]`), due
+  /// time (`[Time:HH.mm]`), recurrence (`[Occurent:...]`), starred flag,
+  /// reminder window, and plain user notes into Google Tasks `notes`.
   ///
   /// Uses newlines between `[Time:...]` and `[Occurent:...]` (and notes) for
   /// clean readability inside Google Tasks.
@@ -202,6 +221,7 @@ class TaskItemModel {
     TaskPriority priority,
     String? dueTime,
     String? cleanNotes, {
+    TaskStatus status = TaskStatus.todo,
     List<int> repeatDays = const [],
     TaskRecurrence? recurrence,
     bool isStarred = false,
@@ -211,6 +231,9 @@ class TaskItemModel {
     final headerTokens = <String>[];
     if (priority != TaskPriority.none) {
       headerTokens.add(priority.tag);
+    }
+    if (status.tag.isNotEmpty) {
+      headerTokens.add(status.tag);
     }
     if (isStarred) {
       headerTokens.add('[S]');
@@ -419,12 +442,20 @@ class TaskItemModel {
   int get completedSubtaskCount =>
       subtasks.where((subtask) => subtask.isCompleted).length;
 
+  /// Effective progress status, treating recurring tasks completed today as
+  /// [TaskStatus.done].
+  TaskStatus get effectiveStatus {
+    if (isCompleted || isRecurringCompletedToday()) return TaskStatus.done;
+    return status == TaskStatus.done ? TaskStatus.todo : status;
+  }
+
   TaskItemModel copyWith({
     String? id,
     String? taskListId,
     String? title,
     String? notes,
     TaskPriority? priority,
+    TaskStatus? status,
     bool? isCompleted,
     DateTime? due,
     bool clearDue = false,
@@ -440,6 +471,7 @@ class TaskItemModel {
     String? position,
     DateTime? updated,
     DateTime? completedAt,
+    bool clearCompletedAt = false,
     List<TaskItemModel>? subtasks,
   }) {
     final nextRecurrence =
@@ -448,13 +480,33 @@ class TaskItemModel {
         ? const <int>[]
         : (repeatDays ??
             (recurrence != null ? recurrence.legacyRepeatDays : this.repeatDays));
+    final bool nextIsCompleted;
+    final TaskStatus nextStatus;
+    if (status != null && isCompleted == null) {
+      nextStatus = status;
+      nextIsCompleted = status == TaskStatus.done;
+    } else if (isCompleted != null && status == null) {
+      nextIsCompleted = isCompleted;
+      nextStatus = isCompleted
+          ? TaskStatus.done
+          : (this.status == TaskStatus.done ? TaskStatus.todo : this.status);
+    } else if (status != null && isCompleted != null) {
+      nextIsCompleted = isCompleted;
+      nextStatus = isCompleted
+          ? TaskStatus.done
+          : (status == TaskStatus.done ? TaskStatus.todo : status);
+    } else {
+      nextIsCompleted = this.isCompleted;
+      nextStatus = this.status;
+    }
     return TaskItemModel(
       id: id ?? this.id,
       taskListId: taskListId ?? this.taskListId,
       title: title ?? this.title,
       notes: notes ?? this.notes,
       priority: priority ?? this.priority,
-      isCompleted: isCompleted ?? this.isCompleted,
+      status: nextStatus,
+      isCompleted: nextIsCompleted,
       due: clearDue ? null : (due ?? this.due),
       dueTime: (clearDue || clearDueTime) ? null : (dueTime ?? this.dueTime),
       repeatDays: nextRepeatDays,
@@ -464,7 +516,8 @@ class TaskItemModel {
       parent: clearParent ? null : (parent ?? this.parent),
       position: position ?? this.position,
       updated: updated ?? this.updated,
-      completedAt: completedAt ?? this.completedAt,
+      completedAt:
+          clearCompletedAt ? null : (completedAt ?? this.completedAt),
       subtasks: subtasks ?? this.subtasks,
     );
   }
@@ -490,13 +543,21 @@ class TaskItemModel {
       }
     }
 
+    final completed = task.status == 'completed';
+    final resolvedStatus = completed
+        ? TaskStatus.done
+        : (parsed.status == null || parsed.status == TaskStatus.done
+            ? TaskStatus.todo
+            : parsed.status!);
+
     return TaskItemModel(
       id: task.id ?? '',
       taskListId: taskListId,
       title: task.title ?? '',
       notes: parsed.cleanNotes,
       priority: parsed.priority,
-      isCompleted: task.status == 'completed',
+      status: resolvedStatus,
+      isCompleted: completed,
       due: dueDate,
       dueTime: dueDate != null ? dueTime : null,
       repeatDays: parsed.repeatDays,
@@ -519,6 +580,7 @@ class TaskItemModel {
         priority,
         due != null ? dueTime : null,
         notes,
+        status: isCompleted ? TaskStatus.done : status,
         repeatDays: repeatDays,
         recurrence: recurrence,
         isStarred: isStarred,
@@ -538,6 +600,7 @@ class TaskItemModel {
         'title': title,
         'notes': notes,
         'priority': priority.name,
+        'status': effectiveStatus.name,
         'isCompleted': isCompleted,
         'due': due != null
             ? '${due!.year.toString().padLeft(4, '0')}-'

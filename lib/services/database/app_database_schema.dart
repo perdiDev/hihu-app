@@ -35,6 +35,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       title TEXT NOT NULL,
       notes TEXT NOT NULL DEFAULT '',
       priority TEXT NOT NULL DEFAULT 'none',
+      status TEXT NOT NULL DEFAULT 'todo',
       is_completed INTEGER NOT NULL DEFAULT 0,
       due_date TEXT,
       due_time TEXT,
@@ -105,6 +106,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       is_pinned INTEGER NOT NULL DEFAULT 0,
       is_archived INTEGER NOT NULL DEFAULT 0,
       is_trashed INTEGER NOT NULL DEFAULT 0,
+      trashed_at TEXT,
       is_locked INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -158,6 +160,8 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       reminder_time TEXT,
       time_of_day TEXT NOT NULL DEFAULT 'anytime',
       is_archived INTEGER NOT NULL DEFAULT 0,
+      is_trashed INTEGER NOT NULL DEFAULT 0,
+      trashed_at TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -212,8 +216,21 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       is_pinned INTEGER NOT NULL DEFAULT 0,
       is_locked INTEGER NOT NULL DEFAULT 0,
       is_trashed INTEGER NOT NULL DEFAULT 0,
+      trashed_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE trashed_tasks (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      task_list_id TEXT NOT NULL,
+      task_list_title TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      trashed_at TEXT NOT NULL
     )
   ''');
 
@@ -259,6 +276,9 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
   );
   batch.execute(
     'CREATE INDEX idx_habit_logs_user_date ON habit_logs(user_id, date_key)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_trashed_tasks_user ON trashed_tasks(user_id, trashed_at)',
   );
 
   await batch.commit(noResult: true);
@@ -451,6 +471,39 @@ Future<void> _upgradeAppDatabaseSchema(
     );
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_journals_user_date ON journals(user_id, date_key, is_trashed, updated_at)',
+    );
+  }
+  if (oldVersion < 12) {
+    await db.execute(
+      "ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'todo'",
+    );
+  }
+  if (oldVersion < 13) {
+    await db.execute('ALTER TABLE notes ADD COLUMN trashed_at TEXT');
+    await db.execute(
+      'UPDATE notes SET trashed_at = updated_at WHERE is_trashed = 1 AND trashed_at IS NULL',
+    );
+    await db.execute('ALTER TABLE journals ADD COLUMN trashed_at TEXT');
+    await db.execute(
+      'UPDATE journals SET trashed_at = updated_at WHERE is_trashed = 1 AND trashed_at IS NULL',
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN is_trashed INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute('ALTER TABLE habits ADD COLUMN trashed_at TEXT');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS trashed_tasks (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        task_list_id TEXT NOT NULL,
+        task_list_title TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        trashed_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_trashed_tasks_user ON trashed_tasks(user_id, trashed_at)',
     );
   }
 }

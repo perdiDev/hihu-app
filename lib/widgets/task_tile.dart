@@ -4,9 +4,11 @@ import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_status.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
 import 'entity_links_bar.dart';
+import 'task_status_badge.dart';
 import 'theme_shape_art.dart';
 import 'themed_checkmark.dart';
 
@@ -21,6 +23,7 @@ class TaskTile extends StatefulWidget {
     required this.onToggleSubtask,
     required this.onAddSubtask,
     required this.onDeleteSubtask,
+    this.onStatusChanged,
     this.compact = false,
     this.dragIndex,
   });
@@ -33,6 +36,7 @@ class TaskTile extends StatefulWidget {
   final ValueChanged<TaskItemModel> onToggleSubtask;
   final ValueChanged<String> onAddSubtask;
   final ValueChanged<TaskItemModel> onDeleteSubtask;
+  final ValueChanged<TaskStatus>? onStatusChanged;
   final bool compact;
 
   /// When non-null, renders a subtle drag handle wired to
@@ -60,6 +64,18 @@ class _TaskTileState extends State<TaskTile> {
     widget.onAddSubtask(text);
     _subtaskController.clear();
     setState(() => _addingSubtask = false);
+  }
+
+  Future<void> _pickStatus() async {
+    final onStatusChanged = widget.onStatusChanged;
+    if (onStatusChanged == null) return;
+    final picked = await showTaskStatusPickerSheet(
+      context,
+      currentStatus: widget.task.effectiveStatus,
+    );
+    if (picked != null && picked != widget.task.effectiveStatus) {
+      onStatusChanged(picked);
+    }
   }
 
   @override
@@ -238,13 +254,26 @@ class _TaskTileState extends State<TaskTile> {
                               ],
                               if (task.due != null ||
                                   task.hasRepeat ||
-                                  hasSubtasks) ...[
+                                  hasSubtasks ||
+                                  task.effectiveStatus == TaskStatus.inProgress ||
+                                  task.effectiveStatus == TaskStatus.blocked) ...[
                                 const SizedBox(height: 6),
                                 Wrap(
                                   spacing: 10,
                                   runSpacing: 4,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
+                                    if (task.effectiveStatus ==
+                                            TaskStatus.inProgress ||
+                                        task.effectiveStatus ==
+                                            TaskStatus.blocked)
+                                      TaskStatusBadge(
+                                        status: task.effectiveStatus,
+                                        compact: true,
+                                        onTap: widget.onStatusChanged != null
+                                            ? _pickStatus
+                                            : null,
+                                      ),
                                     if (task.due != null)
                                       _MetaLabel(
                                         icon: task.hasDueTime &&
@@ -289,6 +318,26 @@ class _TaskTileState extends State<TaskTile> {
                           ),
                         ),
                       ),
+                      if (widget.onStatusChanged != null &&
+                          !isVisuallyCompleted)
+                        SizedBox(
+                          width: 28,
+                          height: 26,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: l10n.taskStatusChangeTooltip,
+                            icon: Icon(
+                              task.effectiveStatus == TaskStatus.todo
+                                  ? Icons.play_circle_outline_rounded
+                                  : task.effectiveStatus.icon,
+                              size: 17,
+                              color: task.effectiveStatus == TaskStatus.todo
+                                  ? palette.textMuted.withValues(alpha: 0.75)
+                                  : task.effectiveStatus.color,
+                            ),
+                            onPressed: _pickStatus,
+                          ),
+                        ),
                       SizedBox(
                         width: 30,
                         height: 26,

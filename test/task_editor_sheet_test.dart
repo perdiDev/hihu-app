@@ -271,4 +271,40 @@ void main() {
     expect(captured!.dueTime, '14:30');
     expect(captured!.isStarred, isTrue);
   });
+
+  testWidgets(
+      'title wraps up to 2 lines with next action and notes auto-grows up to 5 lines',
+      (tester) async {
+    await tester.pumpWidget(
+      _buildHost(
+        existingTask: null,
+        onResult: (_) {},
+      ),
+    );
+
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+
+    final titleFinder = find.byKey(const ValueKey('task_editor_title_field'));
+    final notesFinder = find.byKey(const ValueKey('task_editor_notes_field'));
+
+    final titleField = tester.widget<TextField>(titleFinder);
+    final notesField = tester.widget<TextField>(notesFinder);
+
+    expect(titleField.minLines, 1);
+    expect(titleField.maxLines, 2);
+    expect(titleField.keyboardType, TextInputType.text);
+    expect(titleField.textInputAction, TextInputAction.next);
+
+    expect(notesField.minLines, 1);
+    expect(notesField.maxLines, 5);
+    expect(notesField.keyboardType, TextInputType.multiline);
+    expect(notesField.textInputAction, TextInputAction.newline);
+
+    await tester.enterText(titleFinder, 'Rapat sprint mingguan');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    expect(notesField.focusNode?.hasFocus, isTrue);
+  });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/task_priority.dart';
+import '../models/task_status.dart';
 
 /// Structured result extracted from a quick-add task input string.
 @immutable
@@ -8,6 +9,7 @@ class ParsedQuickAdd {
     required this.title,
     this.notes = '',
     this.priority = TaskPriority.none,
+    this.status = TaskStatus.todo,
     this.due,
     this.dueTime,
     this.isStarred = false,
@@ -17,6 +19,7 @@ class ParsedQuickAdd {
   final String title;
   final String notes;
   final TaskPriority priority;
+  final TaskStatus status;
   final DateTime? due;
   final String? dueTime;
   final bool isStarred;
@@ -24,6 +27,7 @@ class ParsedQuickAdd {
 
   bool get hasMetadata =>
       priority != TaskPriority.none ||
+      status != TaskStatus.todo ||
       due != null ||
       dueTime != null ||
       isStarred ||
@@ -48,6 +52,14 @@ class SmartQuickAddParser {
       RegExp(r'(?:^|\s)!(?:p2|med|medium|sedang)(?=\s|$)', caseSensitive: false);
   static final RegExp _priorityP3 =
       RegExp(r'(?:^|\s)!(?:p3|low|rendah)(?=\s|$)', caseSensitive: false);
+  static final RegExp _statusInProgress = RegExp(
+    r'(?:^|\s)!(?:doing|wip|progress|inprogress|in_progress)(?=\s|$)',
+    caseSensitive: false,
+  );
+  static final RegExp _statusBlocked = RegExp(
+    r'(?:^|\s)!(?:blocked|waiting|hold)(?=\s|$)',
+    caseSensitive: false,
+  );
   static final RegExp _starRegex =
       RegExp(r'(?:^|\s)!star(?=\s|$)|⭐', caseSensitive: false);
   static final RegExp _tagRegex =
@@ -125,6 +137,16 @@ class SmartQuickAddParser {
     } else if (_priorityP3.hasMatch(working)) {
       priority = TaskPriority.low;
       working = working.replaceFirst(_priorityP3, ' ');
+    }
+
+    // Status
+    var status = TaskStatus.todo;
+    if (_statusInProgress.hasMatch(working)) {
+      status = TaskStatus.inProgress;
+      working = working.replaceFirst(_statusInProgress, ' ');
+    } else if (_statusBlocked.hasMatch(working)) {
+      status = TaskStatus.blocked;
+      working = working.replaceFirst(_statusBlocked, ' ');
     }
 
     // Star
@@ -250,6 +272,7 @@ class SmartQuickAddParser {
       title: cleanTitle,
       notes: notes,
       priority: priority,
+      status: status,
       due: due,
       dueTime: dueTime,
       isStarred: isStarred,

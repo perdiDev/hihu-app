@@ -7,17 +7,22 @@ import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
+import '../models/task_status.dart';
+import '../models/trash_item_model.dart';
 import '../providers/tasks_controller.dart';
 import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/smart_quick_add_parser.dart';
+import '../widgets/dino_character_art.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
+import '../widgets/task_kanban_board.dart';
 import '../widgets/task_tile.dart';
 import 'global_search_screen.dart';
+import 'trash_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,6 +36,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _taskListScrollController = ScrollController();
   bool _searching = false;
+  bool _isBoardView = false;
+  TaskStatus? _statusFilter;
+  bool _showInProgressSection = true;
+  bool _showTodoSection = true;
+  bool _showBlockedSection = true;
   bool _showCompletedSection = false;
   bool _showUpcomingSection = false;
 
@@ -65,6 +75,11 @@ class _HomeScreenState extends State<HomeScreen> {
       title: parsed.title,
       notes: parsed.notes,
       priority: parsed.priority,
+      status: parsed.status != TaskStatus.todo
+          ? parsed.status
+          : (_statusFilter != null && _statusFilter != TaskStatus.done
+              ? _statusFilter!
+              : TaskStatus.todo),
       due: parsed.due,
       dueTime: parsed.dueTime,
       isStarred: parsed.isStarred,
@@ -87,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller, {
     TaskItemModel? existing,
     ParsedQuickAdd? prefill,
+    TaskStatus? initialStatus,
   }) async {
     final activeId = controller.activeListId;
     if (activeId == null) return;
@@ -99,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
       initialTitle: prefill?.title,
       initialNotes: prefill?.notes,
       initialPriority: prefill?.priority,
+      initialStatus: initialStatus ?? prefill?.status,
       initialDue: prefill?.due,
       initialDueTime: prefill?.dueTime,
       initialIsStarred: prefill?.isStarred ?? false,
@@ -124,6 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
         taskListId: result.taskListId,
         notes: result.notes,
         priority: result.priority,
+        status: result.status,
         due: result.due,
         dueTime: result.dueTime,
         repeatDays: result.repeatDays,
@@ -409,6 +427,188 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _handleToggleTask(
+    TasksController controller,
+    TaskItemModel task,
+  ) async {
+    final previous = task;
+    final nextDue = await controller.toggleTaskCompletion(task);
+    if (!mounted || nextDue == null) return;
+    final l10n = AppLocalizations.of(context);
+    final label = DateFormat('EEE, d MMM').format(nextDue);
+    AppFeedback.showUndo(
+      context,
+      message: l10n.homeDoneNext(label),
+      actionLabel: l10n.commonUndo,
+      icon: Icons.check_circle_rounded,
+      iconColor: context.palette.success,
+      onAction: () {
+        controller.updateTask(previous);
+      },
+    );
+  }
+
+  Future<void> _handleStatusChange(
+    TasksController controller,
+    TaskItemModel task,
+    TaskStatus newStatus,
+  ) async {
+    final previous = task;
+    final nextDue = await controller.setTaskStatus(task, newStatus);
+    if (!mounted || nextDue == null) return;
+    final l10n = AppLocalizations.of(context);
+    final label = DateFormat('EEE, d MMM').format(nextDue);
+    AppFeedback.showUndo(
+      context,
+      message: l10n.homeDoneNext(label),
+      actionLabel: l10n.commonUndo,
+      icon: Icons.check_circle_rounded,
+      iconColor: context.palette.success,
+      onAction: () {
+        controller.updateTask(previous);
+      },
+    );
+  }
+
+  Widget _buildTaskTile(
+    TasksController controller,
+    TaskItemModel task, {
+    bool? compact,
+    int? dragIndex,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return TaskTile(
+      task: task,
+      compact: compact ?? controller.widgetConfig.compactMode,
+      dragIndex: dragIndex,
+      onToggle: () => _handleToggleTask(controller, task),
+      onStatusChanged: (nextStatus) =>
+          _handleStatusChange(controller, task, nextStatus),
+      onEdit: () => _openEditor(controller, existing: task),
+      confirmDelete: task.hasRepeat
+          ? () => _confirmOrHandleDelete(controller, task)
+          : null,
+      onDelete: () async {
+        final deleted = await controller.deleteTask(task);
+        if (!mounted || deleted == null) return;
+        AppFeedback.showUndo(
+          context,
+          message: l10n.homeDeletedTask(deleted.title),
+          actionLabel: l10n.commonUndo,
+          icon: Icons.delete_outline_rounded,
+          iconColor: context.palette.danger,
+          onAction: () {
+            controller.addTask(
+              title: deleted.title,
+              taskListId: deleted.taskListId,
+              notes: deleted.notes,
+              priority: deleted.priority,
+              status: deleted.status,
+              due: deleted.due,
+              dueTime: deleted.dueTime,
+              repeatDays: deleted.repeatDays,
+              recurrence: deleted.effectiveRecurrence,
+              isStarred: deleted.isStarred,
+              remindBeforeMinutes: deleted.remindBeforeMinutes,
+            );
+          },
+        );
+      },
+      onToggleSubtask: (sub) => controller.toggleTaskCompletion(sub),
+      onAddSubtask: (title) => controller.addTask(
+        title: title,
+        taskListId: task.taskListId,
+        parentId: task.id,
+      ),
+      onDeleteSubtask: (sub) => controller.deleteTask(sub),
+    );
+  }
+
+  Widget _buildStatusGroupSection(
+    BuildContext context,
+    TasksController controller, {
+    required TaskStatus status,
+    required List<TaskItemModel> tasks,
+    required bool expanded,
+    required VoidCallback onToggleExpanded,
+  }) {
+    if (tasks.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onToggleExpanded,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Row(
+              children: [
+                Icon(status.icon, size: 14, color: status.color),
+                const SizedBox(width: 6),
+                Text(
+                  status.localizedLabel(l10n),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: status.color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: status.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '${tasks.length}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10.5,
+                      color: status.color,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                AnimatedRotation(
+                  turns: expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: expanded
+              ? Column(
+                  children: [
+                    for (final task in tasks) _buildTaskTile(controller, task),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+
   Widget _buildCompletedSection(
     BuildContext context,
     TasksController controller,
@@ -469,27 +669,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ? Column(
                   children: [
                     for (final task in completed)
-                      TaskTile(
-                        task: task,
-                        compact: true,
-                        onToggle: () => controller.toggleTaskCompletion(task),
-                        onEdit: () => _openEditor(
-                          controller,
-                          existing: task,
-                        ),
-                        confirmDelete: task.hasRepeat
-                            ? () => _confirmOrHandleDelete(controller, task)
-                            : null,
-                        onDelete: () => controller.deleteTask(task),
-                        onToggleSubtask: (sub) =>
-                            controller.toggleTaskCompletion(sub),
-                        onAddSubtask: (title) => controller.addTask(
-                          title: title,
-                          taskListId: task.taskListId,
-                          parentId: task.id,
-                        ),
-                        onDeleteSubtask: (sub) => controller.deleteTask(sub),
-                      ),
+                      _buildTaskTile(controller, task, compact: true),
                   ],
                 )
               : const SizedBox.shrink(),
@@ -593,9 +773,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final shape = context.shape;
     final controller = context.watch<TasksController>();
     final pending = controller.pendingTasks;
+    final inProgress = controller.inProgressTasks;
+    final todo = controller.todoTasks;
+    final blocked = controller.blockedTasks;
     final completed = controller.completedTasks;
     final upcoming = controller.upcomingTasks;
     final activeList = controller.activeList;
+    final hasProgressGroups = inProgress.isNotEmpty || blocked.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -629,6 +813,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: theme.textTheme.titleLarge,
                         ),
                       ),
+                      if (context.shape.showsDino) ...[
+                        const SizedBox(width: 6),
+                        const DinoPeekingArt(
+                          width: 28,
+                          showHands: false,
+                          expression: DinoExpression.happy,
+                        ),
+                      ],
                       if (context.shape.preset.hasCat) ...[
                         const SizedBox(width: 6),
                         NekoPeekingCat(
@@ -688,6 +880,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
         actions: [
+          IconButton(
+            tooltip: l10n.trashTitle,
+            icon: Badge(
+              isLabelVisible: controller.trashedCount > 0,
+              label: Text('${controller.trashedCount}'),
+              child: const Icon(Icons.delete_outline_rounded, size: 20),
+            ),
+            onPressed: () => TrashScreen.open(
+              context,
+              initialCategory: TrashCategory.todo,
+            ),
+          ),
           IconButton(
             tooltip: l10n.homeSmartViewsTooltip,
             icon: const Icon(Icons.grid_view_rounded, size: 20),
@@ -843,6 +1047,143 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 2),
+          // Status filter chips + List / Board view toggle
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _isBoardView
+                      ? Row(
+                          children: [
+                            Icon(
+                              Icons.drag_indicator_rounded,
+                              size: 14,
+                              color: palette.textMuted,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                l10n.homeBoardDragHint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 12,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _StatusFilterChip(
+                                label: l10n.homeFilterAll,
+                                count: pending.length + completed.length,
+                                selected: _statusFilter == null,
+                                color: palette.accent,
+                                onTap: () =>
+                                    setState(() => _statusFilter = null),
+                              ),
+                              const SizedBox(width: 6),
+                              _StatusFilterChip(
+                                label: TaskStatus.inProgress
+                                    .localizedLabel(l10n),
+                                count: inProgress.length,
+                                selected:
+                                    _statusFilter == TaskStatus.inProgress,
+                                color: TaskStatus.inProgress.color,
+                                onTap: () => setState(
+                                  () => _statusFilter =
+                                      _statusFilter == TaskStatus.inProgress
+                                          ? null
+                                          : TaskStatus.inProgress,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _StatusFilterChip(
+                                label: TaskStatus.todo.localizedLabel(l10n),
+                                count: todo.length,
+                                selected: _statusFilter == TaskStatus.todo,
+                                color: TaskStatus.todo.color,
+                                onTap: () => setState(
+                                  () => _statusFilter =
+                                      _statusFilter == TaskStatus.todo
+                                          ? null
+                                          : TaskStatus.todo,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _StatusFilterChip(
+                                label: TaskStatus.blocked.localizedLabel(l10n),
+                                count: blocked.length,
+                                selected: _statusFilter == TaskStatus.blocked,
+                                color: TaskStatus.blocked.color,
+                                onTap: () => setState(
+                                  () => _statusFilter =
+                                      _statusFilter == TaskStatus.blocked
+                                          ? null
+                                          : TaskStatus.blocked,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _StatusFilterChip(
+                                label: TaskStatus.done.localizedLabel(l10n),
+                                count: completed.length,
+                                selected: _statusFilter == TaskStatus.done,
+                                color: TaskStatus.done.color,
+                                onTap: () => setState(
+                                  () => _statusFilter =
+                                      _statusFilter == TaskStatus.done
+                                          ? null
+                                          : TaskStatus.done,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.hairline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ViewModeButton(
+                        icon: Icons.view_agenda_outlined,
+                        tooltip: l10n.homeViewListTooltip,
+                        selected: !_isBoardView,
+                        onTap: () {
+                          if (_isBoardView) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _isBoardView = false);
+                          }
+                        },
+                      ),
+                      _ViewModeButton(
+                        icon: Icons.view_kanban_outlined,
+                        tooltip: l10n.homeViewBoardTooltip,
+                        selected: _isBoardView,
+                        onTap: () {
+                          if (!_isBoardView) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _isBoardView = true);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           Divider(color: palette.hairline),
           if (controller.errorMessage != null)
             Container(
@@ -878,276 +1219,280 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           Expanded(
-            child: RefreshIndicator(
-              color: palette.accent,
-              backgroundColor: palette.surface,
-              onRefresh: controller.refreshAll,
-              child: pending.isEmpty && completed.isEmpty && upcoming.isEmpty
-                  ? ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.44,
-                          child: Center(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 32),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: shape.cardDecoration(
-                                      palette,
-                                      radiusOverride:
-                                          shape.cardRadius.clamp(4, 16),
-                                      showShadow: false,
+            child: _isBoardView
+                ? TaskKanbanBoard(
+                    todoTasks: todo,
+                    inProgressTasks: inProgress,
+                    blockedTasks: blocked,
+                    doneTasks: completed,
+                    onChangeStatus: (task, nextStatus) =>
+                        _handleStatusChange(controller, task, nextStatus),
+                    onToggleTask: (task) =>
+                        _handleToggleTask(controller, task),
+                    onEditTask: (task) =>
+                        _openEditor(controller, existing: task),
+                    onAddTaskWithStatus: (status) =>
+                        _openEditor(controller, initialStatus: status),
+                  )
+                : RefreshIndicator(
+                    color: palette.accent,
+                    backgroundColor: palette.surface,
+                    onRefresh: controller.refreshAll,
+                    child: pending.isEmpty &&
+                            completed.isEmpty &&
+                            upcoming.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height:
+                                    MediaQuery.of(context).size.height * 0.44,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 32,
                                     ),
-                                    child: Icon(
-                                      _searching
-                                          ? Icons.search_off_rounded
-                                          : Icons.check_rounded,
-                                      size: 20,
-                                      color: palette.textMuted,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 44,
+                                          height: 44,
+                                          decoration: shape.cardDecoration(
+                                            palette,
+                                            radiusOverride:
+                                                shape.cardRadius.clamp(4, 16),
+                                            showShadow: false,
+                                          ),
+                                          child: Icon(
+                                            _searching
+                                                ? Icons.search_off_rounded
+                                                : Icons.check_rounded,
+                                            size: 20,
+                                            color: palette.textMuted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        Text(
+                                          _searching
+                                              ? l10n.homeEmptySearchTitle
+                                              : l10n.homeEmptyTasksTitle,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                            color: palette.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _searching
+                                              ? l10n.homeEmptySearchSubtitle
+                                              : l10n.homeEmptyTasksSubtitle,
+                                          textAlign: TextAlign.center,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: palette.textMuted,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    _searching
-                                        ? l10n.homeEmptySearchTitle
-                                        : l10n.homeEmptyTasksTitle,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: palette.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _searching
-                                        ? l10n.homeEmptySearchSubtitle
-                                        : l10n.homeEmptyTasksSubtitle,
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : _searching
-                      ? ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                          children: [
-                            for (final task in pending)
-                              TaskTile(
-                                task: task,
-                                compact: controller.widgetConfig.compactMode,
-                                onToggle: () async {
-                                  final previous = task;
-                                  final nextDue = await controller
-                                      .toggleTaskCompletion(task);
-                                  if (!context.mounted || nextDue == null) {
-                                    return;
-                                  }
-                                  final label = DateFormat('EEE, d MMM')
-                                      .format(nextDue);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(l10n.homeDoneNext(label)),
-                                      action: SnackBarAction(
-                                        label: l10n.commonUndo,
-                                        onPressed: () {
-                                          controller.updateTask(previous);
-                                        },
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onEdit: () =>
-                                    _openEditor(controller, existing: task),
-                                confirmDelete: task.hasRepeat
-                                    ? () =>
-                                        _confirmOrHandleDelete(controller, task)
-                                    : null,
-                                onDelete: () async {
-                                  final deleted =
-                                      await controller.deleteTask(task);
-                                  if (!context.mounted || deleted == null) {
-                                    return;
-                                  }
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n.homeDeletedTask(deleted.title),
-                                      ),
-                                      action: SnackBarAction(
-                                        label: l10n.commonUndo,
-                                        onPressed: () {
-                                          controller.addTask(
-                                            title: deleted.title,
-                                            taskListId: deleted.taskListId,
-                                            notes: deleted.notes,
-                                            priority: deleted.priority,
-                                            due: deleted.due,
-                                            dueTime: deleted.dueTime,
-                                            repeatDays: deleted.repeatDays,
-                                            recurrence:
-                                                deleted.effectiveRecurrence,
-                                            isStarred: deleted.isStarred,
-                                            remindBeforeMinutes:
-                                                deleted.remindBeforeMinutes,
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onToggleSubtask: (sub) =>
-                                    controller.toggleTaskCompletion(sub),
-                                onAddSubtask: (title) => controller.addTask(
-                                  title: title,
-                                  taskListId: task.taskListId,
-                                  parentId: task.id,
                                 ),
-                                onDeleteSubtask: (sub) =>
-                                    controller.deleteTask(sub),
                               ),
-                            if (completed.isNotEmpty)
-                              _buildCompletedSection(
-                                context,
-                                controller,
-                                completed,
-                              ),
-                            if (upcoming.isNotEmpty)
-                              _buildUpcomingSection(
-                                context,
-                                controller,
-                                upcoming,
-                              ),
-                          ],
-                        )
-                      : ReorderableListView.builder(
-                          scrollController: _taskListScrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                          buildDefaultDragHandles: false,
-                          itemCount: pending.length,
-                          proxyDecorator: _buildReorderProxy,
-                          onReorderStart: (_) => HapticFeedback.lightImpact(),
-                          onReorderItem: (oldIndex, newIndex) =>
-                              controller.reorderPendingTasks(
-                            oldIndex,
-                            newIndex,
-                            adjustNewIndex: false,
-                          ),
-                          footer: (completed.isNotEmpty || upcoming.isNotEmpty)
-                              ? Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (completed.isNotEmpty)
-                                      _buildCompletedSection(
-                                        context,
-                                        controller,
-                                        completed,
-                                      ),
-                                    if (upcoming.isNotEmpty)
-                                      _buildUpcomingSection(
-                                        context,
-                                        controller,
-                                        upcoming,
-                                      ),
-                                  ],
-                                )
-                              : null,
-                          itemBuilder: (context, index) {
-                            final task = pending[index];
-                            return ReorderableDelayedDragStartListener(
-                              key: ValueKey('reorder_task_${task.id}'),
-                              index: index,
-                              child: TaskTile(
-                                task: task,
-                                compact: controller.widgetConfig.compactMode,
-                                dragIndex: pending.length > 1 ? index : null,
-                                onToggle: () async {
-                                  final previous = task;
-                                  final nextDue = await controller
-                                      .toggleTaskCompletion(task);
-                                  if (!context.mounted || nextDue == null) {
-                                    return;
+                            ],
+                          )
+                        : _statusFilter != null
+                            ? Builder(
+                                builder: (context) {
+                                  final filtered = switch (_statusFilter!) {
+                                    TaskStatus.todo => todo,
+                                    TaskStatus.inProgress => inProgress,
+                                    TaskStatus.blocked => blocked,
+                                    TaskStatus.done => completed,
+                                  };
+                                  if (filtered.isEmpty) {
+                                    return ListView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      children: [
+                                        SizedBox(
+                                          height: MediaQuery.of(context)
+                                                  .size
+                                                  .height *
+                                              0.38,
+                                          child: Center(
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  _statusFilter!.icon,
+                                                  size: 28,
+                                                  color: _statusFilter!.color
+                                                      .withValues(alpha: 0.7),
+                                                ),
+                                                const SizedBox(height: 10),
+                                                Text(
+                                                  l10n.homeEmptyStatusFilter(
+                                                    _statusFilter!
+                                                        .localizedLabel(l10n),
+                                                  ),
+                                                  style: theme
+                                                      .textTheme.bodyMedium
+                                                      ?.copyWith(
+                                                    color: palette.textMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
                                   }
-                                  final label = DateFormat('EEE, d MMM')
-                                      .format(nextDue);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(l10n.homeDoneNext(label)),
-                                      action: SnackBarAction(
-                                        label: l10n.commonUndo,
-                                        onPressed: () {
-                                          controller.updateTask(previous);
-                                        },
-                                      ),
+                                  return ListView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      24,
                                     ),
+                                    children: [
+                                      for (final task in filtered)
+                                        _buildTaskTile(
+                                          controller,
+                                          task,
+                                          compact:
+                                              _statusFilter == TaskStatus.done
+                                                  ? true
+                                                  : null,
+                                        ),
+                                    ],
                                   );
                                 },
-                                onEdit: () =>
-                                    _openEditor(controller, existing: task),
-                                confirmDelete: task.hasRepeat
-                                    ? () =>
-                                        _confirmOrHandleDelete(controller, task)
-                                    : null,
-                                onDelete: () async {
-                                  final deleted =
-                                      await controller.deleteTask(task);
-                                  if (!context.mounted || deleted == null) {
-                                    return;
-                                  }
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n.homeDeletedTask(deleted.title),
-                                      ),
-                                      action: SnackBarAction(
-                                        label: l10n.commonUndo,
-                                        onPressed: () {
-                                          controller.addTask(
-                                            title: deleted.title,
-                                            taskListId: deleted.taskListId,
-                                            notes: deleted.notes,
-                                            priority: deleted.priority,
-                                            due: deleted.due,
-                                            dueTime: deleted.dueTime,
-                                            repeatDays: deleted.repeatDays,
-                                            recurrence:
-                                                deleted.effectiveRecurrence,
-                                            isStarred: deleted.isStarred,
-                                            remindBeforeMinutes:
-                                                deleted.remindBeforeMinutes,
-                                          );
-                                        },
-                                      ),
+                              )
+                            : (_searching || hasProgressGroups)
+                                ? ListView(
+                                    controller: _taskListScrollController,
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      24,
                                     ),
-                                  );
-                                },
-                                onToggleSubtask: (sub) =>
-                                    controller.toggleTaskCompletion(sub),
-                                onAddSubtask: (title) => controller.addTask(
-                                  title: title,
-                                  taskListId: task.taskListId,
-                                  parentId: task.id,
-                                ),
-                                onDeleteSubtask: (sub) =>
-                                    controller.deleteTask(sub),
-                              ),
-                            );
-                          },
-                        ),
-            ),
+                                    children: [
+                                      if (hasProgressGroups) ...[
+                                        _buildStatusGroupSection(
+                                          context,
+                                          controller,
+                                          status: TaskStatus.inProgress,
+                                          tasks: inProgress,
+                                          expanded: _showInProgressSection,
+                                          onToggleExpanded: () => setState(
+                                            () => _showInProgressSection =
+                                                !_showInProgressSection,
+                                          ),
+                                        ),
+                                        _buildStatusGroupSection(
+                                          context,
+                                          controller,
+                                          status: TaskStatus.todo,
+                                          tasks: todo,
+                                          expanded: _showTodoSection,
+                                          onToggleExpanded: () => setState(
+                                            () => _showTodoSection =
+                                                !_showTodoSection,
+                                          ),
+                                        ),
+                                        _buildStatusGroupSection(
+                                          context,
+                                          controller,
+                                          status: TaskStatus.blocked,
+                                          tasks: blocked,
+                                          expanded: _showBlockedSection,
+                                          onToggleExpanded: () => setState(
+                                            () => _showBlockedSection =
+                                                !_showBlockedSection,
+                                          ),
+                                        ),
+                                      ] else ...[
+                                        for (final task in pending)
+                                          _buildTaskTile(controller, task),
+                                      ],
+                                      if (completed.isNotEmpty)
+                                        _buildCompletedSection(
+                                          context,
+                                          controller,
+                                          completed,
+                                        ),
+                                      if (upcoming.isNotEmpty)
+                                        _buildUpcomingSection(
+                                          context,
+                                          controller,
+                                          upcoming,
+                                        ),
+                                    ],
+                                  )
+                                : ReorderableListView.builder(
+                                    scrollController: _taskListScrollController,
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      24,
+                                    ),
+                                    buildDefaultDragHandles: false,
+                                    itemCount: pending.length,
+                                    proxyDecorator: _buildReorderProxy,
+                                    onReorderStart: (_) =>
+                                        HapticFeedback.lightImpact(),
+                                    onReorderItem: (oldIndex, newIndex) =>
+                                        controller.reorderPendingTasks(
+                                      oldIndex,
+                                      newIndex,
+                                      adjustNewIndex: false,
+                                    ),
+                                    footer: (completed.isNotEmpty ||
+                                            upcoming.isNotEmpty)
+                                        ? Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              if (completed.isNotEmpty)
+                                                _buildCompletedSection(
+                                                  context,
+                                                  controller,
+                                                  completed,
+                                                ),
+                                              if (upcoming.isNotEmpty)
+                                                _buildUpcomingSection(
+                                                  context,
+                                                  controller,
+                                                  upcoming,
+                                                ),
+                                            ],
+                                          )
+                                        : null,
+                                    itemBuilder: (context, index) {
+                                      final task = pending[index];
+                                      return ReorderableDelayedDragStartListener(
+                                        key: ValueKey('reorder_task_${task.id}'),
+                                        index: index,
+                                        child: _buildTaskTile(
+                                          controller,
+                                          task,
+                                          dragIndex: pending.length > 1
+                                              ? index
+                                              : null,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                  ),
           ),
           // Quick-add composer bar (with live Smart Quick Add preview)
           Builder(
@@ -1188,6 +1533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   l10n.homeQuickChipToday,
                                   l10n.homeQuickChipTomorrow,
                                   '14:00',
+                                  '!doing',
                                   '!p1',
                                   '!p2',
                                   '!star',
@@ -1250,6 +1596,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   icon: Icons.flag_rounded,
                                   label: preview.priority.label,
                                   color: preview.priority.color,
+                                ),
+                              if (preview.status != TaskStatus.todo)
+                                _QuickAddChip(
+                                  icon: preview.status.icon,
+                                  label: preview.status.localizedLabel(l10n),
+                                  color: preview.status.color,
                                 ),
                               if (preview.isStarred)
                                 _QuickAddChip(
@@ -1451,6 +1803,123 @@ class _ListTabChip extends StatelessWidget {
                   ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusFilterChip extends StatelessWidget {
+  const _StatusFilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected
+                ? color.withValues(alpha: 0.45)
+                : palette.hairline,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: selected ? color : color.withValues(alpha: 0.7),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? color : palette.textSecondary,
+              ),
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 4),
+              Text(
+                '$count',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
+                  color: selected ? color : palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewModeButton extends StatelessWidget {
+  const _ViewModeButton({
+    required this.icon,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? palette.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: selected ? Border.all(color: palette.hairline) : null,
+          ),
+          child: Icon(
+            icon,
+            size: 16,
+            color: selected ? palette.textPrimary : palette.textMuted,
+          ),
         ),
       ),
     );

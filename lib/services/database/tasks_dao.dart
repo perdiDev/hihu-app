@@ -198,6 +198,66 @@ extension AppDatabaseTasksDao on AppDatabase {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Trashed Tasks (30-Day Soft-Delete Trash)
+  // ---------------------------------------------------------------------------
+
+  Future<List<TrashedTaskModel>> getTrashedTasks(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      'trashed_tasks',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'trashed_at DESC',
+    );
+    return rows.map(TrashedTaskModel.fromMap).toList();
+  }
+
+  Future<void> upsertTrashedTask(
+    String userId,
+    TrashedTaskModel item,
+  ) async {
+    final db = await database;
+    await db.insert(
+      'trashed_tasks',
+      item.toMap(userId),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteTrashedTaskPermanently(
+    String userId,
+    String taskId,
+  ) async {
+    final db = await database;
+    await db.delete(
+      'trashed_tasks',
+      where: 'user_id = ? AND id = ?',
+      whereArgs: [userId, taskId],
+    );
+  }
+
+  Future<void> emptyTaskTrash(String userId) async {
+    final db = await database;
+    await db.delete(
+      'trashed_tasks',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<int> purgeExpiredTrashedTasks(
+    String userId,
+    DateTime cutoff,
+  ) async {
+    final db = await database;
+    return db.delete(
+      'trashed_tasks',
+      where: 'user_id = ? AND trashed_at < ?',
+      whereArgs: [userId, cutoff.toIso8601String()],
+    );
+  }
+
   Future<List<DateTime>> getCompletedTaskTimestampsSince(
     String userId,
     DateTime since,
@@ -245,6 +305,7 @@ Map<String, Object?> _taskToRow(
     'title': task.title,
     'notes': task.notes,
     'priority': task.priority.name,
+    'status': task.status.name,
     'is_completed': task.isCompleted ? 1 : 0,
     'due_date': dueDateStr,
     'due_time': task.due != null ? task.dueTime : null,
@@ -296,6 +357,11 @@ TaskItemModel _taskFromRow(Map<String, Object?> row) {
 
   final updatedRaw = row['updated_at'] as String?;
   final completedRaw = row['completed_at'] as String?;
+  final isCompleted = (row['is_completed'] as int? ?? 0) == 1;
+  final status = TaskStatus.fromStorageName(
+    row['status'] as String?,
+    isCompleted: isCompleted,
+  );
 
   return TaskItemModel(
     id: row['id'] as String,
@@ -303,7 +369,8 @@ TaskItemModel _taskFromRow(Map<String, Object?> row) {
     title: row['title'] as String,
     notes: row['notes'] as String? ?? '',
     priority: priority,
-    isCompleted: (row['is_completed'] as int? ?? 0) == 1,
+    status: status,
+    isCompleted: isCompleted,
     due: due,
     dueTime: due != null ? row['due_time'] as String? : null,
     repeatDays: recurrence?.legacyRepeatDays ?? repeatDays,

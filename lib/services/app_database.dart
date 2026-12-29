@@ -12,6 +12,8 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
+import '../models/trash_item_model.dart';
 import '../models/user_session.dart';
 import 'google_tasks_service.dart';
 
@@ -49,7 +51,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 11;
+  static const int schemaVersion = 13;
 
   final DatabaseFactory? _factory;
   final String? _customPath;
