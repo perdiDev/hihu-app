@@ -7,6 +7,7 @@ import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/recurring_delete_dialog.dart';
@@ -20,8 +21,9 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  static const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   int _monthSlideDirection = 1;
+  bool _isWeekView = false;
+  bool _isTimelineView = false;
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -69,12 +71,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
     CalendarController calController, {
     CalendarEventModel? existing,
   }) async {
+    final l10n = AppLocalizations.of(context);
+    if (existing == null && calController.needsPermission) {
+      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
+      await calController.grantCalendarAccess();
+      return;
+    }
     final writable = calController.writableCalendars;
     final available = existing != null && existing.isReadOnly
         ? calController.calendars
         : writable;
     if (available.isEmpty) {
-      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.calendarNoWritable),
@@ -207,7 +214,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
             SnackBar(
               content: Text(
                 l10n.homeSkippedDate(
-                  DateFormat('EEE, d MMM').format(selectedDate),
+                  DateFormat(
+                    'EEE, d MMM',
+                    Localizations.localeOf(context).toLanguageTag(),
+                  ).format(selectedDate),
                 ),
               ),
             ),
@@ -282,8 +292,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
         calController.visibleCalendarIds.length <
             calController.calendars.length;
 
-    final monthName = DateFormat('MMMM').format(focusedMonth);
-    final yearText = DateFormat('yyyy').format(focusedMonth);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final monthName = DateFormat('MMMM', localeTag).format(focusedMonth);
+    final yearText = DateFormat('yyyy', localeTag).format(focusedMonth);
+    final weekdayLabels = List<String>.generate(
+      7,
+      (i) => DateFormat('E', localeTag)
+          .format(DateTime(2024, 1, 1 + i))
+          .characters
+          .first
+          .toUpperCase(),
+    );
     final showCalendarName = calController.visibleCalendarIds.length > 1;
 
     return Scaffold(
@@ -364,13 +383,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      floatingActionButton: calController.needsPermission
-          ? null
-          : FloatingActionButton(
-              tooltip: l10n.calendarNewEventTooltip,
-              onPressed: () => _openEventSheet(calController),
-              child: const Icon(Icons.add_rounded, size: 24),
-            ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: calController.needsPermission
+            ? l10n.calendarGrantAccess
+            : l10n.calendarNewEventTooltip,
+        onPressed: () => _openEventSheet(calController),
+        child: const Icon(Icons.add_rounded, size: 24),
+      ),
       body: Column(
         children: [
           // Open-canvas minimalist month grid
@@ -416,19 +435,68 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    Material(
+                      color: palette.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(
+                        shape.chipRadius.clamp(6, 16),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          shape.chipRadius.clamp(6, 16),
+                        ),
+                        onTap: () => setState(() => _isWeekView = !_isWeekView),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                _isWeekView
+                                    ? Icons.calendar_view_month_rounded
+                                    : Icons.view_week_rounded,
+                                size: 14,
+                                color: palette.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                _isWeekView
+                                    ? l10n.calendarViewMonth
+                                    : l10n.calendarViewWeek,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontSize: 12,
+                                  color: palette.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                     const Spacer(),
                     CalendarCompactIconButton(
                       tooltip: l10n.calendarPrevMonthTooltip,
                       icon: Icons.chevron_left_rounded,
                       color: palette.textSecondary,
-                      onPressed: () => _changeMonth(calController, -1),
+                      onPressed: () => _isWeekView
+                          ? calController.selectDate(
+                              selectedDate.subtract(const Duration(days: 7)),
+                            )
+                          : _changeMonth(calController, -1),
                     ),
                     const SizedBox(width: 4),
                     CalendarCompactIconButton(
                       tooltip: l10n.calendarNextMonthTooltip,
                       icon: Icons.chevron_right_rounded,
                       color: palette.textSecondary,
-                      onPressed: () => _changeMonth(calController, 1),
+                      onPressed: () => _isWeekView
+                          ? calController.selectDate(
+                              selectedDate.add(const Duration(days: 7)),
+                            )
+                          : _changeMonth(calController, 1),
                     ),
                   ],
                 ),
@@ -437,10 +505,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 // Aligned weekday headers (exact same 7 Expanded columns as grid)
                 Row(
                   children: [
-                    for (var i = 0; i < _weekdays.length; i++)
+                    for (var i = 0; i < weekdayLabels.length; i++)
                       Expanded(
                         child: Text(
-                          _weekdays[i],
+                          weekdayLabels[i],
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontSize: 11,
@@ -488,17 +556,29 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       );
                     },
-                    child: CalendarMonthGrid(
-                      key: ValueKey(
-                        '${focusedMonth.year}-${focusedMonth.month}',
-                      ),
-                      focusedMonth: focusedMonth,
-                      selectedDate: selectedDate,
-                      eventsForDay: calController.previewEventsForDay,
-                      hasTaskDue: (day) =>
-                          _hasTaskDueOn(tasksController.allTasks, day),
-                      onSelectDate: calController.selectDate,
-                    ),
+                    child: _isWeekView
+                        ? _CalendarWeekRow(
+                            key: ValueKey(
+                              'week_${selectedDate.year}-${selectedDate.month}-${selectedDate.day}',
+                            ),
+                            selectedDate: selectedDate,
+                            today: today,
+                            eventsForDay: calController.previewEventsForDay,
+                            hasTaskDue: (day) =>
+                                _hasTaskDueOn(tasksController.allTasks, day),
+                            onSelectDate: calController.selectDate,
+                          )
+                        : CalendarMonthGrid(
+                            key: ValueKey(
+                              '${focusedMonth.year}-${focusedMonth.month}',
+                            ),
+                            focusedMonth: focusedMonth,
+                            selectedDate: selectedDate,
+                            eventsForDay: calController.previewEventsForDay,
+                            hasTaskDue: (day) =>
+                                _hasTaskDueOn(tasksController.allTasks, day),
+                            onSelectDate: calController.selectDate,
+                          ),
                   ),
                 ),
               ],
@@ -597,7 +677,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Row(
                       children: [
                         Text(
-                          DateFormat('EEEE, d MMM')
+                          DateFormat('EEEE, d MMM', localeTag)
                               .format(selectedDate)
                               .toUpperCase(),
                           style: theme.textTheme.labelSmall?.copyWith(
@@ -626,7 +706,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ),
                         ],
                         const Spacer(),
-                        if (dayEvents.isNotEmpty || dayTasks.isNotEmpty)
+                        if (dayEvents.isNotEmpty || dayTasks.isNotEmpty) ...[
                           Text(
                             _agendaCountLabel(
                               l10n,
@@ -641,6 +721,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ],
                             ),
                           ),
+                          if (timedEvents.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            CalendarCompactIconButton(
+                              tooltip: _isTimelineView
+                                  ? l10n.calendarAgendaList
+                                  : l10n.calendarAgendaTimeline,
+                              icon: _isTimelineView
+                                  ? Icons.view_agenda_outlined
+                                  : Icons.schedule_rounded,
+                              color: _isTimelineView
+                                  ? palette.accent
+                                  : palette.textSecondary,
+                              onPressed: () => setState(
+                                () => _isTimelineView = !_isTimelineView,
+                              ),
+                            ),
+                          ],
+                        ],
                       ],
                     ),
                   ),
@@ -721,33 +819,40 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     const SizedBox(height: 12),
                   ],
 
-                  // Timed events grouped timeline card
+                  // Timed events grouped card or hourly timeline
                   if (timedEvents.isNotEmpty) ...[
-                    Container(
-                      decoration: shape.cardDecoration(palette),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < timedEvents.length; i++) ...[
-                            CalendarTimedEventRow(
-                              event: timedEvents[i],
-                              showCalendarName: showCalendarName,
-                              onTap: () => _openEventSheet(
-                                calController,
-                                existing: timedEvents[i],
+                    if (_isTimelineView)
+                      _CalendarHourlyTimeline(
+                        events: timedEvents,
+                        onTapEvent: (ev) =>
+                            _openEventSheet(calController, existing: ev),
+                      )
+                    else
+                      Container(
+                        decoration: shape.cardDecoration(palette),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < timedEvents.length; i++) ...[
+                              CalendarTimedEventRow(
+                                event: timedEvents[i],
+                                showCalendarName: showCalendarName,
+                                onTap: () => _openEventSheet(
+                                  calController,
+                                  existing: timedEvents[i],
+                                ),
                               ),
-                            ),
-                            if (i < timedEvents.length - 1)
-                              Divider(
-                                height: 1,
-                                indent: 74,
-                                endIndent: 14,
-                                color: palette.hairline,
-                              ),
+                              if (i < timedEvents.length - 1)
+                                Divider(
+                                  height: 1,
+                                  indent: 74,
+                                  endIndent: 14,
+                                  color: palette.hairline,
+                                ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
                   ],
 
                   // Due tasks grouped card
@@ -819,6 +924,277 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarWeekRow extends StatelessWidget {
+  const _CalendarWeekRow({
+    super.key,
+    required this.selectedDate,
+    required this.today,
+    required this.eventsForDay,
+    required this.hasTaskDue,
+    required this.onSelectDate,
+  });
+
+  final DateTime selectedDate;
+  final DateTime today;
+  final List<CalendarEventModel> Function(DateTime day) eventsForDay;
+  final bool Function(DateTime day) hasTaskDue;
+  final ValueChanged<DateTime> onSelectDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final weekStart = selectedDate.subtract(
+      Duration(days: selectedDate.weekday - 1),
+    );
+    final days = List<DateTime>.generate(
+      7,
+      (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
+    );
+
+    return Row(
+      children: [
+        for (var i = 0; i < days.length; i++)
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => onSelectDate(days[i]),
+              child: Builder(
+                builder: (_) {
+                  final d = days[i];
+                  final isToday = d.year == today.year &&
+                      d.month == today.month &&
+                      d.day == today.day;
+                  final isSelected = d.year == selectedDate.year &&
+                      d.month == selectedDate.month &&
+                      d.day == selectedDate.day;
+                  final preview = eventsForDay(d);
+                  final hasTask = hasTaskDue(d);
+                  final bgColor = isSelected
+                      ? (isToday ? palette.accent : palette.textPrimary)
+                      : isToday
+                          ? palette.accent.withValues(alpha: 0.12)
+                          : Colors.transparent;
+                  final textColor = isSelected
+                      ? (isToday ? palette.onAccent : palette.surface)
+                      : isToday
+                          ? palette.accent
+                          : i >= 5
+                              ? palette.textSecondary
+                              : palette.textPrimary;
+
+                  return SizedBox(
+                    height: 52,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: bgColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${d.day}',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: isSelected || isToday
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: textColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        SizedBox(
+                          height: 4,
+                          child: preview.isEmpty && !hasTask
+                              ? null
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final ev in preview)
+                                      Container(
+                                        width: 3.5,
+                                        height: 3.5,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 1.2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: ev.accentColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    if (hasTask && preview.length < 3)
+                                      Container(
+                                        width: 3.5,
+                                        height: 3.5,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 1.2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: palette.textMuted,
+                                            width: 1.0,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CalendarHourlyTimeline extends StatelessWidget {
+  const _CalendarHourlyTimeline({
+    required this.events,
+    required this.onTapEvent,
+  });
+
+  final List<CalendarEventModel> events;
+  final ValueChanged<CalendarEventModel> onTapEvent;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final theme = Theme.of(context);
+
+    var startHour = 8;
+    var endHour = 20;
+    for (final e in events) {
+      if (e.start.hour < startHour) startHour = e.start.hour;
+      final endH = e.end.minute > 0 ? e.end.hour + 1 : e.end.hour;
+      if (endH > endHour) endHour = endH.clamp(0, 23);
+    }
+
+    final fmt = DateFormat('HH:mm');
+
+    return Container(
+      decoration: shape.cardDecoration(palette),
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        children: [
+          for (var hour = startHour; hour <= endHour; hour++) ...[
+            Builder(
+              builder: (_) {
+                final hourEvents = events
+                    .where((e) => e.start.hour == hour)
+                    .toList(growable: false);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          '${hour.toString().padLeft(2, '0')}:00',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            color: palette.textMuted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              height: 1,
+                              margin: const EdgeInsets.only(top: 7, bottom: 4),
+                              color: palette.hairline.withValues(alpha: 0.65),
+                            ),
+                            for (final ev in hourEvents)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => onTapEvent(ev),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ev.accentColor.withValues(
+                                        alpha: palette.isDark ? 0.24 : 0.14,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: ev.accentColor,
+                                          width: 3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            ev.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              color: palette.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          '${fmt.format(ev.start)}–${fmt.format(ev.end)}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontSize: 10,
+                                            color: palette.textSecondary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (hourEvents.isEmpty) const SizedBox(height: 14),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
