@@ -246,8 +246,8 @@
   "noteLockBioEnabled": "Unlock Notes with biometrics enabled.",
   "noteLockBioDisabled": "Unlock Notes with biometrics disabled.",
 
-  "cloudBackupTitle": "Cloud Backup (Cloudflare)",
-  "cloudBackupNotConfigured": "Cloudflare backend is not configured",
+  "cloudBackupTitle": "Cloud Backup",
+  "cloudBackupNotConfigured": "Cloud backend is not configured",
   "cloudBackupChecking": "Checking cloud backup...",
   "cloudBackupLastMeta": "Last: {time} · {notes} notes · {size}",
   "@cloudBackupLastMeta": {
@@ -257,11 +257,11 @@
       "size": { "type": "String" }
     }
   },
-  "cloudBackupEmpty": "No encrypted backup on Cloudflare yet",
+  "cloudBackupEmpty": "No encrypted backup in cloud yet",
   "cloudBackupRefreshTooltip": "Refresh backup status",
   "cloudBackupActionBackup": "Backup",
   "cloudBackupActionRestore": "Restore",
-  "cloudBackupUploadSuccess": "Encrypted backup saved to Cloudflare ({notes} notes, {size}).",
+  "cloudBackupUploadSuccess": "Encrypted backup saved to cloud ({notes} notes, {size}).",
   "@cloudBackupUploadSuccess": {
     "placeholders": {
       "notes": { "type": "int" },
@@ -272,7 +272,7 @@
   "@cloudBackupUploadFailed": {
     "placeholders": { "error": { "type": "String" } }
   },
-  "cloudBackupRestoreTitle": "Restore from Cloudflare?",
+  "cloudBackupRestoreTitle": "Restore from cloud?",
   "cloudBackupRestoreMessage": "Notes and focus sessions from your cloud backup will be merged into this device.",
   "cloudBackupRestoreSuccess": "Restored {notes} notes & {sessions} focus sessions.",
   "@cloudBackupRestoreSuccess": {
@@ -286,7 +286,7 @@
     "placeholders": { "error": { "type": "String" } }
   },
   "cloudBackupDeleteTitle": "Delete cloud backup?",
-  "cloudBackupDeleteMessage": "Your backup copy on Cloudflare Worker will be permanently deleted. Local data remains safe.",
+  "cloudBackupDeleteMessage": "Your backup copy in the cloud will be permanently deleted. Local data remains safe.",
   "cloudBackupDeleteSuccess": "Cloud backup deleted.",
   "cloudBackupDeleteFailed": "Failed to delete cloud backup: {error}",
   "@cloudBackupDeleteFailed": {
@@ -453,6 +453,15 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "calendarFilterTooltip": "Filter calendars",
+  "calendarLayersVisibleCount": "{visible} of {total} shown",
+  "@calendarLayersVisibleCount": {
+    "placeholders": {
+      "visible": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "calendarLayersSelectAll": "Select all",
+  "calendarLayersClearAll": "Uncheck all",
   "calendarSyncTooltip": "Sync calendar",
   "calendarNewEventTooltip": "New event",
   "calendarToday": "Today",
@@ -770,5 +779,93 @@
   "widgetCustomHoursBeforeDue": "Hours before due",
   "widgetCustomMinutesBeforeDue": "Minutes before due",
   "widgetCustomUnitMin": "min",
-  "widgetCustomUnitHr": "hr"
+  "widgetCustomUnitHr": "hr",
+  "navHome": "Home",
+  "navHabits": "Habits",
+  "navbarSettingsTitle": "Navigation Bar",
+  "navbarSettingsSubtitle": "Reorder tabs and toggle optional Focus",
+  "navbarResetDefault": "Reset",
+  "navbarPreviewSection": "PREVIEW",
+  "navbarShowFocusTitle": "Show Focus in navbar",
+  "navbarShowFocusSubtitle": "When hidden, Focus is still reachable from Home",
+  "navbarOrderSection": "TAB ORDER",
+  "navbarHomePinnedSubtitle": "Always pinned on the far left",
+  "navbarReorderHint": "Drag the handle on the right to reorder tabs.",
+  "dashboardGreetingMorning": "Good Morning",
+  "dashboardGreetingAfternoon": "Good Afternoon",
+  "dashboardGreetingEvening": "Good Evening",
+  "dashboardGreetingNight": "Good Night",
+  "dashboardToday": "Today",
+  "dashboardPreviousWeek": "Previous week",
+  "dashboardNextWeek": "Next week",
+  "dashboardFocusTitle": "Deep Focus",
+  "dashboardFocusSubtitle": "Ready for a {minutes} min session",
+  "@dashboardFocusSubtitle": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "dashboardFocusRunning": "Session in progress",
+  "dashboardFocusPaused": "Session paused",
+  "dashboardFocusPause": "Pause",
+  "dashboardFocusResume": "Resume",
+  "dashboardStartFocus": "Start Focus",
+  "dashboardSeeAll": "See all",
+  "dashboardNoTodos": "No tasks for this day",
+  "dashboardMoreItems": "+{count} more",
+  "@dashboardMoreItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dashboardNoHabits": "No habits scheduled",
+  "dashboardAddHabit": "Add habit",
+  "dashboardRecentNotes": "Recent Notes",
+  "dashboardNoNotes": "No notes yet",
+  "dashboardNotesLocked": "Notes are locked. Tap to unlock.",
+  "dashboardUntitledNote": "Untitled note",
+  "dashboardNewTodoTooltip": "New todo",
+  "habitsTitle": "Habits",
+  "habitsTodayProgressTitle": "Today's progress",
+  "habitsProgressCount": "{done}/{total} done",
+  "@habitsProgressCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "habitsShowActive": "Show active habits",
+  "habitsShowArchived": "Show archived habits",
+  "habitsArchivedBanner": "ARCHIVED HABITS",
+  "habitsEmptyTitle": "No habits yet",
+  "habitsEmptySubtitle": "Build small daily routines and track your streaks.",
+  "habitsEmptyArchived": "No archived habits",
+  "habitsStreakDays": "{days}d",
+  "@habitsStreakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "habitNewTitle": "New Habit",
+  "habitEditTitle": "Edit Habit",
+  "habitTitleLabel": "Habit name",
+  "habitTitleHint": "e.g. Drink water, Read 20 mins",
+  "habitDescriptionLabel": "Description (optional)",
+  "habitDescriptionHint": "Short motivation or reminder",
+  "habitIconLabel": "ICON",
+  "habitColorLabel": "COLOR",
+  "habitFrequencyLabel": "FREQUENCY",
+  "habitFrequencyDaily": "Every day",
+  "habitFrequencySpecificDays": "Specific days",
+  "habitTargetCountLabel": "Daily target",
+  "habitTargetCountHint": "Times to complete per day",
+  "habitArchive": "Archive habit",
+  "habitUnarchive": "Unarchive habit",
+  "habitDeleteConfirmTitle": "Delete habit?",
+  "habitDeleteConfirmMessage": "This will delete \"{title}\" and its history.",
+  "@habitDeleteConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  }
 }

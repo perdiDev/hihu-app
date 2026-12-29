@@ -902,13 +902,13 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cloud Backup (Cloudflare)'**
+  /// **'Cloud Backup'**
   String get cloudBackupTitle;
 
   /// No description provided for @cloudBackupNotConfigured.
   ///
   /// In en, this message translates to:
-  /// **'Cloudflare backend is not configured'**
+  /// **'Cloud backend is not configured'**
   String get cloudBackupNotConfigured;
 
   /// No description provided for @cloudBackupChecking.
@@ -926,7 +926,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No encrypted backup on Cloudflare yet'**
+  /// **'No encrypted backup in cloud yet'**
   String get cloudBackupEmpty;
 
   /// No description provided for @cloudBackupRefreshTooltip.
@@ -950,7 +950,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupUploadSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup saved to Cloudflare ({notes} notes, {size}).'**
+  /// **'Encrypted backup saved to cloud ({notes} notes, {size}).'**
   String cloudBackupUploadSuccess(int notes, String size);
 
   /// No description provided for @cloudBackupUploadFailed.
@@ -962,7 +962,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupRestoreTitle.
   ///
   /// In en, this message translates to:
-  /// **'Restore from Cloudflare?'**
+  /// **'Restore from cloud?'**
   String get cloudBackupRestoreTitle;
 
   /// No description provided for @cloudBackupRestoreMessage.
@@ -992,7 +992,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudBackupDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your backup copy on Cloudflare Worker will be permanently deleted. Local data remains safe.'**
+  /// **'Your backup copy in the cloud will be permanently deleted. Local data remains safe.'**
   String get cloudBackupDeleteMessage;
 
   /// No description provided for @cloudBackupDeleteSuccess.
@@ -1684,6 +1684,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filter calendars'**
   String get calendarFilterTooltip;
+
+  /// No description provided for @calendarLayersVisibleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{visible} of {total} shown'**
+  String calendarLayersVisibleCount(int visible, int total);
+
+  /// No description provided for @calendarLayersSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get calendarLayersSelectAll;
+
+  /// No description provided for @calendarLayersClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck all'**
+  String get calendarLayersClearAll;
 
   /// No description provided for @calendarSyncTooltip.
   ///
@@ -3130,6 +3148,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'hr'**
   String get widgetCustomUnitHr;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get navHabits;
+
+  /// No description provided for @navbarSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation Bar'**
+  String get navbarSettingsTitle;
+
+  /// No description provided for @navbarSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder tabs and toggle optional Focus'**
+  String get navbarSettingsSubtitle;
+
+  /// No description provided for @navbarResetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get navbarResetDefault;
+
+  /// No description provided for @navbarPreviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIEW'**
+  String get navbarPreviewSection;
+
+  /// No description provided for @navbarShowFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Focus in navbar'**
+  String get navbarShowFocusTitle;
+
+  /// No description provided for @navbarShowFocusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When hidden, Focus is still reachable from Home'**
+  String get navbarShowFocusSubtitle;
+
+  /// No description provided for @navbarOrderSection.
+  ///
+  /// In en, this message translates to:
+  /// **'TAB ORDER'**
+  String get navbarOrderSection;
+
+  /// No description provided for @navbarHomePinnedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Always pinned on the far left'**
+  String get navbarHomePinnedSubtitle;
+
+  /// No description provided for @navbarReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the handle on the right to reorder tabs.'**
+  String get navbarReorderHint;
+
+  /// No description provided for @dashboardGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning'**
+  String get dashboardGreetingMorning;
+
+  /// No description provided for @dashboardGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Afternoon'**
+  String get dashboardGreetingAfternoon;
+
+  /// No description provided for @dashboardGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Evening'**
+  String get dashboardGreetingEvening;
+
+  /// No description provided for @dashboardGreetingNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Night'**
+  String get dashboardGreetingNight;
+
+  /// No description provided for @dashboardToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dashboardToday;
+
+  /// No description provided for @dashboardPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get dashboardPreviousWeek;
+
+  /// No description provided for @dashboardNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get dashboardNextWeek;
+
+  /// No description provided for @dashboardFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Focus'**
+  String get dashboardFocusTitle;
+
+  /// No description provided for @dashboardFocusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for a {minutes} min session'**
+  String dashboardFocusSubtitle(int minutes);
+
+  /// No description provided for @dashboardFocusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Session in progress'**
+  String get dashboardFocusRunning;
+
+  /// No description provided for @dashboardFocusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Session paused'**
+  String get dashboardFocusPaused;
+
+  /// No description provided for @dashboardFocusPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get dashboardFocusPause;
+
+  /// No description provided for @dashboardFocusResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get dashboardFocusResume;
+
+  /// No description provided for @dashboardStartFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Focus'**
+  String get dashboardStartFocus;
+
+  /// No description provided for @dashboardSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get dashboardSeeAll;
+
+  /// No description provided for @dashboardNoTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks for this day'**
+  String get dashboardNoTodos;
+
+  /// No description provided for @dashboardMoreItems.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String dashboardMoreItems(int count);
+
+  /// No description provided for @dashboardNoHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'No habits scheduled'**
+  String get dashboardNoHabits;
+
+  /// No description provided for @dashboardAddHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add habit'**
+  String get dashboardAddHabit;
+
+  /// No description provided for @dashboardRecentNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Notes'**
+  String get dashboardRecentNotes;
+
+  /// No description provided for @dashboardNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet'**
+  String get dashboardNoNotes;
+
+  /// No description provided for @dashboardNotesLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes are locked. Tap to unlock.'**
+  String get dashboardNotesLocked;
+
+  /// No description provided for @dashboardUntitledNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled note'**
+  String get dashboardUntitledNote;
+
+  /// No description provided for @dashboardNewTodoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'New todo'**
+  String get dashboardNewTodoTooltip;
+
+  /// No description provided for @habitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get habitsTitle;
+
+  /// No description provided for @habitsTodayProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s progress'**
+  String get habitsTodayProgressTitle;
+
+  /// No description provided for @habitsProgressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} done'**
+  String habitsProgressCount(int done, int total);
+
+  /// No description provided for @habitsShowActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Show active habits'**
+  String get habitsShowActive;
+
+  /// No description provided for @habitsShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived habits'**
+  String get habitsShowArchived;
+
+  /// No description provided for @habitsArchivedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'ARCHIVED HABITS'**
+  String get habitsArchivedBanner;
+
+  /// No description provided for @habitsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No habits yet'**
+  String get habitsEmptyTitle;
+
+  /// No description provided for @habitsEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build small daily routines and track your streaks.'**
+  String get habitsEmptySubtitle;
+
+  /// No description provided for @habitsEmptyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived habits'**
+  String get habitsEmptyArchived;
+
+  /// No description provided for @habitsStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String habitsStreakDays(int days);
+
+  /// No description provided for @habitNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Habit'**
+  String get habitNewTitle;
+
+  /// No description provided for @habitEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Habit'**
+  String get habitEditTitle;
+
+  /// No description provided for @habitTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit name'**
+  String get habitTitleLabel;
+
+  /// No description provided for @habitTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Drink water, Read 20 mins'**
+  String get habitTitleHint;
+
+  /// No description provided for @habitDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get habitDescriptionLabel;
+
+  /// No description provided for @habitDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short motivation or reminder'**
+  String get habitDescriptionHint;
+
+  /// No description provided for @habitIconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ICON'**
+  String get habitIconLabel;
+
+  /// No description provided for @habitColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'COLOR'**
+  String get habitColorLabel;
+
+  /// No description provided for @habitFrequencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'FREQUENCY'**
+  String get habitFrequencyLabel;
+
+  /// No description provided for @habitFrequencyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get habitFrequencyDaily;
+
+  /// No description provided for @habitFrequencySpecificDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific days'**
+  String get habitFrequencySpecificDays;
+
+  /// No description provided for @habitTargetCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily target'**
+  String get habitTargetCountLabel;
+
+  /// No description provided for @habitTargetCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Times to complete per day'**
+  String get habitTargetCountHint;
+
+  /// No description provided for @habitArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive habit'**
+  String get habitArchive;
+
+  /// No description provided for @habitUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive habit'**
+  String get habitUnarchive;
+
+  /// No description provided for @habitDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete habit?'**
+  String get habitDeleteConfirmTitle;
+
+  /// No description provided for @habitDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This will delete \"{title}\" and its history.'**
+  String habitDeleteConfirmMessage(String title);
 }
 
 class _AppLocalizationsDelegate

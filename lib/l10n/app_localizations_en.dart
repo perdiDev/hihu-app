@@ -448,10 +448,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteLockBioDisabled => 'Unlock Notes with biometrics disabled.';
 
   @override
-  String get cloudBackupTitle => 'Cloud Backup (Cloudflare)';
+  String get cloudBackupTitle => 'Cloud Backup';
 
   @override
-  String get cloudBackupNotConfigured => 'Cloudflare backend is not configured';
+  String get cloudBackupNotConfigured => 'Cloud backend is not configured';
 
   @override
   String get cloudBackupChecking => 'Checking cloud backup...';
@@ -462,7 +462,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupEmpty => 'No encrypted backup on Cloudflare yet';
+  String get cloudBackupEmpty => 'No encrypted backup in cloud yet';
 
   @override
   String get cloudBackupRefreshTooltip => 'Refresh backup status';
@@ -475,7 +475,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cloudBackupUploadSuccess(int notes, String size) {
-    return 'Encrypted backup saved to Cloudflare ($notes notes, $size).';
+    return 'Encrypted backup saved to cloud ($notes notes, $size).';
   }
 
   @override
@@ -484,7 +484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupRestoreTitle => 'Restore from Cloudflare?';
+  String get cloudBackupRestoreTitle => 'Restore from cloud?';
 
   @override
   String get cloudBackupRestoreMessage =>
@@ -505,7 +505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudBackupDeleteMessage =>
-      'Your backup copy on Cloudflare Worker will be permanently deleted. Local data remains safe.';
+      'Your backup copy in the cloud will be permanently deleted. Local data remains safe.';
 
   @override
   String get cloudBackupDeleteSuccess => 'Cloud backup deleted.';
@@ -894,6 +894,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarFilterTooltip => 'Filter calendars';
+
+  @override
+  String calendarLayersVisibleCount(int visible, int total) {
+    return '$visible of $total shown';
+  }
+
+  @override
+  String get calendarLayersSelectAll => 'Select all';
+
+  @override
+  String get calendarLayersClearAll => 'Uncheck all';
 
   @override
   String get calendarSyncTooltip => 'Sync calendar';
@@ -1671,4 +1682,203 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetCustomUnitHr => 'hr';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navHabits => 'Habits';
+
+  @override
+  String get navbarSettingsTitle => 'Navigation Bar';
+
+  @override
+  String get navbarSettingsSubtitle => 'Reorder tabs and toggle optional Focus';
+
+  @override
+  String get navbarResetDefault => 'Reset';
+
+  @override
+  String get navbarPreviewSection => 'PREVIEW';
+
+  @override
+  String get navbarShowFocusTitle => 'Show Focus in navbar';
+
+  @override
+  String get navbarShowFocusSubtitle =>
+      'When hidden, Focus is still reachable from Home';
+
+  @override
+  String get navbarOrderSection => 'TAB ORDER';
+
+  @override
+  String get navbarHomePinnedSubtitle => 'Always pinned on the far left';
+
+  @override
+  String get navbarReorderHint =>
+      'Drag the handle on the right to reorder tabs.';
+
+  @override
+  String get dashboardGreetingMorning => 'Good Morning';
+
+  @override
+  String get dashboardGreetingAfternoon => 'Good Afternoon';
+
+  @override
+  String get dashboardGreetingEvening => 'Good Evening';
+
+  @override
+  String get dashboardGreetingNight => 'Good Night';
+
+  @override
+  String get dashboardToday => 'Today';
+
+  @override
+  String get dashboardPreviousWeek => 'Previous week';
+
+  @override
+  String get dashboardNextWeek => 'Next week';
+
+  @override
+  String get dashboardFocusTitle => 'Deep Focus';
+
+  @override
+  String dashboardFocusSubtitle(int minutes) {
+    return 'Ready for a $minutes min session';
+  }
+
+  @override
+  String get dashboardFocusRunning => 'Session in progress';
+
+  @override
+  String get dashboardFocusPaused => 'Session paused';
+
+  @override
+  String get dashboardFocusPause => 'Pause';
+
+  @override
+  String get dashboardFocusResume => 'Resume';
+
+  @override
+  String get dashboardStartFocus => 'Start Focus';
+
+  @override
+  String get dashboardSeeAll => 'See all';
+
+  @override
+  String get dashboardNoTodos => 'No tasks for this day';
+
+  @override
+  String dashboardMoreItems(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get dashboardNoHabits => 'No habits scheduled';
+
+  @override
+  String get dashboardAddHabit => 'Add habit';
+
+  @override
+  String get dashboardRecentNotes => 'Recent Notes';
+
+  @override
+  String get dashboardNoNotes => 'No notes yet';
+
+  @override
+  String get dashboardNotesLocked => 'Notes are locked. Tap to unlock.';
+
+  @override
+  String get dashboardUntitledNote => 'Untitled note';
+
+  @override
+  String get dashboardNewTodoTooltip => 'New todo';
+
+  @override
+  String get habitsTitle => 'Habits';
+
+  @override
+  String get habitsTodayProgressTitle => 'Today\'s progress';
+
+  @override
+  String habitsProgressCount(int done, int total) {
+    return '$done/$total done';
+  }
+
+  @override
+  String get habitsShowActive => 'Show active habits';
+
+  @override
+  String get habitsShowArchived => 'Show archived habits';
+
+  @override
+  String get habitsArchivedBanner => 'ARCHIVED HABITS';
+
+  @override
+  String get habitsEmptyTitle => 'No habits yet';
+
+  @override
+  String get habitsEmptySubtitle =>
+      'Build small daily routines and track your streaks.';
+
+  @override
+  String get habitsEmptyArchived => 'No archived habits';
+
+  @override
+  String habitsStreakDays(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String get habitNewTitle => 'New Habit';
+
+  @override
+  String get habitEditTitle => 'Edit Habit';
+
+  @override
+  String get habitTitleLabel => 'Habit name';
+
+  @override
+  String get habitTitleHint => 'e.g. Drink water, Read 20 mins';
+
+  @override
+  String get habitDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get habitDescriptionHint => 'Short motivation or reminder';
+
+  @override
+  String get habitIconLabel => 'ICON';
+
+  @override
+  String get habitColorLabel => 'COLOR';
+
+  @override
+  String get habitFrequencyLabel => 'FREQUENCY';
+
+  @override
+  String get habitFrequencyDaily => 'Every day';
+
+  @override
+  String get habitFrequencySpecificDays => 'Specific days';
+
+  @override
+  String get habitTargetCountLabel => 'Daily target';
+
+  @override
+  String get habitTargetCountHint => 'Times to complete per day';
+
+  @override
+  String get habitArchive => 'Archive habit';
+
+  @override
+  String get habitUnarchive => 'Unarchive habit';
+
+  @override
+  String get habitDeleteConfirmTitle => 'Delete habit?';
+
+  @override
+  String habitDeleteConfirmMessage(String title) {
+    return 'This will delete \"$title\" and its history.';
+  }
 }

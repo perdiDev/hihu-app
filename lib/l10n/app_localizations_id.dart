@@ -450,11 +450,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Buka Notes dengan biometrik dinonaktifkan.';
 
   @override
-  String get cloudBackupTitle => 'Backup Cloud (Cloudflare)';
+  String get cloudBackupTitle => 'Backup Cloud';
 
   @override
-  String get cloudBackupNotConfigured =>
-      'Backend Cloudflare belum dikonfigurasi';
+  String get cloudBackupNotConfigured => 'Backend cloud belum dikonfigurasi';
 
   @override
   String get cloudBackupChecking => 'Memeriksa backup cloud...';
@@ -465,7 +464,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupEmpty => 'Belum ada backup terenkripsi di Cloudflare';
+  String get cloudBackupEmpty => 'Belum ada backup terenkripsi di cloud';
 
   @override
   String get cloudBackupRefreshTooltip => 'Segarkan status backup';
@@ -478,7 +477,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String cloudBackupUploadSuccess(int notes, String size) {
-    return 'Backup terenkripsi tersimpan di Cloudflare ($notes note, $size).';
+    return 'Backup terenkripsi tersimpan di cloud ($notes note, $size).';
   }
 
   @override
@@ -487,7 +486,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupRestoreTitle => 'Pulihkan dari Cloudflare?';
+  String get cloudBackupRestoreTitle => 'Pulihkan dari cloud?';
 
   @override
   String get cloudBackupRestoreMessage =>
@@ -508,7 +507,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cloudBackupDeleteMessage =>
-      'Salinan backup di Cloudflare Worker akan dihapus permanen. Data lokal tetap aman.';
+      'Salinan backup di cloud akan dihapus permanen. Data lokal tetap aman.';
 
   @override
   String get cloudBackupDeleteSuccess => 'Backup cloud dihapus.';
@@ -898,6 +897,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get calendarFilterTooltip => 'Filter kalender';
+
+  @override
+  String calendarLayersVisibleCount(int visible, int total) {
+    return '$visible dari $total ditampilkan';
+  }
+
+  @override
+  String get calendarLayersSelectAll => 'Centang semua';
+
+  @override
+  String get calendarLayersClearAll => 'Hapus centang';
 
   @override
   String get calendarSyncTooltip => 'Sinkronkan kalender';
@@ -1681,4 +1691,203 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get widgetCustomUnitHr => 'jam';
+
+  @override
+  String get navHome => 'Beranda';
+
+  @override
+  String get navHabits => 'Habits';
+
+  @override
+  String get navbarSettingsTitle => 'Navigasi Bawah';
+
+  @override
+  String get navbarSettingsSubtitle => 'Urutkan tab dan atur Fokus opsional';
+
+  @override
+  String get navbarResetDefault => 'Reset';
+
+  @override
+  String get navbarPreviewSection => 'PRATINJAU';
+
+  @override
+  String get navbarShowFocusTitle => 'Tampilkan Fokus di navbar';
+
+  @override
+  String get navbarShowFocusSubtitle =>
+      'Saat disembunyikan, Fokus tetap bisa dibuka dari Beranda';
+
+  @override
+  String get navbarOrderSection => 'URUTAN TAB';
+
+  @override
+  String get navbarHomePinnedSubtitle => 'Selalu terkunci di paling kiri';
+
+  @override
+  String get navbarReorderHint =>
+      'Seret ikon di kanan untuk mengubah urutan tab.';
+
+  @override
+  String get dashboardGreetingMorning => 'Selamat Pagi';
+
+  @override
+  String get dashboardGreetingAfternoon => 'Selamat Siang';
+
+  @override
+  String get dashboardGreetingEvening => 'Selamat Sore';
+
+  @override
+  String get dashboardGreetingNight => 'Selamat Malam';
+
+  @override
+  String get dashboardToday => 'Hari Ini';
+
+  @override
+  String get dashboardPreviousWeek => 'Minggu sebelumnya';
+
+  @override
+  String get dashboardNextWeek => 'Minggu berikutnya';
+
+  @override
+  String get dashboardFocusTitle => 'Fokus Mendalam';
+
+  @override
+  String dashboardFocusSubtitle(int minutes) {
+    return 'Siap untuk sesi $minutes menit';
+  }
+
+  @override
+  String get dashboardFocusRunning => 'Sesi sedang berjalan';
+
+  @override
+  String get dashboardFocusPaused => 'Sesi dijeda';
+
+  @override
+  String get dashboardFocusPause => 'Jeda';
+
+  @override
+  String get dashboardFocusResume => 'Lanjut';
+
+  @override
+  String get dashboardStartFocus => 'Mulai Fokus';
+
+  @override
+  String get dashboardSeeAll => 'Lihat semua';
+
+  @override
+  String get dashboardNoTodos => 'Tidak ada todo untuk hari ini';
+
+  @override
+  String dashboardMoreItems(int count) {
+    return '+$count lainnya';
+  }
+
+  @override
+  String get dashboardNoHabits => 'Belum ada habit terjadwal';
+
+  @override
+  String get dashboardAddHabit => 'Tambah habit';
+
+  @override
+  String get dashboardRecentNotes => 'Catatan Terbaru';
+
+  @override
+  String get dashboardNoNotes => 'Belum ada catatan';
+
+  @override
+  String get dashboardNotesLocked => 'Catatan terkunci. Ketuk untuk membuka.';
+
+  @override
+  String get dashboardUntitledNote => 'Catatan tanpa judul';
+
+  @override
+  String get dashboardNewTodoTooltip => 'Todo baru';
+
+  @override
+  String get habitsTitle => 'Habits';
+
+  @override
+  String get habitsTodayProgressTitle => 'Progres hari ini';
+
+  @override
+  String habitsProgressCount(int done, int total) {
+    return '$done/$total selesai';
+  }
+
+  @override
+  String get habitsShowActive => 'Tampilkan habit aktif';
+
+  @override
+  String get habitsShowArchived => 'Tampilkan arsip habit';
+
+  @override
+  String get habitsArchivedBanner => 'ARSIP HABIT';
+
+  @override
+  String get habitsEmptyTitle => 'Belum ada habit';
+
+  @override
+  String get habitsEmptySubtitle =>
+      'Bangun rutinitas kecil harian dan pantau streak kamu.';
+
+  @override
+  String get habitsEmptyArchived => 'Tidak ada habit di arsip';
+
+  @override
+  String habitsStreakDays(int days) {
+    return '${days}h';
+  }
+
+  @override
+  String get habitNewTitle => 'Habit Baru';
+
+  @override
+  String get habitEditTitle => 'Edit Habit';
+
+  @override
+  String get habitTitleLabel => 'Nama habit';
+
+  @override
+  String get habitTitleHint => 'cth. Minum air, Baca 20 menit';
+
+  @override
+  String get habitDescriptionLabel => 'Deskripsi (opsional)';
+
+  @override
+  String get habitDescriptionHint => 'Pengingat atau motivasi singkat';
+
+  @override
+  String get habitIconLabel => 'IKON';
+
+  @override
+  String get habitColorLabel => 'WARNA';
+
+  @override
+  String get habitFrequencyLabel => 'FREKUENSI';
+
+  @override
+  String get habitFrequencyDaily => 'Setiap hari';
+
+  @override
+  String get habitFrequencySpecificDays => 'Hari tertentu';
+
+  @override
+  String get habitTargetCountLabel => 'Target harian';
+
+  @override
+  String get habitTargetCountHint => 'Jumlah check-in per hari';
+
+  @override
+  String get habitArchive => 'Arsipkan habit';
+
+  @override
+  String get habitUnarchive => 'Aktifkan kembali';
+
+  @override
+  String get habitDeleteConfirmTitle => 'Hapus habit?';
+
+  @override
+  String habitDeleteConfirmMessage(String title) {
+    return 'Ini akan menghapus \"$title\" beserta riwayatnya.';
+  }
 }
