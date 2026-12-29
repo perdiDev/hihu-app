@@ -17,6 +17,7 @@ class TaskAlarmBootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED -> {
                 TaskAlarmScheduler.rescheduleAllFromStore(context)
                 FocusTimerScheduler.rescheduleFromStore(context)
+                FocusShieldService.reconcileAfterBoot(context)
                 GTaskQuietFocusWidgetProvider.refreshAndReschedule(context)
             }
         }
