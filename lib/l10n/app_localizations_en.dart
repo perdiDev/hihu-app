@@ -3197,4 +3197,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get breakGameNewGame => 'New Game';
+
+  @override
+  String get coachFocusTitle => 'Focus Coach';
+
+  @override
+  String get coachHabitsTitle => 'Habit Coach';
+
+  @override
+  String get coachOfflineBadge => 'On-device';
+
+  @override
+  String get coachSlotMorning => 'Morning (05–11)';
+
+  @override
+  String get coachSlotAfternoon => 'Afternoon (12–16)';
+
+  @override
+  String get coachSlotEvening => 'Evening (17–20)';
+
+  @override
+  String get coachSlotNight => 'Night (21–04)';
+
+  @override
+  String get coachSlotShortMorning => 'Morning';
+
+  @override
+  String get coachSlotShortAfternoon => 'Afternoon';
+
+  @override
+  String get coachSlotShortEvening => 'Evening';
+
+  @override
+  String get coachSlotShortNight => 'Night';
+
+  @override
+  String coachFocusEmptyHint(int count) {
+    return 'Complete at least $count focus sessions to unlock your peak window and adaptive duration tips.';
+  }
+
+  @override
+  String coachFocusPeakLabel(String slot) {
+    return 'Peak window: $slot';
+  }
+
+  @override
+  String coachFocusPeakSummary(int minutes, int sessions) {
+    return '$minutes min across $sessions sessions';
+  }
+
+  @override
+  String coachFocusTrendUp(int percent) {
+    return 'Up $percent% vs last week';
+  }
+
+  @override
+  String coachFocusTrendDown(int percent) {
+    return 'Down $percent% vs last week';
+  }
+
+  @override
+  String get coachFocusTrendSteady => 'Steady pace vs last week';
+
+  @override
+  String coachFocusTrendFirstWeek(int minutes) {
+    return '$minutes min in the last 7 days';
+  }
+
+  @override
+  String coachFocusAdviceShorter(int minutes) {
+    return 'Momentum dipped recently. Try a lighter $minutes-min block to rebuild flow.';
+  }
+
+  @override
+  String coachFocusAdviceLonger(int minutes) {
+    return 'You\'ve been consistently strong! Try stepping up to $minutes-min deep focus blocks.';
+  }
+
+  @override
+  String coachFocusAdviceKeep(int minutes) {
+    return 'Your $minutes-min focus rhythm looks balanced. Keep it up!';
+  }
+
+  @override
+  String coachFocusApplyMinutes(int minutes) {
+    return 'Use ${minutes}m';
+  }
+
+  @override
+  String coachFocusAppliedSnackbar(int minutes) {
+    return 'Focus duration updated to $minutes min.';
+  }
+
+  @override
+  String coachHabitStreakAtRiskTitle(int streak) {
+    return 'Protect your $streak-day streak';
+  }
+
+  @override
+  String coachHabitStreakAtRiskBody(String title) {
+    return '\"$title\" hasn\'t been checked off today yet.';
+  }
+
+  @override
+  String get coachHabitWeeklyRiskTitle => 'Weekly target at risk';
+
+  @override
+  String coachHabitWeeklyRiskBody(
+      String title, int completed, int target, int days) {
+    return '\"$title\" is $completed/$target this week with $days day(s) left.';
+  }
+
+  @override
+  String get coachHabitDropTitle => 'Consistency dipped';
+
+  @override
+  String coachHabitDropBody(String title, int prev, int recent) {
+    return '\"$title\" dropped from $prev% to $recent% over the last 14 days.';
+  }
+
+  @override
+  String get coachHabitSlotShiftTitle => 'Better time slot found';
+
+  @override
+  String coachHabitSlotShiftBody(String title, String slot, int count) {
+    return 'You usually complete \"$title\" in the $slot ($count check-ins).';
+  }
+
+  @override
+  String get coachHabitActionCheckIn => 'Check in';
+
+  @override
+  String get coachHabitActionStartFocus => 'Focus';
+
+  @override
+  String coachHabitActionMoveSlot(String slot) {
+    return 'Move to $slot';
+  }
+
+  @override
+  String coachHabitSlotMovedSnackbar(String title, String slot) {
+    return 'Moved \"$title\" to $slot.';
+  }
 }

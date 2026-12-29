@@ -5842,6 +5842,217 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New Game'**
   String get breakGameNewGame;
+
+  /// No description provided for @coachFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Coach'**
+  String get coachFocusTitle;
+
+  /// No description provided for @coachHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit Coach'**
+  String get coachHabitsTitle;
+
+  /// No description provided for @coachOfflineBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device'**
+  String get coachOfflineBadge;
+
+  /// No description provided for @coachSlotMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning (05–11)'**
+  String get coachSlotMorning;
+
+  /// No description provided for @coachSlotAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon (12–16)'**
+  String get coachSlotAfternoon;
+
+  /// No description provided for @coachSlotEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening (17–20)'**
+  String get coachSlotEvening;
+
+  /// No description provided for @coachSlotNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night (21–04)'**
+  String get coachSlotNight;
+
+  /// No description provided for @coachSlotShortMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get coachSlotShortMorning;
+
+  /// No description provided for @coachSlotShortAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get coachSlotShortAfternoon;
+
+  /// No description provided for @coachSlotShortEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get coachSlotShortEvening;
+
+  /// No description provided for @coachSlotShortNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get coachSlotShortNight;
+
+  /// No description provided for @coachFocusEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete at least {count} focus sessions to unlock your peak window and adaptive duration tips.'**
+  String coachFocusEmptyHint(int count);
+
+  /// No description provided for @coachFocusPeakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak window: {slot}'**
+  String coachFocusPeakLabel(String slot);
+
+  /// No description provided for @coachFocusPeakSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min across {sessions} sessions'**
+  String coachFocusPeakSummary(int minutes, int sessions);
+
+  /// No description provided for @coachFocusTrendUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up {percent}% vs last week'**
+  String coachFocusTrendUp(int percent);
+
+  /// No description provided for @coachFocusTrendDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down {percent}% vs last week'**
+  String coachFocusTrendDown(int percent);
+
+  /// No description provided for @coachFocusTrendSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady pace vs last week'**
+  String get coachFocusTrendSteady;
+
+  /// No description provided for @coachFocusTrendFirstWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min in the last 7 days'**
+  String coachFocusTrendFirstWeek(int minutes);
+
+  /// No description provided for @coachFocusAdviceShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Momentum dipped recently. Try a lighter {minutes}-min block to rebuild flow.'**
+  String coachFocusAdviceShorter(int minutes);
+
+  /// No description provided for @coachFocusAdviceLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve been consistently strong! Try stepping up to {minutes}-min deep focus blocks.'**
+  String coachFocusAdviceLonger(int minutes);
+
+  /// No description provided for @coachFocusAdviceKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {minutes}-min focus rhythm looks balanced. Keep it up!'**
+  String coachFocusAdviceKeep(int minutes);
+
+  /// No description provided for @coachFocusApplyMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {minutes}m'**
+  String coachFocusApplyMinutes(int minutes);
+
+  /// No description provided for @coachFocusAppliedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus duration updated to {minutes} min.'**
+  String coachFocusAppliedSnackbar(int minutes);
+
+  /// No description provided for @coachHabitStreakAtRiskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect your {streak}-day streak'**
+  String coachHabitStreakAtRiskTitle(int streak);
+
+  /// No description provided for @coachHabitStreakAtRiskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" hasn\'t been checked off today yet.'**
+  String coachHabitStreakAtRiskBody(String title);
+
+  /// No description provided for @coachHabitWeeklyRiskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly target at risk'**
+  String get coachHabitWeeklyRiskTitle;
+
+  /// No description provided for @coachHabitWeeklyRiskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" is {completed}/{target} this week with {days} day(s) left.'**
+  String coachHabitWeeklyRiskBody(
+      String title, int completed, int target, int days);
+
+  /// No description provided for @coachHabitDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency dipped'**
+  String get coachHabitDropTitle;
+
+  /// No description provided for @coachHabitDropBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" dropped from {prev}% to {recent}% over the last 14 days.'**
+  String coachHabitDropBody(String title, int prev, int recent);
+
+  /// No description provided for @coachHabitSlotShiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Better time slot found'**
+  String get coachHabitSlotShiftTitle;
+
+  /// No description provided for @coachHabitSlotShiftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You usually complete \"{title}\" in the {slot} ({count} check-ins).'**
+  String coachHabitSlotShiftBody(String title, String slot, int count);
+
+  /// No description provided for @coachHabitActionCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get coachHabitActionCheckIn;
+
+  /// No description provided for @coachHabitActionStartFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get coachHabitActionStartFocus;
+
+  /// No description provided for @coachHabitActionMoveSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {slot}'**
+  String coachHabitActionMoveSlot(String slot);
+
+  /// No description provided for @coachHabitSlotMovedSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved \"{title}\" to {slot}.'**
+  String coachHabitSlotMovedSnackbar(String title, String slot);
 }
 
 class _AppLocalizationsDelegate

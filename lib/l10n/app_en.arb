@@ -1500,5 +1500,114 @@
   "breakGame2048Hint": "Swipe in any direction to merge matching numbers",
   "breakGame2048WonTitle": "You reached 2048!",
   "breakGameUndo": "Undo",
-  "breakGameNewGame": "New Game"
+  "breakGameNewGame": "New Game",
+
+  "coachFocusTitle": "Focus Coach",
+  "coachHabitsTitle": "Habit Coach",
+  "coachOfflineBadge": "On-device",
+  "coachSlotMorning": "Morning (05–11)",
+  "coachSlotAfternoon": "Afternoon (12–16)",
+  "coachSlotEvening": "Evening (17–20)",
+  "coachSlotNight": "Night (21–04)",
+  "coachSlotShortMorning": "Morning",
+  "coachSlotShortAfternoon": "Afternoon",
+  "coachSlotShortEvening": "Evening",
+  "coachSlotShortNight": "Night",
+  "coachFocusEmptyHint": "Complete at least {count} focus sessions to unlock your peak window and adaptive duration tips.",
+  "@coachFocusEmptyHint": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "coachFocusPeakLabel": "Peak window: {slot}",
+  "@coachFocusPeakLabel": {
+    "placeholders": { "slot": { "type": "String" } }
+  },
+  "coachFocusPeakSummary": "{minutes} min across {sessions} sessions",
+  "@coachFocusPeakSummary": {
+    "placeholders": {
+      "minutes": { "type": "int" },
+      "sessions": { "type": "int" }
+    }
+  },
+  "coachFocusTrendUp": "Up {percent}% vs last week",
+  "@coachFocusTrendUp": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "coachFocusTrendDown": "Down {percent}% vs last week",
+  "@coachFocusTrendDown": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "coachFocusTrendSteady": "Steady pace vs last week",
+  "coachFocusTrendFirstWeek": "{minutes} min in the last 7 days",
+  "@coachFocusTrendFirstWeek": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachFocusAdviceShorter": "Momentum dipped recently. Try a lighter {minutes}-min block to rebuild flow.",
+  "@coachFocusAdviceShorter": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachFocusAdviceLonger": "You've been consistently strong! Try stepping up to {minutes}-min deep focus blocks.",
+  "@coachFocusAdviceLonger": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachFocusAdviceKeep": "Your {minutes}-min focus rhythm looks balanced. Keep it up!",
+  "@coachFocusAdviceKeep": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachFocusApplyMinutes": "Use {minutes}m",
+  "@coachFocusApplyMinutes": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachFocusAppliedSnackbar": "Focus duration updated to {minutes} min.",
+  "@coachFocusAppliedSnackbar": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "coachHabitStreakAtRiskTitle": "Protect your {streak}-day streak",
+  "@coachHabitStreakAtRiskTitle": {
+    "placeholders": { "streak": { "type": "int" } }
+  },
+  "coachHabitStreakAtRiskBody": "\"{title}\" hasn't been checked off today yet.",
+  "@coachHabitStreakAtRiskBody": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "coachHabitWeeklyRiskTitle": "Weekly target at risk",
+  "coachHabitWeeklyRiskBody": "\"{title}\" is {completed}/{target} this week with {days} day(s) left.",
+  "@coachHabitWeeklyRiskBody": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "completed": { "type": "int" },
+      "target": { "type": "int" },
+      "days": { "type": "int" }
+    }
+  },
+  "coachHabitDropTitle": "Consistency dipped",
+  "coachHabitDropBody": "\"{title}\" dropped from {prev}% to {recent}% over the last 14 days.",
+  "@coachHabitDropBody": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "prev": { "type": "int" },
+      "recent": { "type": "int" }
+    }
+  },
+  "coachHabitSlotShiftTitle": "Better time slot found",
+  "coachHabitSlotShiftBody": "You usually complete \"{title}\" in the {slot} ({count} check-ins).",
+  "@coachHabitSlotShiftBody": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "slot": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "coachHabitActionCheckIn": "Check in",
+  "coachHabitActionStartFocus": "Focus",
+  "coachHabitActionMoveSlot": "Move to {slot}",
+  "@coachHabitActionMoveSlot": {
+    "placeholders": { "slot": { "type": "String" } }
+  },
+  "coachHabitSlotMovedSnackbar": "Moved \"{title}\" to {slot}.",
+  "@coachHabitSlotMovedSnackbar": {
+    "placeholders": {
+      "title": { "type": "String" },
+      "slot": { "type": "String" }
+    }
+  }
 }

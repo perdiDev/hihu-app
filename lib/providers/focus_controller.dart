@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/coach_insight_model.dart';
 import '../models/focus_session_model.dart';
+import '../services/adaptive_coach_service.dart';
 import '../services/app_database.dart';
 import '../services/focus_shield_service.dart';
 import '../services/focus_timer_notification_service.dart';
@@ -99,6 +101,7 @@ class FocusController extends ChangeNotifier {
   };
 
   ProductivityStats _stats = ProductivityStats.empty;
+  List<FocusSessionModel> _allFocusSessions = const [];
   String? _lastCompletedMessage;
 
   String? get userId => _userId;
@@ -127,6 +130,13 @@ class FocusController extends ChangeNotifier {
     notifyListeners();
   }
   ProductivityStats get stats => _stats;
+  List<FocusSessionModel> get focusSessionsHistory =>
+      List.unmodifiable(_allFocusSessions);
+  FocusCoachReport get coachReport => AdaptiveCoachService.analyzeFocus(
+        sessions: _allFocusSessions,
+        currentFocusMinutes: durationFor(FocusTimerMode.focus),
+        now: _clock(),
+      );
   String? get lastCompletedMessage => _lastCompletedMessage;
   FocusShieldConfig get shieldConfig => _shieldConfig;
   FocusShieldPermissionStatus get shieldPermissions => _shieldPermissions;
@@ -240,6 +250,7 @@ class FocusController extends ChangeNotifier {
     _activeTaskTitle = null;
     _activeHabitId = null;
     _stats = ProductivityStats.empty;
+    _allFocusSessions = const [];
     unawaited(_notifications.cancel());
     unawaited(_shield.stopShield());
     unawaited(_clearPersistedState());
@@ -641,6 +652,8 @@ class FocusController extends ChangeNotifier {
     final currentStreak = _computeCurrentStreak(activeDays, today);
     final bestStreak = _computeBestStreak(activeDays);
 
+    _allFocusSessions =
+        sessions.where((s) => s.mode == FocusTimerMode.focus).toList();
     _stats = ProductivityStats(
       currentStreakDays: currentStreak,
       bestStreakDays: bestStreak,
@@ -649,7 +662,7 @@ class FocusController extends ChangeNotifier {
       weekCompletedTasks: weekTasks,
       weekFocusMinutes: weekFocus,
       last7Days: last7Days,
-      recentSessions: sessions.where((s) => s.mode == FocusTimerMode.focus).take(10).toList(),
+      recentSessions: _allFocusSessions.take(10).toList(),
     );
     unawaited(syncFocusWidget(signedIn: true));
     notifyListeners();

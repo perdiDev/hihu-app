@@ -1,18 +1,18 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
-import '../models/trash_item_model.dart';
 import '../providers/habits_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/coach_insight_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/habit_milestone_dialog.dart';
 import 'focus_screen.dart';
 import 'habit_detail_screen.dart';
-import 'trash_screen.dart';
 
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
@@ -26,6 +26,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
   bool _isReordering = false;
   bool _showRestDayHabits = false;
   String? _selectedCategory;
+  final Set<String> _dismissedCoachKeys = {};
   late DateTime _selectedDate;
 
   @override
@@ -104,7 +105,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final palette = context.palette;
     _showUndoSnackbar(
       message: msg,
-      icon: nowDone ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+      icon: nowDone ? LucideIcons.circleCheck : LucideIcons.circlePlus,
       iconColor: palette.success,
       onUndo: () async {
         await controller.setHabitCount(habit.id, date, prevCount);
@@ -130,7 +131,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
         : l10n.habitsSkippedSnackbar(habit.title);
     _showUndoSnackbar(
       message: msg,
-      icon: wasSkipped ? Icons.replay_rounded : Icons.fast_forward_rounded,
+      icon: wasSkipped ? LucideIcons.rotateCcw : LucideIcons.fastForward,
       iconColor: wasSkipped ? context.palette.accent : context.palette.warning,
       onUndo: () async {
         await controller.toggleSkipDay(habit.id, date);
@@ -252,7 +253,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isMulti ? Icons.add_circle_outline_rounded : Icons.check_rounded,
+              isMulti ? LucideIcons.circlePlus : LucideIcons.check,
               color: habit.color,
               size: 20,
             ),
@@ -292,7 +293,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             ),
             const SizedBox(width: 6),
             Icon(
-              Icons.ac_unit_rounded,
+              LucideIcons.snowflake,
               color: palette.warning,
               size: 18,
             ),
@@ -421,7 +422,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             decoration: shape.cardDecoration(palette),
             child: Row(
               children: [
-                Icon(Icons.drag_indicator_rounded,
+                Icon(LucideIcons.gripVertical,
                     size: 18, color: palette.accent),
                 const SizedBox(width: 8),
                 Expanded(
@@ -501,7 +502,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(6),
                           child: Icon(
-                            Icons.drag_handle_rounded,
+                            LucideIcons.gripHorizontal,
                             color: palette.textMuted,
                           ),
                         ),
@@ -529,9 +530,9 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final isTodaySelected = _isSameDay(_selectedDate, today);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final last7Days = List<DateTime>.generate(
+    final centeredDays = List<DateTime>.generate(
       7,
-      (i) => DateTime(today.year, today.month, today.day - (6 - i)),
+      (i) => DateTime(today.year, today.month, today.day + (i - 3)),
     );
     final categories = habits.categories;
     final activeCategory =
@@ -568,7 +569,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             if (canReorder)
               IconButton(
                 tooltip: l10n.habitsReorderTooltip,
-                icon: const Icon(Icons.swap_vert_rounded, size: 21),
+                icon: const Icon(LucideIcons.arrowUpDown, size: 21),
                 onPressed: () => setState(() => _isReordering = true),
               ),
             if (habits.archivedHabits.isNotEmpty || _showArchived)
@@ -578,8 +579,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     : l10n.habitsShowArchived,
                 icon: Icon(
                   _showArchived
-                      ? Icons.inventory_2_rounded
-                      : Icons.archive_outlined,
+                      ? LucideIcons.package
+                      : LucideIcons.archive,
                   size: 20,
                 ),
                 onPressed: () => setState(() {
@@ -587,18 +588,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   _isReordering = false;
                 }),
               ),
-            IconButton(
-              tooltip: l10n.trashTitle,
-              icon: Badge(
-                isLabelVisible: habits.trashedCount > 0,
-                label: Text('${habits.trashedCount}'),
-                child: const Icon(Icons.delete_outline_rounded, size: 20),
-              ),
-              onPressed: () => TrashScreen.open(
-                context,
-                initialCategory: TrashCategory.habit,
-              ),
-            ),
           ],
           const SizedBox(width: 6),
         ],
@@ -608,7 +597,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
           : FloatingActionButton(
               tooltip: l10n.habitNewTitle,
               onPressed: () => _openEditor(habits),
-              child: const Icon(Icons.add_rounded, size: 24),
+              child: const Icon(LucideIcons.plus, size: 24),
             ),
       body: effectiveReordering
           ? _buildReorderBody(habits)
@@ -628,13 +617,14 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     decoration: shape.cardDecoration(palette),
                     child: Row(
                       children: [
-                        for (final day in last7Days)
+                        for (final day in centeredDays)
                           Expanded(
                             child: Builder(
                               builder: (_) {
                                 final selected =
                                     _isSameDay(day, _selectedDate);
                                 final isDayToday = _isSameDay(day, today);
+                                final isFuture = day.isAfter(today);
                                 final scheduled = habits.habitsForDate(day);
                                 final done = habits.completedCountForDate(day);
                                 final allDone = scheduled.isNotEmpty &&
@@ -695,7 +685,9 @@ class _HabitsScreenState extends State<HabitsScreen> {
                                                       : FontWeight.w500,
                                               color: selected
                                                   ? palette.onAccent
-                                                  : palette.textPrimary,
+                                                  : isFuture
+                                                      ? palette.textMuted
+                                                      : palette.textPrimary,
                                               fontFeatures: const [
                                                 FontFeature.tabularFigures(),
                                               ],
@@ -898,6 +890,53 @@ class _HabitsScreenState extends State<HabitsScreen> {
                 ] else if (habits.activeHabits.isEmpty) ...[
                   _buildEmptyState(habits, isArchived: false),
                 ] else ...[
+                  if (_isSameDay(_selectedDate, today))
+                    Builder(
+                      builder: (_) {
+                        final coachInsight = habits.coachReport.insights
+                            .where(
+                              (i) => !_dismissedCoachKeys.contains(
+                                '${i.habit.id}_${i.kind.name}',
+                              ),
+                            )
+                            .firstOrNull;
+                        if (coachInsight == null) {
+                          return const SizedBox.shrink();
+                        }
+                        final key =
+                            '${coachInsight.habit.id}_${coachInsight.kind.name}';
+                        return HabitCoachBanner(
+                          insight: coachInsight,
+                          onCheckIn: () => _handleSwipeComplete(
+                            habits,
+                            coachInsight.habit,
+                            today,
+                          ),
+                          onStartFocus: () => FocusScreen.open(
+                            context,
+                            habitId: coachInsight.habit.id,
+                            habitTitle: coachInsight.habit.title,
+                            durationMinutes:
+                                coachInsight.habit.focusDurationMinutes,
+                          ),
+                          onMoveSlot: (slot) async {
+                            await habits.updateHabit(
+                              coachInsight.habit.copyWith(timeOfDay: slot),
+                            );
+                            if (!context.mounted) return;
+                            AppFeedback.showSuccess(
+                              context,
+                              l10n.coachHabitSlotMovedSnackbar(
+                                coachInsight.habit.title,
+                                _timeOfDayLabel(l10n, slot),
+                              ),
+                            );
+                          },
+                          onDismiss: () =>
+                              setState(() => _dismissedCoachKeys.add(key)),
+                        );
+                      },
+                    ),
                   ..._buildScheduledSectionWidgets(habits, scheduledForDate),
                   if (restDayForDate.isNotEmpty) ...[
                     const SizedBox(height: 18),
@@ -914,7 +953,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                         child: Row(
                           children: [
                             Icon(
-                              Icons.bedtime_outlined,
+                              LucideIcons.moon,
                               size: 15,
                               color: palette.textMuted,
                             ),
@@ -931,8 +970,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
                             const Spacer(),
                             Icon(
                               _showRestDayHabits
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
+                                  ? LucideIcons.chevronUp
+                                  : LucideIcons.chevronDown,
                               size: 18,
                               color: palette.textMuted,
                             ),
@@ -974,7 +1013,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
       child: Column(
         children: [
           Icon(
-            Icons.repeat_rounded,
+            LucideIcons.repeat,
             size: 40,
             color: palette.textMuted,
           ),
@@ -999,7 +1038,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => _openEditor(habits),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text(l10n.habitNewTitle),
             ),
           ],
@@ -1118,7 +1157,7 @@ class _HabitCard extends StatelessWidget {
                               children: [
                                 if (streak > 0) ...[
                                   Icon(
-                                    Icons.local_fire_department_rounded,
+                                    LucideIcons.flame,
                                     size: 13,
                                     color: habitColor,
                                   ),
@@ -1150,7 +1189,7 @@ class _HabitCard extends StatelessWidget {
                                 ],
                                 if (habit.reminderTime != null) ...[
                                   Icon(
-                                    Icons.alarm_rounded,
+                                    LucideIcons.alarmClock,
                                     size: 12,
                                     color: palette.textMuted,
                                   ),
@@ -1249,7 +1288,7 @@ class _HabitCard extends StatelessWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
-                                  Icons.timer_outlined,
+                                  LucideIcons.timer,
                                   size: 16,
                                   color: palette.accent,
                                 ),
@@ -1278,7 +1317,7 @@ class _HabitCard extends StatelessWidget {
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
-                                  Icons.remove_rounded,
+                                  LucideIcons.minus,
                                   size: 16,
                                   color: palette.textSecondary,
                                 ),
@@ -1330,7 +1369,7 @@ class _HabitCard extends StatelessWidget {
                             alignment: Alignment.center,
                             child: isDone
                                 ? const Icon(
-                                    Icons.check_rounded,
+                                    LucideIcons.check,
                                     size: 18,
                                     color: Colors.white,
                                   )
@@ -1346,7 +1385,7 @@ class _HabitCard extends StatelessWidget {
                                         ),
                                       )
                                     : Icon(
-                                        Icons.add_rounded,
+                                        LucideIcons.plus,
                                         size: 18,
                                         color: palette.textSecondary,
                                       ),

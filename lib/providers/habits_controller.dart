@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import '../models/coach_insight_model.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
 import '../models/trash_item_model.dart';
+import '../services/adaptive_coach_service.dart';
 import '../services/app_database.dart';
 import '../services/habit_reminder_service.dart';
 import '../services/widget_bridge_service.dart';
@@ -96,6 +98,14 @@ class HabitsController extends ChangeNotifier {
   bool get isInitialized => _isInitialized;
 
   List<HabitModel> get allHabits => List.unmodifiable(_habits);
+
+  List<HabitLogModel> get allLogs => List.unmodifiable(_logsByKey.values);
+
+  HabitCoachReport get coachReport => AdaptiveCoachService.analyzeHabits(
+        habits: _habits,
+        logs: _logsByKey.values.toList(),
+        now: _clock(),
+      );
 
   List<HabitModel> get activeHabits =>
       List.unmodifiable(_habits.where((h) => !h.isArchived && !h.isTrashed));

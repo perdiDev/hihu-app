@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../services/break_game_score_service.dart';
 import '../services/focus_shield_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/coach_insight_card.dart';
 import '../widgets/dino_character_art.dart';
 import '../widgets/focus_shield_sheet.dart';
 import 'dino_jump_game_screen.dart';
@@ -189,8 +191,8 @@ class _FocusScreenState extends State<FocusScreen>
                         selected: isSelected,
                         leading: Icon(
                           isSelected
-                              ? Icons.check_circle_rounded
-                              : Icons.radio_button_unchecked_rounded,
+                              ? LucideIcons.circleCheck
+                              : LucideIcons.circle,
                           color: isSelected
                               ? palette.accent
                               : palette.textMuted,
@@ -303,7 +305,7 @@ class _FocusScreenState extends State<FocusScreen>
             actions: [
               IconButton(
                 tooltip: l10n.focusDurationTooltip,
-                icon: const Icon(Icons.tune_rounded),
+                icon: const Icon(LucideIcons.slidersHorizontal),
                 onPressed: () => _showDurationDialog(focus),
               ),
             ],
@@ -386,8 +388,8 @@ class _FocusScreenState extends State<FocusScreen>
                             children: [
                               Icon(
                                 focus.activeTaskTitle != null
-                                    ? Icons.check_circle_outline_rounded
-                                    : Icons.add_task_rounded,
+                                    ? LucideIcons.circleCheck
+                                    : LucideIcons.listPlus,
                                 size: 15,
                                 color: palette.accent,
                               ),
@@ -409,7 +411,7 @@ class _FocusScreenState extends State<FocusScreen>
                                 GestureDetector(
                                   onTap: focus.detachTask,
                                   child: Icon(
-                                    Icons.close_rounded,
+                                    LucideIcons.x,
                                     size: 14,
                                     color: palette.textMuted,
                                   ),
@@ -497,7 +499,7 @@ class _FocusScreenState extends State<FocusScreen>
                           IconButton.filledTonal(
                             tooltip: l10n.focusResetTooltip,
                             onPressed: focus.reset,
-                            icon: const Icon(Icons.replay_rounded),
+                            icon: const Icon(LucideIcons.rotateCcw),
                           ),
                           const SizedBox(width: 16),
                           SizedBox(
@@ -513,8 +515,8 @@ class _FocusScreenState extends State<FocusScreen>
                               ),
                               icon: Icon(
                                 focus.isRunning
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
+                                    ? LucideIcons.pause
+                                    : LucideIcons.play,
                                 size: 26,
                               ),
                               label: Text(
@@ -532,7 +534,7 @@ class _FocusScreenState extends State<FocusScreen>
                           IconButton.filledTonal(
                             tooltip: l10n.focusSkipTooltip,
                             onPressed: focus.skip,
-                            icon: const Icon(Icons.skip_next_rounded),
+                            icon: const Icon(LucideIcons.skipForward),
                           ),
                         ],
                       ),
@@ -613,7 +615,7 @@ class _FocusScreenState extends State<FocusScreen>
                           l10n.focusTaskCompletedToast,
                         );
                       },
-                      icon: const Icon(Icons.task_alt_rounded, size: 18),
+                      icon: const Icon(LucideIcons.circleCheck, size: 18),
                       label: Text(l10n.focusCompleteLinkedTask),
                     ),
                   ),
@@ -636,7 +638,7 @@ class _FocusScreenState extends State<FocusScreen>
                   children: [
                     Expanded(
                       child: _StatCard(
-                        icon: Icons.local_fire_department_rounded,
+                        icon: LucideIcons.flame,
                         iconColor: const Color(0xFFF97316),
                         value: l10n.focusDaysValue(stats.currentStreakDays),
                         label: l10n.focusCurrentStreak,
@@ -645,7 +647,7 @@ class _FocusScreenState extends State<FocusScreen>
                     const SizedBox(width: 10),
                     Expanded(
                       child: _StatCard(
-                        icon: Icons.emoji_events_rounded,
+                        icon: LucideIcons.trophy,
                         iconColor: const Color(0xFFEAB308),
                         value: l10n.focusDaysValue(stats.bestStreakDays),
                         label: l10n.focusBestStreak,
@@ -660,7 +662,7 @@ class _FocusScreenState extends State<FocusScreen>
                   children: [
                     Expanded(
                       child: _StatCard(
-                        icon: Icons.timer_rounded,
+                        icon: LucideIcons.timer,
                         iconColor: palette.accent,
                         value: l10n.focusMinutesShort(stats.todayFocusMinutes),
                         label: l10n.focusTodayMinutes,
@@ -669,7 +671,7 @@ class _FocusScreenState extends State<FocusScreen>
                     const SizedBox(width: 10),
                     Expanded(
                       child: _StatCard(
-                        icon: Icons.task_alt_rounded,
+                        icon: LucideIcons.circleCheck,
                         iconColor: const Color(0xFF10B981),
                         value: l10n.focusTasksShort(stats.todayCompletedTasks),
                         label: l10n.focusCompletedToday,
@@ -731,6 +733,17 @@ class _FocusScreenState extends State<FocusScreen>
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+                FocusCoachCard(
+                  report: focus.coachReport,
+                  onApplyDuration: (minutes) {
+                    focus.setDurationMinutes(FocusTimerMode.focus, minutes);
+                    AppFeedback.showSuccess(
+                      context,
+                      l10n.coachFocusAppliedSnackbar(minutes),
+                    );
+                  },
+                ),
 
                 // Recent sessions
                 if (stats.recentSessions.isNotEmpty) ...[
@@ -757,7 +770,7 @@ class _FocusScreenState extends State<FocusScreen>
                       child: Row(
                         children: [
                           Icon(
-                            Icons.timelapse_rounded,
+                            LucideIcons.timer,
                             size: 18,
                             color: palette.accent,
                           ),
@@ -1149,8 +1162,8 @@ class _FocusShieldCard extends StatelessWidget {
                 ),
                 child: Icon(
                   isEnforced
-                      ? Icons.gpp_good_rounded
-                      : Icons.shield_outlined,
+                      ? LucideIcons.shieldCheck
+                      : LucideIcons.shield,
                   size: 20,
                   color: iconColor,
                 ),
@@ -1183,7 +1196,7 @@ class _FocusShieldCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 color: palette.textMuted,
                 size: 20,
               ),
@@ -1236,7 +1249,7 @@ class _BreakMiniGamesCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.sports_esports_rounded,
+                  LucideIcons.gamepad2,
                   size: 19,
                   color: Color(0xFF10B981),
                 ),
@@ -1307,7 +1320,7 @@ class _BreakMiniGamesCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.local_fire_department_rounded,
+                      LucideIcons.flame,
                       size: 20,
                       color: Color(0xFFF97316),
                     ),
@@ -1429,7 +1442,7 @@ class _FeaturedGameTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                Icons.play_circle_fill_rounded,
+                LucideIcons.circlePlay,
                 color: accentColor,
                 size: 28,
               ),
@@ -1483,7 +1496,7 @@ class _MiniGameTile extends StatelessWidget {
                   leading,
                   const Spacer(),
                   Icon(
-                    Icons.play_circle_fill_rounded,
+                    LucideIcons.circlePlay,
                     color: accentColor,
                     size: 24,
                   ),

@@ -3207,4 +3207,146 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get breakGameNewGame => 'Game Baru';
+
+  @override
+  String get coachFocusTitle => 'Focus Coach';
+
+  @override
+  String get coachHabitsTitle => 'Habit Coach';
+
+  @override
+  String get coachOfflineBadge => 'Lokal';
+
+  @override
+  String get coachSlotMorning => 'Pagi (05–11)';
+
+  @override
+  String get coachSlotAfternoon => 'Siang (12–16)';
+
+  @override
+  String get coachSlotEvening => 'Sore (17–20)';
+
+  @override
+  String get coachSlotNight => 'Malam (21–04)';
+
+  @override
+  String get coachSlotShortMorning => 'Pagi';
+
+  @override
+  String get coachSlotShortAfternoon => 'Siang';
+
+  @override
+  String get coachSlotShortEvening => 'Sore';
+
+  @override
+  String get coachSlotShortNight => 'Malam';
+
+  @override
+  String coachFocusEmptyHint(int count) {
+    return 'Selesaikan minimal $count sesi fokus untuk melihat jam terbaik dan saran durasi adaptif.';
+  }
+
+  @override
+  String coachFocusPeakLabel(String slot) {
+    return 'Jam terbaik: $slot';
+  }
+
+  @override
+  String coachFocusPeakSummary(int minutes, int sessions) {
+    return '$minutes mnt dari $sessions sesi';
+  }
+
+  @override
+  String coachFocusTrendUp(int percent) {
+    return 'Naik $percent% dibanding minggu lalu';
+  }
+
+  @override
+  String coachFocusTrendDown(int percent) {
+    return 'Turun $percent% dibanding minggu lalu';
+  }
+
+  @override
+  String get coachFocusTrendSteady => 'Stabil dibanding minggu lalu';
+
+  @override
+  String coachFocusTrendFirstWeek(int minutes) {
+    return '$minutes mnt dalam 7 hari terakhir';
+  }
+
+  @override
+  String coachFocusAdviceShorter(int minutes) {
+    return 'Ritme fokus sempat turun. Coba blok lebih ringan $minutes menit untuk membangun ulang alur.';
+  }
+
+  @override
+  String coachFocusAdviceLonger(int minutes) {
+    return 'Konsistensimu kuat! Coba tingkatkan ke blok fokus $minutes menit.';
+  }
+
+  @override
+  String coachFocusAdviceKeep(int minutes) {
+    return 'Ritme fokus $minutes menitmu sudah seimbang. Pertahankan!';
+  }
+
+  @override
+  String coachFocusApplyMinutes(int minutes) {
+    return 'Pakai ${minutes}m';
+  }
+
+  @override
+  String coachFocusAppliedSnackbar(int minutes) {
+    return 'Durasi fokus diubah ke $minutes menit.';
+  }
+
+  @override
+  String coachHabitStreakAtRiskTitle(int streak) {
+    return 'Jaga streak $streak harimu';
+  }
+
+  @override
+  String coachHabitStreakAtRiskBody(String title) {
+    return '\"$title\" belum dicentang hari ini.';
+  }
+
+  @override
+  String get coachHabitWeeklyRiskTitle => 'Target mingguan rawan terlewat';
+
+  @override
+  String coachHabitWeeklyRiskBody(
+      String title, int completed, int target, int days) {
+    return '\"$title\" baru $completed/$target minggu ini, tersisa $days hari.';
+  }
+
+  @override
+  String get coachHabitDropTitle => 'Konsistensi menurun';
+
+  @override
+  String coachHabitDropBody(String title, int prev, int recent) {
+    return '\"$title\" turun dari $prev% ke $recent% dalam 14 hari terakhir.';
+  }
+
+  @override
+  String get coachHabitSlotShiftTitle => 'Waktu yang lebih cocok ditemukan';
+
+  @override
+  String coachHabitSlotShiftBody(String title, String slot, int count) {
+    return 'Kamu paling sering menyelesaikan \"$title\" di waktu $slot ($count check-in).';
+  }
+
+  @override
+  String get coachHabitActionCheckIn => 'Check-in';
+
+  @override
+  String get coachHabitActionStartFocus => 'Fokus';
+
+  @override
+  String coachHabitActionMoveSlot(String slot) {
+    return 'Pindah ke $slot';
+  }
+
+  @override
+  String coachHabitSlotMovedSnackbar(String title, String slot) {
+    return '\"$title\" dipindah ke waktu $slot.';
+  }
 }
