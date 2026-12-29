@@ -14,13 +14,34 @@ import 'widget_customizer_screen.dart';
 
 /// Grid gallery of all available home-screen widgets with live sample previews.
 /// Tapping a widget card opens [WidgetCustomizerScreen] to customize & pin it.
-class WidgetSettingsScreen extends StatelessWidget {
+class WidgetSettingsScreen extends StatefulWidget {
   const WidgetSettingsScreen({super.key});
+
+  @override
+  State<WidgetSettingsScreen> createState() => _WidgetSettingsScreenState();
+}
+
+class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
+  WidgetCategory? _selectedCategory;
+
+  String _categoryLabel(AppLocalizations l10n, WidgetCategory? category) {
+    switch (category) {
+      case null:
+        return l10n.widgetCategoryAll;
+      case WidgetCategory.productivity:
+        return l10n.widgetCategoryProductivity;
+      case WidgetCategory.clockAndMusic:
+        return l10n.widgetCategoryClockMusic;
+      case WidgetCategory.summary:
+        return l10n.widgetCategorySummary;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final notesController = context.watch<NotesController>();
@@ -29,6 +50,14 @@ class WidgetSettingsScreen extends StatelessWidget {
     final config = controller.widgetConfig;
     final targetList = controller.widgetTargetList;
     final focusList = controller.focusTargetList;
+
+    final visibleKinds = _selectedCategory == null
+        ? WidgetKind.values
+        : WidgetKind.values
+            .where((k) => k.category == _selectedCategory)
+            .toList(growable: false);
+
+    final categories = <WidgetCategory?>[null, ...WidgetCategory.values];
 
     return Scaffold(
       appBar: AppBar(
@@ -54,12 +83,37 @@ class WidgetSettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
             child: Text(
               l10n.widgetGalleryIntro,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: palette.textSecondary,
               ),
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                for (final category in categories) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _CategoryFilterChip(
+                      label: _categoryLabel(l10n, category),
+                      count: category == null
+                          ? WidgetKind.values.length
+                          : WidgetKind.values
+                              .where((k) => k.category == category)
+                              .length,
+                      selected: _selectedCategory == category,
+                      palette: palette,
+                      shape: shape,
+                      onTap: () => setState(() => _selectedCategory = category),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           GridView.builder(
@@ -71,9 +125,9 @@ class WidgetSettingsScreen extends StatelessWidget {
               mainAxisSpacing: 12,
               mainAxisExtent: 232,
             ),
-            itemCount: WidgetKind.values.length,
+            itemCount: visibleKinds.length,
             itemBuilder: (context, index) {
-              final kind = WidgetKind.values[index];
+              final kind = visibleKinds[index];
               return _WidgetGalleryCard(
                 kind: kind,
                 listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
@@ -84,7 +138,7 @@ class WidgetSettingsScreen extends StatelessWidget {
                 focusQueueCount: controller.focusQueue.length,
                 quietFocusEntry: controller.quietFocusTopEntry,
                 quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
-                notes: notesController.allNotes,
+                notes: notesController.unlockedNotes,
                 habitsController: habitsController,
                 focusController: focusController,
                 onTap: () {
@@ -98,6 +152,70 @@ class WidgetSettingsScreen extends StatelessWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryFilterChip extends StatelessWidget {
+  const _CategoryFilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.palette,
+    required this.shape,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final AppPalette palette;
+  final AppShapeTokens shape;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = shape.borderRadiusOf(shape.chipRadius.clamp(8, 20));
+    final fg = selected ? palette.onAccent : palette.textSecondary;
+    return Material(
+      color: selected ? palette.accent : palette.surfaceSubtle,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? palette.accent : palette.hairline,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: fg.withValues(alpha: selected ? 0.85 : 0.7),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

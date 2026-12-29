@@ -148,7 +148,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             focusQueueCount: controller.focusQueue.length,
             quietFocusEntry: controller.quietFocusTopEntry,
             quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
-            notes: context.watch<NotesController>().allNotes,
+            notes: context.watch<NotesController>().unlockedNotes,
             habitsController: habitsController,
             focusController: focusController,
           ),

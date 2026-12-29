@@ -229,6 +229,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Switch to the Locked vault tab; unlocked tabs stay accessible.
+      await tester.tap(find.text('Locked'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Notes Locked'), findsOneWidget);
       expect(find.text('Unlock with PIN'), findsOneWidget);
 
@@ -242,7 +246,8 @@ void main() {
       await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Notes Locked'), findsNothing);
+      expect(find.text('Unlock with PIN'), findsNothing);
+      expect(NoteLockService.isSessionUnlocked, isTrue);
       expect(find.byTooltip('Lock Notes'), findsOneWidget);
     });
 
@@ -267,6 +272,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Switch to the Locked vault tab.
+      await tester.tap(find.text('Locked'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Unlock Notes'), findsOneWidget);
       await tester.tap(find.text('Unlock Notes'));
       await tester.pumpAndSettle();
@@ -283,7 +292,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(NoteLockService.isSessionUnlocked, isTrue);
-      expect(find.text('Notes Locked'), findsNothing);
+      expect(find.text('Unlock Notes'), findsNothing);
     });
   });
 

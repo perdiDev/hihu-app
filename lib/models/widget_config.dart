@@ -1,5 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+enum WidgetCategory {
+  productivity,
+  clockAndMusic,
+  summary,
+}
+
 enum WidgetThemePreference {
   dark,
   light,
@@ -207,6 +213,33 @@ enum WidgetKind {
         return 'All-in-one daily overview of tasks, habits, and focus minutes.';
       case WidgetKind.quickActions:
         return 'Fast 4-in-1 bar to add tasks, habits, notes, or start focus.';
+    }
+  }
+
+  WidgetCategory get category {
+    switch (this) {
+      case WidgetKind.taskList:
+      case WidgetKind.focusTask:
+      case WidgetKind.quietFocus:
+      case WidgetKind.todayDue:
+      case WidgetKind.quickCapture:
+      case WidgetKind.notes:
+      case WidgetKind.habits:
+      case WidgetKind.focusTimer:
+        return WidgetCategory.productivity;
+      case WidgetKind.timeDate:
+      case WidgetKind.timeNow:
+      case WidgetKind.timeDateSquare:
+      case WidgetKind.timeNowSquare:
+      case WidgetKind.music:
+      case WidgetKind.musicSquare:
+        return WidgetCategory.clockAndMusic;
+      case WidgetKind.progressSummary:
+      case WidgetKind.calendar:
+      case WidgetKind.habitStreak:
+      case WidgetKind.dailyBrief:
+      case WidgetKind.quickActions:
+        return WidgetCategory.summary;
     }
   }
 }

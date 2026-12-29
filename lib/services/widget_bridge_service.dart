@@ -33,6 +33,11 @@ class WidgetBridgeService {
     }
   }
 
+  static String configPrefsKeyForWidget(int appWidgetId) =>
+      '${configPrefsKey}_widget_$appWidgetId';
+
+  static const String configuredWidgetIdsKey = 'hihuu_configured_widget_ids';
+
   Future<WidgetConfig> loadConfig() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(configPrefsKey);
@@ -50,6 +55,70 @@ class WidgetBridgeService {
   Future<void> saveConfig(WidgetConfig config) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(configPrefsKey, jsonEncode(config.toJson()));
+  }
+
+  /// Loads an independent configuration for a specific Android [appWidgetId],
+  /// falling back to the global default config if none is saved yet.
+  Future<WidgetConfig> loadConfigForWidget(int appWidgetId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(configPrefsKeyForWidget(appWidgetId));
+    if (raw == null || raw.isEmpty) {
+      return loadConfig();
+    }
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return WidgetConfig.fromJson(map);
+    } catch (_) {
+      return loadConfig();
+    }
+  }
+
+  /// Saves an independent configuration for a specific Android [appWidgetId]
+  /// and mirrors it into `HomeWidget` storage for native providers.
+  Future<void> saveConfigForWidget(
+    int appWidgetId,
+    WidgetConfig config,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = configPrefsKeyForWidget(appWidgetId);
+    final encoded = jsonEncode(config.toJson());
+    await prefs.setString(key, encoded);
+
+    final ids = (prefs.getStringList(configuredWidgetIdsKey) ?? const [])
+        .toSet()
+      ..add(appWidgetId.toString());
+    await prefs.setStringList(configuredWidgetIdsKey, ids.toList());
+
+    try {
+      await HomeWidget.saveWidgetData<String>(key, encoded);
+    } catch (_) {
+      // Ignore in headless/test environments.
+    }
+  }
+
+  /// Removes the saved configuration for a deleted Android [appWidgetId].
+  Future<void> deleteConfigForWidget(int appWidgetId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = configPrefsKeyForWidget(appWidgetId);
+    await prefs.remove(key);
+
+    final ids = (prefs.getStringList(configuredWidgetIdsKey) ?? const [])
+        .where((id) => id != appWidgetId.toString())
+        .toList();
+    await prefs.setStringList(configuredWidgetIdsKey, ids);
+
+    try {
+      await HomeWidget.saveWidgetData<String?>(key, null);
+    } catch (_) {
+      // Ignore in headless/test environments.
+    }
+  }
+
+  /// Lists all `appWidgetId`s that currently have an independent config saved.
+  Future<List<int>> listConfiguredWidgetIds() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(configuredWidgetIdsKey) ?? const [];
+    return raw.map(int.tryParse).whereType<int>().toList(growable: false);
   }
 
   /// Flattens pending tasks in display order for the Focus Pin queue.
