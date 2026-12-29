@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../screens/main_shell.dart';
@@ -152,8 +153,9 @@ class _LinkChip extends StatelessWidget {
 Future<void> openExternalUrl(BuildContext context, String url) async {
   final ok = await ExternalUrlService.openUrl(url);
   if (!ok && context.mounted) {
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Tidak dapat membuka tautan.')),
+      SnackBar(content: Text(l10n.linksCannotOpenUrl)),
     );
   }
 }
@@ -168,8 +170,9 @@ Future<void> openEntityLink(BuildContext context, EntityLink link) async {
     if (!context.mounted) return;
     final note = notesController.getNoteById(link.id);
     if (note == null) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Catatan "${link.title}" tidak ditemukan.')),
+        SnackBar(content: Text(l10n.linksNoteNotFound(link.title))),
       );
       return;
     }
@@ -188,8 +191,9 @@ Future<void> openEntityLink(BuildContext context, EntityLink link) async {
       )
       .firstOrNull;
   if (match == null) {
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Task "${link.title}" tidak ditemukan di list aktif.')),
+      SnackBar(content: Text(l10n.linksTaskNotFound(link.title))),
     );
     return;
   }
@@ -280,6 +284,7 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final filtered = _query.isEmpty
         ? widget.items
         : widget.items
@@ -310,7 +315,7 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Tautkan Note atau Task',
+              l10n.linksPickerTitle,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -318,9 +323,9 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
             const SizedBox(height: 10),
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Cari note atau task...',
-                prefixIcon: Icon(Icons.search_rounded, size: 18),
+              decoration: InputDecoration(
+                hintText: l10n.linksPickerSearchHint,
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
@@ -330,7 +335,7 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
               child: filtered.isEmpty
                   ? Center(
                       child: Text(
-                        'Belum ada item untuk ditautkan.',
+                        l10n.linksPickerEmpty,
                         style: TextStyle(color: palette.textMuted),
                       ),
                     )
@@ -355,7 +360,9 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(isNote ? 'Note' : 'Task'),
+                          subtitle: Text(
+                            isNote ? l10n.linksTypeNote : l10n.linksTypeTask,
+                          ),
                           onTap: () => Navigator.of(context).pop(item),
                         );
                       },

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
@@ -66,6 +67,7 @@ class _TaskTileState extends State<TaskTile> {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
     final task = widget.task;
     final isCompletedToday = task.isRecurringCompletedToday();
     final isVisuallyCompleted = task.isCompleted || isCompletedToday;
@@ -225,8 +227,8 @@ class _TaskTileState extends State<TaskTile> {
                                             ? Icons.alarm_rounded
                                             : Icons.calendar_today_outlined,
                                         label: isCompletedToday
-                                            ? 'Next: ${_formatDue(task)}'
-                                            : _formatDue(task),
+                                            ? l10n.taskTileNextDue(_formatDue(task, l10n))
+                                            : _formatDue(task, l10n),
                                         color: isCompletedToday
                                             ? palette.textMuted
                                             : task.isOverdue
@@ -267,7 +269,9 @@ class _TaskTileState extends State<TaskTile> {
                         height: 26,
                         child: IconButton(
                           padding: EdgeInsets.zero,
-                          tooltip: _expanded ? 'Collapse subtasks' : 'Subtasks',
+                          tooltip: _expanded
+                              ? l10n.taskTileCollapseSubtasks
+                              : l10n.taskTileSubtasksTooltip,
                           icon: AnimatedRotation(
                             turns: _expanded && hasSubtasks ? 0.5 : 0,
                             duration: const Duration(milliseconds: 180),
@@ -381,11 +385,11 @@ class _TaskTileState extends State<TaskTile> {
                                             autofocus: true,
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(fontSize: 13),
-                                            decoration: const InputDecoration(
+                                            decoration: InputDecoration(
                                               isDense: true,
-                                              hintText: 'Add a subtask...',
+                                              hintText: l10n.taskTileAddSubtaskHint,
                                               contentPadding:
-                                                  EdgeInsets.symmetric(
+                                                  const EdgeInsets.symmetric(
                                                 horizontal: 10,
                                                 vertical: 9,
                                               ),
@@ -440,9 +444,9 @@ class _TaskTileState extends State<TaskTile> {
                                         Icons.add_rounded,
                                         size: 15,
                                       ),
-                                      label: const Text(
-                                        'Add subtask',
-                                        style: TextStyle(fontSize: 12.5),
+                                      label: Text(
+                                        l10n.taskTileAddSubtaskButton,
+                                        style: const TextStyle(fontSize: 12.5),
                                       ),
                                     ),
                                   ),
@@ -461,18 +465,18 @@ class _TaskTileState extends State<TaskTile> {
     );
   }
 
-  String _formatDue(TaskItemModel task) {
+  String _formatDue(TaskItemModel task, AppLocalizations l10n) {
     final due = task.due!;
     final String datePart;
     if (task.isDueToday) {
-      datePart = 'Today';
+      datePart = l10n.dateToday;
     } else {
       final now = DateTime.now();
       final tomorrow = DateTime(now.year, now.month, now.day + 1);
       if (due.year == tomorrow.year &&
           due.month == tomorrow.month &&
           due.day == tomorrow.day) {
-        datePart = 'Tomorrow';
+        datePart = l10n.dateTomorrow;
       } else {
         datePart = DateFormat('d MMM').format(due);
       }

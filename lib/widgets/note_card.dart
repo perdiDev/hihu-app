@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../theme/app_theme.dart';
 
@@ -28,6 +29,7 @@ class NoteCard extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
 
     final tint = note.color.surfaceTint(isDark: palette.isDark);
     final baseDecoration = shape.cardDecoration(palette);
@@ -122,7 +124,7 @@ class NoteCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2, left: 22),
                       child: Text(
-                        '+$remainingChecklist more',
+                        l10n.noteCardMoreChecklist(remainingChecklist),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: palette.textMuted,
                           fontSize: 11,
@@ -192,7 +194,7 @@ class NoteCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      formatNoteTimestamp(note.updatedAt),
+                      formatNoteTimestamp(note.updatedAt, l10n: l10n),
                       style: TextStyle(
                         fontSize: 11,
                         color: palette.textMuted,
@@ -241,6 +243,7 @@ class _ChecklistPreviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -263,7 +266,9 @@ class _ChecklistPreviewRow extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                item.text.trim().isEmpty ? 'Untitled item' : item.text,
+                item.text.trim().isEmpty
+                    ? l10n.noteCardUntitledItem
+                    : item.text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -283,15 +288,15 @@ class _ChecklistPreviewRow extends StatelessWidget {
 }
 
 /// Formats a note timestamp concisely for cards and editor footers.
-String formatNoteTimestamp(DateTime dateTime) {
+String formatNoteTimestamp(DateTime dateTime, {AppLocalizations? l10n}) {
   final now = DateTime.now();
   final diff = now.difference(dateTime);
 
   if (diff.inSeconds < 60) {
-    return 'Just now';
+    return l10n?.timeJustNow ?? 'Just now';
   }
   if (diff.inMinutes < 60) {
-    return '${diff.inMinutes}m ago';
+    return l10n?.timeMinutesAgo(diff.inMinutes) ?? '${diff.inMinutes}m ago';
   }
   if (diff.inHours < 24 &&
       dateTime.day == now.day &&
@@ -303,7 +308,7 @@ String formatNoteTimestamp(DateTime dateTime) {
       dateTime.day == now.subtract(const Duration(days: 1)).day &&
       dateTime.month == now.subtract(const Duration(days: 1)).month &&
       dateTime.year == now.subtract(const Duration(days: 1)).year) {
-    return 'Yesterday';
+    return l10n?.timeYesterday ?? 'Yesterday';
   }
   if (dateTime.year == now.year) {
     return DateFormat('MMM d').format(dateTime);
