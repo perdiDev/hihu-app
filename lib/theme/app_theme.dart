@@ -1605,6 +1605,200 @@ class AppTheme {
         shape: shape.outlinedBorder(shape.inputRadius.clamp(2, 18)),
         elevation: 0,
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: palette.accent,
+        foregroundColor: palette.onAccent,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        disabledElevation: 0,
+        shape: shape.fabShape(
+          radius: shape.buttonRadius.clamp(12, 18),
+          side: isStrongHeading
+              ? BorderSide(color: palette.hairline, width: shape.borderWidth)
+              : BorderSide.none,
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        headerBackgroundColor: palette.surfaceSubtle,
+        headerForegroundColor: palette.textPrimary,
+        headerHeadlineStyle: textTheme.titleLarge,
+        headerHelpStyle: textTheme.labelSmall,
+        weekdayStyle: textTheme.labelMedium?.copyWith(color: palette.textMuted),
+        dayStyle: textTheme.bodyMedium,
+        yearStyle: textTheme.bodyMedium,
+        dividerColor: palette.hairline,
+        shape: shape.outlinedBorder(
+          shape.cardRadius.clamp(4, 24),
+          side: BorderSide(color: palette.hairline, width: shape.borderWidth),
+        ),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return palette.textMuted;
+          if (states.contains(WidgetState.selected)) return palette.onAccent;
+          return palette.textPrimary;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return Colors.transparent;
+        }),
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.onAccent;
+          return palette.accent;
+        }),
+        todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return Colors.transparent;
+        }),
+        todayBorder: BorderSide(color: palette.accent, width: 1.25),
+        yearForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.onAccent;
+          return palette.textPrimary;
+        }),
+        yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return Colors.transparent;
+        }),
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: palette.textSecondary,
+        ),
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: palette.accent,
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: palette.surface,
+        elevation: 0,
+        shape: shape.outlinedBorder(
+          shape.cardRadius.clamp(4, 24),
+          side: BorderSide(color: palette.hairline, width: shape.borderWidth),
+        ),
+        dialBackgroundColor: palette.surfaceSubtle,
+        dialHandColor: palette.accent,
+        dialTextColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.onAccent;
+          return palette.textPrimary;
+        }),
+        hourMinuteColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accent.withValues(alpha: 0.16);
+          }
+          return palette.surfaceSubtle;
+        }),
+        hourMinuteTextColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return palette.textPrimary;
+        }),
+        hourMinuteShape: shape.outlinedBorder(
+          shape.inputRadius.clamp(4, 16),
+          side: BorderSide(color: palette.hairline, width: 1),
+        ),
+        dayPeriodColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return palette.surfaceSubtle;
+        }),
+        dayPeriodTextColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.onAccent;
+          return palette.textSecondary;
+        }),
+        dayPeriodBorderSide: BorderSide(
+          color: palette.hairline,
+          width: shape.borderWidth.clamp(1.0, 1.5),
+        ),
+        dayPeriodShape: shape.outlinedBorder(shape.chipRadius.clamp(4, 14)),
+        entryModeIconColor: palette.textSecondary,
+        helpTextStyle: textTheme.labelSmall,
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: palette.textSecondary,
+        ),
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: palette.accent,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surfaceSubtle,
+        selectedColor: palette.accent.withValues(alpha: 0.16),
+        disabledColor: palette.surfaceSubtle.withValues(alpha: 0.5),
+        labelStyle: textTheme.bodySmall?.copyWith(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: textTheme.bodySmall?.copyWith(
+          color: palette.accent,
+          fontWeight: FontWeight.w600,
+        ),
+        iconTheme: IconThemeData(color: palette.textSecondary, size: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        side: BorderSide(
+          color: palette.hairline,
+          width: shape.borderWidth.clamp(1.0, 1.5),
+        ),
+        shape: shape.outlinedBorder(shape.chipRadius.clamp(2, 18)),
+        elevation: 0,
+        pressElevation: 0,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.accent,
+        linearTrackColor: palette.hairline,
+        circularTrackColor: palette.hairline.withValues(alpha: 0.45),
+        linearMinHeight: 4,
+      ),
+      tooltipTheme: TooltipThemeData(
+        waitDuration: const Duration(milliseconds: 500),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF2B2F3A) : const Color(0xFF1A1B1E),
+          borderRadius: shape.borderRadiusOf(shape.chipRadius.clamp(4, 10)),
+        ),
+        textStyle: textTheme.bodySmall?.copyWith(
+          color: Colors.white,
+          fontSize: 12,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: palette.textSecondary,
+        textColor: palette.textPrimary,
+        titleTextStyle: textTheme.bodyMedium?.copyWith(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        subtitleTextStyle: textTheme.bodySmall?.copyWith(
+          color: palette.textMuted,
+        ),
+        shape: shape.outlinedBorder(shape.cardRadius.clamp(4, 16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: palette.textSecondary,
+          disabledForegroundColor: palette.textMuted,
+          shape: shape.outlinedBorder(shape.chipRadius.clamp(4, 16)),
+        ),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.accent,
+        selectionColor: palette.accent.withValues(alpha: 0.24),
+        selectionHandleColor: palette.accent,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(
+          palette.textMuted.withValues(alpha: 0.35),
+        ),
+        radius: Radius.circular(shape.chipRadius.clamp(2, 8)),
+        thickness: const WidgetStatePropertyAll(4),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 }
