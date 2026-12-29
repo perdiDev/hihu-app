@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
+import '../models/trash_item_model.dart';
 import '../providers/journals_controller.dart';
 import '../providers/notes_controller.dart';
 import '../services/google_docs_export_service.dart';
@@ -14,10 +15,12 @@ import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/journal/journal_entry_card.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/note_card.dart';
+import '../widgets/note_copy_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
 import 'journal_editor_screen.dart';
 import 'journal_templates_screen.dart';
 import 'note_editor_screen.dart';
+import 'trash_screen.dart';
 
 /// Complete offline-first Notes workspace supporting search, tags, pinning,
 /// checklists, color tints, archive, trash/restore, sorting, and grid/list views.
@@ -210,18 +213,9 @@ class _NotesScreenState extends State<NotesScreen>
                   _SheetActionTile(
                     icon: Icons.copy_rounded,
                     label: l10n.notesCopyText,
-                    onTap: () async {
+                    onTap: () {
                       Navigator.of(ctx).pop();
-                      await Clipboard.setData(
-                        ClipboardData(text: note.toPlainText()),
-                      );
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(l10n.notesCopiedClipboard),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
+                      copyNoteWithFormatPicker(context, note);
                     },
                   ),
                   _SheetActionTile(
@@ -309,18 +303,16 @@ class _NotesScreenState extends State<NotesScreen>
                       Navigator.of(ctx).pop();
                       final archiving = !note.isArchived;
                       controller.toggleArchive(note.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            archiving
-                                ? l10n.notesArchived
-                                : l10n.notesRestored,
-                          ),
-                          action: SnackBarAction(
-                            label: l10n.commonUndo,
-                            onPressed: () => controller.toggleArchive(note.id),
-                          ),
-                        ),
+                      AppFeedback.showUndo(
+                        context,
+                        message:
+                            archiving ? l10n.notesArchived : l10n.notesRestored,
+                        actionLabel: l10n.commonUndo,
+                        icon: archiving
+                            ? Icons.archive_outlined
+                            : Icons.unarchive_outlined,
+                        iconColor: palette.accent,
+                        onAction: () => controller.toggleArchive(note.id),
                       );
                     },
                   ),
@@ -331,15 +323,13 @@ class _NotesScreenState extends State<NotesScreen>
                     onTap: () {
                       Navigator.of(ctx).pop();
                       controller.moveToTrash(note.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(l10n.notesMovedToTrash),
-                          action: SnackBarAction(
-                            label: l10n.commonUndo,
-                            onPressed: () =>
-                                controller.restoreFromTrash(note.id),
-                          ),
-                        ),
+                      AppFeedback.showUndo(
+                        context,
+                        message: l10n.notesMovedToTrash,
+                        actionLabel: l10n.commonUndo,
+                        icon: Icons.delete_outline_rounded,
+                        iconColor: palette.danger,
+                        onAction: () => controller.restoreFromTrash(note.id),
                       );
                     },
                   ),
@@ -712,8 +702,7 @@ class _NotesScreenState extends State<NotesScreen>
             ),
 
           // Trash banner
-          if (controller.viewFilter == NoteViewFilter.trashed &&
-              controller.trashedCount > 0)
+          if (controller.viewFilter == NoteViewFilter.trashed)
             Container(
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 2),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -725,7 +714,9 @@ class _NotesScreenState extends State<NotesScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.notesTrashBanner(controller.trashedCount),
+                      controller.trashedCount > 0
+                          ? l10n.notesTrashBanner(controller.trashedCount)
+                          : l10n.trashRetentionBanner,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.danger,
                         fontWeight: FontWeight.w500,
@@ -733,15 +724,29 @@ class _NotesScreenState extends State<NotesScreen>
                     ),
                   ),
                   TextButton(
-                    onPressed: () => _confirmEmptyTrash(controller),
+                    onPressed: () => TrashScreen.open(
+                      context,
+                      initialCategory: TrashCategory.note,
+                    ),
                     style: TextButton.styleFrom(
-                      foregroundColor: palette.danger,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      foregroundColor: palette.accent,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(l10n.notesEmptyTrashAction),
+                    child: Text(l10n.trashOpenFullTrash),
                   ),
+                  if (controller.trashedCount > 0)
+                    TextButton(
+                      onPressed: () => _confirmEmptyTrash(controller),
+                      style: TextButton.styleFrom(
+                        foregroundColor: palette.danger,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(l10n.notesEmptyTrashAction),
+                    ),
                 ],
               ),
             ),

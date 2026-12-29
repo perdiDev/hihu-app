@@ -10,8 +10,11 @@ import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
+import '../utils/markdown_text_controller.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/entity_links_bar.dart';
 import '../widgets/note_card.dart';
+import '../widgets/note_copy_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
 
 /// Distraction-free full-screen note editor with auto-save, checklists,
@@ -61,7 +64,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final DateTime _createdAt;
 
   late final TextEditingController _titleController;
-  late final TextEditingController _contentController;
+  late final MarkdownTextEditingController _contentController;
   late final TextEditingController _newChecklistController;
   final FocusNode _newChecklistFocus = FocusNode();
 
@@ -96,7 +99,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _updatedAt = existing?.updatedAt ?? now;
 
     _titleController = TextEditingController(text: existing?.title ?? '');
-    _contentController = TextEditingController(text: existing?.content ?? '');
+    _contentController =
+        MarkdownTextEditingController(text: existing?.content ?? '');
     _newChecklistController = TextEditingController();
 
     _checklist = existing != null
@@ -171,22 +175,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool _openingLinkAutocomplete = false;
 
   void _wrapSelectionWithMarkdown(String prefix, String suffix) {
-    final value = _contentController.value;
-    final sel = value.selection;
-    final text = value.text;
-    final start = sel.isValid ? sel.start : text.length;
-    final end = sel.isValid ? sel.end : text.length;
-    final selected = text.substring(start, end);
-    final replacement = '$prefix$selected$suffix';
-    final nextText = text.replaceRange(start, end, replacement);
-    final cursorPos = selected.isEmpty
-        ? start + prefix.length
-        : start + replacement.length;
-    _prevContentText = nextText;
-    _contentController.value = TextEditingValue(
-      text: nextText,
-      selection: TextSelection.collapsed(offset: cursorPos),
-    );
+    final nextValue =
+        toggleMarkdownInline(_contentController.value, prefix, suffix);
+    _prevContentText = nextValue.text;
+    _contentController.value = nextValue;
+    _markDirty();
+  }
+
+  void _toggleHeading() {
+    final nextValue = toggleMarkdownHeading(_contentController.value);
+    _prevContentText = nextValue.text;
+    _contentController.value = nextValue;
     _markDirty();
   }
 
@@ -383,18 +382,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _markDirty();
   }
 
-  Future<void> _copyPlainText() async {
-    final text = _buildNote().toPlainText();
-    if (text.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.notesCopiedClipboard),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+  Future<void> _copyNote() async {
+    await copyNoteWithFormatPicker(context, _buildNote());
   }
 
   Future<void> _convertToTask() async {
@@ -491,17 +480,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     await _notesController.moveToTrash(_noteId);
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.notesMovedToTrash),
-        action: SnackBarAction(
-          label: l10n.commonUndo,
-          onPressed: () => _notesController.restoreFromTrash(_noteId),
-        ),
-      ),
+    final palette = context.palette;
+    AppFeedback.showUndo(
+      context,
+      message: l10n.notesMovedToTrash,
+      actionLabel: l10n.commonUndo,
+      icon: Icons.delete_outline_rounded,
+      iconColor: palette.danger,
+      onAction: () => _notesController.restoreFromTrash(_noteId),
     );
+    Navigator.of(context).pop();
   }
 
   Future<void> _restoreFromTrash() async {
@@ -579,6 +567,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           actions: [
             if (!_isTrashed) ...[
               IconButton(
+                tooltip: l10n.notesCopyText,
+                icon: Icon(
+                  Icons.copy_rounded,
+                  size: 20,
+                  color: palette.textSecondary,
+                ),
+                onPressed: _copyNote,
+              ),
+              IconButton(
                 tooltip: _isLocked ? l10n.notesUnlockNote : l10n.notesLockNote,
                 icon: Icon(
                   _isLocked ? Icons.lock_rounded : Icons.lock_open_outlined,
@@ -643,7 +640,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 onSelected: (action) {
                   switch (action) {
                     case _EditorMenuAction.copy:
-                      _copyPlainText();
+                      _copyNote();
                       break;
                     case _EditorMenuAction.duplicate:
                       _duplicate();
@@ -1071,7 +1068,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     _MarkdownChip(
                       label: 'H',
                       bold: true,
-                      onTap: () => _wrapSelectionWithMarkdown('# ', ''),
+                      onTap: _toggleHeading,
                     ),
                     _MarkdownChip(
                       label: '</>',

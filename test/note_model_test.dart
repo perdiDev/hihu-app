@@ -101,6 +101,37 @@ void main() {
       );
     });
 
+    test('exports Markdown and strips Markdown syntax in plain text', () {
+      final now = DateTime(2026, 12, 19, 10, 0);
+      final note = NoteModel(
+        id: 'n5',
+        title: 'Release Plan',
+        content: '## Goals\nShip **fast** with *clean* `code` and [[note:1|Spec]]',
+        checklist: const [
+          NoteChecklistItem(id: 'c1', text: 'Write **tests**', isDone: true),
+          NoteChecklistItem(id: 'c2', text: 'Build APK', isDone: false),
+        ],
+        tags: const ['release'],
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      expect(
+        note.toMarkdown(),
+        '# Release Plan\n\n'
+        '## Goals\nShip **fast** with *clean* `code` and [[note:1|Spec]]\n\n'
+        '- [x] Write **tests**\n- [ ] Build APK\n\n'
+        '#release',
+      );
+      expect(
+        note.toPlainText(),
+        'Release Plan\n\n'
+        'Goals\nShip fast with clean code and Spec\n\n'
+        '[x] Write tests\n[ ] Build APK\n\n'
+        '#release',
+      );
+    });
+
     test('NoteColor handles unknown values gracefully', () {
       expect(NoteColor.fromName('unknown_color'), NoteColor.none);
       expect(NoteColor.fromName(null), NoteColor.none);

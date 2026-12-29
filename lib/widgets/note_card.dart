@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../theme/app_theme.dart';
+import '../utils/markdown_text_controller.dart';
 
 /// Displays a single [NoteModel] in either grid or list layouts.
 ///
@@ -99,15 +100,19 @@ class NoteCard extends StatelessWidget {
                 // Content preview
                 if (preview.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(
-                    preview,
+                  Text.rich(
+                    buildMarkdownPreviewSpan(
+                      text: preview,
+                      baseStyle: (theme.textTheme.bodySmall ?? const TextStyle())
+                          .copyWith(
+                        color: palette.textSecondary,
+                        height: 1.42,
+                        fontSize: 12.8,
+                      ),
+                      theme: MarkdownSpanTheme.fromPalette(palette),
+                    ),
                     maxLines: isCompactGrid ? 5 : 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                      height: 1.42,
-                      fontSize: 12.8,
-                    ),
                   ),
                 ],
 
