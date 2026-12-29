@@ -1,43 +1,386 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Storage abstraction for PIN lock secrets and lockout metadata.
+abstract interface class NoteLockStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class _SecureNoteLockStore implements NoteLockStore {
+  _SecureNoteLockStore({FlutterSecureStorage? storage})
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            );
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(String key, String value) {
+    return _storage.write(key: key, value: value);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    try {
+      await _storage.delete(key: key);
+    } catch (_) {
+      // Ignore missing/corrupted keystore entries during cleanup.
+    }
+  }
+}
+
+@visibleForTesting
+class InMemoryNoteLockStore implements NoteLockStore {
+  final Map<String, String> _data = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _data[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _data[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _data.remove(key);
+  }
+}
+
+enum PinVerifyStatus {
+  success,
+  wrongPin,
+  lockedOut,
+  notConfigured,
+}
+
+@immutable
+class PinVerifyResult {
+  const PinVerifyResult({
+    required this.status,
+    this.remainingAttempts,
+    this.lockedFor,
+  });
+
+  final PinVerifyStatus status;
+  final int? remainingAttempts;
+  final Duration? lockedFor;
+
+  bool get isSuccess => status == PinVerifyStatus.success;
+}
+
 /// Local PIN lock service for protecting private Notes.
+///
+/// Stores a salted PBKDF2-HMAC-SHA256 digest inside [FlutterSecureStorage]
+/// (Android Keystore / iOS Keychain), migrates legacy Base64 SharedPreferences
+/// entries automatically, and enforces progressive brute-force cooldowns.
 class NoteLockService {
   NoteLockService._();
 
-  static const String _enabledKey = 'notes_lock_enabled_v1';
-  static const String _pinHashKey = 'notes_lock_pin_v1';
+  static const String _recordKey = 'notes_lock_record_v2';
+  static const String _attemptsKey = 'notes_lock_failed_attempts_v2';
+  static const String _lockUntilKey = 'notes_lock_until_ms_v2';
 
-  static String _obfuscate(String pin) {
-    final bytes = utf8.encode('hihuu_note_lock::$pin');
-    return base64UrlEncode(bytes);
+  // Legacy SharedPreferences keys from v1 (Base64 obfuscation).
+  static const String _legacyEnabledKey = 'notes_lock_enabled_v1';
+  static const String _legacyPinKey = 'notes_lock_pin_v1';
+  static const String _legacyPrefix = 'hihuu_note_lock::';
+
+  static const int _currentVersion = 2;
+  static const int _defaultIterations = 10000;
+  static const int _saltLengthBytes = 16;
+  static const int _derivedKeyLengthBytes = 32;
+  static const int maxFailedAttempts = 5;
+  static const int _baseLockoutSeconds = 30;
+  static const int _maxLockoutSeconds = 15 * 60;
+
+  static NoteLockStore _store = _SecureNoteLockStore();
+  static DateTime Function() _nowFn = DateTime.now;
+  static bool _skipLegacyMigrationForTesting = false;
+  static bool _sessionUnlocked = false;
+
+  /// Incremented whenever lock configuration or session unlock state changes.
+  static final ValueNotifier<int> stateVersion = ValueNotifier<int>(0);
+
+  /// Whether the current in-memory app session has already verified the PIN.
+  static bool get isSessionUnlocked => _sessionUnlocked;
+
+  /// Clears the in-memory unlock state so Notes require the PIN again.
+  static void lockSession() {
+    if (!_sessionUnlocked) return;
+    _sessionUnlocked = false;
+    stateVersion.value++;
+  }
+
+  /// Marks the current in-memory session as unlocked after PIN verification.
+  static void unlockSession() {
+    if (_sessionUnlocked) return;
+    _sessionUnlocked = true;
+    stateVersion.value++;
+  }
+
+  @visibleForTesting
+  static void configureForTesting({
+    required NoteLockStore store,
+    DateTime Function()? nowFn,
+    bool skipLegacyMigration = true,
+  }) {
+    _store = store;
+    _nowFn = nowFn ?? DateTime.now;
+    _skipLegacyMigrationForTesting = skipLegacyMigration;
+    _sessionUnlocked = false;
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _store = _SecureNoteLockStore();
+    _nowFn = DateTime.now;
+    _skipLegacyMigrationForTesting = false;
+    _sessionUnlocked = false;
   }
 
   static Future<bool> isEnabled() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_enabledKey) ?? false;
+    final existing = await _store.read(_recordKey);
+    if (existing != null && existing.isNotEmpty) return true;
+    return _migrateLegacyIfNeeded();
   }
 
   static Future<void> setPin(String pin) async {
     final trimmed = pin.trim();
-    if (trimmed.length < 4) {
-      throw ArgumentError('PIN minimal 4 digit.');
+    if (trimmed.length < 4 || !RegExp(r'^\d+$').hasMatch(trimmed)) {
+      throw ArgumentError('PIN minimal 4 digit angka.');
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_pinHashKey, _obfuscate(trimmed));
-    await prefs.setBool(_enabledKey, true);
+    final salt = _randomBytes(_saltLengthBytes);
+    final hash = _pbkdf2HmacSha256(
+      utf8.encode(trimmed),
+      salt,
+      _defaultIterations,
+      _derivedKeyLengthBytes,
+    );
+    final record = jsonEncode(<String, Object>{
+      'v': _currentVersion,
+      'iter': _defaultIterations,
+      'salt': base64UrlEncode(salt),
+      'hash': base64UrlEncode(hash),
+    });
+    await _store.write(_recordKey, record);
+    await _resetLockout();
+    await _clearLegacyPrefs();
+    _sessionUnlocked = true;
+    stateVersion.value++;
   }
 
   static Future<bool> verifyPin(String pin) async {
-    final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString(_pinHashKey);
-    if (stored == null || stored.isEmpty) return false;
-    return stored == _obfuscate(pin.trim());
+    final result = await verifyPinDetailed(pin);
+    return result.isSuccess;
+  }
+
+  static Future<Duration?> remainingLockout() async {
+    final raw = await _store.read(_lockUntilKey);
+    if (raw == null || raw.isEmpty) return null;
+    final untilMs = int.tryParse(raw);
+    if (untilMs == null) return null;
+    final nowMs = _nowFn().millisecondsSinceEpoch;
+    final diff = untilMs - nowMs;
+    if (diff <= 0) return null;
+    return Duration(milliseconds: diff);
+  }
+
+  static Future<PinVerifyResult> verifyPinDetailed(String pin) async {
+    final lockout = await remainingLockout();
+    if (lockout != null) {
+      return PinVerifyResult(
+        status: PinVerifyStatus.lockedOut,
+        lockedFor: lockout,
+        remainingAttempts: 0,
+      );
+    }
+
+    var rawRecord = await _store.read(_recordKey);
+    if (rawRecord == null || rawRecord.isEmpty) {
+      final migrated = await _migrateLegacyIfNeeded();
+      if (!migrated) {
+        return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+      }
+      rawRecord = await _store.read(_recordKey);
+      if (rawRecord == null || rawRecord.isEmpty) {
+        return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+      }
+    }
+
+    Map<String, Object?>? decoded;
+    try {
+      final parsed = jsonDecode(rawRecord);
+      if (parsed is Map) {
+        decoded = parsed.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {
+      return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+    }
+
+    final saltB64 = decoded?['salt'] as String?;
+    final hashB64 = decoded?['hash'] as String?;
+    final iter = (decoded?['iter'] as num?)?.toInt() ?? _defaultIterations;
+    if (saltB64 == null || hashB64 == null || iter <= 0) {
+      return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+    }
+
+    final salt = base64Url.decode(saltB64);
+    final expectedHash = base64Url.decode(hashB64);
+    final actualHash = _pbkdf2HmacSha256(
+      utf8.encode(pin.trim()),
+      salt,
+      iter,
+      expectedHash.length,
+    );
+
+    if (_constantTimeEquals(actualHash, expectedHash)) {
+      await _resetLockout();
+      _sessionUnlocked = true;
+      stateVersion.value++;
+      return const PinVerifyResult(status: PinVerifyStatus.success);
+    }
+
+    final prevAttempts = int.tryParse(await _store.read(_attemptsKey) ?? '') ?? 0;
+    final nextAttempts = prevAttempts + 1;
+    await _store.write(_attemptsKey, '$nextAttempts');
+
+    if (nextAttempts >= maxFailedAttempts) {
+      final exponent = nextAttempts - maxFailedAttempts;
+      final seconds = (_baseLockoutSeconds * (1 << exponent.clamp(0, 6)))
+          .clamp(_baseLockoutSeconds, _maxLockoutSeconds);
+      final lockUntilMs =
+          _nowFn().millisecondsSinceEpoch + seconds * 1000;
+      await _store.write(_lockUntilKey, '$lockUntilMs');
+      return PinVerifyResult(
+        status: PinVerifyStatus.lockedOut,
+        remainingAttempts: 0,
+        lockedFor: Duration(seconds: seconds),
+      );
+    }
+
+    return PinVerifyResult(
+      status: PinVerifyStatus.wrongPin,
+      remainingAttempts: maxFailedAttempts - nextAttempts,
+    );
   }
 
   static Future<void> disable() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_enabledKey, false);
-    await prefs.remove(_pinHashKey);
+    await _store.delete(_recordKey);
+    await _resetLockout();
+    await _clearLegacyPrefs();
+    _sessionUnlocked = false;
+    stateVersion.value++;
+  }
+
+  static Future<void> _resetLockout() async {
+    await _store.delete(_attemptsKey);
+    await _store.delete(_lockUntilKey);
+  }
+
+  static Future<bool> _migrateLegacyIfNeeded() async {
+    if (_skipLegacyMigrationForTesting) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool(_legacyEnabledKey) ?? false;
+      final encoded = prefs.getString(_legacyPinKey);
+      if (!enabled || encoded == null || encoded.isEmpty) return false;
+
+      final decoded = utf8.decode(base64Url.decode(encoded));
+      if (!decoded.startsWith(_legacyPrefix)) {
+        await _clearLegacyPrefs();
+        return false;
+      }
+      final pin = decoded.substring(_legacyPrefix.length).trim();
+      if (pin.length < 4 || !RegExp(r'^\d+$').hasMatch(pin)) {
+        await _clearLegacyPrefs();
+        return false;
+      }
+      await setPin(pin);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _clearLegacyPrefs() async {
+    if (_skipLegacyMigrationForTesting) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_legacyEnabledKey);
+      await prefs.remove(_legacyPinKey);
+    } catch (_) {
+      // Ignore SharedPreferences cleanup failures.
+    }
+  }
+
+  static Uint8List _randomBytes(int length) {
+    final rng = Random.secure();
+    final bytes = Uint8List(length);
+    for (var i = 0; i < length; i++) {
+      bytes[i] = rng.nextInt(256);
+    }
+    return bytes;
+  }
+
+  /// Standard PBKDF2 (RFC 2898) using HMAC-SHA256.
+  static Uint8List _pbkdf2HmacSha256(
+    List<int> password,
+    List<int> salt,
+    int iterations,
+    int keyLength,
+  ) {
+    final hmac = Hmac(sha256, password);
+    const blockLen = 32; // SHA-256 digest length in bytes
+    final blocks = (keyLength + blockLen - 1) ~/ blockLen;
+    final output = BytesBuilder(copy: false);
+
+    for (var blockIndex = 1; blockIndex <= blocks; blockIndex++) {
+      final blockBytes = Uint8List(salt.length + 4)
+        ..setRange(0, salt.length, salt)
+        ..[salt.length] = (blockIndex >> 24) & 0xff
+        ..[salt.length + 1] = (blockIndex >> 16) & 0xff
+        ..[salt.length + 2] = (blockIndex >> 8) & 0xff
+        ..[salt.length + 3] = blockIndex & 0xff;
+
+      var u = Uint8List.fromList(hmac.convert(blockBytes).bytes);
+      final t = Uint8List.fromList(u);
+
+      for (var i = 1; i < iterations; i++) {
+        u = Uint8List.fromList(hmac.convert(u).bytes);
+        for (var j = 0; j < blockLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      output.add(t);
+    }
+
+    return Uint8List.fromList(output.toBytes().sublist(0, keyLength));
+  }
+
+  static bool _constantTimeEquals(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
   }
 }
