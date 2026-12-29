@@ -105,6 +105,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       is_pinned INTEGER NOT NULL DEFAULT 0,
       is_archived INTEGER NOT NULL DEFAULT 0,
       is_trashed INTEGER NOT NULL DEFAULT 0,
+      is_locked INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
@@ -148,6 +149,8 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       frequency TEXT NOT NULL DEFAULT 'daily',
       target_days_json TEXT NOT NULL DEFAULT '[1,2,3,4,5,6,7]',
       target_count INTEGER NOT NULL DEFAULT 1,
+      weekly_target INTEGER NOT NULL DEFAULT 0,
+      reminder_time TEXT,
       is_archived INTEGER NOT NULL DEFAULT 0,
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -163,6 +166,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       date_key TEXT NOT NULL,
       completed_count INTEGER NOT NULL DEFAULT 0,
       is_completed INTEGER NOT NULL DEFAULT 0,
+      is_skipped INTEGER NOT NULL DEFAULT 0,
       completed_at TEXT,
       note TEXT NOT NULL DEFAULT '',
       FOREIGN KEY (habit_id) REFERENCES habits(id) ON DELETE CASCADE
@@ -315,6 +319,22 @@ Future<void> _upgradeAppDatabaseSchema(
     );
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_habit_logs_user_date ON habit_logs(user_id, date_key)',
+    );
+  }
+  if (oldVersion < 7) {
+    await db.execute(
+      'ALTER TABLE notes ADD COLUMN is_locked INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (oldVersion < 8) {
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN weekly_target INTEGER NOT NULL DEFAULT 0',
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN reminder_time TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE habit_logs ADD COLUMN is_skipped INTEGER NOT NULL DEFAULT 0',
     );
   }
 }
