@@ -633,7 +633,38 @@ extension TasksControllerCrud on TasksController {
 
   void _insertTaskInMemory(TaskItemModel created) {
     if (!created.isSubtask) {
+      final listId = created.taskListId;
       final filtered = _tasks.where((t) => t.id != created.id).toList();
+
+      if (!created.isCompleted) {
+        final existingOrder = _taskOrderByListId[listId];
+        final pendingIds = filtered
+            .where((t) => !t.isCompleted)
+            .map((t) => t.id)
+            .toList();
+        final nextOrder = <String>[
+          if (existingOrder != null && existingOrder.isNotEmpty) ...[
+            ...existingOrder.where((id) => id != created.id),
+            ...pendingIds.where(
+              (id) => id != created.id && !existingOrder.contains(id),
+            ),
+          ] else
+            ...pendingIds,
+          created.id,
+        ];
+        _taskOrderByListId[listId] = nextOrder;
+
+        final userId = currentUserId;
+        if (userId != null) {
+          unawaited(
+            _db.setIdOrder(
+              TasksController._taskOrderKey(userId, listId),
+              nextOrder,
+            ),
+          );
+        }
+      }
+
       filtered.add(created);
       _sortTasks(filtered);
       _tasks = filtered;

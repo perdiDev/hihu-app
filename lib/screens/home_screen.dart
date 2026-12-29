@@ -29,6 +29,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _quickAddController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _taskListScrollController = ScrollController();
   bool _searching = false;
   bool _showCompletedSection = false;
   bool _showUpcomingSection = false;
@@ -37,7 +38,21 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _quickAddController.dispose();
     _searchController.dispose();
+    _taskListScrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottomAfterAdd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_taskListScrollController.hasClients) return;
+      final maxExtent = _taskListScrollController.position.maxScrollExtent;
+      if (maxExtent <= 0) return;
+      _taskListScrollController.animateTo(
+        maxExtent,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _submitQuickAdd(TasksController controller) async {
@@ -54,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       dueTime: parsed.dueTime,
       isStarred: parsed.isStarred,
     );
+    _scrollToBottomAfterAdd();
   }
 
   void _insertQuickToken(String token) {
@@ -115,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
         isStarred: result.isStarred,
         remindBeforeMinutes: result.remindBeforeMinutes,
       );
+      _scrollToBottomAfterAdd();
     }
   }
 
@@ -1014,6 +1031,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         )
                       : ReorderableListView.builder(
+                          scrollController: _taskListScrollController,
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                           buildDefaultDragHandles: false,
