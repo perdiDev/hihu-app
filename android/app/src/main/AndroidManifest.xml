@@ -480,6 +480,24 @@
             </intent-filter>
         </receiver>
 
+        <!-- Habit reminder receivers -->
+        <receiver
+            android:name=".HabitReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.perdidev.hihuu.ACTION_FIRE_HABIT_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".HabitReminderActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.perdidev.hihuu.ACTION_HABIT_SNOOZE" />
+                <action android:name="com.perdidev.hihuu.ACTION_HABIT_DONE" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".TaskAlarmBootReceiver"
             android:enabled="true"

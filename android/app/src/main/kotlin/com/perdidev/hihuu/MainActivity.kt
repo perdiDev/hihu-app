@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
+        private const val HABIT_REMINDER_CHANNEL = "com.perdidev.hihuu/habit_reminders"
         private const val FOCUS_TIMER_CHANNEL = "com.perdidev.hihuu/focus_timer"
         private const val FOCUS_SHIELD_CHANNEL = "com.perdidev.hihuu/focus_shield"
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
@@ -49,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TaskAlarmScheduler.ensureNotificationChannel(this)
+        HabitReminderScheduler.ensureNotificationChannel(this)
         FocusTimerScheduler.ensureChannels(this)
         FocusShieldService.ensureChannel(this)
 
@@ -160,6 +162,29 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                         }
                         result.success(actions)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HABIT_REMINDER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "reconcileReminders" -> {
+                        val rawList = call.argument<List<Map<*, *>>>("reminders") ?: emptyList()
+                        val reminders = rawList.mapNotNull { StoredHabitReminder.fromMap(it) }
+                        val count = HabitReminderScheduler.reconcileReminders(this, reminders)
+                        result.success(count)
+                    }
+
+                    "cancelAll" -> {
+                        HabitReminderScheduler.cancelAll(this)
+                        result.success(true)
+                    }
+
+                    "drainPendingDoneHabitIds" -> {
+                        result.success(HabitReminderStore.drainPendingDone(this))
                     }
 
                     else -> result.notImplemented()
