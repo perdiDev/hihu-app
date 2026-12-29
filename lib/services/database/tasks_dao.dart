@@ -144,6 +144,7 @@ extension AppDatabaseTasksDao on AppDatabase {
     String taskListId,
     List<TaskItemModel> tasks, {
     DateTime? syncedAt,
+    bool preserveLocalTasks = true,
   }) async {
     final db = await database;
     final syncIso = (syncedAt ?? DateTime.now()).toIso8601String();
@@ -152,7 +153,9 @@ extension AppDatabaseTasksDao on AppDatabase {
     await db.transaction((txn) async {
       await txn.delete(
         'tasks',
-        where: 'user_id = ? AND task_list_id = ?',
+        where: preserveLocalTasks
+            ? "user_id = ? AND task_list_id = ? AND id NOT LIKE 'local_%'"
+            : 'user_id = ? AND task_list_id = ?',
         whereArgs: [userId, taskListId],
       );
       final batch = txn.batch();
