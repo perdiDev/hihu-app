@@ -246,7 +246,7 @@ Future<EntityLink?> showEntityLinkPicker(
   if (!context.mounted) return null;
 
   final items = <EntityLink>[
-    for (final note in notesController.allNotes)
+    for (final note in notesController.unlockedNotes)
       if (!note.isTrashed && note.id != excludeNoteId)
         EntityLink(
           type: 'note',

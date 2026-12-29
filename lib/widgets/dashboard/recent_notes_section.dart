@@ -7,50 +7,13 @@ import '../../models/note_model.dart';
 import '../../providers/notes_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../screens/note_editor_screen.dart';
-import '../../services/note_lock_service.dart';
 import '../../theme/app_theme.dart';
-import '../note_lock_dialog.dart';
 
-/// Shows up to 3 most recently updated active notes on Beranda.
-/// Strictly respects [NoteLockService] so locked note content is never leaked.
-class RecentNotesSection extends StatefulWidget {
+/// Shows up to 3 most recently updated active, unlocked notes on Beranda.
+/// Locked notes are strictly excluded by [NotesController.recentActiveNotes]
+/// so private note titles and previews never leak onto the dashboard.
+class RecentNotesSection extends StatelessWidget {
   const RecentNotesSection({super.key});
-
-  @override
-  State<RecentNotesSection> createState() => _RecentNotesSectionState();
-}
-
-class _RecentNotesSectionState extends State<RecentNotesSection> {
-  bool _pinLockEnabled = false;
-  bool _checked = false;
-
-  @override
-  void initState() {
-    super.initState();
-    NoteLockService.stateVersion.addListener(_refreshLockState);
-    _refreshLockState();
-  }
-
-  Future<void> _refreshLockState() async {
-    final enabled = await NoteLockService.isEnabled();
-    if (!mounted) return;
-    setState(() {
-      _pinLockEnabled = enabled;
-      _checked = true;
-    });
-  }
-
-  @override
-  void dispose() {
-    NoteLockService.stateVersion.removeListener(_refreshLockState);
-    super.dispose();
-  }
-
-  Future<void> _unlock() async {
-    final ok = await NoteLockDialog.promptUnlock(context);
-    if (!ok || !mounted) return;
-    setState(() {});
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +23,6 @@ class _RecentNotesSectionState extends State<RecentNotesSection> {
     final theme = Theme.of(context);
     final notesController = context.watch<NotesController>();
 
-    final isLocked = _checked &&
-        _pinLockEnabled &&
-        !NoteLockService.isSessionUnlocked;
     final recentNotes = notesController.recentActiveNotes(limit: 3);
 
     return Column(
@@ -100,41 +60,7 @@ class _RecentNotesSectionState extends State<RecentNotesSection> {
         Container(
           decoration: shape.cardDecoration(palette),
           clipBehavior: Clip.antiAlias,
-          child: isLocked
-              ? InkWell(
-                  onTap: _unlock,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 20,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.lock_outline_rounded,
-                          size: 20,
-                          color: palette.accent,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            l10n.dashboardNotesLocked,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: palette.textSecondary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: palette.textMuted,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : recentNotes.isEmpty
+          child: recentNotes.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,

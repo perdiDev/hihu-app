@@ -83,6 +83,7 @@ enum NoteViewFilter {
   pinned('Pinned'),
   checklist('Checklists'),
   archived('Archive'),
+  locked('Locked'),
   trashed('Trash');
 
   const NoteViewFilter(this.label);
@@ -155,6 +156,7 @@ class NoteModel {
     this.isPinned = false,
     this.isArchived = false,
     this.isTrashed = false,
+    this.isLocked = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -168,6 +170,7 @@ class NoteModel {
   final bool isPinned;
   final bool isArchived;
   final bool isTrashed;
+  final bool isLocked;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -256,6 +259,7 @@ class NoteModel {
     bool? isPinned,
     bool? isArchived,
     bool? isTrashed,
+    bool? isLocked,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -269,6 +273,7 @@ class NoteModel {
       isPinned: isPinned ?? this.isPinned,
       isArchived: isArchived ?? this.isArchived,
       isTrashed: isTrashed ?? this.isTrashed,
+      isLocked: isLocked ?? this.isLocked,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -286,6 +291,7 @@ class NoteModel {
       'is_pinned': isPinned ? 1 : 0,
       'is_archived': isArchived ? 1 : 0,
       'is_trashed': isTrashed ? 1 : 0,
+      'is_locked': isLocked ? 1 : 0,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -335,6 +341,7 @@ class NoteModel {
       isPinned: (row['is_pinned'] as int? ?? 0) == 1,
       isArchived: (row['is_archived'] as int? ?? 0) == 1,
       isTrashed: (row['is_trashed'] as int? ?? 0) == 1,
+      isLocked: (row['is_locked'] as int? ?? 0) == 1,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
           fallbackNow,
       updatedAt: (updatedRaw != null ? DateTime.tryParse(updatedRaw) : null) ??

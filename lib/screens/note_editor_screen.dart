@@ -32,11 +32,13 @@ class NoteEditorScreen extends StatefulWidget {
     NoteModel? existingNote,
     bool startWithChecklist = false,
   }) async {
-    final lockEnabled = await NoteLockService.isEnabled();
-    if (lockEnabled && !NoteLockService.isSessionUnlocked) {
-      if (!context.mounted) return;
-      final unlocked = await NoteLockDialog.promptUnlock(context);
-      if (!unlocked || !context.mounted) return;
+    if (existingNote != null && existingNote.isLocked) {
+      final lockEnabled = await NoteLockService.isEnabled();
+      if (lockEnabled && !NoteLockService.isSessionUnlocked) {
+        if (!context.mounted) return;
+        final unlocked = await NoteLockDialog.promptUnlock(context);
+        if (!unlocked || !context.mounted) return;
+      }
     }
     if (!context.mounted) return;
     await Navigator.of(context).push(
@@ -69,6 +71,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late bool _isPinned;
   late bool _isArchived;
   late bool _isTrashed;
+  late bool _isLocked;
   late DateTime _updatedAt;
 
   bool _dirty = false;
@@ -111,6 +114,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _isPinned = existing?.isPinned ?? false;
     _isArchived = existing?.isArchived ?? false;
     _isTrashed = existing?.isTrashed ?? false;
+    _isLocked = existing?.isLocked ?? false;
 
     for (final item in _checklist) {
       _itemControllers[item.id] = TextEditingController(text: item.text);
@@ -157,9 +161,75 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isPinned: _isPinned,
       isArchived: _isArchived,
       isTrashed: _isTrashed,
+      isLocked: _isLocked,
       createdAt: _createdAt,
       updatedAt: _updatedAt,
     );
+  }
+
+  String _prevContentText = '';
+  bool _openingLinkAutocomplete = false;
+
+  void _wrapSelectionWithMarkdown(String prefix, String suffix) {
+    final value = _contentController.value;
+    final sel = value.selection;
+    final text = value.text;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    final selected = text.substring(start, end);
+    final replacement = '$prefix$selected$suffix';
+    final nextText = text.replaceRange(start, end, replacement);
+    final cursorPos = selected.isEmpty
+        ? start + prefix.length
+        : start + replacement.length;
+    _prevContentText = nextText;
+    _contentController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: cursorPos),
+    );
+    _markDirty();
+  }
+
+  Future<void> _checkDoubleBracketAutocomplete(String nextText) async {
+    if (_openingLinkAutocomplete || _isTrashed) return;
+    final cursor = _contentController.selection.baseOffset;
+    if (nextText.length > _prevContentText.length &&
+        cursor >= 2 &&
+        nextText.substring(cursor - 2, cursor) == '[[') {
+      _openingLinkAutocomplete = true;
+      _prevContentText = nextText;
+      try {
+        final picked = await showEntityLinkPicker(
+          context,
+          excludeNoteId: _noteId,
+        );
+        if (picked == null || !mounted) return;
+        final current = _contentController.text;
+        final safeCursor = cursor.clamp(2, current.length);
+        final token = picked.toMarkup();
+        final replaced = current.replaceRange(safeCursor - 2, safeCursor, token);
+        _prevContentText = replaced;
+        _contentController.value = TextEditingValue(
+          text: replaced,
+          selection: TextSelection.collapsed(
+            offset: ((safeCursor - 2) + token.length).toInt(),
+          ),
+        );
+        _markDirty();
+      } finally {
+        _openingLinkAutocomplete = false;
+      }
+      return;
+    }
+    _prevContentText = nextText;
+  }
+
+  void _reorderChecklist(int oldIndex, int newIndex) {
+    setState(() {
+      final moved = _checklist.removeAt(oldIndex);
+      _checklist.insert(newIndex, moved);
+    });
+    _markDirty();
   }
 
   void _markDirty() {
@@ -270,7 +340,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             if (existingTags.isNotEmpty) ...[
               const SizedBox(height: 14),
               Text(
-                'EXISTING',
+                l10n.noteEditorExistingTags,
                 style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
                       fontSize: 10.5,
                       color: context.palette.textMuted,
@@ -509,6 +579,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           actions: [
             if (!_isTrashed) ...[
               IconButton(
+                tooltip: _isLocked ? l10n.notesUnlockNote : l10n.notesLockNote,
+                icon: Icon(
+                  _isLocked ? Icons.lock_rounded : Icons.lock_open_outlined,
+                  color: _isLocked ? palette.accent : palette.textSecondary,
+                ),
+                onPressed: () async {
+                  HapticFeedback.selectionClick();
+                  if (!_isLocked && !await NoteLockService.isEnabled()) {
+                    if (!context.mounted) return;
+                    final ok = await NoteLockDialog.promptSetPin(context);
+                    if (!ok) return;
+                  }
+                  if (!mounted) return;
+                  setState(() {
+                    _isLocked = !_isLocked;
+                    if (_isLocked) _isPinned = false;
+                  });
+                  _markDirty();
+                },
+              ),
+              IconButton(
                 tooltip: _isPinned ? l10n.notesUnpin : l10n.noteEditorPinTooltip,
                 icon: Icon(
                   _isPinned
@@ -650,7 +741,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 color: palette.dangerSurface,
                 child: Text(
-                  'This note is in Trash. Restore it to make edits.',
+                  l10n.noteEditorTrashBanner,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.danger,
                     fontWeight: FontWeight.w500,
@@ -746,6 +837,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     minLines: _checklist.isEmpty ? 8 : 2,
                     keyboardType: TextInputType.multiline,
                     textCapitalization: TextCapitalization.sentences,
+                    onChanged: _checkDoubleBracketAutocomplete,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: palette.textPrimary,
                       fontSize: 15.5,
@@ -753,7 +845,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                     decoration: InputDecoration(
                       hintText: _checklist.isEmpty
-                          ? 'Write a note...'
+                          ? l10n.noteEditorBodyHint
                           : 'Add context or notes...',
                       hintStyle: theme.textTheme.bodyLarge?.copyWith(
                         color: palette.textMuted.withValues(alpha: 0.7),
@@ -796,7 +888,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     Row(
                       children: [
                         Text(
-                          'CHECKLIST  $completedCount/${_checklist.length}',
+                          l10n.noteEditorChecklistHeader(
+                            completedCount,
+                            _checklist.length,
+                          ),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: palette.textMuted,
                             fontSize: 11,
@@ -834,19 +929,46 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    for (final item in visibleChecklist)
-                      _EditableChecklistRow(
-                        key: ValueKey(item.id),
-                        item: item,
-                        controller: _itemControllers.putIfAbsent(
-                          item.id,
-                          () => TextEditingController(text: item.text),
+                    if (!_hideCompletedChecklist && !_isTrashed)
+                      ReorderableListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        buildDefaultDragHandles: false,
+                        itemCount: _checklist.length,
+                        onReorderItem: _reorderChecklist,
+                        itemBuilder: (_, idx) {
+                          final item = _checklist[idx];
+                          return _EditableChecklistRow(
+                            key: ValueKey(item.id),
+                            item: item,
+                            dragIndex: idx,
+                            controller: _itemControllers.putIfAbsent(
+                              item.id,
+                              () => TextEditingController(text: item.text),
+                            ),
+                            readOnly: _isTrashed,
+                            onToggle: () => _toggleChecklistItem(item.id),
+                            onChanged: (val) =>
+                                _updateChecklistText(item.id, val),
+                            onDelete: () => _removeChecklistItem(item.id),
+                          );
+                        },
+                      )
+                    else
+                      for (final item in visibleChecklist)
+                        _EditableChecklistRow(
+                          key: ValueKey(item.id),
+                          item: item,
+                          controller: _itemControllers.putIfAbsent(
+                            item.id,
+                            () => TextEditingController(text: item.text),
+                          ),
+                          readOnly: _isTrashed,
+                          onToggle: () => _toggleChecklistItem(item.id),
+                          onChanged: (val) =>
+                              _updateChecklistText(item.id, val),
+                          onDelete: () => _removeChecklistItem(item.id),
                         ),
-                        readOnly: _isTrashed,
-                        onToggle: () => _toggleChecklistItem(item.id),
-                        onChanged: (val) => _updateChecklistText(item.id, val),
-                        onDelete: () => _removeChecklistItem(item.id),
-                      ),
                     if (!_isTrashed)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -920,6 +1042,57 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           _markDirty();
                         },
                       ),
+                  ],
+                ),
+              ),
+
+            // Compact Markdown formatting toolbar
+            if (!_isTrashed)
+              Container(
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: palette.surface.withValues(alpha: 0.72),
+                  border: Border(top: BorderSide(color: palette.hairline)),
+                ),
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _MarkdownChip(
+                      label: 'B',
+                      bold: true,
+                      onTap: () => _wrapSelectionWithMarkdown('**', '**'),
+                    ),
+                    _MarkdownChip(
+                      label: 'I',
+                      italic: true,
+                      onTap: () => _wrapSelectionWithMarkdown('*', '*'),
+                    ),
+                    _MarkdownChip(
+                      label: 'H',
+                      bold: true,
+                      onTap: () => _wrapSelectionWithMarkdown('# ', ''),
+                    ),
+                    _MarkdownChip(
+                      label: '</>',
+                      onTap: () => _wrapSelectionWithMarkdown('`', '`'),
+                    ),
+                    _MarkdownChip(
+                      label: '[[ ]]',
+                      onTap: () async {
+                        final picked = await showEntityLinkPicker(
+                          context,
+                          excludeNoteId: _noteId,
+                        );
+                        if (picked == null || !mounted) return;
+                        _contentController.text = LinkAndTagUtils.appendLink(
+                          _contentController.text,
+                          picked,
+                        );
+                        _prevContentText = _contentController.text;
+                        _markDirty();
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -1018,10 +1191,55 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
 enum _EditorMenuAction { copy, duplicate, toTask, exportDocs, trash }
 
+class _MarkdownChip extends StatelessWidget {
+  const _MarkdownChip({
+    required this.label,
+    required this.onTap,
+    this.bold = false,
+    this.italic = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool bold;
+  final bool italic;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: palette.surfaceSubtle,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: palette.hairline),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+              color: palette.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EditableChecklistRow extends StatelessWidget {
   const _EditableChecklistRow({
     super.key,
     required this.item,
+    this.dragIndex,
     required this.controller,
     required this.readOnly,
     required this.onToggle,
@@ -1030,6 +1248,7 @@ class _EditableChecklistRow extends StatelessWidget {
   });
 
   final NoteChecklistItem item;
+  final int? dragIndex;
   final TextEditingController controller;
   final bool readOnly;
   final VoidCallback onToggle;
@@ -1045,6 +1264,18 @@ class _EditableChecklistRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (dragIndex != null && !readOnly)
+            ReorderableDragStartListener(
+              index: dragIndex!,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  Icons.drag_indicator_rounded,
+                  size: 18,
+                  color: palette.textMuted,
+                ),
+              ),
+            ),
           InkWell(
             onTap: readOnly ? null : onToggle,
             borderRadius: BorderRadius.circular(20),

@@ -263,6 +263,30 @@ class _NotesScreenState extends State<NotesScreen>
                     },
                   ),
                   _SheetActionTile(
+                    icon: note.isLocked
+                        ? Icons.lock_open_rounded
+                        : Icons.lock_outline_rounded,
+                    label: note.isLocked
+                        ? l10n.notesUnlockNote
+                        : l10n.notesLockNote,
+                    onTap: () async {
+                      Navigator.of(ctx).pop();
+                      if (!note.isLocked &&
+                          !await NoteLockService.isEnabled()) {
+                        if (!mounted) return;
+                        final ok = await NoteLockDialog.promptSetPin(context);
+                        if (!ok) return;
+                      } else if (note.isLocked &&
+                          await NoteLockService.isEnabled() &&
+                          !NoteLockService.isSessionUnlocked) {
+                        if (!mounted) return;
+                        final ok = await NoteLockDialog.promptUnlock(context);
+                        if (!ok) return;
+                      }
+                      await controller.toggleLock(note.id);
+                    },
+                  ),
+                  _SheetActionTile(
                     icon: note.isArchived
                         ? Icons.unarchive_outlined
                         : Icons.archive_outlined,
@@ -398,65 +422,11 @@ class _NotesScreenState extends State<NotesScreen>
       );
     }
 
-    if (_pinLockEnabled && !NoteLockService.isSessionUnlocked) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.navNotes)),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: palette.hairline),
-                  ),
-                  child: Icon(
-                    Icons.lock_outline_rounded,
-                    size: 26,
-                    color: palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.notesLockedTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: palette.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.notesLockedSubtitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: _promptUnlock,
-                  icon: Icon(
-                    _biometricEnabled
-                        ? Icons.fingerprint_rounded
-                        : Icons.lock_open_rounded,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _biometricEnabled
-                        ? l10n.notesUnlockButton
-                        : l10n.notesUnlockWithPinButton,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final viewingLockedVault = controller.viewFilter == NoteViewFilter.locked;
+    final lockedVaultGateActive =
+        viewingLockedVault &&
+        _pinLockEnabled &&
+        !NoteLockService.isSessionUnlocked;
 
     return Scaffold(
       appBar: AppBar(
@@ -571,7 +541,9 @@ class _NotesScreenState extends State<NotesScreen>
               children: [
                 for (final filter in NoteViewFilter.values) ...[
                   _FilterPill(
-                    label: filter.label,
+                    label: filter == NoteViewFilter.locked
+                        ? l10n.notesFilterLocked
+                        : filter.label,
                     count: _countForFilter(controller, filter),
                     selected: controller.viewFilter == filter,
                     onTap: () => controller.setViewFilter(filter),
@@ -582,8 +554,10 @@ class _NotesScreenState extends State<NotesScreen>
             ),
           ),
 
-          // Tag filter strip (hidden in Trash)
-          if (tags.isNotEmpty && controller.viewFilter != NoteViewFilter.trashed)
+          // Tag filter strip (hidden in Trash and Locked vault)
+          if (tags.isNotEmpty &&
+              controller.viewFilter != NoteViewFilter.trashed &&
+              !viewingLockedVault)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: SizedBox(
@@ -645,7 +619,62 @@ class _NotesScreenState extends State<NotesScreen>
 
           // Main notes content
           Expanded(
-            child: controller.isLoading && !controller.isInitialized
+            child: lockedVaultGateActive
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: palette.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: palette.hairline),
+                            ),
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              size: 26,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.notesLockedTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.notesLockedSubtitle,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          FilledButton.icon(
+                            onPressed: _promptUnlock,
+                            icon: Icon(
+                              _biometricEnabled
+                                  ? Icons.fingerprint_rounded
+                                  : Icons.lock_open_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _biometricEnabled
+                                  ? l10n.notesUnlockButton
+                                  : l10n.notesUnlockWithPinButton,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : controller.isLoading && !controller.isInitialized
                 ? const AppSkeletonList(count: 5, itemHeight: 92)
                 : filtered.isEmpty
                     ? _EmptyNotesState(
@@ -699,7 +728,8 @@ class _NotesScreenState extends State<NotesScreen>
           ),
         ],
       ),
-      floatingActionButton: controller.viewFilter == NoteViewFilter.trashed
+      floatingActionButton: (controller.viewFilter == NoteViewFilter.trashed ||
+              lockedVaultGateActive)
           ? null
           : GestureDetector(
               onLongPress: () => _showCreateMenu(context),
@@ -723,6 +753,8 @@ class _NotesScreenState extends State<NotesScreen>
         return controller.checklistCount;
       case NoteViewFilter.archived:
         return controller.archivedCount;
+      case NoteViewFilter.locked:
+        return controller.lockedCount;
       case NoteViewFilter.trashed:
         return controller.trashedCount;
     }
@@ -1033,6 +1065,11 @@ class _EmptyNotesState extends StatelessWidget {
                 Icons.archive_outlined,
                 l10n.notesEmptyArchiveTitle,
                 l10n.notesEmptyArchiveSubtitle,
+              ),
+            NoteViewFilter.locked => (
+                Icons.lock_outline_rounded,
+                l10n.notesLockedTitle,
+                l10n.notesLockedSubtitle,
               ),
             NoteViewFilter.trashed => (
                 Icons.delete_outline_rounded,

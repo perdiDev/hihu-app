@@ -199,7 +199,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         .toList()
       ..sort((a, b) => a.priority.sortWeight.compareTo(b.priority.sortWeight));
     final activeNotes =
-        notesController.allNotes.where((n) => !n.isTrashed).toList();
+        notesController.unlockedNotes.where((n) => !n.isTrashed).toList();
 
     final filteredTasks = switch (_filter) {
       SmartViewFilter.today => todayTasks,

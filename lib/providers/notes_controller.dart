@@ -64,39 +64,50 @@ class NotesController extends ChangeNotifier {
 
   List<NoteModel> get allNotes => List.unmodifiable(_notes);
 
-  /// Most recently updated active (non-archived, non-trashed) notes.
+  /// All unlocked notes safe for search indexing, widgets, previews, and links.
+  List<NoteModel> get unlockedNotes =>
+      List.unmodifiable(_notes.where((n) => !n.isLocked));
+
+  /// Most recently updated active, unlocked notes (non-archived, non-trashed).
   List<NoteModel> recentActiveNotes({int limit = 3}) {
     if (limit <= 0) return const [];
     final active = _notes
-        .where((n) => !n.isTrashed && !n.isArchived)
+        .where((n) => !n.isTrashed && !n.isArchived && !n.isLocked)
         .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(active.take(limit));
   }
 
   int get activeCount =>
-      _notes.where((n) => !n.isTrashed && !n.isArchived).length;
+      _notes.where((n) => !n.isTrashed && !n.isArchived && !n.isLocked).length;
 
-  int get pinnedCount =>
-      _notes.where((n) => !n.isTrashed && !n.isArchived && n.isPinned).length;
+  int get pinnedCount => _notes
+      .where((n) => !n.isTrashed && !n.isArchived && !n.isLocked && n.isPinned)
+      .length;
 
   int get checklistCount => _notes
-      .where((n) => !n.isTrashed && !n.isArchived && n.hasChecklist)
+      .where(
+        (n) => !n.isTrashed && !n.isArchived && !n.isLocked && n.hasChecklist,
+      )
       .length;
 
   int get archivedCount =>
-      _notes.where((n) => !n.isTrashed && n.isArchived).length;
+      _notes.where((n) => !n.isTrashed && n.isArchived && !n.isLocked).length;
 
-  int get trashedCount => _notes.where((n) => n.isTrashed).length;
+  int get lockedCount =>
+      _notes.where((n) => !n.isTrashed && n.isLocked).length;
+
+  int get trashedCount =>
+      _notes.where((n) => n.isTrashed && !n.isLocked).length;
 
   bool get hasActiveFilters =>
       _selectedTag != null || _searchQuery.trim().isNotEmpty;
 
-  /// All unique tags across non-trashed notes, sorted alphabetically.
+  /// All unique tags across non-trashed, unlocked notes, sorted alphabetically.
   List<String> get allTags {
     final set = <String>{};
     for (final note in _notes) {
-      if (note.isTrashed) continue;
+      if (note.isTrashed || note.isLocked) continue;
       for (final tag in note.tags) {
         final trimmed = tag.trim();
         if (trimmed.isNotEmpty) set.add(trimmed);
@@ -116,21 +127,32 @@ class NotesController extends ChangeNotifier {
     final result = _notes.where((note) {
       switch (_viewFilter) {
         case NoteViewFilter.all:
-          if (note.isTrashed || note.isArchived) return false;
+          if (note.isTrashed || note.isArchived || note.isLocked) return false;
           break;
         case NoteViewFilter.pinned:
-          if (note.isTrashed || note.isArchived || !note.isPinned) return false;
+          if (note.isTrashed ||
+              note.isArchived ||
+              note.isLocked ||
+              !note.isPinned) {
+            return false;
+          }
           break;
         case NoteViewFilter.checklist:
-          if (note.isTrashed || note.isArchived || !note.hasChecklist) {
+          if (note.isTrashed ||
+              note.isArchived ||
+              note.isLocked ||
+              !note.hasChecklist) {
             return false;
           }
           break;
         case NoteViewFilter.archived:
-          if (note.isTrashed || !note.isArchived) return false;
+          if (note.isTrashed || !note.isArchived || note.isLocked) return false;
+          break;
+        case NoteViewFilter.locked:
+          if (note.isTrashed || !note.isLocked) return false;
           break;
         case NoteViewFilter.trashed:
-          if (!note.isTrashed) return false;
+          if (!note.isTrashed || note.isLocked) return false;
           break;
       }
 
@@ -219,14 +241,16 @@ class NotesController extends ChangeNotifier {
     }
   }
 
-  Future<void> reload() async {
-    final uid = _userId;
-    if (uid == null) return;
+  Future<void> reload({String? userId}) async {
+    final uid = userId ?? _userId;
+    if (uid == null || uid.isEmpty) return;
+    _userId = uid;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
       _notes = await _db.getNotes(uid);
+      _isInitialized = true;
       unawaited(_syncNotesWidget());
     } catch (_) {
       _errorMessage = 'Could not refresh notes.';
@@ -297,7 +321,6 @@ class NotesController extends ChangeNotifier {
   void clearFilters() {
     _selectedTag = null;
     _searchQuery = '';
-    unawaited(_widgetBridge.pushNotesSnapshot(notes: const [], isSignedIn: false));
     notifyListeners();
   }
 
@@ -410,6 +433,19 @@ class NotesController extends ChangeNotifier {
       note.copyWith(
         isArchived: archiving,
         isPinned: archiving ? false : note.isPinned,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> toggleLock(String id) async {
+    final note = getNoteById(id);
+    if (note == null || note.isTrashed) return;
+    final locking = !note.isLocked;
+    await _replaceAndPersist(
+      note.copyWith(
+        isLocked: locking,
+        isPinned: locking ? false : note.isPinned,
         updatedAt: DateTime.now(),
       ),
     );
@@ -531,11 +567,11 @@ class NotesController extends ChangeNotifier {
   }
 
   Future<void> _syncNotesWidget() async {
-    final locked = await NoteLockService.isEnabled();
+    final unlocked = _notes.where((n) => !n.isLocked).toList(growable: false);
     await _widgetBridge.pushNotesSnapshot(
-      notes: _notes,
+      notes: unlocked,
       isSignedIn: _userId != null,
-      isLocked: locked,
+      isLocked: false,
     );
   }
 
