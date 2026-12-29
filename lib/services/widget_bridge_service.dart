@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/focus_session_model.dart';
+import '../models/habit_model.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
@@ -10,6 +12,8 @@ class WidgetBridgeService {
   static const String androidProviderName = 'GTaskWidgetProvider';
   static const String payloadKey = 'hihuu_payload';
   static const String notesPayloadKey = 'hihuu_notes_widget_payload';
+  static const String habitsPayloadKey = 'hihuu_habits_widget_payload';
+  static const String focusTimerPayloadKey = 'hihuu_focus_timer_widget_payload';
   static const String themePresetKey = 'hihuu_theme_preset';
   static const String configPrefsKey = 'hihuu_config';
 
@@ -398,6 +402,26 @@ class WidgetBridgeService {
       isSignedIn: false,
     );
     await pushNotesSnapshot(notes: const [], isSignedIn: false);
+    await pushHabitsSnapshot(
+      items: const [],
+      completedToday: 0,
+      totalToday: 0,
+      topStreak: 0,
+      last7DaysAllDone: List<bool>.filled(7, false),
+      isSignedIn: false,
+    );
+    await pushFocusTimerSnapshot(
+      mode: FocusTimerMode.focus,
+      remainingSeconds: FocusTimerMode.focus.defaultMinutes * 60,
+      totalSeconds: FocusTimerMode.focus.defaultMinutes * 60,
+      isRunning: false,
+      targetEndAtMillis: null,
+      activeTaskTitle: null,
+      todayFocusMinutes: 0,
+      todaySessions: 0,
+      streakDays: 0,
+      isSignedIn: false,
+    );
   }
 
   /// Builds the serializable Notes widget payload.
@@ -482,6 +506,186 @@ class WidgetBridgeService {
         name: WidgetKind.notes.androidProviderName,
         androidName: WidgetKind.notes.androidProviderName,
       );
+    } catch (_) {
+      // Ignore widget bridge errors in headless/test environments.
+    }
+  }
+
+  /// Builds the serializable Habits widget payload.
+  static Map<String, Object?> buildHabitsPayload({
+    required List<
+            ({
+              HabitModel habit,
+              int completedCount,
+              bool isCompleted,
+              int streak,
+            })>
+        items,
+    required int completedToday,
+    required int totalToday,
+    required int topStreak,
+    required List<bool> last7DaysAllDone,
+    bool isSignedIn = true,
+    String? dateKey,
+  }) {
+    if (!isSignedIn) {
+      return {
+        'isSignedIn': false,
+        'dateKey': dateKey ?? '',
+        'completedToday': 0,
+        'totalToday': 0,
+        'topStreak': 0,
+        'last7Days': List<bool>.filled(7, false),
+        'habits': const <Map<String, Object?>>[],
+      };
+    }
+
+    final normalized7 = last7DaysAllDone.length == 7
+        ? last7DaysAllDone
+        : List<bool>.generate(
+            7,
+            (i) => i < last7DaysAllDone.length ? last7DaysAllDone[i] : false,
+          );
+
+    return {
+      'isSignedIn': true,
+      'dateKey': dateKey ?? '',
+      'completedToday': completedToday,
+      'totalToday': totalToday,
+      'topStreak': topStreak,
+      'last7Days': normalized7,
+      'habits': items.take(8).map((entry) {
+        return <String, Object?>{
+          'id': entry.habit.id,
+          'title': entry.habit.title,
+          'colorHex': entry.habit.colorHex,
+          'completedCount': entry.completedCount,
+          'targetCount': entry.habit.safeTargetCount,
+          'isCompleted': entry.isCompleted,
+          'streak': entry.streak,
+        };
+      }).toList(),
+    };
+  }
+
+  /// Pushes today's habits & streak snapshot to the Android Habits, Habit
+  /// Streak, and Daily Brief widgets.
+  Future<void> pushHabitsSnapshot({
+    required List<
+            ({
+              HabitModel habit,
+              int completedCount,
+              bool isCompleted,
+              int streak,
+            })>
+        items,
+    required int completedToday,
+    required int totalToday,
+    required int topStreak,
+    required List<bool> last7DaysAllDone,
+    bool isSignedIn = true,
+    String? dateKey,
+  }) async {
+    final payload = buildHabitsPayload(
+      items: items,
+      completedToday: completedToday,
+      totalToday: totalToday,
+      topStreak: topStreak,
+      last7DaysAllDone: last7DaysAllDone,
+      isSignedIn: isSignedIn,
+      dateKey: dateKey,
+    );
+
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        habitsPayloadKey,
+        jsonEncode(payload),
+      );
+      for (final kind in const [
+        WidgetKind.habits,
+        WidgetKind.habitStreak,
+        WidgetKind.dailyBrief,
+      ]) {
+        await HomeWidget.updateWidget(
+          name: kind.androidProviderName,
+          androidName: kind.androidProviderName,
+        );
+      }
+    } catch (_) {
+      // Ignore widget bridge errors in headless/test environments.
+    }
+  }
+
+  /// Builds the serializable Focus Timer (Pomodoro) widget payload.
+  static Map<String, Object?> buildFocusTimerPayload({
+    required FocusTimerMode mode,
+    required int remainingSeconds,
+    required int totalSeconds,
+    required bool isRunning,
+    required int? targetEndAtMillis,
+    required String? activeTaskTitle,
+    required int todayFocusMinutes,
+    required int todaySessions,
+    required int streakDays,
+    bool isSignedIn = true,
+  }) {
+    return {
+      'isSignedIn': isSignedIn,
+      'mode': mode.name,
+      'modeLabel': mode.label,
+      'remainingSeconds': remainingSeconds.clamp(0, 86400),
+      'totalSeconds': totalSeconds.clamp(1, 86400),
+      'isRunning': isRunning,
+      'targetEndAtMillis': targetEndAtMillis,
+      'activeTaskTitle': activeTaskTitle,
+      'todayFocusMinutes': todayFocusMinutes.clamp(0, 10000),
+      'todaySessions': todaySessions.clamp(0, 1000),
+      'streakDays': streakDays.clamp(0, 10000),
+      'updatedAtMillis': DateTime.now().millisecondsSinceEpoch,
+    };
+  }
+
+  /// Pushes the latest Pomodoro Focus Timer state & today's stats to Android
+  /// Focus Timer and Daily Brief widgets.
+  Future<void> pushFocusTimerSnapshot({
+    required FocusTimerMode mode,
+    required int remainingSeconds,
+    required int totalSeconds,
+    required bool isRunning,
+    required int? targetEndAtMillis,
+    required String? activeTaskTitle,
+    required int todayFocusMinutes,
+    required int todaySessions,
+    required int streakDays,
+    bool isSignedIn = true,
+  }) async {
+    final payload = buildFocusTimerPayload(
+      mode: mode,
+      remainingSeconds: remainingSeconds,
+      totalSeconds: totalSeconds,
+      isRunning: isRunning,
+      targetEndAtMillis: targetEndAtMillis,
+      activeTaskTitle: activeTaskTitle,
+      todayFocusMinutes: todayFocusMinutes,
+      todaySessions: todaySessions,
+      streakDays: streakDays,
+      isSignedIn: isSignedIn,
+    );
+
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        focusTimerPayloadKey,
+        jsonEncode(payload),
+      );
+      for (final kind in const [
+        WidgetKind.focusTimer,
+        WidgetKind.dailyBrief,
+      ]) {
+        await HomeWidget.updateWidget(
+          name: kind.androidProviderName,
+          androidName: kind.androidProviderName,
+        );
+      }
     } catch (_) {
       // Ignore widget bridge errors in headless/test environments.
     }

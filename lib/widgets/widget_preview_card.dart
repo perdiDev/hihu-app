@@ -6,6 +6,8 @@ import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/widget_config.dart';
+import '../providers/focus_controller.dart';
+import '../providers/habits_controller.dart';
 import '../services/widget_bridge_service.dart';
 import '../theme/app_theme.dart';
 import 'widget_theme_mascot.dart';
@@ -24,6 +26,8 @@ class WidgetPreviewCard extends StatelessWidget {
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
     this.notes = const [],
+    this.habitsController,
+    this.focusController,
   });
 
   final String listTitle;
@@ -36,6 +40,8 @@ class WidgetPreviewCard extends StatelessWidget {
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
   final List<NoteModel> notes;
+  final HabitsController? habitsController;
+  final FocusController? focusController;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +106,8 @@ class WidgetPreviewCard extends StatelessWidget {
                   quietFocusEntry: quietFocusEntry,
                   quietFocusCategoryTitle: quietFocusCategoryTitle,
                   notes: notes,
+                  habitsController: habitsController,
+                  focusController: focusController,
                 ),
               ),
             ),
@@ -125,6 +133,8 @@ class WidgetPreviewSurface extends StatelessWidget {
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
     this.notes = const [],
+    this.habitsController,
+    this.focusController,
   });
 
   final String listTitle;
@@ -137,6 +147,8 @@ class WidgetPreviewSurface extends StatelessWidget {
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
   final List<NoteModel> notes;
+  final HabitsController? habitsController;
+  final FocusController? focusController;
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +205,25 @@ class WidgetPreviewSurface extends StatelessWidget {
       WidgetKind.timeNowSquare => _TimeNowSquarePreview(style: style),
       WidgetKind.music => _MusicPreview(style: style),
       WidgetKind.musicSquare => _MusicSquarePreview(style: style),
+      WidgetKind.habits => _HabitsPreview(
+          habitsController: habitsController,
+          style: style,
+        ),
+      WidgetKind.habitStreak => _HabitStreakPreview(
+          habitsController: habitsController,
+          style: style,
+        ),
+      WidgetKind.focusTimer => _FocusTimerPreview(
+          focusController: focusController,
+          style: style,
+        ),
+      WidgetKind.dailyBrief => _DailyBriefPreview(
+          tasks: tasks,
+          habitsController: habitsController,
+          focusController: focusController,
+          style: style,
+        ),
+      WidgetKind.quickActions => _QuickActionsPreview(style: style),
     };
 
     if (!themeHasWidgetMascot(preset)) {
@@ -1167,7 +1198,7 @@ class _TaskRow extends StatelessWidget {
           Expanded(
             child: Text(
               task.title,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: task.isCompleted ? style.textMuted : style.textPrimary,
@@ -2566,6 +2597,589 @@ class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HabitsPreview extends StatelessWidget {
+  const _HabitsPreview({
+    required this.habitsController,
+    required this.style,
+  });
+
+  final HabitsController? habitsController;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final scheduled = habitsController?.habitsForDate(today) ?? const [];
+    final rows = scheduled.isNotEmpty
+        ? scheduled.take(4).map((h) {
+            final done = habitsController!.isCompletedOn(h.id, today);
+            final count = habitsController!.completedCountFor(h.id, today);
+            final streak = habitsController!.currentStreak(h.id, referenceDate: today);
+            final meta = [
+              if (h.safeTargetCount > 1) '$count/${h.safeTargetCount}',
+              if (streak > 0) '${streak}d',
+            ].join(' · ');
+            return (
+              title: h.title,
+              done: done,
+              color: WidgetConfig.tryParseHexColor(h.colorHex) ?? style.accent,
+              meta: meta,
+            );
+          }).toList()
+        : [
+            (title: 'Drink 8 glasses of water', done: true, color: const Color(0xFF06B6D4), meta: '8/8 · 6d'),
+            (title: 'Read 20 minutes', done: true, color: const Color(0xFF8B5CF6), meta: '12d'),
+            (title: 'Morning stretch', done: false, color: const Color(0xFF10B981), meta: '4d'),
+          ];
+    final doneCount = rows.where((r) => r.done).length;
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Habits',
+                  style: TextStyle(
+                    color: style.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              Text(
+                '$doneCount/${rows.length}',
+                style: TextStyle(
+                  color: style.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.add_rounded, size: 18, color: style.accent),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(height: 1, color: style.dividerColor),
+          const SizedBox(height: 4),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: style.dividerColor),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: rows[i].done ? rows[i].color : Colors.transparent,
+                      border: Border.all(
+                        color: rows[i].done ? rows[i].color : style.textMuted,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: rows[i].done
+                        ? const Icon(Icons.check_rounded, size: 10, color: Colors.white)
+                        : null,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      rows[i].title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: rows[i].done ? style.textMuted : style.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (rows[i].meta.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      rows[i].meta,
+                      style: TextStyle(
+                        color: style.accent,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HabitStreakPreview extends StatelessWidget {
+  const _HabitStreakPreview({
+    required this.habitsController,
+    required this.style,
+  });
+
+  final HabitsController? habitsController;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final scheduled = habitsController?.habitsForDate(today) ?? const [];
+    final hasReal = scheduled.isNotEmpty;
+    final done = hasReal ? habitsController!.completedCountForDate(today) : 3;
+    final total = hasReal ? scheduled.length : 4;
+    var topStreak = 0;
+    if (hasReal) {
+      for (final h in habitsController!.activeHabits) {
+        final s = habitsController!.currentStreak(h.id, referenceDate: today);
+        if (s > topStreak) topStreak = s;
+      }
+    } else {
+      topStreak = 9;
+    }
+    final dots = hasReal
+        ? List<bool>.generate(7, (i) {
+            final day = today.subtract(Duration(days: 6 - i));
+            final dayHabits = habitsController!.habitsForDate(day);
+            return dayHabits.isNotEmpty &&
+                dayHabits.every((h) => habitsController!.isCompletedOn(h.id, day));
+          })
+        : const [true, true, false, true, true, true, false];
+    final progress = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+
+    return Center(
+      child: SizedBox(
+        width: 170,
+        height: 170,
+        child: Container(
+          decoration: style.cardDecoration(),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'HABITS',
+                      style: TextStyle(
+                        color: style.textMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${topStreak}d',
+                    style: const TextStyle(
+                      color: Color(0xFFF59E0B),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '$done/$total',
+                style: TextStyle(
+                  color: style.textPrimary,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  height: 1.05,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                done >= total && total > 0 ? 'All done!' : 'done today',
+                style: TextStyle(
+                  color: style.textSecondary,
+                  fontSize: 11,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: style.dividerColor,
+                  valueColor: AlwaysStoppedAnimation<Color>(style.accent),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final active in dots)
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: active ? style.accent : style.dividerColor,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusTimerPreview extends StatelessWidget {
+  const _FocusTimerPreview({
+    required this.focusController,
+    required this.style,
+  });
+
+  final FocusController? focusController;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final fc = focusController;
+    final rem = fc?.remainingSeconds ?? 25 * 60;
+    final mm = (rem ~/ 60).toString().padLeft(2, '0');
+    final ss = (rem % 60).toString().padLeft(2, '0');
+    final isRunning = fc?.isRunning ?? false;
+    final modeLabel = (fc?.mode.label ?? 'Focus').toUpperCase();
+    final todayMins = fc?.stats.todayFocusMinutes ?? 45;
+    final subtitle = fc?.activeTaskTitle ??
+        (isRunning ? 'Stay in the zone' : 'Ready for deep work');
+    final progress = fc?.progress ?? 0.35;
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.timer_outlined, size: 15, color: style.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  modeLabel,
+                  style: TextStyle(
+                    color: style.accent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              Text(
+                '${todayMins}m today',
+                style: TextStyle(
+                  color: style.textMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$mm:$ss',
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        color: style.textPrimary,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        height: 1.05,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: style.textSecondary,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                decoration: BoxDecoration(
+                  color: style.accent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      size: 16,
+                      color: style.accentOnFill,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      isRunning ? 'Pause' : 'Start',
+                      style: TextStyle(
+                        color: style.accentOnFill,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 5,
+              backgroundColor: style.dividerColor,
+              valueColor: AlwaysStoppedAnimation<Color>(style.accent),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyBriefPreview extends StatelessWidget {
+  const _DailyBriefPreview({
+    required this.tasks,
+    required this.habitsController,
+    required this.focusController,
+    required this.style,
+  });
+
+  final List<TaskItemModel> tasks;
+  final HabitsController? habitsController;
+  final FocusController? focusController;
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final dateLabel = DateFormat('EEE, d MMM').format(now);
+    final pendingTasks = tasks.where((t) => !t.isCompleted).toList();
+    final pendingCount = pendingTasks.length;
+    final hasOverdue = pendingTasks.any((t) => t.isOverdue);
+
+    final scheduledHabits = habitsController?.habitsForDate(now) ?? const [];
+    final habitsDone = scheduledHabits.isNotEmpty
+        ? habitsController!.completedCountForDate(now)
+        : 2;
+    final habitsTotal = scheduledHabits.isNotEmpty ? scheduledHabits.length : 4;
+    final focusMins = focusController?.stats.todayFocusMinutes ?? 30;
+    final nextText = pendingTasks.isNotEmpty
+        ? 'Next: ${pendingTasks.first.title}'
+        : 'All clear for today';
+
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  dateLabel,
+                  style: TextStyle(
+                    color: style.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: style.accent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  'Focus',
+                  style: TextStyle(
+                    color: style.accent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _BriefPillar(
+                  value: '$pendingCount',
+                  label: 'Tasks left',
+                  valueColor: hasOverdue
+                      ? const Color(0xFFEF4444)
+                      : style.textPrimary,
+                  labelColor: style.textMuted,
+                ),
+              ),
+              Expanded(
+                child: _BriefPillar(
+                  value: '$habitsDone/$habitsTotal',
+                  label: 'Habits',
+                  valueColor: style.textPrimary,
+                  labelColor: style.textMuted,
+                ),
+              ),
+              Expanded(
+                child: _BriefPillar(
+                  value: '${focusMins}m',
+                  label: 'Focused',
+                  valueColor: style.accent,
+                  labelColor: style.textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Divider(height: 1, color: style.dividerColor),
+          const SizedBox(height: 7),
+          Text(
+            nextText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: style.textSecondary,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BriefPillar extends StatelessWidget {
+  const _BriefPillar({
+    required this.value,
+    required this.label,
+    required this.valueColor,
+    required this.labelColor,
+  });
+
+  final String value;
+  final String label;
+  final Color valueColor;
+  final Color labelColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            color: valueColor,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            color: labelColor,
+            fontSize: 10.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickActionsPreview extends StatelessWidget {
+  const _QuickActionsPreview({required this.style});
+
+  final _PreviewStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    const actions = [
+      (icon: Icons.add_task_rounded, label: 'Task'),
+      (icon: Icons.check_circle_outline_rounded, label: 'Habit'),
+      (icon: Icons.timer_outlined, label: 'Focus'),
+      (icon: Icons.edit_note_rounded, label: 'Note'),
+    ];
+    return Container(
+      decoration: style.cardDecoration(),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Row(
+        children: [
+          for (final item in actions)
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(item.icon, size: 19, color: style.accent),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.label,
+                    style: TextStyle(
+                      color: style.textPrimary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

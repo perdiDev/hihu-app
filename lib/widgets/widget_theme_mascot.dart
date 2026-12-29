@@ -47,6 +47,21 @@ enum WidgetMascotExpression {
 
   /// Relaxed vibing wink (Music 2×2).
   vibing,
+
+  /// Determined sparkly smile (Habits).
+  determined,
+
+  /// Cheerful proud streak glow (Habit Streak 2×2).
+  cheerful,
+
+  /// Zen deep-work focus gaze (Focus Timer).
+  zen,
+
+  /// Sunny morning greeting eyes (Daily Brief).
+  sunny,
+
+  /// Zippy energetic wink (Quick Actions).
+  zippy,
 }
 
 /// Non-monotonous placement & expression recipe for each widget type.
@@ -180,6 +195,46 @@ class WidgetMascotPlacement {
           angleDeg: 13,
           expression: WidgetMascotExpression.vibing,
           opacity: 0.80,
+        ),
+      WidgetKind.habits => const WidgetMascotPlacement(
+          alignment: Alignment.bottomRight,
+          offset: Offset(-9, 3),
+          size: 50,
+          angleDeg: -6,
+          expression: WidgetMascotExpression.determined,
+          opacity: 0.86,
+        ),
+      WidgetKind.habitStreak => const WidgetMascotPlacement(
+          alignment: Alignment.topRight,
+          offset: Offset(-5, 3),
+          size: 38,
+          angleDeg: 11,
+          expression: WidgetMascotExpression.cheerful,
+          opacity: 0.82,
+        ),
+      WidgetKind.focusTimer => const WidgetMascotPlacement(
+          alignment: Alignment.bottomRight,
+          offset: Offset(-11, 5),
+          size: 48,
+          angleDeg: -9,
+          expression: WidgetMascotExpression.zen,
+          opacity: 0.86,
+        ),
+      WidgetKind.dailyBrief => const WidgetMascotPlacement(
+          alignment: Alignment.bottomRight,
+          offset: Offset(-7, 5),
+          size: 46,
+          angleDeg: 8,
+          expression: WidgetMascotExpression.sunny,
+          opacity: 0.84,
+        ),
+      WidgetKind.quickActions => const WidgetMascotPlacement(
+          alignment: Alignment.bottomRight,
+          offset: Offset(-3, 7),
+          size: 34,
+          angleDeg: -12,
+          expression: WidgetMascotExpression.zippy,
+          opacity: 0.82,
         ),
     };
   }
@@ -724,8 +779,17 @@ class _WidgetThemeMascotPainter extends CustomPainter {
         drawSleepyArc(leftX, ey + h * 0.01);
         drawSleepyArc(rightX, ey + h * 0.01);
       case WidgetMascotExpression.vibing:
+      case WidgetMascotExpression.zippy:
         drawHappyArc(leftX, ey);
         drawDotEye(rightX, ey, eyeR);
+      case WidgetMascotExpression.determined:
+      case WidgetMascotExpression.zen:
+        drawDotEye(leftX, ey, eyeR);
+        drawDotEye(rightX, ey, eyeR);
+      case WidgetMascotExpression.cheerful:
+      case WidgetMascotExpression.sunny:
+        drawHappyArc(leftX, ey);
+        drawHappyArc(rightX, ey);
     }
 
     // Nose & mouth

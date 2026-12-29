@@ -31,7 +31,12 @@ enum WidgetKind {
   timeDateSquare,
   timeNowSquare,
   music,
-  musicSquare;
+  musicSquare,
+  habits,
+  habitStreak,
+  focusTimer,
+  dailyBrief,
+  quickActions;
 
   String get androidProviderName {
     switch (this) {
@@ -63,6 +68,16 @@ enum WidgetKind {
         return 'GTaskMusicWidgetProvider';
       case WidgetKind.musicSquare:
         return 'GTaskMusicSquareWidgetProvider';
+      case WidgetKind.habits:
+        return 'GTaskHabitsWidgetProvider';
+      case WidgetKind.habitStreak:
+        return 'GTaskHabitStreakWidgetProvider';
+      case WidgetKind.focusTimer:
+        return 'GTaskFocusTimerWidgetProvider';
+      case WidgetKind.dailyBrief:
+        return 'GTaskDailyBriefWidgetProvider';
+      case WidgetKind.quickActions:
+        return 'GTaskQuickActionsWidgetProvider';
     }
   }
 
@@ -96,6 +111,16 @@ enum WidgetKind {
         return 'Music';
       case WidgetKind.musicSquare:
         return 'Music';
+      case WidgetKind.habits:
+        return 'Habits';
+      case WidgetKind.habitStreak:
+        return 'Habit Streak';
+      case WidgetKind.focusTimer:
+        return 'Focus Timer';
+      case WidgetKind.dailyBrief:
+        return 'Daily Brief';
+      case WidgetKind.quickActions:
+        return 'Quick Actions';
     }
   }
 
@@ -129,6 +154,16 @@ enum WidgetKind {
         return '4×2';
       case WidgetKind.musicSquare:
         return '2×2';
+      case WidgetKind.habits:
+        return '4×2';
+      case WidgetKind.habitStreak:
+        return '2×2';
+      case WidgetKind.focusTimer:
+        return '4×2';
+      case WidgetKind.dailyBrief:
+        return '4×2';
+      case WidgetKind.quickActions:
+        return '4×1';
     }
   }
 
@@ -162,6 +197,16 @@ enum WidgetKind {
         return 'Now playing glass card with animated equalizer and playback controls.';
       case WidgetKind.musicSquare:
         return 'Compact 2×2 music tile with album art, equalizer, and play controls.';
+      case WidgetKind.habits:
+        return 'Daily habits checklist with tap-to-complete and streak badges.';
+      case WidgetKind.habitStreak:
+        return 'Compact 2×2 habit progress, active streak, and 7-day consistency dots.';
+      case WidgetKind.focusTimer:
+        return 'Pomodoro countdown timer with today\'s focus stats and quick start.';
+      case WidgetKind.dailyBrief:
+        return 'All-in-one daily overview of tasks, habits, and focus minutes.';
+      case WidgetKind.quickActions:
+        return 'Fast 4-in-1 bar to add tasks, habits, notes, or start focus.';
     }
   }
 }

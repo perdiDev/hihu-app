@@ -4,6 +4,8 @@ import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/widget_config.dart';
+import '../providers/focus_controller.dart';
+import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -22,6 +24,8 @@ class WidgetSettingsScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final notesController = context.watch<NotesController>();
+    final habitsController = context.watch<HabitsController>();
+    final focusController = context.watch<FocusController>();
     final config = controller.widgetConfig;
     final targetList = controller.widgetTargetList;
     final focusList = controller.focusTargetList;
@@ -35,6 +39,8 @@ class WidgetSettingsScreen extends StatelessWidget {
             icon: const Icon(Icons.sync_rounded, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
+              await habitsController.syncHabitsWidget();
+              await focusController.syncFocusWidget();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l10n.widgetGallerySynced)),
@@ -79,6 +85,8 @@ class WidgetSettingsScreen extends StatelessWidget {
                 quietFocusEntry: controller.quietFocusTopEntry,
                 quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
                 notes: notesController.allNotes,
+                habitsController: habitsController,
+                focusController: focusController,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -108,6 +116,8 @@ class _WidgetGalleryCard extends StatelessWidget {
     this.quietFocusEntry,
     this.quietFocusCategoryTitle,
     this.notes = const [],
+    this.habitsController,
+    this.focusController,
   });
 
   final WidgetKind kind;
@@ -121,6 +131,8 @@ class _WidgetGalleryCard extends StatelessWidget {
   final ({TaskItemModel task, String categoryTitle})? quietFocusEntry;
   final String? quietFocusCategoryTitle;
   final List<NoteModel> notes;
+  final HabitsController? habitsController;
+  final FocusController? focusController;
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +215,8 @@ class _WidgetGalleryCard extends StatelessWidget {
                                   quietFocusCategoryTitle:
                                       quietFocusCategoryTitle,
                                   notes: notes,
+                                  habitsController: habitsController,
+                                  focusController: focusController,
                                 ),
                               ),
                             ),

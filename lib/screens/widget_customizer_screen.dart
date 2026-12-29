@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/widget_config.dart';
+import '../providers/focus_controller.dart';
+import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -60,6 +62,8 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
     final palette = context.palette;
     final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
+    final habitsController = context.watch<HabitsController>();
+    final focusController = context.watch<FocusController>();
     final config = controller.widgetConfig;
     final kind = widget.kind;
     final lists = controller.taskLists;
@@ -110,6 +114,8 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             icon: const Icon(Icons.sync_rounded, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
+              await habitsController.syncHabitsWidget();
+              await focusController.syncFocusWidget();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l10n.widgetCustomSynced)),
@@ -143,6 +149,8 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             quietFocusEntry: controller.quietFocusTopEntry,
             quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
             notes: context.watch<NotesController>().allNotes,
+            habitsController: habitsController,
+            focusController: focusController,
           ),
           const SizedBox(height: 12),
           SizedBox(

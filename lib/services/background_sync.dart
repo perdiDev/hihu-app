@@ -4,6 +4,7 @@ import 'package:workmanager/workmanager.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
+import '../providers/habits_controller.dart';
 import 'app_database.dart';
 import 'google_auth_service.dart';
 import 'google_tasks_service.dart';
@@ -26,6 +27,23 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
 
   if (session == null) {
     await bridge.clearWidgetOnSignOut(config);
+    return;
+  }
+
+  // Local-only habit toggle does not require Google OAuth.
+  if (uri.host == 'toggle-habit') {
+    final habitId = uri.queryParameters['habitId'];
+    if (habitId != null && habitId.isNotEmpty) {
+      try {
+        final habits = HabitsController(widgetBridge: bridge);
+        await habits.initializeIfNeeded(userId: session.userId);
+        await habits.toggleOrIncrementHabit(habitId, DateTime.now());
+        await habits.syncHabitsWidget();
+        habits.dispose();
+      } catch (e, stackTrace) {
+        debugPrint('widgetBackgroundCallback toggle-habit failed: $e\n$stackTrace');
+      }
+    }
     return;
   }
 
