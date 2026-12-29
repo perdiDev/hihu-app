@@ -208,6 +208,7 @@ class CloudBackupMetadata {
     required this.version,
     required this.notesCount,
     required this.focusSessionsCount,
+    this.habitsCount = 0,
     required this.sizeBytes,
     required this.sha256,
     required this.updatedAt,
@@ -216,6 +217,7 @@ class CloudBackupMetadata {
   final int version;
   final int notesCount;
   final int focusSessionsCount;
+  final int habitsCount;
   final int sizeBytes;
   final String sha256;
   final DateTime updatedAt;
@@ -234,12 +236,31 @@ class CloudBackupMetadata {
       version: (json['version'] as num?)?.toInt() ?? 1,
       notesCount: (json['notesCount'] as num?)?.toInt() ?? 0,
       focusSessionsCount: (json['focusSessionsCount'] as num?)?.toInt() ?? 0,
+      habitsCount: (json['habitsCount'] as num?)?.toInt() ?? 0,
       sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       sha256: json['sha256'] as String? ?? '',
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         epochSeconds * 1000,
         isUtc: true,
       ),
+    );
+  }
+}
+
+@immutable
+class CloudBackupSnapshot {
+  const CloudBackupSnapshot({
+    required this.id,
+    required this.metadata,
+  });
+
+  final String id;
+  final CloudBackupMetadata metadata;
+
+  factory CloudBackupSnapshot.fromJson(Map<String, Object?> json) {
+    return CloudBackupSnapshot(
+      id: json['id'] as String? ?? '',
+      metadata: CloudBackupMetadata.fromJson(json),
     );
   }
 }
@@ -469,6 +490,7 @@ class BackendAuthClient {
     int version = 1,
     int? notesCount,
     int? focusSessionsCount,
+    int? habitsCount,
   }) async {
     final json = await _sendJson(
       method: 'PUT',
@@ -478,6 +500,7 @@ class BackendAuthClient {
         'version': version,
         if (notesCount != null) 'notesCount': notesCount,
         if (focusSessionsCount != null) 'focusSessionsCount': focusSessionsCount,
+        if (habitsCount != null) 'habitsCount': habitsCount,
         'payload': payloadJson,
       },
       retryable: true,
@@ -490,6 +513,36 @@ class BackendAuthClient {
       );
     }
     return CloudBackupMetadata.fromJson(backupMap);
+  }
+
+  Future<List<CloudBackupSnapshot>> listBackupHistory({
+    required String sessionToken,
+  }) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/backups/history',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    final rawList = json['snapshots'] as List<Object?>? ?? const [];
+    return rawList
+        .map(_asStringKeyMap)
+        .whereType<Map<String, Object?>>()
+        .map(CloudBackupSnapshot.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<CloudBackupData> downloadBackupSnapshot({
+    required String sessionToken,
+    required String snapshotId,
+  }) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/backups/history/${Uri.encodeComponent(snapshotId)}',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    return CloudBackupData.fromJson(json);
   }
 
   Future<CloudBackupData> downloadBackup({

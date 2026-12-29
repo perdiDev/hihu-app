@@ -140,6 +140,7 @@ class TasksController extends ChangeNotifier {
   String? get currentUserId => _user?.id ?? _session?.userId;
   String? get currentUserEmail => _user?.email ?? _session?.email;
   bool get isSignedIn => _user != null || _session != null;
+  bool get isLocalGuest => _session?.isLocalGuest == true && _user == null;
   bool get isInitializing => _isInitializing;
   bool get isLoading => _isLoading;
   bool get isSyncing => _isSyncing;
@@ -280,13 +281,23 @@ class TasksController extends ChangeNotifier {
     int version = 1,
     int? notesCount,
     int? focusSessionsCount,
+    int? habitsCount,
   }) {
     return _authService.uploadCloudBackup(
       payloadJson: payloadJson,
       version: version,
       notesCount: notesCount,
       focusSessionsCount: focusSessionsCount,
+      habitsCount: habitsCount,
     );
+  }
+
+  Future<List<CloudBackupSnapshot>> listCloudBackupHistory() {
+    return _authService.listCloudBackupHistory();
+  }
+
+  Future<CloudBackupData> downloadCloudBackupSnapshot(String snapshotId) {
+    return _authService.downloadCloudBackupSnapshot(snapshotId);
   }
 
   Future<CloudBackupData> downloadCloudBackup() {

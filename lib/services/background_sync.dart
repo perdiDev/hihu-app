@@ -1,17 +1,21 @@
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
 import '../providers/habits_controller.dart';
 import 'app_database.dart';
+import 'backup_service.dart';
 import 'google_auth_service.dart';
 import 'google_tasks_service.dart';
 import 'session_service.dart';
 import 'widget_bridge_service.dart';
 
 const String kPeriodicSyncTaskName = 'hihuu_periodic_sync';
+const String kAutoBackupTaskName = 'hihuu_daily_auto_backup';
+const String kAutoBackupEnabledKey = 'auto_cloud_backup_enabled_v1';
 
 /// Entry point invoked by `home_widget` when the user taps an interactive
 /// widget control (checkbox toggle or refresh button) while the app is in the
@@ -117,6 +121,38 @@ void workmanagerCallbackDispatcher() {
     if (session == null) {
       await bridge.clearWidgetOnSignOut(config);
       return true;
+    }
+
+    if (session.isLocalGuest) {
+      return true;
+    }
+
+    if (task == kAutoBackupTaskName) {
+      final enabled = await isAutoBackupEnabled();
+      if (!enabled) return true;
+      final auth = GoogleAuthService()
+        ..setSessionHint(userId: session.userId, email: session.email);
+      if (!auth.isBackendEnabled) return true;
+      try {
+        final payloadJson = await BackupService().exportBackupJson(
+          session.userId,
+        );
+        final parsed = BackupService.parseAndValidateBackupJson(
+          session.userId,
+          payloadJson,
+        );
+        await auth.uploadCloudBackup(
+          payloadJson: payloadJson,
+          version: BackupService.formatVersion,
+          notesCount: parsed.notes.length,
+          focusSessionsCount: parsed.focusSessions.length,
+          habitsCount: parsed.habits.length,
+        );
+        return true;
+      } catch (e, stackTrace) {
+        debugPrint('Auto cloud backup failed: $e\n$stackTrace');
+        return false;
+      }
     }
 
     final auth = GoogleAuthService()
@@ -267,6 +303,27 @@ Future<void> schedulePeriodicWidgetSync(int intervalMinutes) async {
     constraints: Constraints(networkType: NetworkType.connected),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
   );
+}
+
+Future<bool> isAutoBackupEnabled() async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool(kAutoBackupEnabledKey) ?? false;
+}
+
+Future<void> setAutoBackupEnabled(bool enabled) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool(kAutoBackupEnabledKey, enabled);
+  if (enabled) {
+    await Workmanager().registerPeriodicTask(
+      kAutoBackupTaskName,
+      kAutoBackupTaskName,
+      frequency: const Duration(hours: 24),
+      constraints: Constraints(networkType: NetworkType.connected),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+    );
+  } else {
+    await Workmanager().cancelByUniqueName(kAutoBackupTaskName);
+  }
 }
 
 Future<void> registerWidgetBackgroundHandlers() async {

@@ -658,6 +658,7 @@ class GoogleAuthService {
     int version = 1,
     int? notesCount,
     int? focusSessionsCount,
+    int? habitsCount,
   }) async {
     final auth = await _requireBackendAuth();
     return auth.backend.uploadBackup(
@@ -666,6 +667,20 @@ class GoogleAuthService {
       version: version,
       notesCount: notesCount,
       focusSessionsCount: focusSessionsCount,
+      habitsCount: habitsCount,
+    );
+  }
+
+  Future<List<CloudBackupSnapshot>> listCloudBackupHistory() async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.listBackupHistory(sessionToken: auth.token);
+  }
+
+  Future<CloudBackupData> downloadCloudBackupSnapshot(String snapshotId) async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.downloadBackupSnapshot(
+      sessionToken: auth.token,
+      snapshotId: snapshotId,
     );
   }
 

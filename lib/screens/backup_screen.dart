@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/focus_controller.dart';
+import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/backend_auth_client.dart';
+import '../services/background_sync.dart';
 import '../services/backup_file_service.dart';
 import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +26,8 @@ class BackupScreen extends StatefulWidget {
 
 class _BackupScreenState extends State<BackupScreen> {
   CloudBackupMetadata? _meta;
+  List<CloudBackupSnapshot> _history = const [];
+  bool _autoBackupEnabled = false;
   bool _loadingMeta = false;
   bool _cloudBusy = false;
   bool _fileBusy = false;
@@ -34,17 +38,30 @@ class _BackupScreenState extends State<BackupScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadMetadata();
+      if (mounted) {
+        _loadAutoBackupPref();
+        _loadMetadata();
+      }
     });
   }
 
-  bool get _isId => Localizations.localeOf(context).languageCode == 'id';
+  Future<void> _loadAutoBackupPref() async {
+    final enabled = await isAutoBackupEnabled();
+    if (!mounted) return;
+    setState(() => _autoBackupEnabled = enabled);
+  }
 
-  String _tr({required String id, required String en}) => _isId ? id : en;
+  Future<void> _toggleAutoBackup(bool enabled) async {
+    await setAutoBackupEnabled(enabled);
+    if (!mounted) return;
+    setState(() => _autoBackupEnabled = enabled);
+  }
 
   Future<void> _loadMetadata() async {
     final tasks = context.read<TasksController>();
-    if (!tasks.isBackendAuthEnabled || !tasks.isSignedIn) return;
+    if (!tasks.isBackendAuthEnabled || !tasks.isSignedIn || tasks.isLocalGuest) {
+      return;
+    }
     setState(() {
       _loadingMeta = true;
       _cloudError = null;
@@ -52,9 +69,16 @@ class _BackupScreenState extends State<BackupScreen> {
     });
     try {
       final meta = await tasks.getCloudBackupMetadata();
+      List<CloudBackupSnapshot> history = const [];
+      try {
+        history = await tasks.listCloudBackupHistory();
+      } catch (_) {
+        // Older backend versions may not expose /history yet.
+      }
       if (!mounted) return;
       setState(() {
         _meta = meta;
+        _history = history;
         _loadingMeta = false;
       });
     } on BackendAuthException catch (e) {
@@ -106,6 +130,7 @@ class _BackupScreenState extends State<BackupScreen> {
         version: BackupService.formatVersion,
         notesCount: parsed.notes.length,
         focusSessionsCount: parsed.focusSessions.length,
+        habitsCount: parsed.habits.length,
       );
       if (!mounted) return;
       setState(() {
@@ -113,6 +138,11 @@ class _BackupScreenState extends State<BackupScreen> {
         _cloudError = null;
         _needsBackendLogin = false;
       });
+      try {
+        final history = await tasks.listCloudBackupHistory();
+        if (mounted) setState(() => _history = history);
+      } catch (_) {}
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -133,6 +163,66 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.cloudBackupUploadFailed('$e'))),
+      );
+    } finally {
+      if (mounted) setState(() => _cloudBusy = false);
+    }
+  }
+
+  Future<void> _restoreSnapshot(CloudBackupSnapshot snapshot) async {
+    final l10n = AppLocalizations.of(context);
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
+    if (uid == null || _cloudBusy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.cloudBackupRestoreTitle),
+        content: Text(l10n.cloudBackupRestoreMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.cloudBackupActionRestore),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cloudBusy = true);
+    try {
+      final data = await tasks.downloadCloudBackupSnapshot(snapshot.id);
+      final result = await BackupService().importBackupJson(uid, data.payload);
+      if (!mounted) return;
+      await context.read<NotesController>().reload(userId: uid);
+      if (!mounted) return;
+      await context.read<HabitsController>().reload(userId: uid);
+      if (!mounted) return;
+      await context.read<FocusController>().refreshStats();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.cloudBackupRestoreSuccess(
+              result.notesCount,
+              result.focusSessionsCount,
+            ),
+          ),
+        ),
+      );
+    } on BackendAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.cloudBackupRestoreFailed(e.message))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.cloudBackupRestoreFailed('$e'))),
       );
     } finally {
       if (mounted) setState(() => _cloudBusy = false);
@@ -173,7 +263,9 @@ class _BackupScreenState extends State<BackupScreen> {
         _cloudError = null;
         _needsBackendLogin = false;
       });
-      await context.read<NotesController>().initializeIfNeeded(userId: uid);
+      await context.read<NotesController>().reload(userId: uid);
+      if (!mounted) return;
+      await context.read<HabitsController>().reload(userId: uid);
       if (!mounted) return;
       await context.read<FocusController>().refreshStats();
       if (!mounted) return;
@@ -261,6 +353,7 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
   Future<void> _exportToFile() async {
+    final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
     final uid = tasks.currentUserId;
     if (uid == null || _fileBusy) return;
@@ -274,26 +367,12 @@ class _BackupScreenState extends State<BackupScreen> {
       );
       if (!mounted || !saved) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _tr(
-              id: 'File backup berhasil disimpan.',
-              en: 'Backup file saved successfully.',
-            ),
-          ),
-        ),
+        SnackBar(content: Text(l10n.backupSaveSuccess)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _tr(
-              id: 'Gagal menyimpan file backup: $e',
-              en: 'Failed to save backup file: $e',
-            ),
-          ),
-        ),
+        SnackBar(content: Text(l10n.backupSaveFailed('$e'))),
       );
     } finally {
       if (mounted) setState(() => _fileBusy = false);
@@ -320,7 +399,9 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final result = await BackupService().importBackupJson(uid, raw);
       if (!mounted) return;
-      await context.read<NotesController>().initializeIfNeeded(userId: uid);
+      await context.read<NotesController>().reload(userId: uid);
+      if (!mounted) return;
+      await context.read<HabitsController>().reload(userId: uid);
       if (!mounted) return;
       await context.read<FocusController>().refreshStats();
       if (!mounted) return;
@@ -353,12 +434,7 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            _tr(
-              id: 'Gagal membaca file backup: $e',
-              en: 'Failed to read backup file: $e',
-            ),
-          ),
+          content: Text(AppLocalizations.of(context).backupReadFailed('$e')),
         ),
       );
     } finally {
@@ -427,7 +503,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tr(id: 'Backup & Pulihkan', en: 'Backup & Restore')),
+        title: Text(l10n.backupRestoreTitle),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -504,7 +580,7 @@ class _BackupScreenState extends State<BackupScreen> {
                             onPressed: _cloudBusy ? null : _reloginBackend,
                             icon: const Icon(Icons.login_rounded, size: 16),
                             label: Text(
-                              _tr(id: 'Login Ulang', en: 'Sign in again'),
+                              l10n.backupSignInAgain,
                             ),
                           ),
                         FilledButton.tonalIcon(
@@ -538,6 +614,53 @@ class _BackupScreenState extends State<BackupScreen> {
                       ],
                     ),
                   ),
+                if (tasks.isBackendAuthEnabled && !tasks.isLocalGuest) ...[
+                  Divider(height: 1, color: palette.hairline),
+                  SwitchListTile.adaptive(
+                    value: _autoBackupEnabled,
+                    onChanged: _toggleAutoBackup,
+                    title: Text(l10n.backupAutoDailyTitle),
+                    subtitle: Text(l10n.backupAutoDailySubtitle),
+                  ),
+                  if (_history.isNotEmpty) ...[
+                    Divider(height: 1, color: palette.hairline),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                      child: Text(
+                        l10n.backupHistoryTitle,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
+                    for (final snap in _history)
+                      ListTile(
+                        dense: true,
+                        leading: Icon(
+                          Icons.history_rounded,
+                          size: 18,
+                          color: palette.textSecondary,
+                        ),
+                        title: Text(
+                          DateFormat(
+                            'd MMM y, HH:mm',
+                            Localizations.localeOf(context).toLanguageTag(),
+                          ).format(snap.metadata.updatedAt.toLocal()),
+                        ),
+                        subtitle: Text(
+                          l10n.backupHistoryItemMeta(
+                            snap.metadata.notesCount,
+                            snap.metadata.habitsCount,
+                            snap.metadata.formattedSize,
+                          ),
+                        ),
+                        trailing: TextButton(
+                          onPressed: _cloudBusy
+                              ? null
+                              : () => _restoreSnapshot(snap),
+                          child: Text(l10n.cloudBackupActionRestore),
+                        ),
+                      ),
+                  ],
+                ],
               ],
             ),
           ),
@@ -548,7 +671,7 @@ class _BackupScreenState extends State<BackupScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              _tr(id: 'Export', en: 'Export'),
+              l10n.backupExportSection,
               style: theme.textTheme.labelSmall,
             ),
           ),
@@ -562,13 +685,10 @@ class _BackupScreenState extends State<BackupScreen> {
                     color: palette.accent,
                   ),
                   title: Text(
-                    _tr(id: 'Export ke File (.json)', en: 'Export to File (.json)'),
+                    l10n.backupExportFileTitle,
                   ),
                   subtitle: Text(
-                    _tr(
-                      id: 'Simpan salinan backup ke penyimpanan perangkat',
-                      en: 'Save a backup copy to device storage',
-                    ),
+                    l10n.backupExportFileSubtitle,
                   ),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
@@ -602,7 +722,7 @@ class _BackupScreenState extends State<BackupScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              _tr(id: 'Import', en: 'Import'),
+              l10n.backupImportSection,
               style: theme.textTheme.labelSmall,
             ),
           ),
@@ -616,16 +736,10 @@ class _BackupScreenState extends State<BackupScreen> {
                     color: palette.accent,
                   ),
                   title: Text(
-                    _tr(
-                      id: 'Import dari File (.json)',
-                      en: 'Import from File (.json)',
-                    ),
+                    l10n.backupImportFileTitle,
                   ),
                   subtitle: Text(
-                    _tr(
-                      id: 'Pilih file backup dari penyimpanan perangkat',
-                      en: 'Select a backup file from device storage',
-                    ),
+                    l10n.backupImportFileSubtitle,
                   ),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
