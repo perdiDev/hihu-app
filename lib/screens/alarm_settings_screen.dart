@@ -135,7 +135,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     ],
                   ),
                 ),
-                Switch.adaptive(
+                Switch(
                   value: config.enabled,
                   onChanged: (value) async {
                     if (value && !perms.notificationsGranted) {
@@ -266,7 +266,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                           ],
                         ),
                       ),
-                      Switch.adaptive(
+                      Switch(
                         value: config.onlyTimedTasks,
                         onChanged: (value) => controller.updateAlarmConfig(
                           config.copyWith(onlyTimedTasks: value),
@@ -338,7 +338,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                           ],
                         ),
                       ),
-                      Switch.adaptive(
+                      Switch(
                         value: config.useAlarmClock,
                         onChanged: (value) => controller.updateAlarmConfig(
                           config.copyWith(useAlarmClock: value),

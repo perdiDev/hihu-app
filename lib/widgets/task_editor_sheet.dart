@@ -662,7 +662,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                         ],
                       ),
                     ),
-                    Switch.adaptive(
+                    Switch(
                       value: _isStarred,
                       onChanged: (value) => setState(() {
                         _isStarred = value;
