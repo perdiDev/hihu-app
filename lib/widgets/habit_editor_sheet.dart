@@ -12,6 +12,8 @@ class HabitEditorResult {
     this.frequency = HabitFrequency.daily,
     this.targetDays = const [1, 2, 3, 4, 5, 6, 7],
     this.targetCount = 1,
+    this.weeklyTarget = 0,
+    this.reminderTime,
     this.deleteRequested = false,
     this.archiveToggled = false,
   });
@@ -23,6 +25,8 @@ class HabitEditorResult {
   final HabitFrequency frequency;
   final List<int> targetDays;
   final int targetCount;
+  final int weeklyTarget;
+  final String? reminderTime;
   final bool deleteRequested;
   final bool archiveToggled;
 }
@@ -59,6 +63,8 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
   late HabitFrequency _frequency;
   late Set<int> _selectedDays;
   late int _targetCount;
+  late int _weeklyTarget;
+  String? _reminderTime;
 
   static const List<({int day, String labelEn, String labelId})> _weekdays = [
     (day: 1, labelEn: 'M', labelId: 'S'),
@@ -85,6 +91,8 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
       habit?.targetDays ?? const [1, 2, 3, 4, 5, 6, 7],
     );
     _targetCount = habit?.safeTargetCount ?? 1;
+    _weeklyTarget = (habit?.weeklyTarget ?? 0) > 0 ? habit!.weeklyTarget : 3;
+    _reminderTime = habit?.reminderTime;
   }
 
   @override
@@ -97,11 +105,11 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
   void _save() {
     final title = _titleController.text.trim();
     if (title.isEmpty) return;
-    final days = _frequency == HabitFrequency.daily
-        ? const [1, 2, 3, 4, 5, 6, 7]
-        : (_selectedDays.isEmpty
+    final days = _frequency == HabitFrequency.specificDays
+        ? (_selectedDays.isEmpty
             ? const [1, 2, 3, 4, 5, 6, 7]
-            : (_selectedDays.toList()..sort()));
+            : (_selectedDays.toList()..sort()))
+        : const [1, 2, 3, 4, 5, 6, 7];
     Navigator.of(context).pop(
       HabitEditorResult(
         title: title,
@@ -111,8 +119,28 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
         frequency: _frequency,
         targetDays: days,
         targetCount: _targetCount,
+        weeklyTarget:
+            _frequency == HabitFrequency.weeklyTarget ? _weeklyTarget : 0,
+        reminderTime: _reminderTime,
       ),
     );
+  }
+
+  Future<void> _pickReminderTime() async {
+    TimeOfDay initial = const TimeOfDay(hour: 8, minute: 0);
+    if (_reminderTime != null && _reminderTime!.contains(':')) {
+      final parts = _reminderTime!.split(':');
+      final h = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      if (h != null && m != null) {
+        initial = TimeOfDay(hour: h.clamp(0, 23), minute: m.clamp(0, 59));
+      }
+    }
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null || !mounted) return;
+    final hh = picked.hour.toString().padLeft(2, '0');
+    final mm = picked.minute.toString().padLeft(2, '0');
+    setState(() => _reminderTime = '$hh:$mm');
   }
 
   @override
@@ -303,7 +331,9 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 ChoiceChip(
                   label: Text(l10n.habitFrequencyDaily),
@@ -311,15 +341,57 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                   onSelected: (_) =>
                       setState(() => _frequency = HabitFrequency.daily),
                 ),
-                const SizedBox(width: 8),
                 ChoiceChip(
                   label: Text(l10n.habitFrequencySpecificDays),
                   selected: _frequency == HabitFrequency.specificDays,
                   onSelected: (_) =>
                       setState(() => _frequency = HabitFrequency.specificDays),
                 ),
+                ChoiceChip(
+                  label: Text(l10n.habitFrequencyWeeklyTarget),
+                  selected: _frequency == HabitFrequency.weeklyTarget,
+                  onSelected: (_) =>
+                      setState(() => _frequency = HabitFrequency.weeklyTarget),
+                ),
               ],
             ),
+            if (_frequency == HabitFrequency.weeklyTarget) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.habitWeeklyTargetLabel,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton.outlined(
+                    onPressed: _weeklyTarget > 1
+                        ? () => setState(() => _weeklyTarget -= 1)
+                        : null,
+                    icon: const Icon(Icons.remove_rounded, size: 18),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Text(
+                      '${_weeklyTarget}x',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton.outlined(
+                    onPressed: _weeklyTarget < 7
+                        ? () => setState(() => _weeklyTarget += 1)
+                        : null,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ],
             if (_frequency == HabitFrequency.specificDays) ...[
               const SizedBox(height: 10),
               Row(
@@ -409,6 +481,48 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                       ? () => setState(() => _targetCount += 1)
                       : null,
                   icon: const Icon(Icons.add_rounded, size: 18),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.habitReminderLabel,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        _reminderTime ?? l10n.habitReminderNone,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_reminderTime != null)
+                  IconButton(
+                    tooltip: l10n.commonDelete,
+                    onPressed: () => setState(() => _reminderTime = null),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: _pickReminderTime,
+                  icon: const Icon(Icons.alarm_rounded, size: 16),
+                  label: Text(
+                    _reminderTime ?? l10n.habitReminderSet,
+                  ),
                 ),
               ],
             ),

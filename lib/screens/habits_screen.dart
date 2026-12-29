@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -17,16 +18,22 @@ class HabitsScreen extends StatefulWidget {
 
 class _HabitsScreenState extends State<HabitsScreen> {
   bool _showArchived = false;
+  late DateTime _selectedDate;
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _selectedDate = DateTime(now.year, now.month, now.day);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final uid = context.read<TasksController>().currentUserId;
       context.read<HabitsController>().initializeIfNeeded(userId: uid);
     });
   }
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _openEditor(
     HabitsController controller, {
@@ -66,6 +73,9 @@ class _HabitsScreenState extends State<HabitsScreen> {
           frequency: result.frequency,
           targetDays: result.targetDays,
           targetCount: result.targetCount,
+          weeklyTarget: result.weeklyTarget,
+          reminderTime: result.reminderTime,
+          clearReminderTime: result.reminderTime == null,
         ),
       );
       return;
@@ -79,6 +89,143 @@ class _HabitsScreenState extends State<HabitsScreen> {
       frequency: result.frequency,
       targetDays: result.targetDays,
       targetCount: result.targetCount,
+      weeklyTarget: result.weeklyTarget,
+      reminderTime: result.reminderTime,
+    );
+  }
+
+  Future<void> _showHeatmapSheet(
+    HabitsController controller,
+    HabitModel habit,
+    DateTime today,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final habitColor = habit.color;
+    final firstOfMonth = DateTime(today.year, today.month, 1);
+    final daysInMonth = DateTime(today.year, today.month + 1, 0).day;
+    final leadingBlanks = firstOfMonth.weekday - 1;
+    final best = controller.bestStreak(habit.id);
+    final current = controller.currentStreak(habit.id, referenceDate: today);
+    final isSkippedToday = controller.isSkippedOn(habit.id, today);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(habit.icon, color: habitColor, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      habit.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _openEditor(controller, existing: habit);
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text(l10n.habitEditTitle),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 12,
+                children: [
+                  Text(
+                    l10n.habitsStreakDays(current),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: habitColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    l10n.habitBestStreakLabel(best),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                ),
+                itemCount: leadingBlanks + daysInMonth,
+                itemBuilder: (_, idx) {
+                  if (idx < leadingBlanks) return const SizedBox.shrink();
+                  final dayNum = idx - leadingBlanks + 1;
+                  final cellDate = DateTime(today.year, today.month, dayNum);
+                  final done = controller.isCompletedOn(habit.id, cellDate);
+                  final skipped = controller.isSkippedOn(habit.id, cellDate);
+                  final isToday = dayNum == today.day;
+                  return Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: done
+                          ? habitColor
+                          : skipped
+                              ? palette.warning.withValues(alpha: 0.25)
+                              : palette.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(8),
+                      border: isToday
+                          ? Border.all(color: palette.textPrimary, width: 1.5)
+                          : null,
+                    ),
+                    child: Text(
+                      '$dayNum',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: done
+                            ? Colors.white
+                            : skipped
+                                ? palette.warning
+                                : palette.textSecondary,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await controller.toggleSkipDay(habit.id, today);
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  },
+                  icon: const Icon(Icons.ac_unit_rounded, size: 16),
+                  label: Text(
+                    isSkippedToday
+                        ? l10n.habitUnskipToday
+                        : l10n.habitSkipToday,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -90,12 +237,19 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final theme = Theme.of(context);
     final habits = context.watch<HabitsController>();
 
-    final today = DateTime.now();
-    final todayHabits = habits.habitsForDate(today);
-    final todayDone = habits.completedCountForDate(today);
-    final progress = todayHabits.isEmpty
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final isTodaySelected = _isSameDay(_selectedDate, today);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final last7Days = List<DateTime>.generate(
+      7,
+      (i) => DateTime(today.year, today.month, today.day - (6 - i)),
+    );
+    final activeHabitsForDate = habits.habitsForDate(_selectedDate);
+    final doneForDate = habits.completedCountForDate(_selectedDate);
+    final progress = activeHabitsForDate.isEmpty
         ? 0.0
-        : (todayDone / todayHabits.length).clamp(0.0, 1.0);
+        : (doneForDate / activeHabitsForDate.length).clamp(0.0, 1.0);
 
     final displayedHabits =
         _showArchived ? habits.archivedHabits : habits.activeHabits;
@@ -133,6 +287,108 @@ class _HabitsScreenState extends State<HabitsScreen> {
         ),
         children: [
           if (!_showArchived) ...[
+            // 7-day interactive date strip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              decoration: shape.cardDecoration(palette),
+              child: Row(
+                children: [
+                  for (final day in last7Days)
+                    Expanded(
+                      child: Builder(
+                        builder: (_) {
+                          final selected = _isSameDay(day, _selectedDate);
+                          final isDayToday = _isSameDay(day, today);
+                          final scheduled = habits.habitsForDate(day);
+                          final done = habits.completedCountForDate(day);
+                          final allDone =
+                              scheduled.isNotEmpty && done >= scheduled.length;
+                          final label = DateFormat('E', locale).format(day);
+                          final shortLabel = label.length > 2
+                              ? label.substring(0, 2)
+                              : label;
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(shape.chipRadius),
+                              onTap: () =>
+                                  setState(() => _selectedDate = day),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? palette.accent
+                                      : isDayToday
+                                          ? palette.accent
+                                              .withValues(alpha: 0.12)
+                                          : Colors.transparent,
+                                  borderRadius:
+                                      BorderRadius.circular(shape.chipRadius),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      shortLabel,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: selected
+                                            ? palette.onAccent
+                                                .withValues(alpha: 0.85)
+                                            : palette.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${day.day}',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: selected || isDayToday
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: selected
+                                            ? palette.onAccent
+                                            : palette.textPrimary,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Container(
+                                      width: 4,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: allDone
+                                            ? (selected
+                                                ? palette.onAccent
+                                                : palette.success)
+                                            : done > 0
+                                                ? (selected
+                                                    ? palette.onAccent
+                                                        .withValues(alpha: 0.7)
+                                                    : palette.accent)
+                                                : Colors.transparent,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: shape.cardDecoration(palette),
@@ -143,15 +399,46 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          l10n.habitsTodayProgressTitle,
+                          isTodaySelected
+                              ? l10n.habitsTodayProgressTitle
+                              : l10n.habitsSelectedDayProgressTitle(
+                                  DateFormat('EEE, d MMM', locale)
+                                      .format(_selectedDate),
+                                ),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: palette.textPrimary,
                           ),
                         ),
                       ),
+                      if (!isTodaySelected) ...[
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () =>
+                              setState(() => _selectedDate = today),
+                          child: Text(
+                            l10n.habitsBackToToday,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: palette.accent,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                       Text(
-                        l10n.habitsProgressCount(todayDone, todayHabits.length),
+                        l10n.habitsProgressCount(
+                          doneForDate,
+                          activeHabitsForDate.length,
+                        ),
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: palette.accent,
@@ -231,9 +518,13 @@ class _HabitsScreenState extends State<HabitsScreen> {
               _HabitCard(
                 habit: displayedHabits[i],
                 controller: habits,
-                date: today,
+                date: _selectedDate,
                 isArchivedView: _showArchived,
-                onEdit: () => _openEditor(habits, existing: displayedHabits[i]),
+                onEdit: () => _showHeatmapSheet(
+                  habits,
+                  displayedHabits[i],
+                  _selectedDate,
+                ),
               ),
             ],
         ],
@@ -265,9 +556,13 @@ class _HabitCard extends StatelessWidget {
     final theme = Theme.of(context);
     final habitColor = habit.color;
     final isDone = controller.isCompletedOn(habit.id, date);
+    final isSkipped = controller.isSkippedOn(habit.id, date);
     final count = controller.completedCountFor(habit.id, date);
     final target = habit.safeTargetCount;
     final streak = controller.currentStreak(habit.id, referenceDate: date);
+    final weeklyDone = habit.frequency == HabitFrequency.weeklyTarget
+        ? controller.weeklyCompletedCount(habit.id, referenceDate: date)
+        : 0;
     final last7 = controller.last7DaysCompletion(
       habit.id,
       referenceDate: date,
@@ -327,6 +622,45 @@ class _HabitCard extends StatelessWidget {
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     color: habitColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              if (habit.frequency ==
+                                  HabitFrequency.weeklyTarget) ...[
+                                Text(
+                                  '$weeklyDone/${habit.safeWeeklyTarget} wk',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 11.5,
+                                    color: palette.textMuted,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              if (habit.reminderTime != null) ...[
+                                Icon(
+                                  Icons.alarm_rounded,
+                                  size: 12,
+                                  color: palette.textMuted,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  habit.reminderTime!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 11.5,
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              if (isSkipped) ...[
+                                Text(
+                                  l10n.habitSkippedBadge,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.warning,
                                   ),
                                 ),
                                 const SizedBox(width: 8),

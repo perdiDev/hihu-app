@@ -115,6 +115,32 @@ class HabitsController extends ChangeNotifier {
     }
   }
 
+  /// Force-reloads habits and logs from SQLite (e.g. after backup restore).
+  Future<void> reload({String? userId}) async {
+    final targetUserId = userId ?? _userId;
+    if (targetUserId == null || targetUserId.isEmpty) return;
+
+    _userId = targetUserId;
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final habits = await _store.getHabits(targetUserId);
+      final logs = await _store.getHabitLogs(targetUserId);
+      _habits = habits;
+      _logsByKey
+        ..clear()
+        ..addEntries(
+          logs.map((l) => MapEntry(_logKey(l.habitId, l.dateKey), l)),
+        );
+      _isInitialized = true;
+      unawaited(syncHabitsWidget());
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clear() {
     _userId = null;
     _isInitialized = false;
@@ -231,12 +257,14 @@ class HabitsController extends ChangeNotifier {
     var cursor = start;
 
     // Give grace for today if today is scheduled and not yet completed.
-    if (habit.isScheduledOn(cursor) && !isCompletedOn(habitId, cursor)) {
+    if (habit.isScheduledOn(cursor) &&
+        !isCompletedOn(habitId, cursor) &&
+        !isSkippedOn(habitId, cursor)) {
       cursor = cursor.subtract(const Duration(days: 1));
     }
 
     for (var i = 0; i < 366; i++) {
-      if (!habit.isScheduledOn(cursor)) {
+      if (!habit.isScheduledOn(cursor) || isSkippedOn(habitId, cursor)) {
         cursor = cursor.subtract(const Duration(days: 1));
         continue;
       }
@@ -250,14 +278,74 @@ class HabitsController extends ChangeNotifier {
     return streak;
   }
 
+  /// Whether [date] is marked as skipped / streak-frozen for [habitId].
+  bool isSkippedOn(String habitId, DateTime date) {
+    final key = _logKey(habitId, HabitLogModel.formatDateKey(date));
+    return _logsByKey[key]?.isSkipped ?? false;
+  }
+
+  /// Count of completed days in the ISO week (Mon-Sun) containing [referenceDate].
+  int weeklyCompletedCount(String habitId, {DateTime? referenceDate}) {
+    final ref = _dateOnly(referenceDate ?? _clock());
+    final monday = ref.subtract(Duration(days: ref.weekday - 1));
+    var count = 0;
+    for (var i = 0; i < 7; i++) {
+      if (isCompletedOn(habitId, monday.add(Duration(days: i)))) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  /// Toggles Streak Freeze / Skip Day for [habitId] on [date].
+  Future<void> toggleSkipDay(String habitId, DateTime date) async {
+    final uid = _userId;
+    final habit = _findHabit(habitId);
+    if (uid == null || uid.isEmpty || habit == null) return;
+
+    final dateKey = HabitLogModel.formatDateKey(date);
+    final key = _logKey(habitId, dateKey);
+    final existing = _logsByKey[key];
+    final nextSkipped = !(existing?.isSkipped ?? false);
+
+    if (!nextSkipped && (existing?.completedCount ?? 0) == 0) {
+      _logsByKey.remove(key);
+      notifyListeners();
+      await _store.deleteHabitLog(uid, habitId, dateKey);
+      unawaited(syncHabitsWidget());
+      return;
+    }
+
+    final updated = HabitLogModel(
+      id: existing?.id ?? '${habitId}_$dateKey',
+      habitId: habitId,
+      userId: uid,
+      dateKey: dateKey,
+      completedCount: nextSkipped ? 0 : (existing?.completedCount ?? 0),
+      isCompleted: nextSkipped ? false : (existing?.isCompleted ?? false),
+      isSkipped: nextSkipped,
+      completedAt: nextSkipped ? null : existing?.completedAt,
+      note: existing?.note ?? '',
+    );
+    _logsByKey[key] = updated;
+    notifyListeners();
+    await _store.upsertHabitLog(updated);
+    unawaited(syncHabitsWidget());
+  }
+
   /// Best historical streak across all recorded logs for [habitId].
   int bestStreak(String habitId) {
     final habit = _findHabit(habitId);
     if (habit == null) return 0;
 
     final completedDates = <DateTime>[];
+    final skippedSet = <String>{};
     for (final log in _logsByKey.values) {
       if (log.habitId != habitId) continue;
+      if (log.isSkipped) {
+        skippedSet.add(log.dateKey);
+        continue;
+      }
       if (log.completedCount < habit.safeTargetCount && !log.isCompleted) {
         continue;
       }
@@ -278,8 +366,9 @@ class HabitsController extends ChangeNotifier {
     for (var day = first;
         !day.isAfter(last);
         day = day.add(const Duration(days: 1))) {
-      if (!habit.isScheduledOn(day)) continue;
-      if (completedSet.contains(HabitLogModel.formatDateKey(day))) {
+      final key = HabitLogModel.formatDateKey(day);
+      if (!habit.isScheduledOn(day) || skippedSet.contains(key)) continue;
+      if (completedSet.contains(key)) {
         current += 1;
         if (current > best) best = current;
       } else {
@@ -297,6 +386,8 @@ class HabitsController extends ChangeNotifier {
     HabitFrequency frequency = HabitFrequency.daily,
     List<int> targetDays = const [1, 2, 3, 4, 5, 6, 7],
     int targetCount = 1,
+    int weeklyTarget = 0,
+    String? reminderTime,
   }) async {
     final uid = _userId;
     final trimmed = title.trim();
@@ -311,10 +402,14 @@ class HabitsController extends ChangeNotifier {
       iconKey: iconKey,
       colorHex: colorHex,
       frequency: frequency,
-      targetDays: frequency == HabitFrequency.daily
-          ? const [1, 2, 3, 4, 5, 6, 7]
-          : (targetDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : targetDays),
+      targetDays: frequency == HabitFrequency.specificDays
+          ? (targetDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : targetDays)
+          : const [1, 2, 3, 4, 5, 6, 7],
       targetCount: targetCount < 1 ? 1 : targetCount,
+      weeklyTarget: frequency == HabitFrequency.weeklyTarget
+          ? weeklyTarget.clamp(1, 7)
+          : 0,
+      reminderTime: reminderTime,
       sortOrder: _habits.length,
       createdAt: now,
       updatedAt: now,

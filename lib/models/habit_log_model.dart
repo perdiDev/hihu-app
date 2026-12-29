@@ -6,6 +6,7 @@ class HabitLogModel {
     required this.dateKey,
     this.completedCount = 0,
     this.isCompleted = false,
+    this.isSkipped = false,
     this.completedAt,
     this.note = '',
   });
@@ -18,6 +19,7 @@ class HabitLogModel {
   final String dateKey;
   final int completedCount;
   final bool isCompleted;
+  final bool isSkipped;
   final DateTime? completedAt;
   final String note;
 
@@ -45,6 +47,7 @@ class HabitLogModel {
     String? dateKey,
     int? completedCount,
     bool? isCompleted,
+    bool? isSkipped,
     DateTime? completedAt,
     bool clearCompletedAt = false,
     String? note,
@@ -56,6 +59,7 @@ class HabitLogModel {
       dateKey: dateKey ?? this.dateKey,
       completedCount: completedCount ?? this.completedCount,
       isCompleted: isCompleted ?? this.isCompleted,
+      isSkipped: isSkipped ?? this.isSkipped,
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       note: note ?? this.note,
     );
@@ -69,6 +73,7 @@ class HabitLogModel {
       'date_key': dateKey,
       'completed_count': completedCount,
       'is_completed': isCompleted ? 1 : 0,
+      'is_skipped': isSkipped ? 1 : 0,
       'completed_at': completedAt?.toIso8601String(),
       'note': note,
     };
@@ -83,6 +88,7 @@ class HabitLogModel {
       dateKey: map['date_key'] as String,
       completedCount: (map['completed_count'] as num?)?.toInt() ?? 0,
       isCompleted: ((map['is_completed'] as num?)?.toInt() ?? 0) == 1,
+      isSkipped: ((map['is_skipped'] as num?)?.toInt() ?? 0) == 1,
       completedAt:
           completedAtRaw != null ? DateTime.tryParse(completedAtRaw) : null,
       note: (map['note'] as String?) ?? '',

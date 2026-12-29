@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 enum HabitFrequency {
   daily,
-  specificDays;
+  specificDays,
+  weeklyTarget;
 
   static HabitFrequency fromName(String? value) {
-    return value == 'specificDays'
-        ? HabitFrequency.specificDays
-        : HabitFrequency.daily;
+    if (value == 'specificDays') return HabitFrequency.specificDays;
+    if (value == 'weeklyTarget') return HabitFrequency.weeklyTarget;
+    return HabitFrequency.daily;
   }
 }
 
@@ -78,6 +79,8 @@ class HabitModel {
     this.frequency = HabitFrequency.daily,
     this.targetDays = const [1, 2, 3, 4, 5, 6, 7],
     this.targetCount = 1,
+    this.weeklyTarget = 0,
+    this.reminderTime,
     this.isArchived = false,
     this.sortOrder = 0,
     required this.createdAt,
@@ -97,6 +100,12 @@ class HabitModel {
 
   /// Number of check-ins required per scheduled day (minimum 1).
   final int targetCount;
+
+  /// Number of days per week required when [frequency] is `weeklyTarget`.
+  final int weeklyTarget;
+
+  /// Optional reminder time in `HH:mm` format.
+  final String? reminderTime;
   final bool isArchived;
   final int sortOrder;
   final DateTime createdAt;
@@ -105,9 +114,13 @@ class HabitModel {
   IconData get icon => HabitIcons.resolve(iconKey);
   Color get color => HabitColors.parse(colorHex);
   int get safeTargetCount => targetCount < 1 ? 1 : targetCount;
+  int get safeWeeklyTarget => weeklyTarget.clamp(1, 7);
 
   bool isScheduledOn(DateTime date) {
-    if (frequency == HabitFrequency.daily) return true;
+    if (frequency == HabitFrequency.daily ||
+        frequency == HabitFrequency.weeklyTarget) {
+      return true;
+    }
     return targetDays.contains(date.weekday);
   }
 
@@ -121,6 +134,9 @@ class HabitModel {
     HabitFrequency? frequency,
     List<int>? targetDays,
     int? targetCount,
+    int? weeklyTarget,
+    String? reminderTime,
+    bool clearReminderTime = false,
     bool? isArchived,
     int? sortOrder,
     DateTime? createdAt,
@@ -136,6 +152,9 @@ class HabitModel {
       frequency: frequency ?? this.frequency,
       targetDays: targetDays ?? this.targetDays,
       targetCount: targetCount ?? this.targetCount,
+      weeklyTarget: weeklyTarget ?? this.weeklyTarget,
+      reminderTime:
+          clearReminderTime ? null : (reminderTime ?? this.reminderTime),
       isArchived: isArchived ?? this.isArchived,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
@@ -159,6 +178,8 @@ class HabitModel {
       'frequency': frequency.name,
       'target_days_json': jsonEncode(normalizedDays),
       'target_count': safeTargetCount,
+      'weekly_target': weeklyTarget,
+      'reminder_time': reminderTime,
       'is_archived': isArchived ? 1 : 0,
       'sort_order': sortOrder,
       'created_at': createdAt.toIso8601String(),
@@ -201,6 +222,8 @@ class HabitModel {
       frequency: HabitFrequency.fromName(map['frequency'] as String?),
       targetDays: parsedDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : parsedDays,
       targetCount: targetCountRaw < 1 ? 1 : targetCountRaw,
+      weeklyTarget: (map['weekly_target'] as num?)?.toInt() ?? 0,
+      reminderTime: map['reminder_time'] as String?,
       isArchived: ((map['is_archived'] as num?)?.toInt() ?? 0) == 1,
       sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
