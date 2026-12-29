@@ -1,0 +1,101 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:hihuu/models/task_item_model.dart';
+import 'package:hihuu/models/task_priority.dart';
+import 'package:hihuu/services/app_database.dart';
+import 'package:hihuu/services/offline_sync_queue.dart';
+
+void main() {
+  group('OfflineSyncQueue helpers', () {
+    test('detects retryable network errors', () {
+      expect(
+        OfflineSyncQueue.isRetryableNetworkError(
+          const SocketException('Failed host lookup'),
+        ),
+        isTrue,
+      );
+      expect(
+        OfflineSyncQueue.isRetryableNetworkError(TimeoutException('timeout')),
+        isTrue,
+      );
+      expect(
+        OfflineSyncQueue.isRetryableNetworkError(
+          http.ClientException('Connection reset by peer'),
+        ),
+        isTrue,
+      );
+      expect(
+        OfflineSyncQueue.isRetryableNetworkError(
+          StateError('Missing Google authorization'),
+        ),
+        isFalse,
+      );
+    });
+
+    test('generates unique local IDs and identifies them', () {
+      final a = OfflineSyncQueue.newLocalTaskId();
+      final b = OfflineSyncQueue.newLocalTaskId();
+      expect(a, isNot(equals(b)));
+      expect(OfflineSyncQueue.isLocalId(a), isTrue);
+      expect(OfflineSyncQueue.isLocalId('remote_abc123'), isFalse);
+    });
+
+    test('round-trips TaskItemModel serialization', () {
+      final completedAt = DateTime(2026, 12, 29, 10, 0);
+      final task = TaskItemModel(
+        id: 'local_123',
+        taskListId: 'list-1',
+        title: 'Beli susu',
+        notes: 'Full cream',
+        priority: TaskPriority.high,
+        isCompleted: true,
+        due: DateTime(2026, 12, 30),
+        dueTime: '09:30',
+        isStarred: true,
+        remindBeforeMinutes: 30,
+        completedAt: completedAt,
+      );
+
+      final restored = OfflineSyncQueue.deserializeTask(
+        OfflineSyncQueue.serializeTask(task),
+      );
+      expect(restored.id, task.id);
+      expect(restored.taskListId, task.taskListId);
+      expect(restored.title, task.title);
+      expect(restored.notes, task.notes);
+      expect(restored.priority, TaskPriority.high);
+      expect(restored.isCompleted, isTrue);
+      expect(restored.dueTime, '09:30');
+      expect(restored.isStarred, isTrue);
+      expect(restored.remindBeforeMinutes, 30);
+      expect(restored.completedAt, completedAt);
+    });
+  });
+
+  group('PendingMutation model', () {
+    test('parses database row and decodes payload JSON', () {
+      final mutation = PendingMutation.fromMap(<String, Object?>{
+        'id': 7,
+        'user_id': 'u1',
+        'operation': 'toggle',
+        'entity_id': 'task-42',
+        'task_list_id': 'list-1',
+        'payload_json': '{"completed":true}',
+        'retry_count': 2,
+        'last_error': 'SocketException',
+        'created_at': '2026-12-29T10:00:00.000Z',
+        'updated_at': '2026-12-29T10:05:00.000Z',
+      });
+
+      expect(mutation.id, 7);
+      expect(mutation.userId, 'u1');
+      expect(mutation.operation, 'toggle');
+      expect(mutation.entityId, 'task-42');
+      expect(mutation.retryCount, 2);
+      expect(mutation.lastError, 'SocketException');
+      expect(mutation.decodePayload(), {'completed': true});
+    });
+  });
+}
