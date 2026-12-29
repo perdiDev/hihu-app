@@ -52,12 +52,17 @@ class FocusController extends ChangeNotifier {
     FocusShieldService? shieldService,
     WidgetBridgeService? widgetBridge,
     DateTime Function()? clock,
+    this.onHabitSessionCompleted,
   })  : _db = sessionStore ??
             _AppDatabaseFocusSessionStore(database ?? AppDatabase.instance),
         _notifications = notificationService ?? FocusTimerNotificationService(),
         _shield = shieldService ?? FocusShieldService(),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _clock = clock ?? DateTime.now;
+
+  /// Optional callback invoked when a focus session linked to a habit ends.
+  Future<void> Function(String habitId, int durationMinutes)?
+      onHabitSessionCompleted;
 
   static const String _prefsKeyState = 'focus_timer_state_v1';
 
@@ -84,6 +89,7 @@ class FocusController extends ChangeNotifier {
 
   String? _activeTaskId;
   String? _activeTaskTitle;
+  String? _activeHabitId;
   bool _autoStartBreak = false;
 
   final Map<FocusTimerMode, int> _durationsMinutes = {
@@ -111,6 +117,7 @@ class FocusController extends ChangeNotifier {
   int get completedPomodorosInCycle => _completedPomodorosInCycle;
   String? get activeTaskId => _activeTaskId;
   String? get activeTaskTitle => _activeTaskTitle;
+  String? get activeHabitId => _activeHabitId;
   bool get autoStartBreak => _autoStartBreak;
 
   Future<void> setAutoStartBreak(bool value) async {
@@ -231,6 +238,7 @@ class FocusController extends ChangeNotifier {
     _isInitialized = false;
     _activeTaskId = null;
     _activeTaskTitle = null;
+    _activeHabitId = null;
     _stats = ProductivityStats.empty;
     unawaited(_notifications.cancel());
     unawaited(_shield.stopShield());
@@ -267,6 +275,38 @@ class FocusController extends ChangeNotifier {
   void attachTask({required String id, required String title}) {
     _activeTaskId = id;
     _activeTaskTitle = title;
+    _activeHabitId = null;
+    unawaited(_persistState());
+    if (_isRunning && _targetEndTime != null) {
+      unawaited(
+        _notifications.schedule(
+          endAt: _targetEndTime!,
+          mode: _mode,
+          durationMinutes: durationFor(_mode),
+          taskTitle: _activeTaskTitle,
+        ),
+      );
+      unawaited(_syncShieldWithTimer());
+    }
+    notifyListeners();
+  }
+
+  /// Attaches a Habit to the Focus Timer, optionally setting the focus
+  /// session duration in minutes.
+  void attachHabit({
+    required String id,
+    required String title,
+    int? durationMinutes,
+  }) {
+    _activeHabitId = id;
+    _activeTaskId = null;
+    _activeTaskTitle = title;
+    if (durationMinutes != null && durationMinutes > 0) {
+      _durationsMinutes[FocusTimerMode.focus] = durationMinutes.clamp(1, 120);
+      if (!_isRunning && _mode == FocusTimerMode.focus) {
+        _remainingSeconds = _durationsMinutes[FocusTimerMode.focus]! * 60;
+      }
+    }
     unawaited(_persistState());
     if (_isRunning && _targetEndTime != null) {
       unawaited(
@@ -285,6 +325,7 @@ class FocusController extends ChangeNotifier {
   void detachTask() {
     _activeTaskId = null;
     _activeTaskTitle = null;
+    _activeHabitId = null;
     unawaited(_persistState());
     if (_isRunning && _targetEndTime != null) {
       unawaited(
@@ -423,6 +464,10 @@ class FocusController extends ChangeNotifier {
           completedAt: finishedAt,
         );
         await _db.insertFocusSession(session);
+        final linkedHabitId = _activeHabitId;
+        if (linkedHabitId != null && onHabitSessionCompleted != null) {
+          await onHabitSessionCompleted!(linkedHabitId, duration);
+        }
         _lastCompletedMessage =
             'Sesi fokus $duration menit selesai! Waktunya istirahat.';
       } else if (completedMode != FocusTimerMode.focus) {
@@ -473,6 +518,7 @@ class FocusController extends ChangeNotifier {
         'completedPomodorosInCycle': _completedPomodorosInCycle,
         'activeTaskId': _activeTaskId,
         'activeTaskTitle': _activeTaskTitle,
+        'activeHabitId': _activeHabitId,
         'autoStartBreak': _autoStartBreak,
         'durations': {
           for (final entry in _durationsMinutes.entries)
@@ -517,6 +563,7 @@ class FocusController extends ChangeNotifier {
           ((decoded['completedPomodorosInCycle'] as int?) ?? 0).clamp(0, 3);
       _activeTaskId = decoded['activeTaskId'] as String?;
       _activeTaskTitle = decoded['activeTaskTitle'] as String?;
+      _activeHabitId = decoded['activeHabitId'] as String?;
       _autoStartBreak = decoded['autoStartBreak'] as bool? ?? false;
 
       final savedRemaining = decoded['remainingSeconds'] as int?;

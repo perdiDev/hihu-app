@@ -78,8 +78,11 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
     _notesController = NotesController();
-    _focusController = FocusController();
     _habitsController = HabitsController();
+    _focusController = FocusController(
+      onHabitSessionCompleted: (habitId, _) =>
+          _habitsController.recordFocusSessionForHabit(habitId),
+    );
     _navigationController = NavigationController()..load();
     _localeController = LocaleController()..load();
     _nicknameController = NicknameController(authService: _authService)..load();
@@ -119,6 +122,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     if (state == AppLifecycleState.resumed) {
       _controller.refreshAlarmPermissions();
       _controller.drainPendingAlarmActions();
+      unawaited(_habitsController.drainPendingDoneReminders());
       unawaited(_focusController.syncWithClock());
     }
   }

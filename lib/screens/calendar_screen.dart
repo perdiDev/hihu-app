@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/habits_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/week_utils.dart';
@@ -13,6 +14,7 @@ import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/task_editor_sheet.dart';
+import 'habit_detail_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -25,6 +27,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   int _monthSlideDirection = 1;
   bool _isWeekView = false;
   bool _isTimelineView = false;
+  bool _showHabitsLayer = true;
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -250,9 +253,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final shape = context.shape;
     final calController = context.watch<CalendarController>();
     final tasksController = context.watch<TasksController>();
+    final habitsController = context.watch<HabitsController>();
 
     final today = _today();
     final selectedDate = calController.selectedDate;
+    final dayHabits = _showHabitsLayer
+        ? habitsController.habitsForDate(selectedDate)
+        : const [];
     final focusedMonth = calController.focusedMonth;
     final isTodaySelected = _isSameDay(selectedDate, today);
     final isCurrentMonth =
@@ -903,6 +910,138 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ],
                       ),
                     ),
+                  ],
+                  if (habitsController.activeHabits.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.repeat_rounded,
+                            size: 14,
+                            color: palette.textMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.calendarHabitsLayerTitle,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => setState(
+                              () => _showHabitsLayer = !_showHabitsLayer,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                _showHabitsLayer
+                                    ? l10n.calendarHabitsHide
+                                    : l10n.calendarHabitsShow,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.accent,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_showHabitsLayer && dayHabits.isNotEmpty)
+                      Container(
+                        decoration: shape.cardDecoration(palette),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < dayHabits.length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                  height: 1,
+                                  indent: 44,
+                                  endIndent: 14,
+                                  color: palette.hairline,
+                                ),
+                              Builder(
+                                builder: (_) {
+                                  final h = dayHabits[i];
+                                  final done = habitsController.isCompletedOn(
+                                    h.id,
+                                    selectedDate,
+                                  );
+                                  final c = h.color;
+                                  return ListTile(
+                                    dense: true,
+                                    onTap: () => HabitDetailScreen.open(
+                                      context,
+                                      habitId: h.id,
+                                      initialDate: selectedDate,
+                                    ),
+                                    leading: InkWell(
+                                      borderRadius: BorderRadius.circular(999),
+                                      onTap: () => habitsController
+                                          .toggleOrIncrementHabit(
+                                        h.id,
+                                        selectedDate,
+                                      ),
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: done
+                                              ? c
+                                              : palette.surfaceSubtle,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: done ? c : palette.hairline,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: done
+                                            ? const Icon(
+                                                Icons.check_rounded,
+                                                size: 14,
+                                                color: Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      h.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        color: done
+                                            ? palette.textMuted
+                                            : palette.textPrimary,
+                                        decoration: done
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                    trailing: Icon(
+                                      h.icon,
+                                      size: 16,
+                                      color: c,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                   ],
                 ],
               ),

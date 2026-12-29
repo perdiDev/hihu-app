@@ -18,11 +18,20 @@ class FocusScreen extends StatefulWidget {
     BuildContext context, {
     String? taskId,
     String? taskTitle,
+    String? habitId,
+    String? habitTitle,
+    int? durationMinutes,
   }) async {
     final focus = context.read<FocusController>();
     final uid = context.read<TasksController>().currentUserId;
     await focus.initializeIfNeeded(userId: uid);
-    if (taskId != null && taskTitle != null) {
+    if (habitId != null && habitTitle != null) {
+      focus.attachHabit(
+        id: habitId,
+        title: habitTitle,
+        durationMinutes: durationMinutes,
+      );
+    } else if (taskId != null && taskTitle != null) {
       focus.attachTask(id: taskId, title: taskTitle);
     }
     if (!context.mounted) return;

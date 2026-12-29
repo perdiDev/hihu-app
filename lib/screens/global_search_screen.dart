@@ -3,10 +3,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
+import '../models/habit_model.dart';
 import '../models/nav_tab.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/app_database.dart';
@@ -15,10 +17,11 @@ import '../widgets/app_skeleton.dart';
 import '../utils/link_and_tag_utils.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
+import 'habit_detail_screen.dart';
 import 'main_shell.dart';
 import 'note_editor_screen.dart';
 
-enum SmartViewFilter { today, starred, all, notes }
+enum SmartViewFilter { today, starred, all, notes, habits }
 
 /// Cross-list Smart Views (Today / Starred / All / Notes) and Global Search
 /// across Tasks, Notes, and Calendar events.
@@ -152,6 +155,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     final tasksController = context.watch<TasksController>();
     final notesController = context.watch<NotesController>();
     final calendarController = context.watch<CalendarController>();
+    final habitsController = context.watch<HabitsController>();
 
     final q = _query.trim().toLowerCase();
 
@@ -189,9 +193,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       SmartViewFilter.starred => starredTasks,
       SmartViewFilter.all => pendingTasks,
       SmartViewFilter.notes => const <TaskItemModel>[],
+      SmartViewFilter.habits => const <TaskItemModel>[],
     }
         .where((t) => _matchesQuery(q, [t.title, t.notes]))
         .toList();
+
+    final filteredHabits = (q.isNotEmpty || _filter == SmartViewFilter.habits)
+        ? habitsController.searchHabits(q)
+        : const <HabitModel>[];
 
     final filteredNotes = (q.isNotEmpty || _filter == SmartViewFilter.notes)
         ? activeNotes
@@ -205,8 +214,10 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             .toList()
         : const <CalendarEventModel>[];
 
-    final isEmpty =
-        filteredTasks.isEmpty && filteredNotes.isEmpty && filteredEvents.isEmpty;
+    final isEmpty = filteredTasks.isEmpty &&
+        filteredNotes.isEmpty &&
+        filteredEvents.isEmpty &&
+        filteredHabits.isEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -276,6 +287,14 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                   icon: Icons.sticky_note_2_outlined,
                   selected: _filter == SmartViewFilter.notes,
                   onTap: () => setState(() => _filter = SmartViewFilter.notes),
+                ),
+                const SizedBox(width: 8),
+                _FilterPill(
+                  label: l10n.searchFilterHabits,
+                  count: habitsController.activeHabits.length,
+                  icon: Icons.repeat_rounded,
+                  selected: _filter == SmartViewFilter.habits,
+                  onTap: () => setState(() => _filter = SmartViewFilter.habits),
                 ),
               ],
             ),
@@ -375,6 +394,48 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                     AppNavTab.calendar,
                                   );
                                 },
+                              ),
+                          ],
+                          if (filteredHabits.isNotEmpty) ...[
+                            if (filteredTasks.isNotEmpty ||
+                                filteredNotes.isNotEmpty ||
+                                filteredEvents.isNotEmpty)
+                              const SizedBox(height: 14),
+                            _SectionLabel(
+                              title: l10n.searchSectionHabits,
+                              count: filteredHabits.length,
+                            ),
+                            const SizedBox(height: 6),
+                            for (final h in filteredHabits)
+                              ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 2,
+                                ),
+                                leading: Icon(h.icon, color: h.color, size: 20),
+                                title: Text(
+                                  h.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: h.hasCategory
+                                    ? Text(
+                                        h.category,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: palette.textMuted,
+                                        ),
+                                      )
+                                    : null,
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                ),
+                                onTap: () => HabitDetailScreen.open(
+                                  context,
+                                  habitId: h.id,
+                                ),
                               ),
                           ],
                         ],
