@@ -2639,6 +2639,72 @@ abstract class AppLocalizations {
   /// **'occurrences'**
   String get taskEditorRepeatOccurrenceMany;
 
+  /// No description provided for @taskViewEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get taskViewEdit;
+
+  /// No description provided for @taskViewStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get taskViewStatusCompleted;
+
+  /// No description provided for @taskViewStatusOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get taskViewStatusOverdue;
+
+  /// No description provided for @taskViewStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get taskViewStatusActive;
+
+  /// No description provided for @taskViewNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get taskViewNotesLabel;
+
+  /// No description provided for @taskViewDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get taskViewDueLabel;
+
+  /// No description provided for @taskViewRepeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get taskViewRepeatLabel;
+
+  /// No description provided for @taskViewPriorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get taskViewPriorityLabel;
+
+  /// No description provided for @taskViewFocusPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Pin'**
+  String get taskViewFocusPinLabel;
+
+  /// No description provided for @taskViewDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task?'**
+  String get taskViewDeleteTitle;
+
+  /// No description provided for @taskViewDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be permanently deleted.'**
+  String taskViewDeleteMessage(String title);
+
   /// No description provided for @alarmSettingsTitle.
   ///
   /// In en, this message translates to:

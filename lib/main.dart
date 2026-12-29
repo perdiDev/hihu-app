@@ -153,30 +153,13 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           initialListId: match.taskListId,
           existingTask: match,
         );
-        if (result != null) {
-          final updated = match.copyWith(
-            title: result.title,
-            notes: result.notes,
-            priority: result.priority,
-            due: result.due,
-            clearDue: result.due == null,
-            dueTime: result.dueTime,
-            clearDueTime: result.due == null || result.dueTime == null,
-            repeatDays: result.repeatDays,
-            recurrence: result.recurrence,
-            clearRecurrence: result.recurrence == null,
-            isStarred: result.isStarred,
-            remindBeforeMinutes: result.remindBeforeMinutes,
+        if (result != null && ctx.mounted) {
+          await TaskEditorSheet.applyExistingResult(
+            ctx,
+            _controller,
+            existing: match,
+            result: result,
           );
-          if (result.taskListId != match.taskListId) {
-            await _controller.moveTaskToList(
-              match,
-              targetListId: result.taskListId,
-              updatedValues: updated,
-            );
-          } else {
-            await _controller.updateTask(updated);
-          }
         }
       } finally {
         _isDeepLinkSheetOpen = false;

@@ -25,13 +25,15 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
   final dateLabel = DateFormat('EEE, d MMM').format(anchorDate);
   return showModalBottomSheet<RecurringDeleteScope>(
     context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (ctx) {
       final theme = Theme.of(ctx);
       final palette = ctx.palette;
       final l10n = AppLocalizations.of(ctx);
       return SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,

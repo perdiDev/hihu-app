@@ -147,47 +147,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Future<void> _openTaskEditor(
     TasksController tasksController,
     TaskItemModel task,
+    DateTime selectedDate,
   ) async {
     final result = await TaskEditorSheet.show(
       context,
       taskLists: tasksController.taskLists,
       initialListId: task.taskListId,
       existingTask: task,
+      deleteAnchorDate: selectedDate,
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
 
-    final updated = task.copyWith(
-      title: result.title,
-      notes: result.notes,
-      priority: result.priority,
-      due: result.due,
-      clearDue: result.due == null,
-      dueTime: result.dueTime,
-      clearDueTime: result.due == null || result.dueTime == null,
-      repeatDays: result.repeatDays,
-      recurrence: result.recurrence,
-      clearRecurrence: result.recurrence == null,
-      isStarred: result.isStarred,
-      remindBeforeMinutes: result.remindBeforeMinutes,
+    await TaskEditorSheet.applyExistingResult(
+      context,
+      tasksController,
+      existing: task,
+      result: result,
     );
-    if (result.taskListId != task.taskListId) {
-      final targetList = tasksController.taskLists
-          .where((l) => l.id == result.taskListId)
-          .firstOrNull;
-      final moved = await tasksController.moveTaskToList(
-        task,
-        targetListId: result.taskListId,
-        updatedValues: updated,
-      );
-      if (mounted && moved != null && targetList != null) {
-        final l10n = AppLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.homeMovedToList(targetList.title))),
-        );
-      }
-    } else {
-      await tasksController.updateTask(updated);
-    }
   }
 
   Future<bool> _confirmOrHandleCalendarTaskDelete(
@@ -904,6 +880,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               onEdit: () => _openTaskEditor(
                                 tasksController,
                                 dayTasks[i],
+                                selectedDate,
                               ),
                               confirmDelete: dayTasks[i].hasRepeat
                                   ? () => _confirmOrHandleCalendarTaskDelete(

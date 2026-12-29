@@ -674,7 +674,20 @@
   "taskEditorRepeatPickEndDate": "Pick end date",
   "taskEditorRepeatOccurrenceOne": "occurrence",
   "taskEditorRepeatOccurrenceMany": "occurrences",
-
+  "taskViewEdit": "Edit",
+  "taskViewStatusCompleted": "Completed",
+  "taskViewStatusOverdue": "Overdue",
+  "taskViewStatusActive": "Active",
+  "taskViewNotesLabel": "Notes",
+  "taskViewDueLabel": "Due",
+  "taskViewRepeatLabel": "Repeat",
+  "taskViewPriorityLabel": "Priority",
+  "taskViewFocusPinLabel": "Focus Pin",
+  "taskViewDeleteTitle": "Delete task?",
+  "taskViewDeleteMessage": "\"{title}\" will be permanently deleted.",
+  "@taskViewDeleteMessage": {
+    "placeholders": { "title": { "type": "String" } }
+  },
   "alarmSettingsTitle": "Alarms & reminders",
   "alarmTaskAlarms": "Task alarms",
   "alarmUpcomingScheduled": "{count} upcoming scheduled",

@@ -82,38 +82,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result == null) return;
 
     if (existing != null) {
-      final updated = existing.copyWith(
-        title: result.title,
-        notes: result.notes,
-        priority: result.priority,
-        due: result.due,
-        clearDue: result.due == null,
-        dueTime: result.dueTime,
-        clearDueTime: result.due == null || result.dueTime == null,
-        repeatDays: result.repeatDays,
-        recurrence: result.recurrence,
-        clearRecurrence: result.recurrence == null,
-        isStarred: result.isStarred,
-        remindBeforeMinutes: result.remindBeforeMinutes,
+      if (!mounted) return;
+      await TaskEditorSheet.applyExistingResult(
+        context,
+        controller,
+        existing: existing,
+        result: result,
       );
-      if (result.taskListId != existing.taskListId) {
-        final targetList = controller.taskLists
-            .where((l) => l.id == result.taskListId)
-            .firstOrNull;
-        final moved = await controller.moveTaskToList(
-          existing,
-          targetListId: result.taskListId,
-          updatedValues: updated,
-        );
-        if (mounted && moved != null && targetList != null) {
-          final l10n = AppLocalizations.of(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.homeMovedToList(targetList.title))),
-          );
-        }
-      } else {
-        await controller.updateTask(updated);
-      }
     } else {
       await controller.addTask(
         title: result.title,

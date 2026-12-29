@@ -1426,6 +1426,41 @@ class AppLocalizationsId extends AppLocalizations {
   String get taskEditorRepeatOccurrenceMany => 'kejadian';
 
   @override
+  String get taskViewEdit => 'Ubah';
+
+  @override
+  String get taskViewStatusCompleted => 'Selesai';
+
+  @override
+  String get taskViewStatusOverdue => 'Terlambat';
+
+  @override
+  String get taskViewStatusActive => 'Aktif';
+
+  @override
+  String get taskViewNotesLabel => 'Catatan';
+
+  @override
+  String get taskViewDueLabel => 'Tenggat';
+
+  @override
+  String get taskViewRepeatLabel => 'Ulangi';
+
+  @override
+  String get taskViewPriorityLabel => 'Prioritas';
+
+  @override
+  String get taskViewFocusPinLabel => 'Focus Pin';
+
+  @override
+  String get taskViewDeleteTitle => 'Hapus tugas?';
+
+  @override
+  String taskViewDeleteMessage(String title) {
+    return '\"$title\" akan dihapus permanen.';
+  }
+
+  @override
   String get alarmSettingsTitle => 'Alarm & pengingat';
 
   @override

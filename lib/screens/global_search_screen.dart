@@ -135,29 +135,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     );
     if (result == null || !mounted) return;
 
-    final updated = task.copyWith(
-      title: result.title,
-      notes: result.notes,
-      priority: result.priority,
-      due: result.due,
-      clearDue: result.due == null,
-      dueTime: result.dueTime,
-      clearDueTime: result.due == null || result.dueTime == null,
-      repeatDays: result.repeatDays,
-      recurrence: result.recurrence,
-      clearRecurrence: result.recurrence == null,
-      isStarred: result.isStarred,
-      remindBeforeMinutes: result.remindBeforeMinutes,
+    await TaskEditorSheet.applyExistingResult(
+      context,
+      controller,
+      existing: task,
+      result: result,
     );
-    if (result.taskListId != task.taskListId) {
-      await controller.moveTaskToList(
-        task,
-        targetListId: result.taskListId,
-        updatedValues: updated,
-      );
-    } else {
-      await controller.updateTask(updated);
-    }
     await _loadData();
   }
 

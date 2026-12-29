@@ -5,13 +5,18 @@ import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
+import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
 import 'entity_links_bar.dart';
 import 'modern_dropdown_field.dart';
+import 'recurring_delete_dialog.dart';
+
+enum TaskEditorAction { save, delete }
 
 class TaskEditorResult {
   const TaskEditorResult({
+    this.action = TaskEditorAction.save,
     required this.title,
     required this.notes,
     required this.priority,
@@ -22,8 +27,26 @@ class TaskEditorResult {
     this.recurrence,
     this.isStarred = false,
     this.remindBeforeMinutes = 60,
+    this.recurringDeleteScope,
+    this.deleteAnchorDate,
   });
 
+  const TaskEditorResult.deleted({
+    this.recurringDeleteScope,
+    this.deleteAnchorDate,
+  })  : action = TaskEditorAction.delete,
+        title = '',
+        notes = '',
+        priority = TaskPriority.none,
+        taskListId = '',
+        due = null,
+        dueTime = null,
+        repeatDays = const [],
+        recurrence = null,
+        isStarred = false,
+        remindBeforeMinutes = 60;
+
+  final TaskEditorAction action;
   final String title;
   final String notes;
   final TaskPriority priority;
@@ -34,6 +57,10 @@ class TaskEditorResult {
   final TaskRecurrence? recurrence;
   final bool isStarred;
   final int remindBeforeMinutes;
+  final RecurringDeleteScope? recurringDeleteScope;
+  final DateTime? deleteAnchorDate;
+
+  bool get isDeleted => action == TaskEditorAction.delete;
 }
 
 class TaskEditorSheet extends StatefulWidget {
@@ -44,6 +71,8 @@ class TaskEditorSheet extends StatefulWidget {
     this.existingTask,
     this.initialPriority,
     this.initialDue,
+    this.startInEditMode = false,
+    this.deleteAnchorDate,
   });
 
   final List<TaskListModel> taskLists;
@@ -51,6 +80,8 @@ class TaskEditorSheet extends StatefulWidget {
   final TaskItemModel? existingTask;
   final TaskPriority? initialPriority;
   final DateTime? initialDue;
+  final bool startInEditMode;
+  final DateTime? deleteAnchorDate;
 
   static Future<TaskEditorResult?> show(
     BuildContext context, {
@@ -59,6 +90,8 @@ class TaskEditorSheet extends StatefulWidget {
     TaskItemModel? existingTask,
     TaskPriority? initialPriority,
     DateTime? initialDue,
+    bool startInEditMode = false,
+    DateTime? deleteAnchorDate,
   }) {
     return showModalBottomSheet<TaskEditorResult>(
       context: context,
@@ -70,8 +103,105 @@ class TaskEditorSheet extends StatefulWidget {
         existingTask: existingTask,
         initialPriority: initialPriority,
         initialDue: initialDue,
+        startInEditMode: startInEditMode,
+        deleteAnchorDate: deleteAnchorDate,
       ),
     );
+  }
+
+  /// Applies a [TaskEditorResult] (update, move, or delete) for an existing
+  /// task on [controller] and shows consistent feedback snackbars.
+  static Future<void> applyExistingResult(
+    BuildContext context,
+    TasksController controller, {
+    required TaskItemModel existing,
+    required TaskEditorResult result,
+  }) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = AppLocalizations.of(context);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+
+    if (result.isDeleted) {
+      if (existing.hasRepeat && result.recurringDeleteScope != null) {
+        final now = DateTime.now();
+        final anchor = result.deleteAnchorDate ??
+            (existing.due != null && !existing.isRecurringCompletedToday(now)
+                ? existing.due!
+                : DateTime(now.year, now.month, now.day));
+        switch (result.recurringDeleteScope!) {
+          case RecurringDeleteScope.thisOnly:
+            await controller.deleteRecurringTask(
+              existing,
+              anchorDate: anchor,
+              mode: 'thisOnly',
+            );
+            messenger?.showSnackBar(
+              SnackBar(
+                content: Text(
+                  l10n.homeSkippedDate(
+                    DateFormat('EEE, d MMM', localeTag).format(anchor),
+                  ),
+                ),
+              ),
+            );
+            return;
+          case RecurringDeleteScope.thisAndFollowing:
+            await controller.deleteRecurringTask(
+              existing,
+              anchorDate: anchor,
+              mode: 'thisAndFollowing',
+            );
+            messenger?.showSnackBar(
+              SnackBar(content: Text(l10n.homeStoppedRepeating)),
+            );
+            return;
+          case RecurringDeleteScope.allIncludingPrevious:
+            await controller.deleteTask(existing);
+            messenger?.showSnackBar(
+              SnackBar(content: Text(l10n.homeDeletedTask(existing.title))),
+            );
+            return;
+        }
+      }
+
+      await controller.deleteTask(existing);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.homeDeletedTask(existing.title))),
+      );
+      return;
+    }
+
+    final updated = existing.copyWith(
+      title: result.title,
+      notes: result.notes,
+      priority: result.priority,
+      due: result.due,
+      clearDue: result.due == null,
+      dueTime: result.dueTime,
+      clearDueTime: result.due == null || result.dueTime == null,
+      repeatDays: result.repeatDays,
+      recurrence: result.recurrence,
+      clearRecurrence: result.recurrence == null,
+      isStarred: result.isStarred,
+      remindBeforeMinutes: result.remindBeforeMinutes,
+    );
+    if (result.taskListId != existing.taskListId) {
+      final targetList = controller.taskLists
+          .where((l) => l.id == result.taskListId)
+          .firstOrNull;
+      final moved = await controller.moveTaskToList(
+        existing,
+        targetListId: result.taskListId,
+        updatedValues: updated,
+      );
+      if (moved != null && targetList != null) {
+        messenger?.showSnackBar(
+          SnackBar(content: Text(l10n.homeMovedToList(targetList.title))),
+        );
+      }
+    } else {
+      await controller.updateTask(updated);
+    }
   }
 
   @override
@@ -96,6 +226,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   int _repeatCompletedCount = 0;
   late bool _isStarred;
   late int _remindBeforeMinutes;
+  late bool _isViewMode;
 
   static const _weekdayButtons = [
     (day: 1, label: 'M'),
@@ -120,9 +251,16 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   @override
   void initState() {
     super.initState();
+    _titleController = TextEditingController();
+    _notesController = TextEditingController();
+    _isViewMode = widget.existingTask != null && !widget.startInEditMode;
+    _initFieldsFromTask();
+  }
+
+  void _initFieldsFromTask() {
     final task = widget.existingTask;
-    _titleController = TextEditingController(text: task?.title ?? '');
-    _notesController = TextEditingController(text: task?.notes ?? '');
+    _titleController.text = task?.title ?? '';
+    _notesController.text = task?.notes ?? '';
     _priority = task?.priority ?? widget.initialPriority ?? TaskPriority.none;
     _selectedListId = task?.taskListId ?? widget.initialListId;
     _dueDate = task?.due ?? widget.initialDue;
@@ -132,7 +270,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
       _repeatFrequency = existingRec.frequency;
       _repeatInterval = existingRec.safeInterval;
       _repeatDays = List<int>.from(existingRec.normalizedDays);
-      _repeatDayOfMonth = existingRec.dayOfMonth ?? (task?.due?.day ?? DateTime.now().day);
+      _repeatDayOfMonth =
+          existingRec.dayOfMonth ?? (task?.due?.day ?? DateTime.now().day);
       _repeatStartDate = existingRec.startDate ?? task?.due;
       _repeatEndType = existingRec.endType;
       _repeatEndDate = existingRec.endDate;
@@ -150,6 +289,71 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     }
     _isStarred = task?.isStarred ?? false;
     _remindBeforeMinutes = task?.remindBeforeMinutes ?? 60;
+  }
+
+  void _enterEditMode() {
+    setState(() => _isViewMode = false);
+  }
+
+  void _exitEditMode() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _initFieldsFromTask();
+      _isViewMode = true;
+    });
+  }
+
+  Future<void> _handleDelete() async {
+    final task = widget.existingTask;
+    if (task == null) return;
+
+    if (task.hasRepeat) {
+      final now = DateTime.now();
+      final anchor = widget.deleteAnchorDate ??
+          (task.due != null && !task.isRecurringCompletedToday(now)
+              ? task.due!
+              : DateTime(now.year, now.month, now.day));
+      final scope = await showRecurringDeleteDialog(
+        context,
+        taskTitle: task.title,
+        anchorDate: anchor,
+      );
+      if (scope == null || !mounted) return;
+      Navigator.of(context).pop(
+        TaskEditorResult.deleted(
+          recurringDeleteScope: scope,
+          deleteAnchorDate: anchor,
+        ),
+      );
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.taskViewDeleteTitle),
+        content: Text(l10n.taskViewDeleteMessage(task.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      Navigator.of(context).pop(const TaskEditorResult.deleted());
+    }
   }
 
   TaskRecurrence? _buildRecurrence() {
@@ -322,6 +526,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     );
   }
 
+  String _windowLabel(int minutes, AppLocalizations l10n) {
+    if (minutes <= 0) return l10n.taskEditorWindowAlways;
+    for (final preset in _windowPresets) {
+      if (preset.minutes == minutes) return preset.label;
+    }
+    return '${minutes}m';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -329,7 +541,426 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: _isViewMode && widget.existingTask != null
+          ? _buildViewMode(
+              context,
+              theme,
+              palette,
+              l10n,
+              widget.existingTask!,
+            )
+          : _buildEditMode(context, theme, palette, l10n, bottomInset),
+    );
+  }
+
+  Widget _buildViewMode(
+    BuildContext context,
+    ThemeData theme,
+    AppPalette palette,
+    AppLocalizations l10n,
+    TaskItemModel task,
+  ) {
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final isVisuallyCompleted =
+        task.isCompleted || task.isRecurringCompletedToday();
+    final cleanNotes = LinkAndTagUtils.stripLinks(task.notes);
+    final hasLinks = LinkAndTagUtils.extractLinks(task.notes).isNotEmpty ||
+        LinkAndTagUtils.extractUrls(task.notes).isNotEmpty;
+    final tags = LinkAndTagUtils.extractTags('${task.title} ${task.notes}');
+    final matchingList = widget.taskLists
+        .where((l) => l.id == task.taskListId)
+        .firstOrNull;
+
+    final statusColor = isVisuallyCompleted
+        ? palette.success
+        : task.isOverdue
+            ? palette.danger
+            : palette.accent;
+    final statusIcon = isVisuallyCompleted
+        ? Icons.check_circle_rounded
+        : task.isOverdue
+            ? Icons.schedule_rounded
+            : Icons.radio_button_unchecked_rounded;
+    final statusLabel = isVisuallyCompleted
+        ? l10n.taskViewStatusCompleted
+        : task.isOverdue
+            ? l10n.taskViewStatusOverdue
+            : l10n.taskViewStatusActive;
+
+    final detailRows = <Widget>[];
+    if (matchingList != null && widget.taskLists.length > 1) {
+      detailRows.add(
+        _ViewDetailRow(
+          icon: Icons.folder_outlined,
+          label: l10n.taskEditorListLabel,
+          value: matchingList.title,
+        ),
+      );
+    }
+    if (task.due != null) {
+      final dateText = DateFormat('EEE, d MMM yyyy', localeTag).format(
+        task.due!,
+      );
+      final dueDisplay =
+          task.hasDueTime ? '$dateText · ${task.dueTime}' : dateText;
+      final reminderHint = task.hasDueTime
+          ? l10n.taskEditorReminderSet(task.dueTime!)
+          : l10n.taskEditorReminderDefault;
+      detailRows.add(
+        _ViewDetailRow(
+          icon: Icons.calendar_today_outlined,
+          iconColor: task.isOverdue ? palette.danger : palette.accent,
+          label: l10n.taskViewDueLabel,
+          value: dueDisplay,
+          valueColor: task.isOverdue ? palette.danger : null,
+          subtitle: reminderHint,
+        ),
+      );
+    }
+    if (task.hasRepeat) {
+      detailRows.add(
+        _ViewDetailRow(
+          icon: Icons.repeat_rounded,
+          iconColor: palette.accent,
+          label: l10n.taskViewRepeatLabel,
+          value: task.repeatLabel,
+        ),
+      );
+    }
+    if (task.isStarred) {
+      detailRows.add(
+        _ViewDetailRow(
+          icon: Icons.star_rounded,
+          iconColor: const Color(0xFFF59E0B),
+          label: l10n.taskViewFocusPinLabel,
+          value: _windowLabel(task.remindBeforeMinutes, l10n),
+          subtitle: l10n.taskEditorStarredSubtitle,
+        ),
+      );
+    }
+
+    return Column(
+      key: const ValueKey('task_view_mode'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        Center(
+          child: Container(
+            width: 34,
+            height: 4,
+            decoration: BoxDecoration(
+              color: palette.hairline,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _ViewBadge(
+                icon: statusIcon,
+                label: statusLabel,
+                color: statusColor,
+              ),
+              if (task.priority != TaskPriority.none)
+                _ViewBadge(
+                  dotColor: task.priority.color,
+                  label: task.priority.label,
+                  color: task.priority.color,
+                ),
+              if (task.isStarred)
+                _ViewBadge(
+                  icon: Icons.star_rounded,
+                  label: l10n.homeStarredChip,
+                  color: const Color(0xFFF59E0B),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SelectableText(
+            task.title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              decoration:
+                  isVisuallyCompleted ? TextDecoration.lineThrough : null,
+              color: isVisuallyCompleted
+                  ? palette.textSecondary
+                  : palette.textPrimary,
+            ),
+          ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: tags
+                  .map(
+                    (tag) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: palette.hairline),
+                      ),
+                      child: Text(
+                        '#$tag',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (cleanNotes.isNotEmpty || hasLinks) ...[
+            const SizedBox(height: 16),
+            Text(
+              l10n.taskViewNotesLabel.toUpperCase(),
+              style: theme.textTheme.labelSmall?.copyWith(
+                letterSpacing: 0.6,
+                color: palette.textMuted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: context.shape.cardDecoration(
+                palette,
+                radiusOverride: context.shape.cardRadius.clamp(6, 16),
+                colorOverride: palette.surfaceSubtle,
+                showShadow: false,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (cleanNotes.isNotEmpty)
+                    SelectableText(
+                      cleanNotes,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.5,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                  if (cleanNotes.isNotEmpty && hasLinks)
+                    const SizedBox(height: 10),
+                  if (hasLinks) EntityLinksBar(text: task.notes),
+                ],
+              ),
+            ),
+          ],
+          if (detailRows.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Container(
+              decoration: context.shape.cardDecoration(
+                palette,
+                radiusOverride: context.shape.cardRadius.clamp(6, 16),
+                colorOverride: palette.surfaceSubtle,
+                showShadow: false,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < detailRows.length; i++) ...[
+                    detailRows[i],
+                    if (i < detailRows.length - 1)
+                      Divider(
+                        height: 1,
+                        indent: 44,
+                        endIndent: 14,
+                        color: palette.hairline,
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (task.subtasks.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Text(
+                  l10n.taskTileSubtasksTooltip.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    letterSpacing: 0.6,
+                    color: palette.textMuted,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${task.completedSubtaskCount}/${task.subtasks.length}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: palette.accent,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: context.shape.cardDecoration(
+                palette,
+                radiusOverride: context.shape.cardRadius.clamp(6, 16),
+                colorOverride: palette.surfaceSubtle,
+                showShadow: false,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < task.subtasks.length; i++) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              task.subtasks[i].isCompleted
+                                  ? Icons.check_circle_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 16,
+                              color: task.subtasks[i].isCompleted
+                                  ? palette.success
+                                  : palette.textMuted,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              task.subtasks[i].title,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                decoration: task.subtasks[i].isCompleted
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                color: task.subtasks[i].isCompleted
+                                    ? palette.textMuted
+                                    : palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (i < task.subtasks.length - 1)
+                      Divider(height: 1, color: palette.hairline),
+                  ],
+                ],
+              ),
+            ),
+          ],
+              ],
+            ),
+          ),
+        ),
+        Divider(height: 1, color: palette.hairline),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: _buildViewActionTabs(context, theme, palette, l10n),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildViewActionTabs(
+    BuildContext context,
+    ThemeData theme,
+    AppPalette palette,
+    AppLocalizations l10n,
+  ) {
+    final outerRadius = context.shape.inputRadius.clamp(8.0, 16.0);
+    final innerRadius = (outerRadius - 3.0).clamp(6.0, 13.0);
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: palette.surfaceSubtle,
+        borderRadius: context.shape.borderRadiusOf(outerRadius),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _ViewActionTab(
+              key: const ValueKey('task_view_tab_edit'),
+              icon: Icons.edit_outlined,
+              label: l10n.taskViewEdit,
+              color: palette.accent,
+              highlighted: true,
+              radius: innerRadius,
+              onTap: _enterEditMode,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _ViewActionTab(
+              key: const ValueKey('task_view_tab_delete'),
+              icon: Icons.delete_outline_rounded,
+              label: l10n.commonDelete,
+              color: palette.danger,
+              highlighted: false,
+              radius: innerRadius,
+              onTap: _handleDelete,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _ViewActionTab(
+              key: const ValueKey('task_view_tab_close'),
+              icon: Icons.close_rounded,
+              label: l10n.commonClose,
+              color: palette.textSecondary,
+              highlighted: false,
+              radius: innerRadius,
+              onTap: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditMode(
+    BuildContext context,
+    ThemeData theme,
+    AppPalette palette,
+    AppLocalizations l10n,
+    double bottomInset,
+  ) {
     return SingleChildScrollView(
+      key: const ValueKey('task_edit_mode'),
       padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -346,9 +977,40 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
           ),
           const SizedBox(height: 18),
-          Text(
-            _isEditing ? l10n.taskEditorEditTitle : l10n.taskEditorNewTitle,
-            style: theme.textTheme.titleLarge,
+          Row(
+            children: [
+              if (_isEditing && !widget.startInEditMode) ...[
+                IconButton(
+                  key: const ValueKey('task_edit_back_to_view'),
+                  tooltip: l10n.commonCancel,
+                  onPressed: _exitEditMode,
+                  style: IconButton.styleFrom(
+                    backgroundColor: palette.surfaceSubtle,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(color: palette.hairline),
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    minimumSize: const Size(34, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 18,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(
+                  _isEditing
+                      ? l10n.taskEditorEditTitle
+                      : l10n.taskEditorNewTitle,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           TextField(
@@ -1230,6 +1892,196 @@ class _QuickChip extends StatelessWidget {
             fontSize: 11,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? palette.accent : palette.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewBadge extends StatelessWidget {
+  const _ViewBadge({
+    this.icon,
+    this.dotColor,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData? icon;
+  final Color? dotColor;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: palette.isDark ? 0.16 : 0.11),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: color.withValues(alpha: palette.isDark ? 0.32 : 0.24),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 5),
+          ] else if (dotColor != null) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewDetailRow extends StatelessWidget {
+  const _ViewDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.subtitle,
+    this.iconColor,
+    this.valueColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? subtitle;
+  final Color? iconColor;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon,
+              size: 18,
+              color: iconColor ?? palette.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: palette.textMuted,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: valueColor ?? palette.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewActionTab extends StatelessWidget {
+  const _ViewActionTab({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.highlighted,
+    required this.radius,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool highlighted;
+  final double radius;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final borderRadius = context.shape.borderRadiusOf(radius);
+    return Material(
+      color: highlighted ? palette.surface : Colors.transparent,
+      borderRadius: borderRadius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            border: highlighted ? Border.all(color: palette.hairline) : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

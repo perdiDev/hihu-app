@@ -205,30 +205,13 @@ Future<void> openEntityLink(BuildContext context, EntityLink link) async {
     initialListId: match.taskListId,
     existingTask: match,
   );
-  if (result == null) return;
-  final updated = match.copyWith(
-    title: result.title,
-    notes: result.notes,
-    priority: result.priority,
-    due: result.due,
-    clearDue: result.due == null,
-    dueTime: result.dueTime,
-    clearDueTime: result.due == null || result.dueTime == null,
-    repeatDays: result.repeatDays,
-    recurrence: result.recurrence,
-    clearRecurrence: result.recurrence == null,
-    isStarred: result.isStarred,
-    remindBeforeMinutes: result.remindBeforeMinutes,
+  if (result == null || !context.mounted) return;
+  await TaskEditorSheet.applyExistingResult(
+    context,
+    tasksController,
+    existing: match,
+    result: result,
   );
-  if (result.taskListId != match.taskListId) {
-    await tasksController.moveTaskToList(
-      match,
-      targetListId: result.taskListId,
-      updatedValues: updated,
-    );
-  } else {
-    await tasksController.updateTask(updated);
-  }
 }
 
 /// Modal picker to choose a Note or Task to link via `[[note:id|title]]` /

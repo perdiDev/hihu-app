@@ -51,31 +51,15 @@ class DashboardTodosSection extends StatelessWidget {
       taskLists: controller.taskLists,
       initialListId: existing.taskListId,
       existingTask: existing,
+      deleteAnchorDate: selectedDate,
     );
-    if (result == null) return;
-    final updated = existing.copyWith(
-      title: result.title,
-      notes: result.notes,
-      priority: result.priority,
-      due: result.due,
-      clearDue: result.due == null,
-      dueTime: result.dueTime,
-      clearDueTime: result.due == null || result.dueTime == null,
-      repeatDays: result.repeatDays,
-      recurrence: result.recurrence,
-      clearRecurrence: result.recurrence == null,
-      isStarred: result.isStarred,
-      remindBeforeMinutes: result.remindBeforeMinutes,
+    if (result == null || !context.mounted) return;
+    await TaskEditorSheet.applyExistingResult(
+      context,
+      controller,
+      existing: existing,
+      result: result,
     );
-    if (result.taskListId != existing.taskListId) {
-      await controller.moveTaskToList(
-        existing,
-        targetListId: result.taskListId,
-        updatedValues: updated,
-      );
-    } else {
-      await controller.updateTask(updated);
-    }
   }
 
   @override

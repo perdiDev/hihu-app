@@ -1419,6 +1419,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskEditorRepeatOccurrenceMany => 'occurrences';
 
   @override
+  String get taskViewEdit => 'Edit';
+
+  @override
+  String get taskViewStatusCompleted => 'Completed';
+
+  @override
+  String get taskViewStatusOverdue => 'Overdue';
+
+  @override
+  String get taskViewStatusActive => 'Active';
+
+  @override
+  String get taskViewNotesLabel => 'Notes';
+
+  @override
+  String get taskViewDueLabel => 'Due';
+
+  @override
+  String get taskViewRepeatLabel => 'Repeat';
+
+  @override
+  String get taskViewPriorityLabel => 'Priority';
+
+  @override
+  String get taskViewFocusPinLabel => 'Focus Pin';
+
+  @override
+  String get taskViewDeleteTitle => 'Delete task?';
+
+  @override
+  String taskViewDeleteMessage(String title) {
+    return '\"$title\" will be permanently deleted.';
+  }
+
+  @override
   String get alarmSettingsTitle => 'Alarms & reminders';
 
   @override
