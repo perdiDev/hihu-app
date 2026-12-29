@@ -27,10 +27,14 @@ class PendingMutation {
   final DateTime updatedAt;
 
   Map<String, Object?> decodePayload() {
-    final decoded = jsonDecode(payloadJson);
-    if (decoded is Map<String, Object?>) return decoded;
-    if (decoded is Map) {
-      return decoded.map((k, v) => MapEntry(k.toString(), v));
+    try {
+      final decoded = jsonDecode(payloadJson);
+      if (decoded is Map<String, Object?>) return decoded;
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {
+      // Return empty payload if the persisted JSON row is corrupted.
     }
     return const <String, Object?>{};
   }
