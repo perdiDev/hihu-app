@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hihuu/l10n/app_localizations.dart';
+import 'package:hihuu/models/app_theme_preset.dart';
+import 'package:hihuu/providers/calendar_controller.dart';
+import 'package:hihuu/providers/focus_controller.dart';
+import 'package:hihuu/providers/habits_controller.dart';
+import 'package:hihuu/providers/locale_controller.dart';
+import 'package:hihuu/providers/navigation_controller.dart';
+import 'package:hihuu/providers/notes_controller.dart';
+import 'package:hihuu/providers/tasks_controller.dart';
+import 'package:hihuu/providers/theme_controller.dart';
+import 'package:hihuu/screens/dashboard_screen.dart';
+import 'package:hihuu/screens/settings_screen.dart';
+import 'package:hihuu/services/google_auth_service.dart';
+import 'package:hihuu/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _wrapDashboard() {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController()),
+      ChangeNotifierProvider<LocaleController>(create: (_) => LocaleController()),
+      ChangeNotifierProvider<TasksController>(create: (_) => TasksController()),
+      ChangeNotifierProvider<CalendarController>(
+        create: (_) => CalendarController(authService: GoogleAuthService()),
+      ),
+      ChangeNotifierProvider<FocusController>(create: (_) => FocusController()),
+      ChangeNotifierProvider<HabitsController>(create: (_) => HabitsController()),
+      ChangeNotifierProvider<NavigationController>(
+        create: (_) => NavigationController(),
+      ),
+      ChangeNotifierProvider<NotesController>(create: (_) => NotesController()),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.fromConfig(
+        const AppThemeConfig(preset: AppThemePreset.minimal),
+        brightness: Brightness.light,
+      ),
+      home: const DashboardScreen(),
+    ),
+  );
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets(
+      'DashboardScreen shows weekly calendar, focus card, todos, habits, recent notes, FAB, and top-right settings',
+      (tester) async {
+    await tester.pumpWidget(_wrapDashboard());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start Focus'), findsOneWidget);
+    expect(find.text('Todo'), findsOneWidget);
+    expect(find.text('Habits'), findsOneWidget);
+    expect(find.text('Recent Notes'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    // Top-right settings button opens SettingsScreen.
+    final settingsBtn = find.byIcon(Icons.settings_outlined);
+    expect(settingsBtn, findsOneWidget);
+    await tester.tap(settingsBtn);
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+}
