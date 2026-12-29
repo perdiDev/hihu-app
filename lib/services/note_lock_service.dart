@@ -335,8 +335,17 @@ class NoteLockService {
       return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
     }
 
-    final salt = base64Url.decode(saltB64);
-    final expectedHash = base64Url.decode(hashB64);
+    final Uint8List salt;
+    final Uint8List expectedHash;
+    try {
+      salt = base64Url.decode(saltB64);
+      expectedHash = base64Url.decode(hashB64);
+    } on FormatException {
+      return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+    }
+    if (salt.isEmpty || expectedHash.isEmpty) {
+      return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+    }
     final actualHash = _pbkdf2HmacSha256(
       utf8.encode(pin.trim()),
       salt,
