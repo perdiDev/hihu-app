@@ -3,6 +3,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/calendar_event_model.dart';
 import '../models/focus_session_model.dart';
+import '../models/habit_log_model.dart';
+import '../models/habit_model.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
@@ -16,6 +18,7 @@ part 'database/session_dao.dart';
 part 'database/tasks_dao.dart';
 part 'database/calendar_dao.dart';
 part 'database/notes_and_focus_dao.dart';
+part 'database/habits_dao.dart';
 part 'database/pending_mutations_dao.dart';
 
 /// Singleton local SQLite database for offline-first session, task, calendar,
@@ -43,7 +46,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   final DatabaseFactory? _factory;
   final String? _customPath;

@@ -137,6 +137,38 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
     )
   ''');
 
+  batch.execute('''
+    CREATE TABLE habits (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      icon_key TEXT NOT NULL DEFAULT 'check',
+      color_hex TEXT NOT NULL DEFAULT '#4F7CAC',
+      frequency TEXT NOT NULL DEFAULT 'daily',
+      target_days_json TEXT NOT NULL DEFAULT '[1,2,3,4,5,6,7]',
+      target_count INTEGER NOT NULL DEFAULT 1,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE habit_logs (
+      id TEXT PRIMARY KEY,
+      habit_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      date_key TEXT NOT NULL,
+      completed_count INTEGER NOT NULL DEFAULT 0,
+      is_completed INTEGER NOT NULL DEFAULT 0,
+      completed_at TEXT,
+      note TEXT NOT NULL DEFAULT '',
+      FOREIGN KEY (habit_id) REFERENCES habits(id) ON DELETE CASCADE
+    )
+  ''');
+
   // Indexes tuned for startup reads, list switches, and month calendar queries.
   batch.execute(
     'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
@@ -164,6 +196,15 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
   );
   batch.execute(
     'CREATE INDEX idx_pending_mutations_user ON pending_mutations(user_id, id)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_habits_user ON habits(user_id, is_archived, sort_order)',
+  );
+  batch.execute(
+    'CREATE UNIQUE INDEX idx_habit_logs_habit_date ON habit_logs(habit_id, date_key)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_habit_logs_user_date ON habit_logs(user_id, date_key)',
   );
 
   await batch.commit(noResult: true);
@@ -233,6 +274,47 @@ Future<void> _upgradeAppDatabaseSchema(
     ''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_pending_mutations_user ON pending_mutations(user_id, id)',
+    );
+  }
+  if (oldVersion < 6) {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS habits (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        icon_key TEXT NOT NULL DEFAULT 'check',
+        color_hex TEXT NOT NULL DEFAULT '#4F7CAC',
+        frequency TEXT NOT NULL DEFAULT 'daily',
+        target_days_json TEXT NOT NULL DEFAULT '[1,2,3,4,5,6,7]',
+        target_count INTEGER NOT NULL DEFAULT 1,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS habit_logs (
+        id TEXT PRIMARY KEY,
+        habit_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        date_key TEXT NOT NULL,
+        completed_count INTEGER NOT NULL DEFAULT 0,
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT,
+        note TEXT NOT NULL DEFAULT '',
+        FOREIGN KEY (habit_id) REFERENCES habits(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_habits_user ON habits(user_id, is_archived, sort_order)',
+    );
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_logs_habit_date ON habit_logs(habit_id, date_key)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_habit_logs_user_date ON habit_logs(user_id, date_key)',
     );
   }
 }
