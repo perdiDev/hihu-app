@@ -109,6 +109,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Open the Locked vault tab; unlocked tabs stay accessible.
+      await tester.tap(find.text('Terkunci'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Notes Terkunci'), findsOneWidget);
       expect(find.text('Buka dengan PIN'), findsOneWidget);
 

@@ -517,7 +517,10 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   label: Text(
                     _dueDate == null
                         ? l10n.taskEditorNoDate
-                        : DateFormat('EEE, d MMM').format(_dueDate!),
+                        : DateFormat(
+                            'EEE, d MMM',
+                            Localizations.localeOf(context).toLanguageTag(),
+                          ).format(_dueDate!),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -988,9 +991,16 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       icon: const Icon(Icons.event_rounded, size: 15),
                       label: Text(
                         _repeatStartDate != null
-                            ? DateFormat('MMM d, y').format(_repeatStartDate!)
+                            ? DateFormat(
+                                'MMM d, y',
+                                Localizations.localeOf(context).toLanguageTag(),
+                              ).format(_repeatStartDate!)
                             : (_dueDate != null
-                                ? DateFormat('MMM d, y').format(_dueDate!)
+                                ? DateFormat(
+                                    'MMM d, y',
+                                    Localizations.localeOf(context)
+                                        .toLanguageTag(),
+                                  ).format(_dueDate!)
                                 : l10n.taskEditorRepeatSetStart),
                         style: const TextStyle(fontSize: 12),
                       ),
@@ -1058,7 +1068,10 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       icon: const Icon(Icons.event_busy_rounded, size: 15),
                       label: Text(
                         _repeatEndDate != null
-                            ? DateFormat('MMM d, y').format(_repeatEndDate!)
+                            ? DateFormat(
+                                'MMM d, y',
+                                Localizations.localeOf(context).toLanguageTag(),
+                              ).format(_repeatEndDate!)
                             : l10n.taskEditorRepeatPickEndDate,
                         style: const TextStyle(fontSize: 12),
                       ),

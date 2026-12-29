@@ -47,16 +47,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       description: l10n.onboardingSlide1Desc,
     ),
     _OnboardingSlideData(
-      icon: Icons.sticky_note_2_outlined,
-      accentHex: 0xFF10B981,
-      title: l10n.onboardingSlide2Title,
-      description: l10n.onboardingSlide2Desc,
+      icon: Icons.calendar_month_outlined,
+      accentHex: 0xFF0EA5E9,
+      title: l10n.onboardingSlide2NewTitle,
+      description: l10n.onboardingSlide2NewDesc,
     ),
     _OnboardingSlideData(
-      icon: Icons.timer_outlined,
+      icon: Icons.sticky_note_2_outlined,
+      accentHex: 0xFF10B981,
+      title: l10n.onboardingSlide3NewTitle,
+      description: l10n.onboardingSlide3NewDesc,
+    ),
+    _OnboardingSlideData(
+      icon: Icons.shield_outlined,
       accentHex: 0xFFF97316,
-      title: l10n.onboardingSlide3Title,
-      description: l10n.onboardingSlide3Desc,
+      title: l10n.onboardingSlide4Title,
+      description: l10n.onboardingSlide4Desc,
     ),
   ];
 

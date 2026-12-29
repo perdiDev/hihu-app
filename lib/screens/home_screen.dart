@@ -55,6 +55,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _insertQuickToken(String token) {
+    final current = _quickAddController.text;
+    final trimmedRight = current.trimRight();
+    final updated = trimmedRight.isEmpty ? '$token ' : '$trimmedRight $token ';
+    _quickAddController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: updated.length),
+    );
+    setState(() {});
+  }
+
   Future<void> _openEditor(
     TasksController controller, {
     TaskItemModel? existing,
@@ -1150,6 +1161,55 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (_quickAddController.text.trim().isEmpty ||
+                          !preview.hasMetadata) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final token in <String>[
+                                  l10n.homeQuickChipToday,
+                                  l10n.homeQuickChipTomorrow,
+                                  '14:00',
+                                  '!p1',
+                                  '!p2',
+                                  '!star',
+                                  l10n.homeQuickChipTag,
+                                ]) ...[
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => _insertQuickToken(token),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: palette.surfaceSubtle,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: palette.hairline,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        token,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: palette.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       if (preview.hasMetadata) ...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
