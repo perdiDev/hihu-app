@@ -9,12 +9,14 @@ class BackendUserProfile {
     required this.id,
     required this.email,
     this.displayName,
+    this.nickname,
     this.photoUrl,
   });
 
   final String id;
   final String email;
   final String? displayName;
+  final String? nickname;
   final String? photoUrl;
 
   factory BackendUserProfile.fromJson(Map<String, Object?> json) {
@@ -22,6 +24,7 @@ class BackendUserProfile {
       id: json['id'] as String? ?? '',
       email: json['email'] as String? ?? '',
       displayName: json['displayName'] as String?,
+      nickname: json['nickname'] as String?,
       photoUrl: json['photoUrl'] as String?,
     );
   }
@@ -423,6 +426,21 @@ class BackendAuthClient {
     return BackendMeResult.fromJson(json);
   }
 
+  Future<BackendUserProfile> updateNickname({
+    required String sessionToken,
+    required String? nickname,
+  }) async {
+    final json = await _sendJson(
+      method: 'PATCH',
+      path: '/v1/auth/me',
+      sessionToken: sessionToken,
+      body: {'nickname': nickname},
+      retryable: true,
+    );
+    final userMap = _asStringKeyMap(json['user']) ?? const {};
+    return BackendUserProfile.fromJson(userMap);
+  }
+
   Future<List<BackendSessionInfo>> listSessions({
     required String sessionToken,
   }) async {
@@ -633,6 +651,7 @@ class BackendAuthClient {
       final Future<http.Response> future = switch (method) {
         'GET' => _httpClient.get(uri, headers: headers),
         'PUT' => _httpClient.put(uri, headers: headers, body: encodedBody),
+        'PATCH' => _httpClient.patch(uri, headers: headers, body: encodedBody),
         'DELETE' => _httpClient.delete(uri, headers: headers),
         _ => _httpClient.post(uri, headers: headers, body: encodedBody),
       };

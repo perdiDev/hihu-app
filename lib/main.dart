@@ -11,6 +11,7 @@ import 'providers/focus_controller.dart';
 import 'providers/habits_controller.dart';
 import 'providers/locale_controller.dart';
 import 'providers/navigation_controller.dart';
+import 'providers/nickname_controller.dart';
 import 'providers/notes_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
@@ -53,6 +54,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final HabitsController _habitsController;
   late final NavigationController _navigationController;
   late final LocaleController _localeController;
+  late final NicknameController _nicknameController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
@@ -80,6 +82,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _habitsController = HabitsController();
     _navigationController = NavigationController()..load();
     _localeController = LocaleController()..load();
+    _nicknameController = NicknameController(authService: _authService)..load();
     _themeController = ThemeController()..load();
     _controller.addListener(_syncNotesSession);
     _controller.initialize().then((_) async {
@@ -377,6 +380,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     if (_wasSignedIn && !isSignedIn) {
       _hasSeenOnboarding = false;
       unawaited(OnboardingScreen.reset());
+      unawaited(_nicknameController.resetForSignOut());
     }
     _wasSignedIn = isSignedIn;
 
@@ -416,6 +420,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _habitsController.dispose();
     _navigationController.dispose();
     _localeController.dispose();
+    _nicknameController.dispose();
     _themeController.dispose();
     super.dispose();
   }
@@ -442,6 +447,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<LocaleController>.value(
           value: _localeController,
+        ),
+        ChangeNotifierProvider<NicknameController>.value(
+          value: _nicknameController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,

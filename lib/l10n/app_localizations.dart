@@ -2705,6 +2705,66 @@ abstract class AppLocalizations {
   /// **'\"{title}\" will be permanently deleted.'**
   String taskViewDeleteMessage(String title);
 
+  /// No description provided for @nicknamePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we call you?'**
+  String get nicknamePromptTitle;
+
+  /// No description provided for @nicknamePromptSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll use your nickname for fresh daily greetings every time you open the app.'**
+  String get nicknamePromptSubtitle;
+
+  /// No description provided for @nicknameEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get nicknameEditTitle;
+
+  /// No description provided for @nicknameEditSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for your daily greeting on the Home screen.'**
+  String get nicknameEditSubtitle;
+
+  /// No description provided for @nicknameInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your nickname'**
+  String get nicknameInputHint;
+
+  /// No description provided for @nicknameSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get nicknameSkip;
+
+  /// No description provided for @nicknameNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get nicknameNotSet;
+
+  /// No description provided for @nicknameSavedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname saved'**
+  String get nicknameSavedFeedback;
+
+  /// No description provided for @nicknameClearedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname removed'**
+  String get nicknameClearedFeedback;
+
+  /// No description provided for @nicknameUseSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Use \"{name}\"'**
+  String nicknameUseSuggestion(String name);
+
   /// No description provided for @alarmSettingsTitle.
   ///
   /// In en, this message translates to:

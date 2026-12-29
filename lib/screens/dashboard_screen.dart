@@ -5,9 +5,11 @@ import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
 import '../providers/habits_controller.dart';
+import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/daily_greeting.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/dashboard/dashboard_events_section.dart';
@@ -56,12 +58,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  String _greeting(AppLocalizations l10n) {
-    final hour = DateTime.now().hour;
-    if (hour < 11) return l10n.dashboardGreetingMorning;
-    if (hour < 15) return l10n.dashboardGreetingAfternoon;
-    if (hour < 19) return l10n.dashboardGreetingEvening;
-    return l10n.dashboardGreetingNight;
+  String _greeting(BuildContext context, String? nickname) {
+    final localeCode = Localizations.localeOf(context).languageCode;
+    return DailyGreeting.forDate(
+      localeCode: localeCode,
+      nickname: nickname,
+    );
   }
 
   void _toggleDial() {
@@ -190,25 +192,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final tasks = context.watch<TasksController>();
     final habits = context.watch<HabitsController>();
     final calendar = context.watch<CalendarController>();
+    final nicknameController = NicknameController.maybeOf(context);
 
     final todayLabel = DateFormat('EEEE, d MMM', locale).format(DateTime.now());
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
         titleSpacing: 16,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _greeting(l10n),
-              maxLines: 1,
+              _greeting(context, nicknameController?.nickname),
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                height: 1.2,
                 color: palette.textPrimary,
               ),
             ),
+            const SizedBox(height: 2),
             Text(
               todayLabel,
               style: theme.textTheme.bodySmall?.copyWith(

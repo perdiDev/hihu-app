@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/locale_controller.dart';
+import '../providers/nickname_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/font_picker_sheet.dart';
+import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
 import '../widgets/theme_preview_card.dart';
 import 'active_sessions_screen.dart';
@@ -107,6 +109,41 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _editNickname(
+    BuildContext context,
+    NicknameController nicknameController,
+    TasksController tasks,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final suggested = tasks.isLocalGuest
+        ? null
+        : NicknameController.suggestFromDisplayName(
+            tasks.user?.displayName ?? tasks.session?.displayName,
+          );
+    final result = await NicknamePromptSheet.show(
+      context,
+      initialNickname: nicknameController.nickname,
+      suggestedName: suggested,
+      isFirstTime: false,
+    );
+    if (result == null || !context.mounted) return;
+    await nicknameController.setNickname(
+      result.nickname,
+      markPromptedForUserId: tasks.currentUserId,
+      isLocalGuest: tasks.isLocalGuest,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.nickname.trim().isEmpty
+              ? l10n.nicknameClearedFeedback
+              : l10n.nicknameSavedFeedback,
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmSignOut(
     BuildContext context,
     TasksController tasks,
@@ -150,6 +187,7 @@ class SettingsScreen extends StatelessWidget {
     final tasks = context.watch<TasksController>();
     final calendar = context.watch<CalendarController>();
     final localeController = context.watch<LocaleController>();
+    final nicknameController = NicknameController.maybeOf(context);
     final themeController = context.watch<ThemeController>();
     final themeConfig = themeController.config;
     final user = tasks.user;
@@ -361,6 +399,17 @@ class SettingsScreen extends StatelessWidget {
           _SettingsSection(
             title: l10n.settingsGeneralSection,
             children: [
+              if (nicknameController != null)
+                _SettingsTile(
+                  icon: Icons.badge_outlined,
+                  iconTone: nicknameController.hasNickname
+                      ? _IconBadgeTone.accent
+                      : _IconBadgeTone.neutral,
+                  title: l10n.nicknameEditTitle,
+                  valueText: nicknameController.nickname ?? l10n.nicknameNotSet,
+                  onTap: () =>
+                      _editNickname(context, nicknameController, tasks),
+                ),
               _SettingsTile(
                 icon: Icons.language_rounded,
                 title: l10n.languageTitle,

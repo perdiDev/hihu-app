@@ -1461,6 +1461,40 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get nicknamePromptTitle => 'Panggil kamu siapa nih?';
+
+  @override
+  String get nicknamePromptSubtitle =>
+      'Nama panggilanmu akan dipakai untuk ucapan baru setiap hari saat membuka aplikasi.';
+
+  @override
+  String get nicknameEditTitle => 'Nama panggilan';
+
+  @override
+  String get nicknameEditSubtitle =>
+      'Digunakan untuk ucapan harian di halaman Beranda.';
+
+  @override
+  String get nicknameInputHint => 'Masukkan nama panggilanmu';
+
+  @override
+  String get nicknameSkip => 'Lewati';
+
+  @override
+  String get nicknameNotSet => 'Belum diatur';
+
+  @override
+  String get nicknameSavedFeedback => 'Nama panggilan disimpan';
+
+  @override
+  String get nicknameClearedFeedback => 'Nama panggilan dihapus';
+
+  @override
+  String nicknameUseSuggestion(String name) {
+    return 'Pakai \"$name\"';
+  }
+
+  @override
   String get alarmSettingsTitle => 'Alarm & pengingat';
 
   @override

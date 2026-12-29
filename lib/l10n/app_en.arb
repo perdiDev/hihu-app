@@ -688,6 +688,20 @@
   "@taskViewDeleteMessage": {
     "placeholders": { "title": { "type": "String" } }
   },
+  "nicknamePromptTitle": "What should we call you?",
+  "nicknamePromptSubtitle": "We'll use your nickname for fresh daily greetings every time you open the app.",
+  "nicknameEditTitle": "Nickname",
+  "nicknameEditSubtitle": "Used for your daily greeting on the Home screen.",
+  "nicknameInputHint": "Enter your nickname",
+  "nicknameSkip": "Skip",
+  "nicknameNotSet": "Not set",
+  "nicknameSavedFeedback": "Nickname saved",
+  "nicknameClearedFeedback": "Nickname removed",
+  "nicknameUseSuggestion": "Use \"{name}\"",
+  "@nicknameUseSuggestion": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+
   "alarmSettingsTitle": "Alarms & reminders",
   "alarmTaskAlarms": "Task alarms",
   "alarmUpcomingScheduled": "{count} upcoming scheduled",

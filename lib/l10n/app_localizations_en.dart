@@ -1454,6 +1454,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nicknamePromptTitle => 'What should we call you?';
+
+  @override
+  String get nicknamePromptSubtitle =>
+      'We\'ll use your nickname for fresh daily greetings every time you open the app.';
+
+  @override
+  String get nicknameEditTitle => 'Nickname';
+
+  @override
+  String get nicknameEditSubtitle =>
+      'Used for your daily greeting on the Home screen.';
+
+  @override
+  String get nicknameInputHint => 'Enter your nickname';
+
+  @override
+  String get nicknameSkip => 'Skip';
+
+  @override
+  String get nicknameNotSet => 'Not set';
+
+  @override
+  String get nicknameSavedFeedback => 'Nickname saved';
+
+  @override
+  String get nicknameClearedFeedback => 'Nickname removed';
+
+  @override
+  String nicknameUseSuggestion(String name) {
+    return 'Use \"$name\"';
+  }
+
+  @override
   String get alarmSettingsTitle => 'Alarms & reminders';
 
   @override

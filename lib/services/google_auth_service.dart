@@ -648,6 +648,37 @@ class GoogleAuthService {
     return (backend: backend, token: sessionToken);
   }
 
+  Future<({bool fetched, String? nickname})> fetchRemoteNickname() async {
+    final backend = _backendClient;
+    if (backend == null) return (fetched: false, nickname: null);
+    final sessionToken = await _readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) {
+      return (fetched: false, nickname: null);
+    }
+    try {
+      final me = await backend.getMe(sessionToken: sessionToken);
+      return (fetched: true, nickname: me.user.nickname);
+    } catch (_) {
+      return (fetched: false, nickname: null);
+    }
+  }
+
+  Future<bool> updateRemoteNickname(String? nickname) async {
+    final backend = _backendClient;
+    if (backend == null) return false;
+    final sessionToken = await _readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) return false;
+    try {
+      await backend.updateNickname(
+        sessionToken: sessionToken,
+        nickname: nickname,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<CloudBackupMetadata?> getCloudBackupMetadata() async {
     final auth = await _requireBackendAuth();
     return auth.backend.getBackupMetadata(sessionToken: auth.token);

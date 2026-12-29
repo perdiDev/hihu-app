@@ -8,10 +8,12 @@ import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
 import '../providers/habits_controller.dart';
 import '../providers/navigation_controller.dart';
+import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
+import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
@@ -49,6 +51,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   late AppNavTab _currentTab;
+  bool _nicknamePromptInFlight = false;
 
   static _NavItemData _itemFor(AppNavTab tab, AppLocalizations l10n) {
     return switch (tab) {
@@ -154,10 +157,76 @@ class _MainShellState extends State<MainShell> {
     _initializeTabDependencies(tab);
   }
 
+  Future<void> _maybeShowFirstTimeNicknamePrompt() async {
+    if (!mounted) return;
+    final tasks = context.read<TasksController>();
+    final nicknameController = NicknameController.maybeOf(
+      context,
+      listen: false,
+    );
+    final userId = tasks.currentUserId;
+    if (nicknameController == null ||
+        !nicknameController.shouldPromptFor(
+          userId,
+          isLocalGuest: tasks.isLocalGuest,
+        )) {
+      _nicknamePromptInFlight = false;
+      return;
+    }
+
+    final displayName = tasks.user?.displayName ?? tasks.session?.displayName;
+    final suggested = tasks.isLocalGuest
+        ? null
+        : NicknameController.suggestFromDisplayName(displayName);
+
+    try {
+      final result = await NicknamePromptSheet.show(
+        context,
+        suggestedName: suggested,
+        isFirstTime: true,
+      );
+      if (!mounted) return;
+      if (result != null && result.nickname.trim().isNotEmpty) {
+        await nicknameController.setNickname(
+          result.nickname,
+          markPromptedForUserId: userId,
+          isLocalGuest: tasks.isLocalGuest,
+        );
+      } else if (userId != null) {
+        await nicknameController.markPrompted(userId);
+      }
+    } finally {
+      _nicknamePromptInFlight = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final navController = context.watch<NavigationController>();
+    final tasksController = context.watch<TasksController>();
+    final nicknameController = NicknameController.maybeOf(context);
+    final userId = tasksController.currentUserId;
+    final isLocalGuest = tasksController.isLocalGuest;
+    if (nicknameController != null &&
+        userId != null &&
+        nicknameController.needsRemoteSync(userId, isLocalGuest: isLocalGuest) &&
+        !nicknameController.isSyncingRemote) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        nicknameController.syncFromRemote(userId, isLocalGuest: isLocalGuest);
+      });
+    } else if (!_nicknamePromptInFlight &&
+        nicknameController != null &&
+        nicknameController.shouldPromptFor(
+          userId,
+          isLocalGuest: isLocalGuest,
+        )) {
+      _nicknamePromptInFlight = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _maybeShowFirstTimeNicknamePrompt();
+      });
+    }
     final visibleTabs = navController.visibleTabs;
     final items = visibleTabs.map((t) => _itemFor(t, l10n)).toList();
 
