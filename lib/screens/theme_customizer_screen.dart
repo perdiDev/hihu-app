@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
@@ -64,6 +65,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
     final themeController = context.watch<ThemeController>();
     final config = themeController.config;
     final isDark = theme.brightness == Brightness.dark;
@@ -72,12 +74,12 @@ class ThemeCustomizerScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: Text('Customize ${config.preset.name}'),
+        title: Text(l10n.themeCustomizerTitle(config.preset.name)),
         actions: [
           if (config.hasCustomColors)
             TextButton(
               onPressed: themeController.resetCustomColors,
-              child: const Text('Reset'),
+              child: Text(l10n.themeCustomizerReset),
             ),
           const SizedBox(width: 4),
         ],
@@ -94,7 +96,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 4, bottom: 8),
                   child: Row(
                     children: [
-                      Text('LIVE PREVIEW', style: theme.textTheme.labelSmall),
+                      Text(l10n.themeCustomizerLivePreviewSection, style: theme.textTheme.labelSmall),
                       const Spacer(),
                       Text(
                         '${config.preset.name} · ${config.preset.badge}',
@@ -117,7 +119,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 8),
-                  child: Text('ACCENT COLOR', style: theme.textTheme.labelSmall),
+                  child: Text(l10n.themeCustomizerAccentSection, style: theme.textTheme.labelSmall),
                 ),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -142,7 +144,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                           _CustomSwatchButton(
                             onTap: () => _pickColor(
                               context,
-                              title: 'Accent color',
+                              title: l10n.themeCustomizerAccentLabel,
                               initialColor: palette.accent,
                               onSelected: themeController.setCustomAccent,
                             ),
@@ -151,7 +153,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _HexReadoutRow(
-                        label: 'Current accent',
+                        label: l10n.themeCustomizerCurrentAccent,
                         color: palette.accent,
                         isOverridden: config.customAccentHex != null,
                         onReset: () => themeController.setCustomAccent(null),
@@ -163,7 +165,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                 const SizedBox(height: 22),
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 8),
-                  child: Text('SURFACES & BORDERS',
+                  child: Text(l10n.themeCustomizerSurfacesSection,
                       style: theme.textTheme.labelSmall),
                 ),
                 Container(
@@ -171,13 +173,13 @@ class ThemeCustomizerScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       _ColorOverrideTile(
-                        title: 'Canvas background',
-                        subtitle: config.customCanvasHex ?? 'Theme default',
+                        title: l10n.themeCustomizerCanvasBg,
+                        subtitle: config.customCanvasHex ?? l10n.themeCustomizerThemeDefault,
                         color: palette.canvas,
                         isOverridden: config.customCanvasHex != null,
                         onTap: () => _pickColor(
                           context,
-                          title: 'Canvas background',
+                          title: l10n.themeCustomizerCanvasBg,
                           initialColor: palette.canvas,
                           onSelected: themeController.setCustomCanvas,
                         ),
@@ -185,13 +187,13 @@ class ThemeCustomizerScreen extends StatelessWidget {
                       ),
                       Divider(height: 1, color: palette.hairline, indent: 14),
                       _ColorOverrideTile(
-                        title: 'Card surface',
-                        subtitle: config.customSurfaceHex ?? 'Theme default',
+                        title: l10n.themeCustomizerCardSurface,
+                        subtitle: config.customSurfaceHex ?? l10n.themeCustomizerThemeDefault,
                         color: palette.surface,
                         isOverridden: config.customSurfaceHex != null,
                         onTap: () => _pickColor(
                           context,
-                          title: 'Card surface',
+                          title: l10n.themeCustomizerCardSurface,
                           initialColor: palette.surface,
                           onSelected: themeController.setCustomSurface,
                         ),
@@ -199,13 +201,13 @@ class ThemeCustomizerScreen extends StatelessWidget {
                       ),
                       Divider(height: 1, color: palette.hairline, indent: 14),
                       _ColorOverrideTile(
-                        title: 'Border color',
-                        subtitle: config.customBorderHex ?? 'Theme default',
+                        title: l10n.themeCustomizerBorderColor,
+                        subtitle: config.customBorderHex ?? l10n.themeCustomizerThemeDefault,
                         color: palette.hairline,
                         isOverridden: config.customBorderHex != null,
                         onTap: () => _pickColor(
                           context,
-                          title: 'Border color',
+                          title: l10n.themeCustomizerBorderColor,
                           initialColor: palette.hairline,
                           onSelected: themeController.setCustomBorder,
                         ),
@@ -223,7 +225,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Quick canvas tones',
+                        l10n.themeCustomizerQuickCanvas,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                           fontWeight: FontWeight.w500,
@@ -257,7 +259,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: themeController.resetCustomColors,
                       icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                      label: const Text('Reset theme colors to default'),
+                      label: Text(l10n.themeCustomizerResetAll),
                     ),
                   ),
                 ],
@@ -387,7 +389,7 @@ class _HexReadoutRow extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             onPressed: onReset,
-            child: const Text('Default'),
+            child: Text(AppLocalizations.of(context).themeCustomizerDefault),
           ),
       ],
     );
@@ -457,7 +459,7 @@ class _ColorOverrideTile extends StatelessWidget {
             ),
             if (isOverridden)
               IconButton(
-                tooltip: 'Reset to theme default',
+                tooltip: AppLocalizations.of(context).themeCustomizerResetTooltip,
                 icon: Icon(
                   Icons.undo_rounded,
                   size: 18,
@@ -536,6 +538,7 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
 
     return AlertDialog(
       title: Text(widget.title),
@@ -567,8 +570,8 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
             const SizedBox(height: 14),
             TextField(
               controller: _hexController,
-              decoration: const InputDecoration(
-                labelText: 'Hex color',
+              decoration: InputDecoration(
+                labelText: l10n.themeCustomizerHexLabel,
                 hintText: '#4F8CFF',
               ),
               inputFormatters: [
@@ -611,11 +614,11 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_currentHex),
-          child: const Text('Apply'),
+          child: Text(l10n.themeCustomizerApply),
         ),
       ],
     );

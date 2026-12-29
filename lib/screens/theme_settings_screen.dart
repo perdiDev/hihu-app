@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
@@ -16,6 +17,7 @@ class ThemeSettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
     final themeController = context.watch<ThemeController>();
     final config = themeController.config;
     final isDark = theme.brightness == Brightness.dark;
@@ -23,7 +25,7 @@ class ThemeSettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 4,
-        title: const Text('Theme'),
+        title: Text(l10n.themeTitle),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
@@ -33,7 +35,7 @@ class ThemeSettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Row(
               children: [
-                Text('PREVIEW', style: theme.textTheme.labelSmall),
+                Text(l10n.themePreviewSection, style: theme.textTheme.labelSmall),
                 const Spacer(),
                 Text(
                   '${config.preset.name} · ${config.preset.badge}',
@@ -56,8 +58,8 @@ class ThemeSettingsScreen extends StatelessWidget {
               icon: const Icon(Icons.tune_rounded, size: 18),
               label: Text(
                 config.hasCustomColors
-                    ? 'Customize colors (Customized)'
-                    : 'Customize colors',
+                    ? l10n.themeCustomizeColorsCustomized
+                    : l10n.themeCustomizeColors,
               ),
               onPressed: () {
                 Navigator.of(context).push(
@@ -72,27 +74,27 @@ class ThemeSettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('APPEARANCE MODE', style: theme.textTheme.labelSmall),
+            child: Text(l10n.themeAppearanceModeSection, style: theme.textTheme.labelSmall),
           ),
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<ThemeMode>(
               showSelectedIcon: false,
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: ThemeMode.system,
-                  label: Text('System'),
-                  icon: Icon(Icons.brightness_auto_rounded, size: 16),
+                  label: Text(l10n.themeModeSystem),
+                  icon: const Icon(Icons.brightness_auto_rounded, size: 16),
                 ),
                 ButtonSegment(
                   value: ThemeMode.light,
-                  label: Text('Light'),
-                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                  label: Text(l10n.themeModeLight),
+                  icon: const Icon(Icons.light_mode_outlined, size: 16),
                 ),
                 ButtonSegment(
                   value: ThemeMode.dark,
-                  label: Text('Dark'),
-                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                  label: Text(l10n.themeModeDark),
+                  icon: const Icon(Icons.dark_mode_outlined, size: 16),
                 ),
               ],
               selected: {config.themeMode},
@@ -108,12 +110,12 @@ class ThemeSettingsScreen extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  '${AppThemePreset.values.length} THEME SHAPES',
+                  l10n.themeShapesSection(AppThemePreset.values.length),
                   style: theme.textTheme.labelSmall,
                 ),
                 const Spacer(),
                 Text(
-                  'Tap to preview',
+                  l10n.themeTapToPreview,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.textMuted,
                     fontSize: 11.5,
