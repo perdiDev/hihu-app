@@ -146,11 +146,17 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       description TEXT NOT NULL DEFAULT '',
       icon_key TEXT NOT NULL DEFAULT 'check',
       color_hex TEXT NOT NULL DEFAULT '#4F7CAC',
+      habit_type TEXT NOT NULL DEFAULT 'build',
       frequency TEXT NOT NULL DEFAULT 'daily',
       target_days_json TEXT NOT NULL DEFAULT '[1,2,3,4,5,6,7]',
       target_count INTEGER NOT NULL DEFAULT 1,
+      unit TEXT NOT NULL DEFAULT '',
+      step_size INTEGER NOT NULL DEFAULT 1,
+      category TEXT NOT NULL DEFAULT '',
+      focus_duration_minutes INTEGER NOT NULL DEFAULT 0,
       weekly_target INTEGER NOT NULL DEFAULT 0,
       reminder_time TEXT,
+      time_of_day TEXT NOT NULL DEFAULT 'anytime',
       is_archived INTEGER NOT NULL DEFAULT 0,
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -335,6 +341,28 @@ Future<void> _upgradeAppDatabaseSchema(
     );
     await db.execute(
       'ALTER TABLE habit_logs ADD COLUMN is_skipped INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (oldVersion < 9) {
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN time_of_day TEXT NOT NULL DEFAULT 'anytime'",
+    );
+  }
+  if (oldVersion < 10) {
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN habit_type TEXT NOT NULL DEFAULT 'build'",
+    );
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN unit TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN step_size INTEGER NOT NULL DEFAULT 1',
+    );
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN category TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      'ALTER TABLE habits ADD COLUMN focus_duration_minutes INTEGER NOT NULL DEFAULT 0',
     );
   }
 }

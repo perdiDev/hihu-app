@@ -21,6 +21,26 @@ extension AppDatabaseHabitsDao on AppDatabase {
     );
   }
 
+  Future<void> updateHabitsSortOrder(
+    String userId,
+    List<({String id, int sortOrder})> updates,
+  ) async {
+    if (updates.isEmpty) return;
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final item in updates) {
+        batch.update(
+          'habits',
+          {'sort_order': item.sortOrder},
+          where: 'user_id = ? AND id = ?',
+          whereArgs: [userId, item.id],
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
   Future<void> deleteHabit(String userId, String habitId) async {
     final db = await database;
     await db.transaction((txn) async {

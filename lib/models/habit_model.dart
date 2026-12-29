@@ -1,6 +1,16 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
+enum HabitType {
+  build,
+  quit;
+
+  static HabitType fromName(String? value) {
+    if (value == 'quit') return HabitType.quit;
+    return HabitType.build;
+  }
+}
+
 enum HabitFrequency {
   daily,
   specificDays,
@@ -10,6 +20,36 @@ enum HabitFrequency {
     if (value == 'specificDays') return HabitFrequency.specificDays;
     if (value == 'weeklyTarget') return HabitFrequency.weeklyTarget;
     return HabitFrequency.daily;
+  }
+}
+
+enum HabitTimeOfDay {
+  morning,
+  afternoon,
+  evening,
+  night,
+  anytime;
+
+  static HabitTimeOfDay fromName(String? value) {
+    for (final v in HabitTimeOfDay.values) {
+      if (v.name == value) return v;
+    }
+    return HabitTimeOfDay.anytime;
+  }
+
+  IconData get icon {
+    switch (this) {
+      case HabitTimeOfDay.morning:
+        return Icons.wb_sunny_outlined;
+      case HabitTimeOfDay.afternoon:
+        return Icons.light_mode_outlined;
+      case HabitTimeOfDay.evening:
+        return Icons.wb_twilight_rounded;
+      case HabitTimeOfDay.night:
+        return Icons.bedtime_outlined;
+      case HabitTimeOfDay.anytime:
+        return Icons.schedule_rounded;
+    }
   }
 }
 
@@ -76,11 +116,17 @@ class HabitModel {
     this.description = '',
     this.iconKey = HabitIcons.defaultKey,
     this.colorHex = HabitColors.defaultHex,
+    this.habitType = HabitType.build,
     this.frequency = HabitFrequency.daily,
     this.targetDays = const [1, 2, 3, 4, 5, 6, 7],
     this.targetCount = 1,
+    this.unit = '',
+    this.stepSize = 1,
+    this.category = '',
+    this.focusDurationMinutes = 0,
     this.weeklyTarget = 0,
     this.reminderTime,
+    this.timeOfDay = HabitTimeOfDay.anytime,
     this.isArchived = false,
     this.sortOrder = 0,
     required this.createdAt,
@@ -93,19 +139,33 @@ class HabitModel {
   final String description;
   final String iconKey;
   final String colorHex;
+  final HabitType habitType;
   final HabitFrequency frequency;
 
   /// ISO weekdays: 1 = Monday .. 7 = Sunday.
   final List<int> targetDays;
 
-  /// Number of check-ins required per scheduled day (minimum 1).
+  /// Number of check-ins or quantitative target required per scheduled day (min 1).
   final int targetCount;
+
+  /// Optional quantitative unit label (e.g. "ml", "min", "pages").
+  final String unit;
+
+  /// Quick-add step increment per check-in tap (minimum 1).
+  final int stepSize;
+
+  /// Optional category / tag (e.g. "Health", "Study", "Work").
+  final String category;
+
+  /// Optional linked Focus Timer duration in minutes (0 = not linked).
+  final int focusDurationMinutes;
 
   /// Number of days per week required when [frequency] is `weeklyTarget`.
   final int weeklyTarget;
 
   /// Optional reminder time in `HH:mm` format.
   final String? reminderTime;
+  final HabitTimeOfDay timeOfDay;
   final bool isArchived;
   final int sortOrder;
   final DateTime createdAt;
@@ -114,7 +174,18 @@ class HabitModel {
   IconData get icon => HabitIcons.resolve(iconKey);
   Color get color => HabitColors.parse(colorHex);
   int get safeTargetCount => targetCount < 1 ? 1 : targetCount;
+  int get safeStepSize => stepSize < 1 ? 1 : stepSize.clamp(1, safeTargetCount);
   int get safeWeeklyTarget => weeklyTarget.clamp(1, 7);
+  bool get isQuitHabit => habitType == HabitType.quit;
+  bool get hasUnit => unit.trim().isNotEmpty;
+  bool get hasCategory => category.trim().isNotEmpty;
+  bool get hasFocusTimer => focusDurationMinutes > 0;
+
+  /// Formats a numeric value with the habit's optional unit (e.g. "500 ml").
+  String formatValue(int value) {
+    final u = unit.trim();
+    return u.isEmpty ? '$value' : '$value $u';
+  }
 
   bool isScheduledOn(DateTime date) {
     if (frequency == HabitFrequency.daily ||
@@ -131,12 +202,18 @@ class HabitModel {
     String? description,
     String? iconKey,
     String? colorHex,
+    HabitType? habitType,
     HabitFrequency? frequency,
     List<int>? targetDays,
     int? targetCount,
+    String? unit,
+    int? stepSize,
+    String? category,
+    int? focusDurationMinutes,
     int? weeklyTarget,
     String? reminderTime,
     bool clearReminderTime = false,
+    HabitTimeOfDay? timeOfDay,
     bool? isArchived,
     int? sortOrder,
     DateTime? createdAt,
@@ -149,12 +226,18 @@ class HabitModel {
       description: description ?? this.description,
       iconKey: iconKey ?? this.iconKey,
       colorHex: colorHex ?? this.colorHex,
+      habitType: habitType ?? this.habitType,
       frequency: frequency ?? this.frequency,
       targetDays: targetDays ?? this.targetDays,
       targetCount: targetCount ?? this.targetCount,
+      unit: unit ?? this.unit,
+      stepSize: stepSize ?? this.stepSize,
+      category: category ?? this.category,
+      focusDurationMinutes: focusDurationMinutes ?? this.focusDurationMinutes,
       weeklyTarget: weeklyTarget ?? this.weeklyTarget,
       reminderTime:
           clearReminderTime ? null : (reminderTime ?? this.reminderTime),
+      timeOfDay: timeOfDay ?? this.timeOfDay,
       isArchived: isArchived ?? this.isArchived,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
@@ -175,11 +258,18 @@ class HabitModel {
       'description': description,
       'icon_key': iconKey,
       'color_hex': colorHex,
+      'habit_type': habitType.name,
       'frequency': frequency.name,
       'target_days_json': jsonEncode(normalizedDays),
       'target_count': safeTargetCount,
+      'unit': unit.trim(),
+      'step_size': safeStepSize,
+      'category': category.trim(),
+      'focus_duration_minutes':
+          focusDurationMinutes < 0 ? 0 : focusDurationMinutes,
       'weekly_target': weeklyTarget,
       'reminder_time': reminderTime,
+      'time_of_day': timeOfDay.name,
       'is_archived': isArchived ? 1 : 0,
       'sort_order': sortOrder,
       'created_at': createdAt.toIso8601String(),
@@ -211,6 +301,8 @@ class HabitModel {
     final createdRaw = map['created_at'] as String?;
     final updatedRaw = map['updated_at'] as String?;
     final targetCountRaw = (map['target_count'] as num?)?.toInt() ?? 1;
+    final stepSizeRaw = (map['step_size'] as num?)?.toInt() ?? 1;
+    final focusMinRaw = (map['focus_duration_minutes'] as num?)?.toInt() ?? 0;
 
     return HabitModel(
       id: map['id'] as String,
@@ -219,11 +311,17 @@ class HabitModel {
       description: (map['description'] as String?) ?? '',
       iconKey: (map['icon_key'] as String?) ?? HabitIcons.defaultKey,
       colorHex: (map['color_hex'] as String?) ?? HabitColors.defaultHex,
+      habitType: HabitType.fromName(map['habit_type'] as String?),
       frequency: HabitFrequency.fromName(map['frequency'] as String?),
       targetDays: parsedDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : parsedDays,
       targetCount: targetCountRaw < 1 ? 1 : targetCountRaw,
+      unit: (map['unit'] as String?) ?? '',
+      stepSize: stepSizeRaw < 1 ? 1 : stepSizeRaw,
+      category: (map['category'] as String?) ?? '',
+      focusDurationMinutes: focusMinRaw < 0 ? 0 : focusMinRaw,
       weeklyTarget: (map['weekly_target'] as num?)?.toInt() ?? 0,
       reminderTime: map['reminder_time'] as String?,
+      timeOfDay: HabitTimeOfDay.fromName(map['time_of_day'] as String?),
       isArchived: ((map['is_archived'] as num?)?.toInt() ?? 0) == 1,
       sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
