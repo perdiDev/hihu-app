@@ -373,10 +373,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ? null
           : FloatingActionButton(
               tooltip: l10n.calendarNewEventTooltip,
-              backgroundColor: palette.accent,
-              foregroundColor: palette.onAccent,
-              elevation: 0,
-              shape: shape.fabShape(radius: shape.buttonRadius.clamp(12, 18)),
               onPressed: () => _openEventSheet(calController),
               child: const Icon(Icons.add_rounded, size: 24),
             ),

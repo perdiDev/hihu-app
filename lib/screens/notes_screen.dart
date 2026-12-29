@@ -713,9 +713,6 @@ class _NotesScreenState extends State<NotesScreen>
               child: FloatingActionButton(
                 heroTag: 'notes_fab',
                 tooltip: l10n.notesFabTooltip,
-                backgroundColor: palette.accent,
-                foregroundColor: palette.onAccent,
-                elevation: 2,
                 onPressed: () => NoteEditorScreen.open(context),
                 child: const Icon(Icons.add_rounded, size: 26),
               ),
