@@ -9,12 +9,14 @@ class SyncStatusBadge extends StatelessWidget {
     required this.isSyncing,
     this.lastSyncedAt,
     this.hasError = false,
+    this.pendingCount = 0,
     this.onTap,
   });
 
   final bool isSyncing;
   final DateTime? lastSyncedAt;
   final bool hasError;
+  final int pendingCount;
   final VoidCallback? onTap;
 
   @override
@@ -27,6 +29,9 @@ class SyncStatusBadge extends StatelessWidget {
     if (isSyncing) {
       dotColor = palette.accent;
       label = 'Syncing...';
+    } else if (pendingCount > 0) {
+      dotColor = palette.warning;
+      label = '$pendingCount menunggu sync';
     } else if (hasError) {
       dotColor = palette.warning;
       label = 'Offline';

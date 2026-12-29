@@ -122,6 +122,21 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
     )
   ''');
 
+  batch.execute('''
+    CREATE TABLE pending_mutations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      operation TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      task_list_id TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
   // Indexes tuned for startup reads, list switches, and month calendar queries.
   batch.execute(
     'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
@@ -146,6 +161,9 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
   );
   batch.execute(
     'CREATE INDEX idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_pending_mutations_user ON pending_mutations(user_id, id)',
   );
 
   await batch.commit(noResult: true);
@@ -196,6 +214,25 @@ Future<void> _upgradeAppDatabaseSchema(
     ''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
+    );
+  }
+  if (oldVersion < 5) {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_mutations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        task_list_id TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_pending_mutations_user ON pending_mutations(user_id, id)',
     );
   }
 }

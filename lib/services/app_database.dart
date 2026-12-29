@@ -16,6 +16,7 @@ part 'database/session_dao.dart';
 part 'database/tasks_dao.dart';
 part 'database/calendar_dao.dart';
 part 'database/notes_and_focus_dao.dart';
+part 'database/pending_mutations_dao.dart';
 
 /// Singleton local SQLite database for offline-first session, task, calendar,
 /// notes, and focus persistence.
@@ -42,7 +43,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
 
   final DatabaseFactory? _factory;
   final String? _customPath;
