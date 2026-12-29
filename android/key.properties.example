@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (gitignored) and fill in your release keystore values.
+# Register the release keystore SHA-1 in Google Cloud Console for com.perdidev.hihuu.
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=YOUR_KEY_ALIAS
+storeFile=/path/to/upload-keystore.jks
