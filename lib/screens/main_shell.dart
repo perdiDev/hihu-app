@@ -3,28 +3,44 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
+import '../models/nav_tab.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/focus_controller.dart';
+import '../providers/habits_controller.dart';
+import '../providers/navigation_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
+import 'dashboard_screen.dart';
 import 'focus_screen.dart';
+import 'habits_screen.dart';
 import 'home_screen.dart';
 import 'notes_screen.dart';
-import 'settings_screen.dart';
 
-/// Root navigation shell with tab order:
-/// 0: Todo | 1: Calendar | 2: Focus | 3: Note | 4: Setting
+/// Root navigation shell driven dynamically by [NavigationController].
+///
+/// Default visible tabs (5): Beranda (pinned) · Todo · Habits · Kalender · Catatan.
+/// [AppNavTab.focus] is optional and can be toggled & sorted in Settings.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, this.initialIndex = 0});
+  const MainShell({super.key, this.initialTab = AppNavTab.home});
 
-  final int initialIndex;
+  final AppNavTab initialTab;
 
-  static void switchToTab(BuildContext context, int index) {
+  /// Switches to [tab] if visible in the navbar. When [tab] is
+  /// [AppNavTab.focus] and Focus is currently hidden from the navbar, opens
+  /// [FocusScreen] on the navigation stack instead.
+  static void switchToTab(BuildContext context, AppNavTab tab) {
     final state = context.findAncestorStateOfType<_MainShellState>();
-    state?._onSelectTab(index);
+    if (state != null) {
+      state._switchOrOpenTab(tab);
+      return;
+    }
+    if (tab == AppNavTab.focus) {
+      FocusScreen.open(context);
+    }
   }
 
   @override
@@ -32,61 +48,125 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  late int _currentIndex;
+  late AppNavTab _currentTab;
 
-  static List<_NavItemData> _buildItems(AppLocalizations l10n) => [
-    _NavItemData(
-      label: l10n.navTodo,
-      icon: Icons.check_circle_outline_rounded,
-      activeIcon: Icons.check_circle_rounded,
-    ),
-    _NavItemData(
-      label: l10n.navCalendar,
-      icon: Icons.calendar_today_outlined,
-      activeIcon: Icons.calendar_today_rounded,
-    ),
-    _NavItemData(
-      label: l10n.navFocus,
-      icon: Icons.timer_outlined,
-      activeIcon: Icons.timer_rounded,
-    ),
-    _NavItemData(
-      label: l10n.navNotes,
-      icon: Icons.sticky_note_2_outlined,
-      activeIcon: Icons.sticky_note_2_rounded,
-    ),
-    _NavItemData(
-      label: l10n.navSettings,
-      icon: Icons.settings_outlined,
-      activeIcon: Icons.settings_rounded,
-    ),
-  ];
+  static _NavItemData _itemFor(AppNavTab tab, AppLocalizations l10n) {
+    return switch (tab) {
+      AppNavTab.home => _NavItemData(
+          tab: tab,
+          label: l10n.navHome,
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home_rounded,
+        ),
+      AppNavTab.todo => _NavItemData(
+          tab: tab,
+          label: l10n.navTodo,
+          icon: Icons.check_circle_outline_rounded,
+          activeIcon: Icons.check_circle_rounded,
+        ),
+      AppNavTab.habits => _NavItemData(
+          tab: tab,
+          label: l10n.navHabits,
+          icon: Icons.repeat_rounded,
+          activeIcon: Icons.repeat_rounded,
+        ),
+      AppNavTab.calendar => _NavItemData(
+          tab: tab,
+          label: l10n.navCalendar,
+          icon: Icons.calendar_today_outlined,
+          activeIcon: Icons.calendar_today_rounded,
+        ),
+      AppNavTab.notes => _NavItemData(
+          tab: tab,
+          label: l10n.navNotes,
+          icon: Icons.sticky_note_2_outlined,
+          activeIcon: Icons.sticky_note_2_rounded,
+        ),
+      AppNavTab.focus => _NavItemData(
+          tab: tab,
+          label: l10n.navFocus,
+          icon: Icons.timer_outlined,
+          activeIcon: Icons.timer_rounded,
+        ),
+    };
+  }
+
+  static Widget _screenFor(AppNavTab tab) {
+    return KeyedSubtree(
+      key: ValueKey<AppNavTab>(tab),
+      child: switch (tab) {
+        AppNavTab.home => const DashboardScreen(),
+        AppNavTab.todo => const HomeScreen(),
+        AppNavTab.habits => const HabitsScreen(),
+        AppNavTab.calendar => const CalendarScreen(),
+        AppNavTab.notes => const NotesScreen(),
+        AppNavTab.focus => const FocusScreen(),
+      },
+    );
+  }
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 4);
+    _currentTab = widget.initialTab;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<CalendarController>().initializeIfNeeded();
+      _initializeTabDependencies(_currentTab);
+      final uid = context.read<TasksController>().currentUserId;
+      context.read<CalendarController>().initializeIfNeeded(userId: uid);
+      context.read<HabitsController>().initializeIfNeeded(userId: uid);
+      context.read<NotesController>().initializeIfNeeded(userId: uid);
+      context.read<FocusController>().initializeIfNeeded(userId: uid);
     });
   }
 
-  void _onSelectTab(int index) {
-    if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
-    if (index == 1) {
-      context.read<CalendarController>().initializeIfNeeded();
-    } else if (index == 3) {
-      final userId = context.read<TasksController>().currentUserId;
-      context.read<NotesController>().initializeIfNeeded(userId: userId);
+  void _initializeTabDependencies(AppNavTab tab) {
+    final uid = context.read<TasksController>().currentUserId;
+    switch (tab) {
+      case AppNavTab.calendar:
+        context.read<CalendarController>().initializeIfNeeded(userId: uid);
+      case AppNavTab.notes:
+        context.read<NotesController>().initializeIfNeeded(userId: uid);
+      case AppNavTab.habits:
+        context.read<HabitsController>().initializeIfNeeded(userId: uid);
+      case AppNavTab.focus:
+        context.read<FocusController>().initializeIfNeeded(userId: uid);
+      case AppNavTab.home:
+      case AppNavTab.todo:
+        break;
     }
+  }
+
+  void _switchOrOpenTab(AppNavTab tab) {
+    final visibleTabs = context.read<NavigationController>().visibleTabs;
+    if (!visibleTabs.contains(tab)) {
+      if (tab == AppNavTab.focus) {
+        FocusScreen.open(context);
+      }
+      return;
+    }
+    _onSelectTab(tab);
+  }
+
+  void _onSelectTab(AppNavTab tab) {
+    if (tab == _currentTab) return;
+    setState(() => _currentTab = tab);
+    _initializeTabDependencies(tab);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final items = _buildItems(l10n);
+    final navController = context.watch<NavigationController>();
+    final visibleTabs = navController.visibleTabs;
+    final items = visibleTabs.map((t) => _itemFor(t, l10n)).toList();
+
+    final effectiveTab = visibleTabs.contains(_currentTab)
+        ? _currentTab
+        : AppNavTab.home;
+    final effectiveIndex = visibleTabs.indexOf(effectiveTab);
+    final isCompact = items.length >= 6;
+
     final palette = context.palette;
     final shape = context.shape;
     final isFloating = shape.navStyle == AppNavStyle.floatingPill;
@@ -99,8 +179,9 @@ class _MainShellState extends State<MainShell> {
             Expanded(
               child: _NavButton(
                 item: items[i],
-                selected: i == _currentIndex,
-                onTap: () => _onSelectTab(i),
+                selected: i == effectiveIndex,
+                compact: isCompact,
+                onTap: () => _onSelectTab(items[i].tab),
               ),
             ),
         ],
@@ -137,7 +218,7 @@ class _MainShellState extends State<MainShell> {
               )
             : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: EdgeInsets.symmetric(horizontal: isCompact ? 4 : 6),
           child: navRow,
         ),
       ),
@@ -157,7 +238,12 @@ class _MainShellState extends State<MainShell> {
         ? SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 10 : 14,
+                0,
+                isCompact ? 10 : 14,
+                12,
+              ),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -221,17 +307,27 @@ class _MainShellState extends State<MainShell> {
                 ),
               );
 
+    final overhang = shape.navTopOverhang;
+
     return Scaffold(
       extendBody: isFloating,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: const [
-          HomeScreen(),
-          CalendarScreen(),
-          FocusScreen(),
-          NotesScreen(),
-          SettingsScreen(),
-        ],
+      body: Builder(
+        builder: (bodyContext) {
+          final content = IndexedStack(
+            index: effectiveIndex,
+            children: visibleTabs.map(_screenFor).toList(),
+          );
+          if (overhang <= 0) return content;
+          final mq = MediaQuery.of(bodyContext);
+          return MediaQuery(
+            data: mq.copyWith(
+              padding: mq.padding.copyWith(
+                bottom: mq.padding.bottom + overhang,
+              ),
+            ),
+            child: content,
+          );
+        },
       ),
       bottomNavigationBar: navBar,
     );
@@ -240,11 +336,13 @@ class _MainShellState extends State<MainShell> {
 
 class _NavItemData {
   const _NavItemData({
+    required this.tab,
     required this.label,
     required this.icon,
     required this.activeIcon,
   });
 
+  final AppNavTab tab;
   final String label;
   final IconData icon;
   final IconData activeIcon;
@@ -254,11 +352,13 @@ class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
     required this.selected,
+    required this.compact,
     required this.onTap,
   });
 
   final _NavItemData item;
   final bool selected;
+  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -354,7 +454,10 @@ class _NavButton extends StatelessWidget {
         splashColor: palette.accent.withValues(alpha: 0.08),
         highlightColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: EdgeInsets.symmetric(
+            vertical: 6,
+            horizontal: compact ? 1 : 0,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -362,12 +465,12 @@ class _NavButton extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: selected ? 44 : 28,
+                width: selected ? (compact ? 36 : 44) : (compact ? 24 : 28),
                 height: 28,
                 decoration: indicatorDecoration,
                 child: Icon(
                   selected ? item.activeIcon : item.icon,
-                  size: 19,
+                  size: compact ? 18 : 19,
                   color: iconColor,
                 ),
               ),
@@ -377,10 +480,10 @@ class _NavButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: compact ? 9.5 : 10.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: labelColor,
-                  letterSpacing: 0.05,
+                  letterSpacing: compact ? -0.1 : 0.05,
                   height: 1.1,
                 ),
               ),
