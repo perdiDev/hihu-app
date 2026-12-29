@@ -1,8 +1,11 @@
 package com.perdidev.hihuu
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -14,6 +17,8 @@ class MainActivity : FlutterFragmentActivity() {
         private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
         private const val FOCUS_TIMER_CHANNEL = "com.perdidev.hihuu/focus_timer"
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
+        private const val URL_CHANNEL = "com.perdidev.hihuu/url"
+        private val ALLOWED_URL_SCHEMES = setOf("http", "https", "mailto", "tel")
         private const val REQ_POST_NOTIFICATIONS = 4091
         private const val DEFAULT_ICON = "kedip_hitam"
         private val ICON_KEYS = listOf(
@@ -176,6 +181,32 @@ class MainActivity : FlutterFragmentActivity() {
                     "dismissFocusNotifications" -> {
                         FocusTimerScheduler.dismissAllNotifications(this)
                         result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, URL_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openUrl" -> {
+                        val rawUrl = call.argument<String>("url")?.trim()
+                        val uri = if (rawUrl.isNullOrEmpty()) null else Uri.parse(rawUrl)
+                        val scheme = uri?.scheme?.lowercase()
+                        if (uri == null || scheme == null || scheme !in ALLOWED_URL_SCHEMES) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        }
                     }
 
                     else -> result.notImplemented()
