@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_localizations.dart';
 import '../services/note_lock_service.dart';
 
 class NoteLockDialog {
@@ -52,14 +53,15 @@ class _SetPinDialogState extends State<_SetPinDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     final pin = _pinCtrl.text.trim();
     final confirm = _confirmCtrl.text.trim();
     if (pin.length < 4) {
-      setState(() => _error = 'PIN minimal 4 digit angka.');
+      setState(() => _error = l10n.pinMinDigitsError);
       return;
     }
     if (pin != confirm) {
-      setState(() => _error = 'Konfirmasi PIN tidak cocok.');
+      setState(() => _error = l10n.pinMismatchError);
       return;
     }
     await NoteLockService.setPin(pin);
@@ -68,8 +70,9 @@ class _SetPinDialogState extends State<_SetPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: const Text('Atur PIN Notes'),
+      title: Text(l10n.pinSetTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -80,9 +83,9 @@ class _SetPinDialogState extends State<_SetPinDialog> {
             obscureText: true,
             maxLength: 8,
             autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Minimal 4 digit angka',
-              labelText: 'PIN baru',
+            decoration: InputDecoration(
+              hintText: l10n.pinNewHint,
+              labelText: l10n.pinNewLabel,
             ),
           ),
           const SizedBox(height: 8),
@@ -93,8 +96,8 @@ class _SetPinDialogState extends State<_SetPinDialog> {
             obscureText: true,
             maxLength: 8,
             decoration: InputDecoration(
-              hintText: 'Ulangi PIN',
-              labelText: 'Konfirmasi PIN',
+              hintText: l10n.pinConfirmHint,
+              labelText: l10n.pinConfirmLabel,
               errorText: _error,
             ),
             onSubmitted: (_) => _submit(),
@@ -104,11 +107,11 @@ class _SetPinDialogState extends State<_SetPinDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('Simpan'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -154,6 +157,7 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     final result = await NoteLockService.verifyPinDetailed(_controller.text);
     if (result.isSuccess) {
       if (mounted) Navigator.of(context).pop(true);
@@ -163,16 +167,13 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
     switch (result.status) {
       case PinVerifyStatus.lockedOut:
         final secs = (result.lockedFor?.inSeconds ?? 30).clamp(1, 3600);
-        setState(
-          () => _error =
-              'Terlalu banyak percobaan. Coba lagi dalam $secs detik.',
-        );
+        setState(() => _error = l10n.pinLockedOutError(secs));
       case PinVerifyStatus.wrongPin:
         final left = result.remainingAttempts;
         setState(
           () => _error = left != null
-              ? 'PIN salah. Sisa percobaan: $left.'
-              : 'PIN salah. Coba lagi.',
+              ? l10n.pinWrongRemainingError(left)
+              : l10n.pinWrongError,
         );
       case PinVerifyStatus.notConfigured:
       case PinVerifyStatus.success:
@@ -182,8 +183,9 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: const Text('Masukkan PIN Notes'),
+      title: Text(l10n.pinVerifyTitle),
       content: TextField(
         controller: _controller,
         keyboardType: TextInputType.number,
@@ -192,7 +194,7 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
         maxLength: 8,
         autofocus: true,
         decoration: InputDecoration(
-          hintText: 'Masukkan PIN',
+          hintText: l10n.pinEnterHint,
           errorText: _error,
         ),
         onSubmitted: (_) => _submit(),
@@ -200,17 +202,17 @@ class _VerifyPinDialogState extends State<_VerifyPinDialog> {
       actions: [
         if (_canUseBiometrics)
           IconButton(
-            tooltip: 'Gunakan biometrik',
+            tooltip: l10n.pinUseBiometricsTooltip,
             onPressed: _tryBiometric,
             icon: const Icon(Icons.fingerprint_rounded),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('Buka'),
+          child: Text(l10n.commonUnlock),
         ),
       ],
     );

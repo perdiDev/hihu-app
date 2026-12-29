@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
+import '../providers/locale_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
@@ -25,49 +27,128 @@ import 'widget_settings_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  String _modeLabel(ThemeMode mode) {
+  String _modeLabel(AppLocalizations l10n, ThemeMode mode) {
     switch (mode) {
       case ThemeMode.system:
-        return 'System';
+        return l10n.settingsThemeModeSystem;
       case ThemeMode.light:
-        return 'Light';
+        return l10n.settingsThemeModeLight;
       case ThemeMode.dark:
-        return 'Dark';
+        return l10n.settingsThemeModeDark;
     }
+  }
+
+  String _localeLabel(AppLocalizations l10n, Locale? locale) {
+    switch (locale?.languageCode) {
+      case 'en':
+        return l10n.languageEnglish;
+      case 'id':
+        return l10n.languageIndonesian;
+      default:
+        return l10n.languageSystem;
+    }
+  }
+
+  Future<void> _showLanguagePicker(
+    BuildContext context,
+    LocaleController localeController,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final options = <(Locale?, String)>[
+      (null, l10n.languageSystem),
+      (const Locale('en'), l10n.languageEnglish),
+      (const Locale('id'), l10n.languageIndonesian),
+    ];
+    final current = localeController.locale?.languageCode;
+
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final palette = dialogContext.palette;
+        final shape = dialogContext.shape;
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          shape: shape.outlinedBorder(shape.cardRadius),
+          title: Text(l10n.languagePickerTitle),
+          contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: options.map((entry) {
+              final locale = entry.$1;
+              final label = entry.$2;
+              final value = locale?.languageCode ?? 'system';
+              final isSelected = (current ?? 'system') == value;
+              return ListTile(
+                onTap: () => Navigator.of(dialogContext).pop(value),
+                title: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected ? palette.accent : palette.textPrimary,
+                  ),
+                ),
+                trailing: isSelected
+                    ? Icon(Icons.check_rounded, color: palette.accent, size: 20)
+                    : null,
+              );
+            }).toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (selected == null) return;
+    await localeController.setLocale(
+      selected == 'system' ? null : Locale(selected),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
     final tasks = context.watch<TasksController>();
     final calendar = context.watch<CalendarController>();
+    final localeController = context.watch<LocaleController>();
     final themeConfig = context.watch<ThemeController>().config;
     final user = tasks.user;
     final session = tasks.session;
 
     final displayName = user?.displayName?.trim().isNotEmpty == true
         ? user!.displayName!.trim()
-        : (session != null ? session.effectiveDisplayName : 'Google Account');
-    final email = user?.email ?? session?.email ?? 'Not signed in';
+        : (session != null
+            ? session.effectiveDisplayName
+            : l10n.settingsGoogleAccount);
+    final email = user?.email ?? session?.email ?? l10n.settingsNotSignedIn;
     final photoUrl = user?.photoUrl ?? session?.photoUrl;
     final initial = (displayName.isNotEmpty ? displayName : email)
         .substring(0, 1)
         .toUpperCase();
 
     final tasksSynced = tasks.lastSyncedAt != null
-        ? 'Synced ${DateFormat('HH:mm').format(tasks.lastSyncedAt!)}'
-        : 'Connected';
+        ? l10n.syncSyncedAt(DateFormat('HH:mm').format(tasks.lastSyncedAt!))
+        : l10n.settingsConnected;
     final calendarStatus = calendar.needsPermission
-        ? 'Permission needed'
+        ? l10n.settingsPermissionNeeded
         : calendar.lastSyncedAt != null
-            ? 'Synced ${DateFormat('HH:mm').format(calendar.lastSyncedAt!)}'
-            : '${calendar.calendars.length} calendar${calendar.calendars.length == 1 ? '' : 's'}';
+            ? l10n.syncSyncedAt(
+                DateFormat('HH:mm').format(calendar.lastSyncedAt!),
+              )
+            : calendar.calendars.length == 1
+                ? l10n.settingsCalendarCount(calendar.calendars.length)
+                : l10n.settingsCalendarsCount(calendar.calendars.length);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Setting'),
+        title: Text(l10n.settingsTitle),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -143,7 +224,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('APPEARANCE', style: theme.textTheme.labelSmall),
+            child: Text(
+              l10n.settingsAppearanceSection,
+              style: theme.textTheme.labelSmall,
+            ),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -192,7 +276,7 @@ class SettingsScreen extends StatelessWidget {
                                 Row(
                                   children: [
                                     Text(
-                                      'Theme',
+                                      l10n.settingsThemeTitle,
                                       style:
                                           theme.textTheme.bodyMedium?.copyWith(
                                         fontWeight: FontWeight.w600,
@@ -225,8 +309,8 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${themeConfig.preset.badge} · ${_modeLabel(themeConfig.themeMode)}'
-                                  '${themeConfig.hasCustomColors ? ' · Custom colors' : ''}',
+                                  '${themeConfig.preset.badge} · ${_modeLabel(l10n, themeConfig.themeMode)}'
+                                  '${themeConfig.hasCustomColors ? ' · ${l10n.settingsThemeCustomColors}' : ''}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: palette.textMuted,
                                     fontSize: 12,
@@ -248,6 +332,74 @@ class SettingsScreen extends StatelessWidget {
                           palette: palette,
                           shape: shape,
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _showLanguagePicker(context, localeController),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: shape.cardDecoration(
+                          palette,
+                          radiusOverride: shape.chipRadius.clamp(3, 12),
+                          colorOverride: palette.accent.withValues(alpha: 0.14),
+                          borderColorOverride:
+                              palette.accent.withValues(alpha: 0.3),
+                          showShadow: false,
+                        ),
+                        child: Icon(
+                          Icons.language_rounded,
+                          size: 18,
+                          color: palette.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.languageTitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _localeLabel(l10n, localeController.locale),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
                       ),
                     ],
                   ),
@@ -301,7 +453,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'App icon',
+                              l10n.settingsAppIconTitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: palette.textPrimary,
@@ -309,7 +461,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pilih 9 variasi icon dino',
+                              l10n.settingsAppIconSubtitle,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.textMuted,
                                 fontSize: 12,
@@ -375,7 +527,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Widget',
+                              l10n.settingsWidgetTitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: palette.textPrimary,
@@ -383,7 +535,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Atur tampilan dan ukuran widget layar utama',
+                              l10n.settingsWidgetSubtitle,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.textMuted,
                                 fontSize: 12,
@@ -407,7 +559,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('CONNECTED SERVICES', style: theme.textTheme.labelSmall),
+            child: Text(
+              l10n.settingsConnectedServicesSection,
+              style: theme.textTheme.labelSmall,
+            ),
           ),
           if (tasks.needsReauth) ...[
             Container(
@@ -428,7 +583,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Google session expired. Reconnect to resume sync.',
+                      l10n.settingsSessionExpired,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -437,7 +592,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: tasks.isLoading ? null : tasks.signIn,
-                    child: const Text('Reconnect'),
+                    child: Text(l10n.settingsReconnect),
                   ),
                 ],
               ),
@@ -454,7 +609,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: tasksSynced,
                   statusColor: palette.success,
                   trailing: IconButton(
-                    tooltip: 'Sync tasks',
+                    tooltip: l10n.settingsSyncTasksTooltip,
                     icon: Icon(
                       Icons.sync_rounded,
                       size: 19,
@@ -476,10 +631,10 @@ class SettingsScreen extends StatelessWidget {
                           onPressed: calendar.isLoading
                               ? null
                               : calendar.grantCalendarAccess,
-                          child: const Text('Connect'),
+                          child: Text(l10n.settingsConnect),
                         )
                       : IconButton(
-                          tooltip: 'Sync calendar',
+                          tooltip: l10n.settingsSyncCalendarTooltip,
                           icon: Icon(
                             Icons.sync_rounded,
                             size: 19,
@@ -497,8 +652,8 @@ class SettingsScreen extends StatelessWidget {
                       size: 20,
                       color: palette.textSecondary,
                     ),
-                    title: const Text('Perangkat aktif'),
-                    subtitle: const Text('Kelola & cabut sesi login perangkat lain'),
+                    title: Text(l10n.settingsActiveDevicesTitle),
+                    subtitle: Text(l10n.settingsActiveDevicesSubtitle),
                     trailing: Icon(
                       Icons.chevron_right_rounded,
                       color: palette.textMuted,
@@ -518,7 +673,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('REMINDERS & ALARMS', style: theme.textTheme.labelSmall),
+            child: Text(
+              l10n.settingsRemindersSection,
+              style: theme.textTheme.labelSmall,
+            ),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -564,7 +722,7 @@ class SettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Alarms & reminders',
+                              l10n.settingsAlarmsTitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: palette.textPrimary,
                                 fontWeight: FontWeight.w500,
@@ -573,10 +731,12 @@ class SettingsScreen extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               !tasks.alarmPermissions.allGranted
-                                  ? 'Permission needed'
+                                  ? l10n.settingsPermissionNeeded
                                   : tasks.alarmConfig.enabled
-                                      ? 'On · ${tasks.scheduledAlarmCount} upcoming'
-                                      : 'Off',
+                                      ? l10n.settingsAlarmsOnCount(
+                                          tasks.scheduledAlarmCount,
+                                        )
+                                      : l10n.settingsAlarmsOff,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: !tasks.alarmPermissions.allGranted
                                     ? palette.warning
@@ -604,7 +764,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('SYNC & PREFERENCES', style: theme.textTheme.labelSmall),
+            child: Text(
+              l10n.settingsSyncSection,
+              style: theme.textTheme.labelSmall,
+            ),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -612,27 +775,29 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 _InfoRow(
                   icon: Icons.schedule_rounded,
-                  title: 'Background widget sync',
-                  value: 'Every ${tasks.widgetConfig.syncIntervalMinutes} min',
+                  title: l10n.settingsBackgroundSyncTitle,
+                  value: l10n.settingsEveryMinutes(
+                    tasks.widgetConfig.syncIntervalMinutes,
+                  ),
                 ),
                 Divider(height: 1, color: palette.hairline, indent: 54),
                 _InfoRow(
                   icon: Icons.list_alt_rounded,
-                  title: 'Task lists',
+                  title: l10n.settingsTaskListsTitle,
                   value: '${tasks.taskLists.length}',
                 ),
                 Divider(height: 1, color: palette.hairline, indent: 54),
                 _InfoRow(
                   icon: Icons.event_note_outlined,
-                  title: 'Synced calendars',
+                  title: l10n.settingsSyncedCalendarsTitle,
                   value: '${calendar.calendars.length}',
                 ),
                 if (tasks.pendingSyncCount > 0) ...[
                   Divider(height: 1, color: palette.hairline, indent: 54),
                   _InfoRow(
                     icon: Icons.cloud_upload_outlined,
-                    title: 'Antrean sync offline',
-                    value: '${tasks.pendingSyncCount} perubahan',
+                    title: l10n.settingsOfflineQueueTitle,
+                    value: l10n.settingsPendingChanges(tasks.pendingSyncCount),
                   ),
                 ],
               ],
@@ -642,7 +807,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('DATA & BACKUP', style: theme.textTheme.labelSmall),
+            child: Text(
+              l10n.settingsDataBackupSection,
+              style: theme.textTheme.labelSmall,
+            ),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -656,8 +824,8 @@ class SettingsScreen extends StatelessWidget {
                     size: 20,
                     color: palette.textSecondary,
                   ),
-                  title: const Text('Export backup (JSON)'),
-                  subtitle: const Text('Salin backup notes & sesi fokus'),
+                  title: Text(l10n.settingsExportBackupTitle),
+                  subtitle: Text(l10n.settingsExportBackupSubtitle),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
                     color: palette.textMuted,
@@ -671,8 +839,8 @@ class SettingsScreen extends StatelessWidget {
                     await Clipboard.setData(ClipboardData(text: jsonStr));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Backup JSON disalin ke clipboard.'),
+                      SnackBar(
+                        content: Text(l10n.settingsExportBackupCopied),
                       ),
                     );
                   },
@@ -684,8 +852,8 @@ class SettingsScreen extends StatelessWidget {
                     size: 20,
                     color: palette.textSecondary,
                   ),
-                  title: const Text('Import backup (JSON)'),
-                  subtitle: const Text('Pulihkan dari teks JSON'),
+                  title: Text(l10n.settingsImportBackupTitle),
+                  subtitle: Text(l10n.settingsImportBackupSubtitle),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
                     color: palette.textMuted,
@@ -698,23 +866,23 @@ class SettingsScreen extends StatelessWidget {
                     final raw = await showDialog<String>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Import Backup JSON'),
+                        title: Text(l10n.settingsImportDialogTitle),
                         content: TextField(
                           controller: ctrl,
                           maxLines: 6,
-                          decoration: const InputDecoration(
-                            hintText: 'Tempel JSON backup di sini...',
+                          decoration: InputDecoration(
+                            hintText: l10n.settingsImportDialogHint,
                           ),
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('Batal'),
+                            child: Text(l10n.commonCancel),
                           ),
                           FilledButton(
                             onPressed: () =>
                                 Navigator.of(ctx).pop(ctrl.text.trim()),
-                            child: const Text('Import'),
+                            child: Text(l10n.settingsImportAction),
                           ),
                         ],
                       ),
@@ -734,14 +902,19 @@ class SettingsScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Berhasil import ${result.notesCount} note & ${result.focusSessionsCount} sesi fokus.',
+                            l10n.settingsImportSuccess(
+                              result.notesCount,
+                              result.focusSessionsCount,
+                            ),
                           ),
                         ),
                       );
                     } catch (e) {
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Gagal import backup: $e')),
+                        SnackBar(
+                          content: Text(l10n.settingsImportFailed('$e')),
+                        ),
                       );
                     }
                   },
@@ -755,8 +928,8 @@ class SettingsScreen extends StatelessWidget {
                     size: 20,
                     color: palette.textSecondary,
                   ),
-                  title: const Text('Lihat Onboarding'),
-                  subtitle: const Text('Panduan singkat fitur aplikasi'),
+                  title: Text(l10n.settingsViewOnboardingTitle),
+                  subtitle: Text(l10n.settingsViewOnboardingSubtitle),
                   trailing: Icon(
                     Icons.chevron_right_rounded,
                     color: palette.textMuted,
@@ -783,19 +956,17 @@ class SettingsScreen extends StatelessWidget {
                 shape: shape.outlinedBorder(shape.buttonRadius.clamp(2, 24)),
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Sign out'),
+              label: Text(l10n.settingsSignOut),
               onPressed: () async {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Sign out?'),
-                    content: const Text(
-                      'Your Google Tasks and Calendar data will stop syncing until you sign in again.',
-                    ),
+                    title: Text(l10n.settingsSignOutTitle),
+                    content: Text(l10n.settingsSignOutMessage),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text('Cancel'),
+                        child: Text(l10n.commonCancel),
                       ),
                       FilledButton(
                         style: FilledButton.styleFrom(
@@ -803,7 +974,7 @@ class SettingsScreen extends StatelessWidget {
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => Navigator.of(ctx).pop(true),
-                        child: const Text('Sign out'),
+                        child: Text(l10n.settingsSignOut),
                       ),
                     ],
                   ),
@@ -997,17 +1168,16 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
   }
 
   Future<void> _toggleBiometric(bool nextValue) async {
+    final l10n = AppLocalizations.of(context);
     if (nextValue) {
       final verified = await NoteLockService.authenticateWithBiometrics(
-        reason: 'Verifikasi biometrik untuk mengaktifkan fitur ini',
+        reason: l10n.noteLockBioReason,
         requireEnabled: false,
       );
       if (!verified) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Verifikasi biometrik dibatalkan atau gagal.'),
-          ),
+          SnackBar(content: Text(l10n.noteLockBioFailed)),
         );
         return;
       }
@@ -1017,9 +1187,7 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          nextValue
-              ? 'Buka Notes dengan biometrik diaktifkan.'
-              : 'Buka Notes dengan biometrik dinonaktifkan.',
+          nextValue ? l10n.noteLockBioEnabled : l10n.noteLockBioDisabled,
         ),
       ),
     );
@@ -1027,6 +1195,7 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final enabled = _enabled == true;
 
@@ -1039,15 +1208,15 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
             size: 20,
             color: enabled ? palette.accent : palette.textSecondary,
           ),
-          title: const Text('PIN Lock Notes'),
+          title: Text(l10n.noteLockTitle),
           subtitle: Text(
             _enabled == null
-                ? 'Memeriksa status...'
+                ? l10n.noteLockChecking
                 : enabled
                     ? _biometricEnabled
-                        ? 'Aktif · PIN & Biometrik'
-                        : 'Aktif · Catatan pribadi terlindungi PIN'
-                    : 'Nonaktif · Kunci catatan pribadi dengan PIN',
+                        ? l10n.noteLockActiveBio
+                        : l10n.noteLockActivePin
+                    : l10n.noteLockInactive,
           ),
           trailing: Icon(
             Icons.chevron_right_rounded,
@@ -1063,17 +1232,13 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
               await NoteLockService.disable();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('PIN Lock Notes dinonaktifkan.'),
-                ),
+                SnackBar(content: Text(l10n.noteLockDisabledMsg)),
               );
             } else {
               final saved = await NoteLockDialog.promptSetPin(context);
               if (!saved || !context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('PIN Lock Notes berhasil diaktifkan.'),
-                ),
+                SnackBar(content: Text(l10n.noteLockEnabledMsg)),
               );
             }
           },
@@ -1086,8 +1251,8 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
               size: 20,
               color: _biometricEnabled ? palette.accent : palette.textSecondary,
             ),
-            title: const Text('Buka dengan Biometrik'),
-            subtitle: const Text('Sidik jari / wajah (PIN tetap sebagai cadangan)'),
+            title: Text(l10n.noteLockBioTitle),
+            subtitle: Text(l10n.noteLockBioSubtitle),
             value: _biometricEnabled,
             onChanged: _toggleBiometric,
           ),
@@ -1143,6 +1308,7 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
   }
 
   Future<void> _upload() async {
+    final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
     final uid = tasks.currentUserId;
     if (uid == null || _busy) return;
@@ -1164,14 +1330,14 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Backup terenkripsi tersimpan di Cloudflare (${meta.notesCount} note, ${meta.formattedSize}).',
+            l10n.cloudBackupUploadSuccess(meta.notesCount, meta.formattedSize),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal upload backup cloud: $e')),
+        SnackBar(content: Text(l10n.cloudBackupUploadFailed('$e'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1179,24 +1345,23 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
   }
 
   Future<void> _restore() async {
+    final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
     final uid = tasks.currentUserId;
     if (uid == null || _busy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Pulihkan dari Cloudflare?'),
-        content: const Text(
-          'Notes dan sesi fokus dari backup cloud akan digabungkan ke perangkat ini.',
-        ),
+        title: Text(l10n.cloudBackupRestoreTitle),
+        content: Text(l10n.cloudBackupRestoreMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Pulihkan'),
+            child: Text(l10n.cloudBackupActionRestore),
           ),
         ],
       ),
@@ -1216,14 +1381,17 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Berhasil pulihkan ${result.notesCount} note & ${result.focusSessionsCount} sesi fokus.',
+            l10n.cloudBackupRestoreSuccess(
+              result.notesCount,
+              result.focusSessionsCount,
+            ),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memulihkan backup cloud: $e')),
+        SnackBar(content: Text(l10n.cloudBackupRestoreFailed('$e'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1231,23 +1399,26 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
   }
 
   Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
     if (_busy) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus backup cloud?'),
-        content: const Text(
-          'Salinan backup di Cloudflare Worker akan dihapus permanen. Data lokal tetap aman.',
-        ),
+        title: Text(l10n.cloudBackupDeleteTitle),
+        content: Text(l10n.cloudBackupDeleteMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.palette.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Hapus'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -1260,12 +1431,12 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
       if (!mounted) return;
       setState(() => _meta = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup cloud dihapus.')),
+        SnackBar(content: Text(l10n.cloudBackupDeleteSuccess)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menghapus backup cloud: $e')),
+        SnackBar(content: Text(l10n.cloudBackupDeleteFailed('$e'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1274,6 +1445,7 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final tasks = context.watch<TasksController>();
     final palette = context.palette;
 
@@ -1284,23 +1456,26 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
           size: 20,
           color: palette.textMuted,
         ),
-        title: const Text('Backup Cloud (Cloudflare)'),
-        subtitle: const Text('Backend Cloudflare belum dikonfigurasi'),
+        title: Text(l10n.cloudBackupTitle),
+        subtitle: Text(l10n.cloudBackupNotConfigured),
       );
     }
 
     final meta = _meta;
     final String subtitle;
     if (_loadingMeta) {
-      subtitle = 'Memeriksa backup cloud...';
+      subtitle = l10n.cloudBackupChecking;
     } else if (_error != null) {
       subtitle = _error!;
     } else if (meta != null) {
       final localTime = DateFormat('d MMM, HH:mm').format(meta.updatedAt.toLocal());
-      subtitle =
-          'Terakhir: $localTime · ${meta.notesCount} note · ${meta.formattedSize}';
+      subtitle = l10n.cloudBackupLastMeta(
+        localTime,
+        meta.notesCount,
+        meta.formattedSize,
+      );
     } else {
-      subtitle = 'Belum ada backup terenkripsi di Cloudflare';
+      subtitle = l10n.cloudBackupEmpty;
     }
 
     return Column(
@@ -1312,7 +1487,7 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
             size: 20,
             color: meta != null ? palette.accent : palette.textSecondary,
           ),
-          title: const Text('Backup Cloud (Cloudflare)'),
+          title: Text(l10n.cloudBackupTitle),
           subtitle: Text(subtitle),
           trailing: _busy
               ? const SizedBox(
@@ -1321,7 +1496,7 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : IconButton(
-                  tooltip: 'Segarkan status backup',
+                  tooltip: l10n.cloudBackupRefreshTooltip,
                   icon: Icon(
                     Icons.refresh_rounded,
                     size: 18,
@@ -1339,12 +1514,12 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
               FilledButton.tonalIcon(
                 onPressed: _busy ? null : _upload,
                 icon: const Icon(Icons.cloud_upload_outlined, size: 16),
-                label: const Text('Backup'),
+                label: Text(l10n.cloudBackupActionBackup),
               ),
               OutlinedButton.icon(
                 onPressed: (_busy || meta == null) ? null : _restore,
                 icon: const Icon(Icons.cloud_download_outlined, size: 16),
-                label: const Text('Pulihkan'),
+                label: Text(l10n.cloudBackupActionRestore),
               ),
               if (meta != null)
                 TextButton.icon(
@@ -1355,7 +1530,7 @@ class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
                     color: palette.danger,
                   ),
                   label: Text(
-                    'Hapus',
+                    l10n.commonDelete,
                     style: TextStyle(color: palette.danger),
                   ),
                 ),

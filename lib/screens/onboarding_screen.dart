@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -38,27 +39,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _pageIndex = 0;
 
-  static const _slides = <_OnboardingSlideData>[
+  List<_OnboardingSlideData> _buildSlides(AppLocalizations l10n) => [
     _OnboardingSlideData(
       icon: Icons.check_circle_outline_rounded,
       accentHex: 0xFF6366F1,
-      title: 'Todo & Home Widget',
-      description:
-          'Kelola task, subtask, prioritas, dan tag lintas list dengan sinkronisasi Google Tasks serta widget interaktif di layar utama.',
+      title: l10n.onboardingSlide1Title,
+      description: l10n.onboardingSlide1Desc,
     ),
     _OnboardingSlideData(
       icon: Icons.sticky_note_2_outlined,
       accentHex: 0xFF10B981,
-      title: 'Notes, Checklist & Link',
-      description:
-          'Catat ide lengkap dengan checklist, format teks rapi, dan tautkan catatan langsung ke task terkait.',
+      title: l10n.onboardingSlide2Title,
+      description: l10n.onboardingSlide2Desc,
     ),
     _OnboardingSlideData(
       icon: Icons.timer_outlined,
       accentHex: 0xFFF97316,
-      title: 'Focus & Streak Produktivitas',
-      description:
-          'Jalankan Pomodoro timer untuk setiap task, pantau menit fokus harian, dan jaga streak produktivitasmu.',
+      title: l10n.onboardingSlide3Title,
+      description: l10n.onboardingSlide3Desc,
     ),
   ];
 
@@ -80,8 +78,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final slides = _buildSlides(l10n);
     final palette = context.palette;
-    final isLast = _pageIndex == _slides.length - 1;
+    final isLast = _pageIndex == slides.length - 1;
 
     return Scaffold(
       backgroundColor: palette.canvas,
@@ -94,16 +94,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _complete,
-                  child: const Text('Lewati'),
+                  child: Text(l10n.onboardingSkip),
                 ),
               ),
               Expanded(
                 child: PageView.builder(
                   controller: _pageController,
-                  itemCount: _slides.length,
+                  itemCount: slides.length,
                   onPageChanged: (i) => setState(() => _pageIndex = i),
                   itemBuilder: (context, index) {
-                    final slide = _slides[index];
+                    final slide = slides[index];
                     final accent = Color(slide.accentHex);
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -150,7 +150,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_slides.length, (i) {
+                children: List.generate(slides.length, (i) {
                   final active = i == _pageIndex;
                   return AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
@@ -175,7 +175,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             duration: const Duration(milliseconds: 260),
                             curve: Curves.easeOutCubic,
                           ),
-                  child: Text(isLast ? 'Mulai Sekarang' : 'Lanjut'),
+                  child: Text(
+                    isLast ? l10n.onboardingStart : l10n.onboardingNext,
+                  ),
                 ),
               ),
             ],

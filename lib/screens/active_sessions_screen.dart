@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/backend_auth_client.dart';
@@ -48,8 +49,9 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
-        _errorMessage = 'Gagal memuat daftar perangkat: $e';
+        _errorMessage = l10n.sessionsLoadFailed('$e');
         _isLoading = false;
       });
     }
@@ -70,21 +72,20 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
   }
 
   Future<void> _revokeSession(BackendSessionInfo session) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cabut sesi perangkat?'),
-        content: Text(
-          'Perangkat "${session.displayLabel}" akan otomatis keluar dan perlu login ulang.',
-        ),
+        title: Text(l10n.sessionsRevokeTitle),
+        content: Text(l10n.sessionsRevokeMessage(session.displayLabel)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Cabut'),
+            child: Text(l10n.sessionsRevokeAction),
           ),
         ],
       ),
@@ -99,12 +100,12 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
         _sessions = _sessions.where((s) => s.id != session.id).toList();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sesi "${session.displayLabel}" dicabut.')),
+        SnackBar(content: Text(l10n.sessionsRevokedMsg(session.displayLabel))),
       );
     } on BackendAuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mencabut sesi: ${e.message}')),
+        SnackBar(content: Text(l10n.sessionsRevokeFailed(e.message))),
       );
     } finally {
       if (mounted) setState(() => _isMutating = false);
@@ -112,18 +113,17 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
   }
 
   Future<void> _signOutAllDevices() async {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari semua perangkat?'),
-        content: const Text(
-          'Semua sesi aktif (termasuk perangkat ini) akan dicabut dan Anda perlu login ulang.',
-        ),
+        title: Text(l10n.sessionsSignOutAllTitle),
+        content: Text(l10n.sessionsSignOutAllMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -131,7 +131,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Keluar Semua'),
+            child: Text(l10n.sessionsSignOutAllAction),
           ),
         ],
       ),
@@ -151,26 +151,28 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Perangkat Aktif'),
+        title: Text(l10n.sessionsTitle),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.commonRefresh,
             onPressed: _isLoading || _isMutating ? null : _loadSessions,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: _buildBody(theme, palette, shape),
+      body: _buildBody(l10n, theme, palette, shape),
     );
   }
 
   Widget _buildBody(
+    AppLocalizations l10n,
     ThemeData theme,
     AppPalette palette,
     AppShapeTokens shape,
@@ -202,7 +204,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               FilledButton.icon(
                 onPressed: _loadSessions,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Coba lagi'),
+                label: Text(l10n.commonRetry),
               ),
             ],
           ),
@@ -213,7 +215,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     if (_sessions.isEmpty) {
       return Center(
         child: Text(
-          'Tidak ada sesi aktif ditemukan.',
+          l10n.sessionsEmpty,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: palette.textMuted,
           ),
@@ -234,8 +236,9 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                 _SessionTile(
                   session: _sessions[i],
                   icon: _deviceIcon(_sessions[i].clientType),
-                  subtitle:
-                      'Terakhir aktif ${_formatTimestamp(_sessions[i].lastUsedAt)}',
+                  subtitle: l10n.sessionsLastActive(
+                    _formatTimestamp(_sessions[i].lastUsedAt),
+                  ),
                   onRevoke: _isMutating || _sessions[i].isCurrent
                       ? null
                       : () => _revokeSession(_sessions[i]),
@@ -260,7 +263,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
             ),
             onPressed: _isMutating ? null : _signOutAllDevices,
             icon: const Icon(Icons.devices_rounded, size: 18),
-            label: const Text('Keluar dari semua perangkat'),
+            label: Text(l10n.sessionsSignOutAllButton),
           ),
         ),
       ],
@@ -337,7 +340,7 @@ class _SessionTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(shape.chipRadius),
                         ),
                         child: Text(
-                          'Perangkat ini',
+                          AppLocalizations.of(context).sessionsThisDevice,
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
@@ -362,7 +365,7 @@ class _SessionTile extends StatelessWidget {
           if (!session.isCurrent)
             TextButton(
               onPressed: onRevoke,
-              child: const Text('Cabut'),
+              child: Text(AppLocalizations.of(context).sessionsRevokeAction),
             ),
         ],
       ),
