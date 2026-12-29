@@ -1,15 +1,33 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hihuu/services/note_lock_service.dart';
 
+class _FakeBiometrics implements BiometricAuthenticator {
+  bool available = true;
+  bool shouldSucceed = true;
+  int calls = 0;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> authenticate({required String reason}) async {
+    calls++;
+    return available && shouldSucceed;
+  }
+}
+
 void main() {
   late InMemoryNoteLockStore store;
+  late _FakeBiometrics biometrics;
   late DateTime now;
 
   setUp(() {
     store = InMemoryNoteLockStore();
+    biometrics = _FakeBiometrics();
     now = DateTime.utc(2026, 12, 29, 9, 0, 0);
     NoteLockService.configureForTesting(
       store: store,
+      biometrics: biometrics,
       nowFn: () => now,
       skipLegacyMigration: true,
     );
@@ -92,5 +110,33 @@ void main() {
 
     await NoteLockService.disable();
     expect(NoteLockService.isSessionUnlocked, isFalse);
+  });
+
+  test('supports biometric enable/disable, unlock, and reset on disable',
+      () async {
+    await NoteLockService.setPin('4321');
+    NoteLockService.lockSession();
+    expect(await NoteLockService.isBiometricEnabled(), isFalse);
+
+    // Disabled by default -> does not invoke hardware prompt.
+    expect(await NoteLockService.authenticateWithBiometrics(), isFalse);
+    expect(biometrics.calls, 0);
+
+    // Enable and verify success unlocks session.
+    await NoteLockService.setBiometricEnabled(true);
+    expect(await NoteLockService.isBiometricEnabled(), isTrue);
+    expect(await NoteLockService.authenticateWithBiometrics(), isTrue);
+    expect(biometrics.calls, 1);
+    expect(NoteLockService.isSessionUnlocked, isTrue);
+
+    // Failure leaves session locked so PIN fallback can run.
+    NoteLockService.lockSession();
+    biometrics.shouldSucceed = false;
+    expect(await NoteLockService.authenticateWithBiometrics(), isFalse);
+    expect(NoteLockService.isSessionUnlocked, isFalse);
+
+    // Disabling PIN lock also clears biometric preference.
+    await NoteLockService.disable();
+    expect(await NoteLockService.isBiometricEnabled(), isFalse);
   });
 }

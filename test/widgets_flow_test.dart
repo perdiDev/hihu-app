@@ -14,6 +14,20 @@ import 'package:hihuu/widgets/sync_status_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+class _FakeBiometrics implements BiometricAuthenticator {
+  _FakeBiometrics({this.available = false, this.shouldSucceed = false});
+
+  bool available;
+  bool shouldSucceed;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> authenticate({required String reason}) async =>
+      available && shouldSucceed;
+}
+
 class _FakeTasksController extends TasksController {
   _FakeTasksController(this._sessions);
 
@@ -121,11 +135,14 @@ void main() {
 
   group('NoteLockDialog & NotesScreen lock gate widget tests', () {
     late InMemoryNoteLockStore store;
+    late _FakeBiometrics biometrics;
 
     setUp(() {
       store = InMemoryNoteLockStore();
+      biometrics = _FakeBiometrics(available: false, shouldSucceed: false);
       NoteLockService.configureForTesting(
         store: store,
+        biometrics: biometrics,
         skipLegacyMigration: true,
       );
     });
@@ -195,6 +212,43 @@ void main() {
 
       expect(find.text('Notes Terkunci'), findsNothing);
       expect(find.byTooltip('Kunci Notes'), findsOneWidget);
+    });
+
+    testWidgets(
+        'NotesScreen falls back to PIN dialog when biometric fails or cancels',
+        (tester) async {
+      biometrics
+        ..available = true
+        ..shouldSucceed = false;
+      await NoteLockService.setPin('7890');
+      await NoteLockService.setBiometricEnabled(true);
+      NoteLockService.lockSession();
+
+      final notesController = NotesController();
+      addTearDown(notesController.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<NotesController>.value(
+          value: notesController,
+          child: _wrapWithTheme(const NotesScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buka Notes'), findsOneWidget);
+      await tester.tap(find.text('Buka Notes'));
+      await tester.pumpAndSettle();
+
+      // Biometric failed -> PIN fallback dialog appears with biometric retry icon.
+      expect(find.text('Masukkan PIN Notes'), findsOneWidget);
+      expect(find.byTooltip('Gunakan biometrik'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '7890');
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+
+      expect(NoteLockService.isSessionUnlocked, isTrue);
+      expect(find.text('Notes Terkunci'), findsNothing);
     });
   });
 
