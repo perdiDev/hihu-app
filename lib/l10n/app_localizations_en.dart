@@ -63,6 +63,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonSearch => 'Search';
 
   @override
+  String get commonToday => 'Today';
+
+  @override
+  String get commonTomorrow => 'Tomorrow';
+
+  @override
+  String get commonYesterday => 'Yesterday';
+
+  @override
   String get navTodo => 'Todo';
 
   @override
@@ -659,7 +668,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notesPinToTop => 'Pin to top';
 
   @override
-  String get notesCopyText => 'Copy text';
+  String get notesCopyText => 'Copy note';
+
+  @override
+  String get notesCopyAsTitle => 'Copy note as...';
+
+  @override
+  String get notesCopyMarkdownTitle => 'Markdown';
+
+  @override
+  String get notesCopyMarkdownSubtitle =>
+      'Keeps # headings, **bold**, *italic*, and - [ ] checklists';
+
+  @override
+  String get notesCopyPlainTextTitle => 'Plain text';
+
+  @override
+  String get notesCopyPlainTextSubtitle =>
+      'Clean text without Markdown symbols';
+
+  @override
+  String get notesCopiedMarkdown => 'Note copied as Markdown';
+
+  @override
+  String get notesCopiedPlainText => 'Note copied as plain text';
 
   @override
   String get notesCopiedClipboard => 'Note copied to clipboard';
@@ -1612,6 +1644,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeTapToPreview => 'Tap to preview';
+
+  @override
+  String get themeMascotSection => 'MASCOT';
+
+  @override
+  String get themeDinoMascotTitle => 'Dino Mascot';
+
+  @override
+  String get themeDinoMascotSubtitle =>
+      'Show the default Dino character on non-character themes & widgets';
 
   @override
   String themeCustomizerTitle(String name) {
@@ -2587,4 +2629,572 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSectionHabits => 'Habits';
+
+  @override
+  String get soundSettingsTitle => 'Notification Sounds';
+
+  @override
+  String get soundSettingsSubtitle =>
+      'Customize sounds for Todo, Habit & Journal';
+
+  @override
+  String get soundCategorySection => 'DEFAULT SOUNDS BY CATEGORY';
+
+  @override
+  String get soundCategoryTodo => 'Todo';
+
+  @override
+  String get soundCategoryTodoSubtitle => 'Task alarms & reminders';
+
+  @override
+  String get soundCategoryHabit => 'Habit';
+
+  @override
+  String get soundCategoryHabitSubtitle => 'Daily habit reminders';
+
+  @override
+  String get soundCategoryJournal => 'Journal';
+
+  @override
+  String get soundCategoryJournalSubtitle => 'Daily reflection reminder';
+
+  @override
+  String soundPickerTitle(String category) {
+    return 'Sound for $category';
+  }
+
+  @override
+  String get soundTestTooltip => 'Send test notification';
+
+  @override
+  String soundTestSent(String category) {
+    return 'Test notification sent for $category';
+  }
+
+  @override
+  String get soundJournalReminderSection => 'JOURNAL REMINDER';
+
+  @override
+  String get soundJournalReminderTitle => 'Daily journal reminder';
+
+  @override
+  String get soundJournalReminderSubtitle =>
+      'Get a gentle daily nudge to write your reflection';
+
+  @override
+  String get soundJournalReminderTime => 'Reminder time';
+
+  @override
+  String soundImportedSection(int count) {
+    return 'IMPORTED SOUNDS ($count)';
+  }
+
+  @override
+  String get soundImportAction => 'Import';
+
+  @override
+  String get soundImportedEmpty =>
+      'No custom sounds yet. Import MP3, WAV, OGG, M4A, AAC, or FLAC files (max 10 MB).';
+
+  @override
+  String soundImportedFeedback(String name) {
+    return 'Imported \"$name\"';
+  }
+
+  @override
+  String get soundImportFailed =>
+      'Could not import audio file. Make sure it is under 10 MB.';
+
+  @override
+  String soundLibrarySection(int count) {
+    return 'DEFAULT LIBRARY ($count SOUNDS)';
+  }
+
+  @override
+  String get soundCustomTag => 'Custom';
+
+  @override
+  String get soundSystemTag => 'System';
+
+  @override
+  String get soundAssignAction => 'Set as default';
+
+  @override
+  String get soundRenameAction => 'Rename';
+
+  @override
+  String get soundRenameTitle => 'Rename sound';
+
+  @override
+  String get soundRenameHint => 'Sound name';
+
+  @override
+  String get soundDeleteTitle => 'Delete custom sound?';
+
+  @override
+  String soundDeleteMessage(String name) {
+    return 'Remove \"$name\"? Any category using it will revert to its default built-in sound.';
+  }
+
+  @override
+  String get soundDeletedFeedback => 'Custom sound deleted';
+
+  @override
+  String get soundResetTitle => 'Reset notification sounds?';
+
+  @override
+  String get soundResetMessage =>
+      'Restore Todo, Habit, and Journal to their default built-in notification sounds?';
+
+  @override
+  String get soundResetAction => 'Reset';
+
+  @override
+  String get soundResetFeedback => 'Notification sounds reset to defaults';
+
+  @override
+  String get soundSetAsDefaultPrompt =>
+      'Choose which category should use this sound as its default:';
+
+  @override
+  String get soundSetForAll => 'Set for all categories';
+
+  @override
+  String soundAssignedFeedback(String name, String category) {
+    return 'Set \"$name\" as default for $category';
+  }
+
+  @override
+  String soundAssignedAllFeedback(String name) {
+    return 'Set \"$name\" as default for Todo, Habit & Journal';
+  }
+
+  @override
+  String get wrappedTitle => 'Hihuu Wrapped';
+
+  @override
+  String get wrappedWeekly => 'Weekly';
+
+  @override
+  String get wrappedMonthly => 'Monthly';
+
+  @override
+  String get wrappedEntryTitle => 'Hihuu Wrapped';
+
+  @override
+  String get wrappedEntrySubtitle => 'See your weekly & monthly recap';
+
+  @override
+  String get wrappedSettingsSubtitle =>
+      'Weekly and monthly productivity recaps';
+
+  @override
+  String get wrappedViewStory => 'Story mode';
+
+  @override
+  String get wrappedViewOverview => 'Full overview';
+
+  @override
+  String get wrappedThisWeek => 'This Week';
+
+  @override
+  String get wrappedThisMonth => 'This Month';
+
+  @override
+  String get wrappedIntroHeadlineWeekly => 'What a week!';
+
+  @override
+  String get wrappedIntroHeadlineMonthly => 'What a month!';
+
+  @override
+  String wrappedActiveDays(int active, int total) {
+    return '$active of $total active days';
+  }
+
+  @override
+  String get wrappedTasksAndFocusTitle => 'Tasks & Focus';
+
+  @override
+  String get wrappedTasksCompleted => 'Tasks completed';
+
+  @override
+  String get wrappedFocusTime => 'Focus time';
+
+  @override
+  String wrappedFocusSessions(int count) {
+    return '$count focus sessions';
+  }
+
+  @override
+  String wrappedLongestSession(int minutes) {
+    return 'Longest session: ${minutes}m';
+  }
+
+  @override
+  String wrappedVsPrevious(String delta) {
+    return '$delta vs previous period';
+  }
+
+  @override
+  String get wrappedSameAsPrevious => 'Same as previous period';
+
+  @override
+  String get wrappedHabitsTitle => 'Habit Journey';
+
+  @override
+  String wrappedHabitsCompleted(int done, int total) {
+    return '$done of $total scheduled completed';
+  }
+
+  @override
+  String get wrappedTopHabit => 'Top habit';
+
+  @override
+  String wrappedBestStreak(int days) {
+    return 'Best streak: $days days';
+  }
+
+  @override
+  String get wrappedNoHabits => 'No active habits in this period yet.';
+
+  @override
+  String get wrappedRhythmTitle => 'Activity Rhythm';
+
+  @override
+  String get wrappedMostProductiveDay => 'Most productive day';
+
+  @override
+  String get wrappedConsistency => 'Consistency';
+
+  @override
+  String get wrappedNoActivityYet => 'No activity logged yet';
+
+  @override
+  String get wrappedJournalTitle => 'Journal & Mood';
+
+  @override
+  String get wrappedJournalEntries => 'Journal entries';
+
+  @override
+  String get wrappedDominantMood => 'Dominant mood';
+
+  @override
+  String get wrappedNotesTouched => 'Notes updated';
+
+  @override
+  String get wrappedCalendarEvents => 'Calendar events';
+
+  @override
+  String get wrappedTopTags => 'Top tags';
+
+  @override
+  String get wrappedNoJournalMood => 'No moods logged yet';
+
+  @override
+  String get wrappedSummaryTitle => 'Wrapped Summary';
+
+  @override
+  String get wrappedCopySummary => 'Copy summary';
+
+  @override
+  String get wrappedCopied => 'Hihuu Wrapped summary copied';
+
+  @override
+  String get wrappedEmptyTitle => 'No data in this period yet';
+
+  @override
+  String get wrappedEmptySubtitle =>
+      'Complete tasks, habits, focus sessions, or write a journal to unlock your recap.';
+
+  @override
+  String get wrappedArchetypeFocusMaster => 'Focus Master';
+
+  @override
+  String get wrappedArchetypeFocusMasterDesc =>
+      'You thrived in deep, distraction-free focus sessions.';
+
+  @override
+  String get wrappedArchetypeHabitBuilder => 'Habit Builder';
+
+  @override
+  String get wrappedArchetypeHabitBuilderDesc =>
+      'Your consistency keeps turning small actions into lasting habits.';
+
+  @override
+  String get wrappedArchetypeTaskCrusher => 'Task Crusher';
+
+  @override
+  String get wrappedArchetypeTaskCrusherDesc =>
+      'You cleared your to-do list one satisfying win at a time.';
+
+  @override
+  String get wrappedArchetypeReflectiveSoul => 'Reflective Soul';
+
+  @override
+  String get wrappedArchetypeReflectiveSoulDesc =>
+      'You made space to reflect and capture your thoughts in journals.';
+
+  @override
+  String get wrappedArchetypeAllRounder => 'All-Rounder';
+
+  @override
+  String get wrappedArchetypeAllRounderDesc =>
+      'Tasks, focus, habits, and reflection all moved in harmony!';
+
+  @override
+  String get wrappedArchetypeStarter => 'Fresh Start';
+
+  @override
+  String get wrappedArchetypeStarterDesc =>
+      'Every great journey begins with one small step.';
+
+  @override
+  String get taskStatusTodo => 'To Do';
+
+  @override
+  String get taskStatusInProgress => 'In Progress';
+
+  @override
+  String get taskStatusBlocked => 'Blocked';
+
+  @override
+  String get taskStatusDone => 'Done';
+
+  @override
+  String get taskStatusPickerTitle => 'Change progress';
+
+  @override
+  String get taskStatusChangeTooltip => 'Change progress';
+
+  @override
+  String get taskEditorStatusSection => 'PROGRESS';
+
+  @override
+  String get homeFilterAll => 'All';
+
+  @override
+  String get homeViewListTooltip => 'List view';
+
+  @override
+  String get homeViewBoardTooltip => 'Board view';
+
+  @override
+  String get homeBoardDragHint => 'Hold & drag cards to move';
+
+  @override
+  String get homeBoardEmptyColumn => 'No tasks here';
+
+  @override
+  String get homeBoardDropHere => 'Drop to move here';
+
+  @override
+  String homeBoardAddInColumn(String status) {
+    return 'Add task in $status';
+  }
+
+  @override
+  String homeEmptyStatusFilter(String status) {
+    return 'No tasks in $status';
+  }
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashSettingsSubtitle =>
+      'Deleted items are kept for 30 days before permanent removal';
+
+  @override
+  String trashSettingsCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get trashSettingsEmpty => 'Empty';
+
+  @override
+  String get trashRetentionBanner =>
+      'Items in Trash are automatically deleted permanently after 30 days.';
+
+  @override
+  String get trashChipAll => 'All';
+
+  @override
+  String get trashChipNotes => 'Notes';
+
+  @override
+  String get trashChipTodos => 'Todo';
+
+  @override
+  String get trashChipHabits => 'Habits';
+
+  @override
+  String get trashChipJournals => 'Journal';
+
+  @override
+  String trashDaysLeft(int days) {
+    return '${days}d left';
+  }
+
+  @override
+  String get trashRestore => 'Restore';
+
+  @override
+  String get trashDeleteForever => 'Delete forever';
+
+  @override
+  String get trashEmptyAction => 'Empty';
+
+  @override
+  String get trashEmptyAllTitle => 'Empty Trash?';
+
+  @override
+  String trashEmptyCategoryTitle(String category) {
+    return 'Empty $category?';
+  }
+
+  @override
+  String trashEmptyConfirmMessage(int count) {
+    return 'Permanently delete $count item(s)? This cannot be undone.';
+  }
+
+  @override
+  String get trashDeleteOneTitle => 'Delete permanently?';
+
+  @override
+  String trashDeleteOneMessage(String title) {
+    return 'Permanently delete \"$title\"? This cannot be undone.';
+  }
+
+  @override
+  String trashRestoredFeedback(String title) {
+    return '\"$title\" restored';
+  }
+
+  @override
+  String trashMovedToTrashFeedback(String title) {
+    return '\"$title\" moved to Trash (30 days)';
+  }
+
+  @override
+  String get trashDeletedForeverFeedback => 'Deleted permanently';
+
+  @override
+  String get trashEmptiedFeedback => 'Trash emptied';
+
+  @override
+  String get trashEmptyStateTitle => 'Trash is empty';
+
+  @override
+  String trashEmptyStateCategoryTitle(String category) {
+    return 'No trashed $category';
+  }
+
+  @override
+  String get trashEmptyStateSubtitle =>
+      'Deleted notes, todos, habits, and journals stay here for 30 days before being permanently removed.';
+
+  @override
+  String get trashOpenFullTrash => 'Open Trash Bin';
+
+  @override
+  String get habitMoveToTrashConfirmTitle => 'Move habit to Trash?';
+
+  @override
+  String habitMoveToTrashConfirmMessage(String title) {
+    return '\"$title\" will be moved to Trash for 30 days. Your streak history will be kept if restored.';
+  }
+
+  @override
+  String get breakGamesSectionTitle => 'Break Mini-Games';
+
+  @override
+  String get breakGamesSectionSubtitle =>
+      'Quick, light games to recharge during your break';
+
+  @override
+  String get breakGameDinoJumpTitle => 'Dino Jump';
+
+  @override
+  String get breakGameDinoJumpSubtitle => 'Tap to leap over cacti & rocks';
+
+  @override
+  String get breakGameDinoJumpHint => 'Tap anywhere to jump';
+
+  @override
+  String get breakGameWhackMeteorTitle => 'Whack-a-Meteor';
+
+  @override
+  String get breakGameWhackMeteorSubtitle =>
+      'Tap meteors & golden stars for 45s';
+
+  @override
+  String get breakGameWhackMeteorHint =>
+      'Tap falling meteors before they reach Dino. Golden stars give +3!';
+
+  @override
+  String get breakGameScore => 'Score';
+
+  @override
+  String get breakGameBest => 'Best';
+
+  @override
+  String get breakGameTapToJump => 'Tap to jump';
+
+  @override
+  String get breakGameStart => 'Start';
+
+  @override
+  String get breakGamePlayAgain => 'Play again';
+
+  @override
+  String get breakGameGameOver => 'Game Over';
+
+  @override
+  String get breakGameRoundDone => 'Time\'s Up!';
+
+  @override
+  String get breakGameNewBest => 'New Best Score!';
+
+  @override
+  String breakGameScoreSummary(int score, int best) {
+    return 'Score $score  •  Best $best';
+  }
+
+  @override
+  String breakGameBestBadge(int best) {
+    return 'Best $best';
+  }
+
+  @override
+  String get breakGameBreakOverTitle => 'Break is over!';
+
+  @override
+  String get breakGameBreakOverSubtitle =>
+      'Nice recharge. Ready to jump back into your focus session?';
+
+  @override
+  String get breakGameBackToFocus => 'Back to Focus';
+
+  @override
+  String get breakGameKeepPlaying => 'Stay here';
+
+  @override
+  String get breakGame2048Title => '2048';
+
+  @override
+  String get breakGame2048Subtitle => 'Relaxed puzzle • progress auto-saves';
+
+  @override
+  String get breakGame2048Hint =>
+      'Swipe in any direction to merge matching numbers';
+
+  @override
+  String get breakGame2048WonTitle => 'You reached 2048!';
+
+  @override
+  String get breakGameUndo => 'Undo';
+
+  @override
+  String get breakGameNewGame => 'New Game';
 }

@@ -63,6 +63,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get commonSearch => 'Cari';
 
   @override
+  String get commonToday => 'Hari ini';
+
+  @override
+  String get commonTomorrow => 'Besok';
+
+  @override
+  String get commonYesterday => 'Kemarin';
+
+  @override
   String get navTodo => 'Todo';
 
   @override
@@ -661,7 +670,29 @@ class AppLocalizationsId extends AppLocalizations {
   String get notesPinToTop => 'Sematkan di atas';
 
   @override
-  String get notesCopyText => 'Salin teks';
+  String get notesCopyText => 'Salin catatan';
+
+  @override
+  String get notesCopyAsTitle => 'Salin catatan sebagai...';
+
+  @override
+  String get notesCopyMarkdownTitle => 'Markdown';
+
+  @override
+  String get notesCopyMarkdownSubtitle =>
+      'Mempertahankan # judul, **tebal**, *miring*, dan - [ ] checklist';
+
+  @override
+  String get notesCopyPlainTextTitle => 'Teks biasa';
+
+  @override
+  String get notesCopyPlainTextSubtitle => 'Teks bersih tanpa simbol Markdown';
+
+  @override
+  String get notesCopiedMarkdown => 'Catatan disalin sebagai Markdown';
+
+  @override
+  String get notesCopiedPlainText => 'Catatan disalin sebagai teks biasa';
 
   @override
   String get notesCopiedClipboard => 'Catatan disalin ke clipboard';
@@ -1621,6 +1652,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get themeTapToPreview => 'Ketuk untuk pratinjau';
+
+  @override
+  String get themeMascotSection => 'MASKOT';
+
+  @override
+  String get themeDinoMascotTitle => 'Maskot Dino';
+
+  @override
+  String get themeDinoMascotSubtitle =>
+      'Tampilkan karakter Dino default pada tema non-karakter & widget';
 
   @override
   String themeCustomizerTitle(String name) {
@@ -2598,4 +2639,572 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get searchSectionHabits => 'Habits';
+
+  @override
+  String get soundSettingsTitle => 'Suara Notifikasi';
+
+  @override
+  String get soundSettingsSubtitle => 'Atur suara untuk Todo, Habit & Journal';
+
+  @override
+  String get soundCategorySection => 'SUARA DEFAULT PER KATEGORI';
+
+  @override
+  String get soundCategoryTodo => 'Todo';
+
+  @override
+  String get soundCategoryTodoSubtitle => 'Alarm & pengingat tugas';
+
+  @override
+  String get soundCategoryHabit => 'Habit';
+
+  @override
+  String get soundCategoryHabitSubtitle => 'Pengingat habit harian';
+
+  @override
+  String get soundCategoryJournal => 'Journal';
+
+  @override
+  String get soundCategoryJournalSubtitle => 'Pengingat refleksi harian';
+
+  @override
+  String soundPickerTitle(String category) {
+    return 'Suara untuk $category';
+  }
+
+  @override
+  String get soundTestTooltip => 'Kirim notifikasi tes';
+
+  @override
+  String soundTestSent(String category) {
+    return 'Notifikasi tes dikirim untuk $category';
+  }
+
+  @override
+  String get soundJournalReminderSection => 'PENGINGAT JOURNAL';
+
+  @override
+  String get soundJournalReminderTitle => 'Pengingat journal harian';
+
+  @override
+  String get soundJournalReminderSubtitle =>
+      'Dapatkan pengingat lembut setiap hari untuk menulis refleksi';
+
+  @override
+  String get soundJournalReminderTime => 'Waktu pengingat';
+
+  @override
+  String soundImportedSection(int count) {
+    return 'SUARA IMPOR ($count)';
+  }
+
+  @override
+  String get soundImportAction => 'Impor';
+
+  @override
+  String get soundImportedEmpty =>
+      'Belum ada suara kustom. Impor file MP3, WAV, OGG, M4A, AAC, atau FLAC (maks 10 MB).';
+
+  @override
+  String soundImportedFeedback(String name) {
+    return '\"$name\" berhasil diimpor';
+  }
+
+  @override
+  String get soundImportFailed =>
+      'Gagal mengimpor file audio. Pastikan ukuran di bawah 10 MB.';
+
+  @override
+  String soundLibrarySection(int count) {
+    return 'KOLEKSI DEFAULT ($count SUARA)';
+  }
+
+  @override
+  String get soundCustomTag => 'Kustom';
+
+  @override
+  String get soundSystemTag => 'Sistem';
+
+  @override
+  String get soundAssignAction => 'Jadikan default';
+
+  @override
+  String get soundRenameAction => 'Ubah nama';
+
+  @override
+  String get soundRenameTitle => 'Ubah nama suara';
+
+  @override
+  String get soundRenameHint => 'Nama suara';
+
+  @override
+  String get soundDeleteTitle => 'Hapus suara kustom?';
+
+  @override
+  String soundDeleteMessage(String name) {
+    return 'Hapus \"$name\"? Kategori yang memakainya akan kembali ke suara bawaan default.';
+  }
+
+  @override
+  String get soundDeletedFeedback => 'Suara kustom dihapus';
+
+  @override
+  String get soundResetTitle => 'Reset suara notifikasi?';
+
+  @override
+  String get soundResetMessage =>
+      'Kembalikan suara Todo, Habit, dan Journal ke suara bawaan default?';
+
+  @override
+  String get soundResetAction => 'Reset';
+
+  @override
+  String get soundResetFeedback => 'Suara notifikasi direset ke default';
+
+  @override
+  String get soundSetAsDefaultPrompt =>
+      'Pilih kategori yang akan menggunakan suara ini sebagai default:';
+
+  @override
+  String get soundSetForAll => 'Terapkan ke semua kategori';
+
+  @override
+  String soundAssignedFeedback(String name, String category) {
+    return '\"$name\" diatur sebagai default untuk $category';
+  }
+
+  @override
+  String soundAssignedAllFeedback(String name) {
+    return '\"$name\" diatur sebagai default untuk Todo, Habit & Journal';
+  }
+
+  @override
+  String get wrappedTitle => 'Hihuu Wrapped';
+
+  @override
+  String get wrappedWeekly => 'Mingguan';
+
+  @override
+  String get wrappedMonthly => 'Bulanan';
+
+  @override
+  String get wrappedEntryTitle => 'Kilas Balik Hihuu';
+
+  @override
+  String get wrappedEntrySubtitle => 'Lihat ringkasan mingguan & bulananmu';
+
+  @override
+  String get wrappedSettingsSubtitle =>
+      'Ringkasan produktivitas mingguan dan bulanan';
+
+  @override
+  String get wrappedViewStory => 'Mode cerita';
+
+  @override
+  String get wrappedViewOverview => 'Ringkasan penuh';
+
+  @override
+  String get wrappedThisWeek => 'Minggu Ini';
+
+  @override
+  String get wrappedThisMonth => 'Bulan Ini';
+
+  @override
+  String get wrappedIntroHeadlineWeekly => 'Minggu yang penuh cerita!';
+
+  @override
+  String get wrappedIntroHeadlineMonthly => 'Sebulan yang luar biasa!';
+
+  @override
+  String wrappedActiveDays(int active, int total) {
+    return '$active dari $total hari aktif';
+  }
+
+  @override
+  String get wrappedTasksAndFocusTitle => 'Tugas & Fokus';
+
+  @override
+  String get wrappedTasksCompleted => 'Tugas selesai';
+
+  @override
+  String get wrappedFocusTime => 'Waktu fokus';
+
+  @override
+  String wrappedFocusSessions(int count) {
+    return '$count sesi fokus';
+  }
+
+  @override
+  String wrappedLongestSession(int minutes) {
+    return 'Sesi terpanjang: ${minutes}m';
+  }
+
+  @override
+  String wrappedVsPrevious(String delta) {
+    return '$delta dibanding periode lalu';
+  }
+
+  @override
+  String get wrappedSameAsPrevious => 'Sama seperti periode lalu';
+
+  @override
+  String get wrappedHabitsTitle => 'Perjalanan Habit';
+
+  @override
+  String wrappedHabitsCompleted(int done, int total) {
+    return '$done dari $total jadwal terpenuhi';
+  }
+
+  @override
+  String get wrappedTopHabit => 'Habit terbaik';
+
+  @override
+  String wrappedBestStreak(int days) {
+    return 'Streak terbaik: $days hari';
+  }
+
+  @override
+  String get wrappedNoHabits => 'Belum ada habit aktif pada periode ini.';
+
+  @override
+  String get wrappedRhythmTitle => 'Ritme Aktivitas';
+
+  @override
+  String get wrappedMostProductiveDay => 'Hari paling produktif';
+
+  @override
+  String get wrappedConsistency => 'Konsistensi';
+
+  @override
+  String get wrappedNoActivityYet => 'Belum ada aktivitas tercatat';
+
+  @override
+  String get wrappedJournalTitle => 'Journal & Mood';
+
+  @override
+  String get wrappedJournalEntries => 'Entri journal';
+
+  @override
+  String get wrappedDominantMood => 'Mood dominan';
+
+  @override
+  String get wrappedNotesTouched => 'Catatan diperbarui';
+
+  @override
+  String get wrappedCalendarEvents => 'Agenda kalender';
+
+  @override
+  String get wrappedTopTags => 'Tag teratas';
+
+  @override
+  String get wrappedNoJournalMood => 'Belum ada mood tercatat';
+
+  @override
+  String get wrappedSummaryTitle => 'Ringkasan Wrapped';
+
+  @override
+  String get wrappedCopySummary => 'Salin ringkasan';
+
+  @override
+  String get wrappedCopied => 'Ringkasan Hihuu Wrapped disalin';
+
+  @override
+  String get wrappedEmptyTitle => 'Belum ada data di periode ini';
+
+  @override
+  String get wrappedEmptySubtitle =>
+      'Selesaikan tugas, habit, sesi fokus, atau tulis journal untuk membuka kilas balikmu.';
+
+  @override
+  String get wrappedArchetypeFocusMaster => 'Master Fokus';
+
+  @override
+  String get wrappedArchetypeFocusMasterDesc =>
+      'Kamu jago menyelam dalam sesi fokus tanpa gangguan.';
+
+  @override
+  String get wrappedArchetypeHabitBuilder => 'Pembangun Habit';
+
+  @override
+  String get wrappedArchetypeHabitBuilderDesc =>
+      'Konsistensimu menjaga ritme kecil jadi kebiasaan hebat.';
+
+  @override
+  String get wrappedArchetypeTaskCrusher => 'Penakluk Tugas';
+
+  @override
+  String get wrappedArchetypeTaskCrusherDesc =>
+      'Daftar todo-mu terpangkas rapi satu per satu.';
+
+  @override
+  String get wrappedArchetypeReflectiveSoul => 'Jiwa Reflektif';
+
+  @override
+  String get wrappedArchetypeReflectiveSoulDesc =>
+      'Kamu rajin merawat pikiran lewat tulisan journal.';
+
+  @override
+  String get wrappedArchetypeAllRounder => 'Si Serba Bisa';
+
+  @override
+  String get wrappedArchetypeAllRounderDesc =>
+      'Tugas, fokus, habit, dan refleksi jalan seimbang!';
+
+  @override
+  String get wrappedArchetypeStarter => 'Langkah Awal';
+
+  @override
+  String get wrappedArchetypeStarterDesc =>
+      'Setiap perjalanan besar selalu dimulai dari satu langkah kecil.';
+
+  @override
+  String get taskStatusTodo => 'To Do';
+
+  @override
+  String get taskStatusInProgress => 'Dikerjakan';
+
+  @override
+  String get taskStatusBlocked => 'Tertahan';
+
+  @override
+  String get taskStatusDone => 'Selesai';
+
+  @override
+  String get taskStatusPickerTitle => 'Ubah progres';
+
+  @override
+  String get taskStatusChangeTooltip => 'Ubah progres';
+
+  @override
+  String get taskEditorStatusSection => 'PROGRES';
+
+  @override
+  String get homeFilterAll => 'Semua';
+
+  @override
+  String get homeViewListTooltip => 'Tampilan daftar';
+
+  @override
+  String get homeViewBoardTooltip => 'Tampilan papan';
+
+  @override
+  String get homeBoardDragHint => 'Tahan & geser kartu untuk pindah';
+
+  @override
+  String get homeBoardEmptyColumn => 'Belum ada tugas';
+
+  @override
+  String get homeBoardDropHere => 'Lepas untuk pindah ke sini';
+
+  @override
+  String homeBoardAddInColumn(String status) {
+    return 'Tambah tugas di $status';
+  }
+
+  @override
+  String homeEmptyStatusFilter(String status) {
+    return 'Tidak ada tugas di $status';
+  }
+
+  @override
+  String get trashTitle => 'Tong Sampah';
+
+  @override
+  String get trashSettingsSubtitle =>
+      'Item terhapus disimpan 30 hari sebelum dihapus permanen';
+
+  @override
+  String trashSettingsCount(int count) {
+    return '$count item';
+  }
+
+  @override
+  String get trashSettingsEmpty => 'Kosong';
+
+  @override
+  String get trashRetentionBanner =>
+      'Item di Tong Sampah otomatis dihapus permanen setelah 30 hari.';
+
+  @override
+  String get trashChipAll => 'Semua';
+
+  @override
+  String get trashChipNotes => 'Catatan';
+
+  @override
+  String get trashChipTodos => 'Todo';
+
+  @override
+  String get trashChipHabits => 'Habit';
+
+  @override
+  String get trashChipJournals => 'Journal';
+
+  @override
+  String trashDaysLeft(int days) {
+    return '$days hari lagi';
+  }
+
+  @override
+  String get trashRestore => 'Pulihkan';
+
+  @override
+  String get trashDeleteForever => 'Hapus permanen';
+
+  @override
+  String get trashEmptyAction => 'Kosongkan';
+
+  @override
+  String get trashEmptyAllTitle => 'Kosongkan Tong Sampah?';
+
+  @override
+  String trashEmptyCategoryTitle(String category) {
+    return 'Kosongkan $category?';
+  }
+
+  @override
+  String trashEmptyConfirmMessage(int count) {
+    return 'Hapus permanen $count item? Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  @override
+  String get trashDeleteOneTitle => 'Hapus permanen?';
+
+  @override
+  String trashDeleteOneMessage(String title) {
+    return 'Hapus permanen \"$title\"? Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  @override
+  String trashRestoredFeedback(String title) {
+    return '\"$title\" dipulihkan';
+  }
+
+  @override
+  String trashMovedToTrashFeedback(String title) {
+    return '\"$title\" dipindahkan ke Tong Sampah (30 hari)';
+  }
+
+  @override
+  String get trashDeletedForeverFeedback => 'Dihapus permanen';
+
+  @override
+  String get trashEmptiedFeedback => 'Tong Sampah dikosongkan';
+
+  @override
+  String get trashEmptyStateTitle => 'Tong sampah kosong';
+
+  @override
+  String trashEmptyStateCategoryTitle(String category) {
+    return 'Tidak ada $category di tong sampah';
+  }
+
+  @override
+  String get trashEmptyStateSubtitle =>
+      'Catatan, todo, habit, dan journal yang dihapus akan disimpan di sini selama 30 hari sebelum dihapus permanen.';
+
+  @override
+  String get trashOpenFullTrash => 'Buka Tong Sampah';
+
+  @override
+  String get habitMoveToTrashConfirmTitle => 'Pindahkan habit ke Tong Sampah?';
+
+  @override
+  String habitMoveToTrashConfirmMessage(String title) {
+    return '\"$title\" akan dipindahkan ke Tong Sampah selama 30 hari. Riwayat streak tetap aman jika dipulihkan.';
+  }
+
+  @override
+  String get breakGamesSectionTitle => 'Mini-Game Istirahat';
+
+  @override
+  String get breakGamesSectionSubtitle =>
+      'Permainan ringan untuk menyegarkan pikiran saat istirahat';
+
+  @override
+  String get breakGameDinoJumpTitle => 'Dino Jump';
+
+  @override
+  String get breakGameDinoJumpSubtitle => 'Tap untuk lompat kaktus & batu';
+
+  @override
+  String get breakGameDinoJumpHint => 'Tap di mana saja untuk melompat';
+
+  @override
+  String get breakGameWhackMeteorTitle => 'Whack-a-Meteor';
+
+  @override
+  String get breakGameWhackMeteorSubtitle =>
+      'Tap meteor & bintang emas selama 45 detik';
+
+  @override
+  String get breakGameWhackMeteorHint =>
+      'Tap meteor sebelum menyentuh Dino. Bintang emas bernilai +3!';
+
+  @override
+  String get breakGameScore => 'Skor';
+
+  @override
+  String get breakGameBest => 'Terbaik';
+
+  @override
+  String get breakGameTapToJump => 'Tap untuk mulai';
+
+  @override
+  String get breakGameStart => 'Mulai';
+
+  @override
+  String get breakGamePlayAgain => 'Main lagi';
+
+  @override
+  String get breakGameGameOver => 'Game Over';
+
+  @override
+  String get breakGameRoundDone => 'Waktu Habis!';
+
+  @override
+  String get breakGameNewBest => 'Rekor Baru!';
+
+  @override
+  String breakGameScoreSummary(int score, int best) {
+    return 'Skor $score  •  Terbaik $best';
+  }
+
+  @override
+  String breakGameBestBadge(int best) {
+    return 'Terbaik $best';
+  }
+
+  @override
+  String get breakGameBreakOverTitle => 'Waktu istirahat selesai!';
+
+  @override
+  String get breakGameBreakOverSubtitle =>
+      'Pikiran sudah segar. Siap kembali ke sesi fokus?';
+
+  @override
+  String get breakGameBackToFocus => 'Kembali Fokus';
+
+  @override
+  String get breakGameKeepPlaying => 'Tetap di sini';
+
+  @override
+  String get breakGame2048Title => '2048';
+
+  @override
+  String get breakGame2048Subtitle =>
+      'Puzzle santai • progres tersimpan otomatis';
+
+  @override
+  String get breakGame2048Hint =>
+      'Geser ke segala arah untuk menggabungkan angka yang sama';
+
+  @override
+  String get breakGame2048WonTitle => 'Kamu mencapai 2048!';
+
+  @override
+  String get breakGameUndo => 'Urungkan';
+
+  @override
+  String get breakGameNewGame => 'Game Baru';
 }

@@ -7,7 +7,9 @@ import '../../models/nav_tab.dart';
 import '../../providers/calendar_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../theme/app_theme.dart';
+import '../app_feedback.dart';
 import '../calendar_event_sheet.dart';
+import 'dashboard_section_header.dart';
 
 /// Displays Google Calendar events scheduled for [selectedDate] on Beranda.
 class DashboardEventsSection extends StatelessWidget {
@@ -19,6 +21,38 @@ class DashboardEventsSection extends StatelessWidget {
   final DateTime selectedDate;
 
   static const int _maxVisible = 4;
+
+  Future<void> _createEvent(
+    BuildContext context,
+    CalendarController calController,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    if (calController.needsPermission) {
+      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
+      await calController.grantCalendarAccess();
+      return;
+    }
+    final writable = calController.writableCalendars;
+    if (writable.isEmpty) {
+      AppFeedback.showInfo(context, l10n.calendarNoWritable);
+      return;
+    }
+    final result = await CalendarEventSheet.show(
+      context,
+      calendars: writable,
+      initialDate: selectedDate,
+    );
+    if (result == null) return;
+    await calController.createEvent(
+      calendarId: result.calendarId,
+      title: result.title,
+      start: result.start,
+      end: result.end,
+      isAllDay: result.isAllDay,
+      description: result.description,
+      location: result.location,
+    );
+  }
 
   Future<void> _openEvent(
     BuildContext context,
@@ -60,7 +94,6 @@ class DashboardEventsSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
-    final theme = Theme.of(context);
     final cal = context.watch<CalendarController>();
 
     final events = cal.eventsForDay(selectedDate);
@@ -70,126 +103,30 @@ class DashboardEventsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              l10n.navCalendar,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textPrimary,
-              ),
-            ),
-            if (events.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${events.length}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: palette.accent,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () =>
-                  MainShell.switchToTab(context, AppNavTab.calendar),
-              child: Text(
-                l10n.dashboardSeeAll,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.accent,
-                ),
-              ),
-            ),
-          ],
+        DashboardSectionHeader(
+          icon: Icons.calendar_today_rounded,
+          title: l10n.navCalendar,
+          badgeText: events.isNotEmpty ? '${events.length}' : null,
+          onAdd: cal.needsPermission ? null : () => _createEvent(context, cal),
+          addTooltip: l10n.dashboardSpeedDialEvent,
+          actionLabel: l10n.dashboardSeeAll,
+          onAction: () => MainShell.switchToTab(context, AppNavTab.calendar),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Container(
           decoration: shape.cardDecoration(palette),
           clipBehavior: Clip.antiAlias,
           child: cal.needsPermission
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.event_outlined,
-                        size: 20,
-                        color: palette.textMuted,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.calendarConnectTitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed:
-                            cal.isLoading ? null : cal.grantCalendarAccess,
-                        child: Text(
-                          l10n.dashboardConnectCalendar,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: palette.accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              ? DashboardEmptyState(
+                  icon: Icons.event_outlined,
+                  message: l10n.calendarConnectTitle,
+                  actionLabel: l10n.dashboardConnectCalendar,
+                  onAction: cal.isLoading ? null : cal.grantCalendarAccess,
                 )
               : shown.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 18,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.event_available_outlined,
-                            size: 20,
-                            color: palette.textMuted,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              l10n.dashboardNoEvents,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  ? DashboardEmptyState(
+                      icon: Icons.event_available_outlined,
+                      message: l10n.dashboardNoEvents,
                     )
                   : Column(
                       children: [
@@ -248,6 +185,7 @@ class _CompactEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     final theme = Theme.of(context);
     final timeLabel = event.isAllDay
         ? 'ALL DAY'
@@ -260,11 +198,11 @@ class _CompactEventRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 3,
-              height: 22,
+              width: 3.5,
+              height: event.location.isNotEmpty ? 32 : 22,
               decoration: BoxDecoration(
                 color: event.accentColor,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
             const SizedBox(width: 12),
@@ -277,34 +215,53 @@ class _CompactEventRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: palette.textPrimary,
                     ),
                   ),
                   if (event.location.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      event.location,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11.5,
-                        color: palette.textMuted,
-                      ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.place_outlined,
+                          size: 12,
+                          color: palette.textMuted,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            event.location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: palette.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              timeLabel,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: event.isAllDay ? 9.5 : 11.5,
-                fontWeight: event.isAllDay ? FontWeight.w700 : FontWeight.w600,
-                color: palette.textMuted,
-                letterSpacing: event.isAllDay ? 0.5 : 0,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(shape.chipRadius.clamp(6, 10)),
+              ),
+              child: Text(
+                timeLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: event.isAllDay ? 9.5 : 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: palette.textSecondary,
+                  letterSpacing: event.isAllDay ? 0.5 : 0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],

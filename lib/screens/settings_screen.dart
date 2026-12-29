@@ -3,8 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
+import '../providers/habits_controller.dart';
+import '../providers/journals_controller.dart';
 import '../providers/locale_controller.dart';
 import '../providers/nickname_controller.dart';
+import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
 import '../services/note_lock_service.dart';
@@ -18,9 +21,12 @@ import 'alarm_settings_screen.dart';
 import 'app_icon_settings_screen.dart';
 import 'backup_screen.dart';
 import 'navbar_settings_screen.dart';
+import 'notification_sounds_screen.dart';
 import 'onboarding_screen.dart';
 import 'theme_settings_screen.dart';
+import 'trash_screen.dart';
 import 'widget_settings_screen.dart';
+import 'wrapped_screen.dart';
 
 /// Unified Settings screen organized into calm inset grouped sections:
 /// Account, Appearance, General & Reminders, Sync & Services,
@@ -186,6 +192,13 @@ class SettingsScreen extends StatelessWidget {
     final shape = context.shape;
     final tasks = context.watch<TasksController>();
     final calendar = context.watch<CalendarController>();
+    final notes = context.watch<NotesController>();
+    final habits = context.watch<HabitsController>();
+    final journals = context.watch<JournalsController>();
+    final totalTrashCount = tasks.trashedCount +
+        notes.trashedCount +
+        habits.trashedCount +
+        journals.trashedCount;
     final localeController = context.watch<LocaleController>();
     final nicknameController = NicknameController.maybeOf(context);
     final themeController = context.watch<ThemeController>();
@@ -436,6 +449,24 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              _SettingsTile(
+                icon: Icons.auto_awesome_rounded,
+                iconTone: _IconBadgeTone.accent,
+                title: l10n.wrappedTitle,
+                subtitle: l10n.wrappedSettingsSubtitle,
+                onTap: () => WrappedScreen.open(context),
+              ),
+              _SettingsTile(
+                icon: Icons.music_note_rounded,
+                iconTone: _IconBadgeTone.accent,
+                title: l10n.soundSettingsTitle,
+                subtitle: l10n.soundSettingsSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NotificationSoundsScreen(),
+                  ),
+                ),
+              ),
             ],
           ),
 
@@ -543,6 +574,16 @@ class SettingsScreen extends StatelessWidget {
                     builder: (_) => const BackupScreen(),
                   ),
                 ),
+              ),
+              _SettingsTile(
+                icon: Icons.delete_outline_rounded,
+                title: l10n.trashTitle,
+                subtitle: l10n.trashSettingsSubtitle,
+                valueText: totalTrashCount > 0
+                    ? l10n.trashSettingsCount(totalTrashCount)
+                    : l10n.trashSettingsEmpty,
+                tabularValue: true,
+                onTap: () => TrashScreen.open(context),
               ),
             ],
           ),

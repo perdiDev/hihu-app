@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar_event_sheet.dart';
+import '../widgets/dashboard/daily_overview_card.dart';
 import '../widgets/dashboard/dashboard_events_section.dart';
 import '../widgets/dashboard/dashboard_habits_section.dart';
 import '../widgets/dashboard/dashboard_journal_section.dart';
@@ -20,6 +22,7 @@ import '../widgets/dashboard/dashboard_todos_section.dart';
 import '../widgets/dashboard/focus_quick_card.dart';
 import '../widgets/dashboard/recent_notes_section.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
+import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -29,13 +32,14 @@ import 'note_editor_screen.dart';
 import 'settings_screen.dart';
 
 /// Beranda (Home Dashboard):
-/// - Top-right Search & Settings buttons
-/// - 1-week interactive calendar strip
-/// - Quick Focus start / live timer card
-/// - Google Calendar events for the selected date
-/// - Todo & Habits stacked together for the selected date
+/// - Refined greeting header with Search & Settings quick buttons
+/// - 1-week interactive calendar strip with swipe gesture
+/// - At-a-glance Daily Overview ring & tappable stat pills
+/// - Quick Focus start / live progress timer card
+/// - Google Calendar events, Todos, Habits, and Journal for the selected date
 /// - Up to 3 most recent active unlocked Notes
-/// - Speed-dial Floating Action Button (Todo, Habit, Note, Event)
+/// - Weekly/Monthly Wrapped recap card
+/// - Animated speed-dial Floating Action Button (Todo, Habit, Journal, Note, Event)
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -72,6 +76,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _toggleDial() {
+    HapticFeedback.lightImpact();
     setState(() => _dialOpen = !_dialOpen);
   }
 
@@ -191,6 +196,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     TasksController tasks,
     HabitsController habits,
     CalendarController calendar,
+    JournalsController journals,
   ) {
     if (tasks.allTasks.any((t) => !t.isCompleted && t.isVisibleOnDate(date))) {
       return true;
@@ -201,7 +207,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (calendar.eventsForDay(date).isNotEmpty) {
       return true;
     }
-    if (context.read<JournalsController>().hasEntryOnDate(date)) {
+    if (journals.hasEntryOnDate(date)) {
       return true;
     }
     return false;
@@ -217,13 +223,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final tasks = context.watch<TasksController>();
     final habits = context.watch<HabitsController>();
     final calendar = context.watch<CalendarController>();
+    final journals = context.watch<JournalsController>();
     final nicknameController = NicknameController.maybeOf(context);
 
-    final todayLabel = DateFormat('EEEE, d MMM', locale).format(DateTime.now());
+    final dateLabel = DateFormat('EEEE, d MMM', locale).format(_selectedDate);
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
+        toolbarHeight: 72,
         titleSpacing: 16,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,25 +241,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 height: 1.2,
+                letterSpacing: -0.2,
                 color: palette.textPrimary,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
-              todayLabel,
+              dateLabel,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 12,
+                fontWeight: FontWeight.w500,
                 color: palette.textMuted,
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
+          _HeaderIconButton(
             tooltip: l10n.searchHint,
-            icon: const Icon(Icons.search_rounded, size: 22),
+            icon: Icons.search_rounded,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -261,9 +270,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             },
           ),
-          IconButton(
+          const SizedBox(width: 8),
+          _HeaderIconButton(
             tooltip: l10n.settingsTitle,
-            icon: const Icon(Icons.settings_outlined, size: 22),
+            icon: Icons.settings_outlined,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -272,7 +282,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             },
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 14),
         ],
       ),
       floatingActionButton: Column(
@@ -283,30 +293,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialEvent,
               icon: Icons.event_outlined,
+              delayIndex: 4,
               onTap: () => _openCreateEvent(calendar),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialNote,
               icon: Icons.sticky_note_2_outlined,
+              delayIndex: 3,
               onTap: _openCreateNote,
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: 'Journal',
               icon: Icons.menu_book_outlined,
+              delayIndex: 2,
               onTap: _openCreateJournal,
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialHabit,
               icon: Icons.repeat_rounded,
+              delayIndex: 1,
               onTap: () => _openCreateHabit(habits),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardNewTodoTooltip,
               icon: Icons.check_circle_outline_rounded,
+              delayIndex: 0,
               onTap: () => _openCreateTodo(tasks),
             ),
             const SizedBox(height: 14),
@@ -316,7 +331,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onPressed: _toggleDial,
             child: AnimatedRotation(
               turns: _dialOpen ? 0.125 : 0,
-              duration: const Duration(milliseconds: 180),
+              duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               child: const Icon(Icons.add_rounded, size: 24),
             ),
@@ -331,7 +346,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 16,
-                8,
+                6,
                 16,
                 MediaQuery.paddingOf(context).bottom + 96,
               ),
@@ -340,36 +355,90 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   selectedDate: _selectedDate,
                   onSelectDate: (date) => setState(() => _selectedDate = date),
                   hasMarkerForDate: (date) =>
-                      _hasMarkerOn(date, tasks, habits, calendar),
+                      _hasMarkerOn(date, tasks, habits, calendar, journals),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                DailyOverviewCard(selectedDate: _selectedDate),
+                const SizedBox(height: 12),
                 const FocusQuickCard(),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 DashboardEventsSection(selectedDate: _selectedDate),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 DashboardTodosSection(selectedDate: _selectedDate),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 DashboardHabitsSection(selectedDate: _selectedDate),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 DashboardJournalSection(selectedDate: _selectedDate),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 const RecentNotesSection(),
+                const SizedBox(height: 22),
+                const WrappedEntryCard(),
               ],
             ),
           ),
-          if (_dialOpen)
-            Positioned.fill(
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_dialOpen,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _closeDial,
-                child: ColoredBox(
-                  color: Colors.black.withValues(
-                    alpha: palette.isDark ? 0.45 : 0.24,
+                child: AnimatedOpacity(
+                  opacity: _dialOpen ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  child: ColoredBox(
+                    color: Colors.black.withValues(
+                      alpha: palette.isDark ? 0.48 : 0.24,
+                    ),
                   ),
                 ),
               ),
             ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.chipRadius.clamp(10.0, 14.0);
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: palette.hairline, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(
+              icon,
+              size: 20,
+              color: palette.textPrimary,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -379,11 +448,13 @@ class _SpeedDialItem extends StatelessWidget {
   const _SpeedDialItem({
     required this.label,
     required this.icon,
+    required this.delayIndex,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final int delayIndex;
   final VoidCallback onTap;
 
   @override
@@ -391,33 +462,47 @@ class _SpeedDialItem extends StatelessWidget {
     final palette = context.palette;
     final shape = context.shape;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: shape.cardDecoration(
-            palette,
-            radiusOverride: shape.chipRadius.clamp(6, 12),
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 160 + (delayIndex * 28)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 10),
+            child: child,
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: palette.textPrimary,
+        );
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: shape.cardDecoration(
+              palette,
+              radiusOverride: shape.chipRadius.clamp(8, 12),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: palette.textPrimary,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        FloatingActionButton.small(
-          heroTag: null,
-          backgroundColor: palette.surface,
-          foregroundColor: palette.accent,
-          onPressed: onTap,
-          child: Icon(icon, size: 20),
-        ),
-      ],
+          const SizedBox(width: 10),
+          FloatingActionButton.small(
+            heroTag: null,
+            backgroundColor: palette.surface,
+            foregroundColor: palette.accent,
+            onPressed: onTap,
+            child: Icon(icon, size: 20),
+          ),
+        ],
+      ),
     );
   }
 }

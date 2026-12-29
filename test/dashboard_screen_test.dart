@@ -4,6 +4,7 @@ import 'package:hihuu/models/app_theme_preset.dart';
 import 'package:hihuu/providers/calendar_controller.dart';
 import 'package:hihuu/providers/focus_controller.dart';
 import 'package:hihuu/providers/habits_controller.dart';
+import 'package:hihuu/providers/journals_controller.dart';
 import 'package:hihuu/providers/locale_controller.dart';
 import 'package:hihuu/providers/navigation_controller.dart';
 import 'package:hihuu/providers/notes_controller.dart';
@@ -32,6 +33,9 @@ Widget _wrapDashboard() {
         create: (_) => NavigationController(),
       ),
       ChangeNotifierProvider<NotesController>(create: (_) => NotesController()),
+      ChangeNotifierProvider<JournalsController>(
+        create: (_) => JournalsController(),
+      ),
     ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -59,15 +63,7 @@ void main() {
     expect(find.text('Start Focus'), findsOneWidget);
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Todo'), findsOneWidget);
-    expect(find.text('Habits'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('Recent Notes'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Recent Notes'), findsOneWidget);
 
     // Speed-dial FAB toggles quick-create actions.
     await tester.tap(find.byType(FloatingActionButton));
@@ -75,9 +71,23 @@ void main() {
     expect(find.text('New habit'), findsOneWidget);
     expect(find.text('New note'), findsOneWidget);
     expect(find.text('New event'), findsOneWidget);
-    // Close speed-dial before tapping top-right settings.
+    // Close speed-dial before scrolling and tapping top-right settings.
     await tester.tap(find.byType(FloatingActionButton).last);
     await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Habits'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Habits'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Recent Notes'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Recent Notes'), findsOneWidget);
 
     // Top-right settings button opens SettingsScreen.
     final settingsBtn = find.byIcon(Icons.settings_outlined);

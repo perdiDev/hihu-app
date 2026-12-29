@@ -1,13 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/nav_tab.dart';
 import '../../models/task_item_model.dart';
+import '../../models/task_priority.dart';
 import '../../providers/tasks_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../theme/app_theme.dart';
 import '../task_editor_sheet.dart';
 import '../themed_checkmark.dart';
+import 'dashboard_section_header.dart';
 
 /// Displays Todos scheduled for [selectedDate] on Beranda (stacked above Habits).
 class DashboardTodosSection extends StatelessWidget {
@@ -41,6 +44,35 @@ class DashboardTodosSection extends StatelessWidget {
     return result;
   }
 
+  Future<void> _createTask(
+    BuildContext context,
+    TasksController controller,
+  ) async {
+    final activeId = controller.activeListId;
+    if (activeId == null || controller.taskLists.isEmpty) return;
+
+    final result = await TaskEditorSheet.show(
+      context,
+      taskLists: controller.taskLists,
+      initialListId: activeId,
+      initialDue: selectedDate,
+    );
+    if (result == null) return;
+
+    await controller.addTask(
+      title: result.title,
+      taskListId: result.taskListId,
+      notes: result.notes,
+      priority: result.priority,
+      due: result.due,
+      dueTime: result.dueTime,
+      repeatDays: result.repeatDays,
+      recurrence: result.recurrence,
+      isStarred: result.isStarred,
+      remindBeforeMinutes: result.remindBeforeMinutes,
+    );
+  }
+
   Future<void> _editTask(
     BuildContext context,
     TasksController controller,
@@ -67,91 +99,45 @@ class DashboardTodosSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
-    final theme = Theme.of(context);
     final tasks = context.watch<TasksController>();
 
     final dayTasks = _tasksForDay(tasks.allTasks, selectedDate);
     final pendingCount = dayTasks.where((t) => !t.isCompleted).length;
+    final allDone = dayTasks.isNotEmpty && pendingCount == 0;
     final shown = dayTasks.take(_maxVisible).toList();
     final remaining = dayTasks.length - shown.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              l10n.navTodo,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textPrimary,
-              ),
-            ),
-            if (pendingCount > 0) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$pendingCount',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: palette.accent,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => MainShell.switchToTab(context, AppNavTab.todo),
-              child: Text(
-                l10n.dashboardSeeAll,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.accent,
-                ),
-              ),
-            ),
-          ],
+        DashboardSectionHeader(
+          icon: Icons.check_circle_outline_rounded,
+          title: l10n.navTodo,
+          badgeText: dayTasks.isNotEmpty
+              ? (allDone ? '${dayTasks.length}/${dayTasks.length}' : '$pendingCount')
+              : null,
+          badgeHighlight: allDone,
+          onAdd: tasks.taskLists.isNotEmpty
+              ? () => _createTask(context, tasks)
+              : null,
+          addTooltip: l10n.dashboardNewTodoTooltip,
+          actionLabel: l10n.dashboardSeeAll,
+          onAction: () => MainShell.switchToTab(context, AppNavTab.todo),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Container(
           decoration: shape.cardDecoration(palette),
           clipBehavior: Clip.antiAlias,
           child: shown.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 20,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 20,
-                        color: palette.textMuted,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.dashboardNoTodos,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              ? DashboardEmptyState(
+                  icon: Icons.check_circle_outline_rounded,
+                  message: l10n.dashboardNoTodos,
+                  actionLabel: tasks.taskLists.isNotEmpty
+                      ? l10n.dashboardNewTodoTooltip
+                      : null,
+                  onAction: tasks.taskLists.isNotEmpty
+                      ? () => _createTask(context, tasks)
+                      : null,
                 )
               : Column(
                   children: [
@@ -160,11 +146,15 @@ class DashboardTodosSection extends StatelessWidget {
                         Divider(
                           height: 1,
                           indent: 46,
+                          endIndent: 14,
                           color: palette.hairline,
                         ),
                       _CompactTodoRow(
                         task: shown[i],
-                        onToggle: () => tasks.toggleTaskCompletion(shown[i]),
+                        onToggle: () {
+                          HapticFeedback.lightImpact();
+                          tasks.toggleTaskCompletion(shown[i]);
+                        },
                         onTap: () => _editTask(context, tasks, shown[i]),
                       ),
                     ],
@@ -210,8 +200,11 @@ class _CompactTodoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     final theme = Theme.of(context);
     final isDone = task.isCompleted;
+    final hasPriority = !isDone && task.priority != TaskPriority.none;
+    final isOverdue = !isDone && task.isOverdue;
 
     return InkWell(
       onTap: onTap,
@@ -226,33 +219,67 @@ class _CompactTodoRow extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 12),
                 child: ThemedCheckmark(
                   checked: isDone,
-                  checkShape: context.shape.checkShape,
-                  ringColor: palette.textMuted,
+                  checkShape: shape.checkShape,
+                  ringColor: hasPriority ? task.priority.color : palette.textMuted,
                   fillColor: palette.accent,
                 ),
               ),
             ),
             Expanded(
-              child: Text(
-                task.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDone ? palette.textMuted : palette.textPrimary,
-                  decoration: isDone ? TextDecoration.lineThrough : null,
-                  fontWeight: FontWeight.w500,
-                ),
+              child: Row(
+                children: [
+                  if (task.isStarred && !isDone) ...[
+                    Icon(
+                      Icons.star_rounded,
+                      size: 14,
+                      color: palette.warning,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Expanded(
+                    child: Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isDone ? palette.textMuted : palette.textPrimary,
+                        decoration: isDone ? TextDecoration.lineThrough : null,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             if (task.dueTime != null && task.dueTime!.isNotEmpty) ...[
               const SizedBox(width: 8),
-              Text(
-                task.dueTime!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                  color: task.isOverdue && !isDone
-                      ? theme.colorScheme.error
-                      : palette.textMuted,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isOverdue
+                      ? palette.dangerSurface
+                      : palette.surfaceSubtle,
+                  borderRadius:
+                      BorderRadius.circular(shape.chipRadius.clamp(6, 10)),
+                ),
+                child: Text(
+                  task.dueTime!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isOverdue ? palette.danger : palette.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ] else if (isOverdue) ...[
+              const SizedBox(width: 8),
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.danger,
                 ),
               ),
             ],

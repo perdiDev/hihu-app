@@ -14,6 +14,7 @@ import 'providers/locale_controller.dart';
 import 'providers/navigation_controller.dart';
 import 'providers/nickname_controller.dart';
 import 'providers/notes_controller.dart';
+import 'providers/notification_sounds_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
 import 'screens/auth_screen.dart';
@@ -57,6 +58,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final NavigationController _navigationController;
   late final LocaleController _localeController;
   late final NicknameController _nicknameController;
+  late final NotificationSoundsController _soundsController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
@@ -89,6 +91,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _navigationController = NavigationController()..load();
     _localeController = LocaleController()..load();
     _nicknameController = NicknameController(authService: _authService)..load();
+    _soundsController = NotificationSoundsController()..load();
     _themeController = ThemeController()..load();
     _controller.addListener(_syncNotesSession);
     _controller.initialize().then((_) async {
@@ -272,6 +275,15 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       return;
     }
 
+    if (uri.host == 'journal') {
+      await _journalsController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted) return;
+      MainShell.switchToTab(ctx, AppNavTab.journal);
+      return;
+    }
+
     if (uri.host == 'new-habit') {
       await _habitsController.initializeIfNeeded(
         userId: _controller.currentUserId,
@@ -438,6 +450,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _navigationController.dispose();
     _localeController.dispose();
     _nicknameController.dispose();
+    _soundsController.dispose();
     _themeController.dispose();
     super.dispose();
   }
@@ -470,6 +483,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<NicknameController>.value(
           value: _nicknameController,
+        ),
+        ChangeNotifierProvider<NotificationSoundsController>.value(
+          value: _soundsController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,

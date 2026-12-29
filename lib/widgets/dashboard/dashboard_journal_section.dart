@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers/journals_controller.dart';
 import '../../screens/journal_editor_screen.dart';
 import '../../screens/journals_screen.dart';
 import '../../theme/app_theme.dart';
 import '../journal/journal_entry_card.dart';
 import '../journal/journal_template_picker_sheet.dart';
+import 'dashboard_section_header.dart';
 
 /// Beranda (Dashboard) section showing journal entries for [selectedDate],
 /// with a quick action to write using a template or open the full Journal page.
@@ -29,118 +31,58 @@ class DashboardJournalSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
-    final theme = Theme.of(context);
     final controller = context.watch<JournalsController>();
     final entries = controller.entriesForDate(selectedDate);
+    final isIndonesian = Localizations.localeOf(context).languageCode == 'id';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              'Journal',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textPrimary,
-              ),
-            ),
-            const Spacer(),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => JournalsScreen.open(context),
-              child: const Text(
-                'Lihat semua',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
+        DashboardSectionHeader(
+          icon: Icons.menu_book_rounded,
+          title: 'Journal',
+          badgeText: entries.isNotEmpty ? '${entries.length}' : null,
+          onAdd: () => _createJournal(context),
+          addTooltip: isIndonesian ? 'Tambah Journal' : 'New Journal',
+          actionLabel: l10n.dashboardSeeAll,
+          onAction: () => JournalsScreen.open(context),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (entries.isEmpty)
-          Material(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(shape.cardRadius),
-            child: InkWell(
-              onTap: () => _createJournal(context),
-              borderRadius: BorderRadius.circular(shape.cardRadius),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(shape.cardRadius),
-                  border: Border.all(color: palette.hairline),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: palette.accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.menu_book_outlined,
-                        color: palette.accent,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Belum ada journal tanggal ini',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Tap untuk pilih template & mulai refleksi',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: palette.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.add_rounded,
-                      color: palette.accent,
-                    ),
-                  ],
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _createJournal(context),
+                child: DashboardEmptyState(
+                  icon: Icons.menu_book_outlined,
+                  message: isIndonesian
+                      ? 'Belum ada journal tanggal ini'
+                      : 'No journal entry for this date',
+                  subtitle: isIndonesian
+                      ? 'Ketuk untuk pilih template & mulai refleksi'
+                      : 'Tap to pick a template and start reflecting',
+                  actionLabel: isIndonesian ? 'Tulis' : 'Write',
+                  onAction: () => _createJournal(context),
                 ),
               ),
             ),
           )
         else ...[
-          for (final entry in entries.take(2)) ...[
+          for (var i = 0; i < entries.take(2).length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
             JournalEntryCard(
-              entry: entry,
+              entry: entries[i],
               onTap: () =>
-                  JournalEditorScreen.open(context, existingEntry: entry),
+                  JournalEditorScreen.open(context, existingEntry: entries[i]),
             ),
-            const SizedBox(height: 8),
           ],
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => _createJournal(context),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Tambah Journal'),
-            ),
-          ),
         ],
       ],
     );

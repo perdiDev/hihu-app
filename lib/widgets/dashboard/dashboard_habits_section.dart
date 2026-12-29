@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -7,6 +8,7 @@ import '../../providers/habits_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../theme/app_theme.dart';
 import '../habit_editor_sheet.dart';
+import 'dashboard_section_header.dart';
 
 /// Displays scheduled Habits for [selectedDate] on Beranda (stacked below Todos).
 class DashboardHabitsSection extends StatelessWidget {
@@ -47,108 +49,36 @@ class DashboardHabitsSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
-    final theme = Theme.of(context);
     final habits = context.watch<HabitsController>();
 
     final scheduled = habits.habitsForDate(selectedDate);
     final doneCount = habits.completedCountForDate(selectedDate);
+    final allDone = scheduled.isNotEmpty && doneCount == scheduled.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              l10n.navHabits,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textPrimary,
-              ),
-            ),
-            if (scheduled.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$doneCount/${scheduled.length}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: palette.accent,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => MainShell.switchToTab(context, AppNavTab.habits),
-              child: Text(
-                l10n.dashboardSeeAll,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.accent,
-                ),
-              ),
-            ),
-          ],
+        DashboardSectionHeader(
+          icon: Icons.repeat_rounded,
+          title: l10n.navHabits,
+          badgeText:
+              scheduled.isNotEmpty ? '$doneCount/${scheduled.length}' : null,
+          badgeHighlight: allDone,
+          onAdd: () => _createHabit(context, habits),
+          addTooltip: l10n.dashboardAddHabit,
+          actionLabel: l10n.dashboardSeeAll,
+          onAction: () => MainShell.switchToTab(context, AppNavTab.habits),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Container(
           decoration: shape.cardDecoration(palette),
           clipBehavior: Clip.antiAlias,
           child: scheduled.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.repeat_rounded,
-                        size: 20,
-                        color: palette.textMuted,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.dashboardNoHabits,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textMuted,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        onPressed: () => _createHabit(context, habits),
-                        child: Text(
-                          l10n.dashboardAddHabit,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: palette.accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              ? DashboardEmptyState(
+                  icon: Icons.repeat_rounded,
+                  message: l10n.dashboardNoHabits,
+                  actionLabel: l10n.dashboardAddHabit,
+                  onAction: () => _createHabit(context, habits),
                 )
               : Column(
                   children: [
@@ -156,7 +86,8 @@ class DashboardHabitsSection extends StatelessWidget {
                       if (i > 0)
                         Divider(
                           height: 1,
-                          indent: 52,
+                          indent: 54,
+                          endIndent: 14,
                           color: palette.hairline,
                         ),
                       _CompactHabitRow(
@@ -195,23 +126,28 @@ class _CompactHabitRow extends StatelessWidget {
     final count = controller.completedCountFor(habit.id, date);
     final target = habit.safeTargetCount;
     final streak = controller.currentStreak(habit.id, referenceDate: date);
+    final ratio = target > 0 ? (count / target).clamp(0.0, 1.0) : 0.0;
 
     return InkWell(
-      onTap: () => controller.toggleOrIncrementHabit(habit.id, date),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        controller.toggleOrIncrementHabit(habit.id, date);
+      },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         child: Row(
           children: [
             Container(
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
                 color: habitColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(shape.chipRadius),
+                borderRadius:
+                    BorderRadius.circular(shape.chipRadius.clamp(8, 12)),
               ),
-              child: Icon(habit.icon, size: 16, color: habitColor),
+              child: Icon(habit.icon, size: 17, color: habitColor),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,13 +162,14 @@ class _CompactHabitRow extends StatelessWidget {
                       decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
                   ),
-                  if (streak > 0 || target > 1)
+                  if (streak > 0 || target > 1) ...[
+                    const SizedBox(height: 3),
                     Row(
                       children: [
                         if (streak > 0) ...[
                           Icon(
                             Icons.local_fire_department_rounded,
-                            size: 12,
+                            size: 12.5,
                             color: habitColor,
                           ),
                           const SizedBox(width: 2),
@@ -248,24 +185,45 @@ class _CompactHabitRow extends StatelessWidget {
                           ),
                         ],
                         if (streak > 0 && target > 1) const SizedBox(width: 8),
-                        if (target > 1)
+                        if (target > 1) ...[
                           Text(
                             '$count/$target',
                             style: TextStyle(
                               fontSize: 11,
+                              fontWeight: FontWeight.w600,
                               color: palette.textMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
+                          const SizedBox(width: 6),
+                          SizedBox(
+                            width: 44,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: ratio,
+                                minHeight: 4,
+                                backgroundColor: palette.surfaceSubtle,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(habitColor),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: 8),
             AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: 26,
-              height: 26,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
                 color: isDone ? habitColor : palette.surfaceSubtle,
                 shape: BoxShape.circle,
@@ -278,7 +236,7 @@ class _CompactHabitRow extends StatelessWidget {
               child: isDone
                   ? const Icon(
                       Icons.check_rounded,
-                      size: 15,
+                      size: 16,
                       color: Colors.white,
                     )
                   : target > 1 && count > 0
@@ -288,11 +246,14 @@ class _CompactHabitRow extends StatelessWidget {
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: habitColor,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         )
                       : Icon(
                           Icons.add_rounded,
-                          size: 15,
+                          size: 16,
                           color: palette.textSecondary,
                         ),
             ),

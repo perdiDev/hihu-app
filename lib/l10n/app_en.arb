@@ -42,6 +42,9 @@
   "commonUndo": "Undo",
   "commonDismiss": "Dismiss",
   "commonSearch": "Search",
+  "commonToday": "Today",
+  "commonTomorrow": "Tomorrow",
+  "commonYesterday": "Yesterday",
 
   "navTodo": "Todo",
   "navCalendar": "Calendar",
@@ -361,7 +364,14 @@
   "notesEmptyTrashAction": "Empty",
   "notesUnpin": "Unpin",
   "notesPinToTop": "Pin to top",
-  "notesCopyText": "Copy text",
+  "notesCopyText": "Copy note",
+  "notesCopyAsTitle": "Copy note as...",
+  "notesCopyMarkdownTitle": "Markdown",
+  "notesCopyMarkdownSubtitle": "Keeps # headings, **bold**, *italic*, and - [ ] checklists",
+  "notesCopyPlainTextTitle": "Plain text",
+  "notesCopyPlainTextSubtitle": "Clean text without Markdown symbols",
+  "notesCopiedMarkdown": "Note copied as Markdown",
+  "notesCopiedPlainText": "Note copied as plain text",
   "notesCopiedClipboard": "Note copied to clipboard",
   "notesExportGoogleDocs": "Export to Google Docs",
   "notesExportingGoogleDocs": "Exporting to Google Docs...",
@@ -754,6 +764,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "themeTapToPreview": "Tap to preview",
+  "themeMascotSection": "MASCOT",
+  "themeDinoMascotTitle": "Dino Mascot",
+  "themeDinoMascotSubtitle": "Show the default Dino character on non-character themes & widgets",
 
   "themeCustomizerTitle": "Customize {name}",
   "@themeCustomizerTitle": {
@@ -1179,5 +1192,313 @@
   "calendarHabitsShow": "Show",
   "calendarHabitsHide": "Hide",
   "searchFilterHabits": "Habits",
-  "searchSectionHabits": "Habits"
+  "searchSectionHabits": "Habits",
+  "soundSettingsTitle": "Notification Sounds",
+  "soundSettingsSubtitle": "Customize sounds for Todo, Habit & Journal",
+  "soundCategorySection": "DEFAULT SOUNDS BY CATEGORY",
+  "soundCategoryTodo": "Todo",
+  "soundCategoryTodoSubtitle": "Task alarms & reminders",
+  "soundCategoryHabit": "Habit",
+  "soundCategoryHabitSubtitle": "Daily habit reminders",
+  "soundCategoryJournal": "Journal",
+  "soundCategoryJournalSubtitle": "Daily reflection reminder",
+  "soundPickerTitle": "Sound for {category}",
+  "@soundPickerTitle": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "soundTestTooltip": "Send test notification",
+  "soundTestSent": "Test notification sent for {category}",
+  "@soundTestSent": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "soundJournalReminderSection": "JOURNAL REMINDER",
+  "soundJournalReminderTitle": "Daily journal reminder",
+  "soundJournalReminderSubtitle": "Get a gentle daily nudge to write your reflection",
+  "soundJournalReminderTime": "Reminder time",
+  "soundImportedSection": "IMPORTED SOUNDS ({count})",
+  "@soundImportedSection": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "soundImportAction": "Import",
+  "soundImportedEmpty": "No custom sounds yet. Import MP3, WAV, OGG, M4A, AAC, or FLAC files (max 10 MB).",
+  "soundImportedFeedback": "Imported \"{name}\"",
+  "@soundImportedFeedback": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "soundImportFailed": "Could not import audio file. Make sure it is under 10 MB.",
+  "soundLibrarySection": "DEFAULT LIBRARY ({count} SOUNDS)",
+  "@soundLibrarySection": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "soundCustomTag": "Custom",
+  "soundSystemTag": "System",
+  "soundAssignAction": "Set as default",
+  "soundRenameAction": "Rename",
+  "soundRenameTitle": "Rename sound",
+  "soundRenameHint": "Sound name",
+  "soundDeleteTitle": "Delete custom sound?",
+  "soundDeleteMessage": "Remove \"{name}\"? Any category using it will revert to its default built-in sound.",
+  "@soundDeleteMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "soundDeletedFeedback": "Custom sound deleted",
+  "soundResetTitle": "Reset notification sounds?",
+  "soundResetMessage": "Restore Todo, Habit, and Journal to their default built-in notification sounds?",
+  "soundResetAction": "Reset",
+  "soundResetFeedback": "Notification sounds reset to defaults",
+  "soundSetAsDefaultPrompt": "Choose which category should use this sound as its default:",
+  "soundSetForAll": "Set for all categories",
+  "soundAssignedFeedback": "Set \"{name}\" as default for {category}",
+  "@soundAssignedFeedback": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "category": { "type": "String" }
+    }
+  },
+  "soundAssignedAllFeedback": "Set \"{name}\" as default for Todo, Habit & Journal",
+  "@soundAssignedAllFeedback": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wrappedTitle": "Hihuu Wrapped",
+  "wrappedWeekly": "Weekly",
+  "wrappedMonthly": "Monthly",
+  "wrappedEntryTitle": "Hihuu Wrapped",
+  "wrappedEntrySubtitle": "See your weekly & monthly recap",
+  "wrappedSettingsSubtitle": "Weekly and monthly productivity recaps",
+  "wrappedViewStory": "Story mode",
+  "wrappedViewOverview": "Full overview",
+  "wrappedThisWeek": "This Week",
+  "wrappedThisMonth": "This Month",
+  "wrappedIntroHeadlineWeekly": "What a week!",
+  "wrappedIntroHeadlineMonthly": "What a month!",
+  "wrappedActiveDays": "{active} of {total} active days",
+  "@wrappedActiveDays": {
+    "placeholders": {
+      "active": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "wrappedTasksAndFocusTitle": "Tasks & Focus",
+  "wrappedTasksCompleted": "Tasks completed",
+  "wrappedFocusTime": "Focus time",
+  "wrappedFocusSessions": "{count} focus sessions",
+  "@wrappedFocusSessions": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wrappedLongestSession": "Longest session: {minutes}m",
+  "@wrappedLongestSession": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "wrappedVsPrevious": "{delta} vs previous period",
+  "@wrappedVsPrevious": {
+    "placeholders": {
+      "delta": { "type": "String" }
+    }
+  },
+  "wrappedSameAsPrevious": "Same as previous period",
+  "wrappedHabitsTitle": "Habit Journey",
+  "wrappedHabitsCompleted": "{done} of {total} scheduled completed",
+  "@wrappedHabitsCompleted": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "wrappedTopHabit": "Top habit",
+  "wrappedBestStreak": "Best streak: {days} days",
+  "@wrappedBestStreak": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "wrappedNoHabits": "No active habits in this period yet.",
+  "wrappedRhythmTitle": "Activity Rhythm",
+  "wrappedMostProductiveDay": "Most productive day",
+  "wrappedConsistency": "Consistency",
+  "wrappedNoActivityYet": "No activity logged yet",
+  "wrappedJournalTitle": "Journal & Mood",
+  "wrappedJournalEntries": "Journal entries",
+  "wrappedDominantMood": "Dominant mood",
+  "wrappedNotesTouched": "Notes updated",
+  "wrappedCalendarEvents": "Calendar events",
+  "wrappedTopTags": "Top tags",
+  "wrappedNoJournalMood": "No moods logged yet",
+  "wrappedSummaryTitle": "Wrapped Summary",
+  "wrappedCopySummary": "Copy summary",
+  "wrappedCopied": "Hihuu Wrapped summary copied",
+  "wrappedEmptyTitle": "No data in this period yet",
+  "wrappedEmptySubtitle": "Complete tasks, habits, focus sessions, or write a journal to unlock your recap.",
+  "wrappedArchetypeFocusMaster": "Focus Master",
+  "wrappedArchetypeFocusMasterDesc": "You thrived in deep, distraction-free focus sessions.",
+  "wrappedArchetypeHabitBuilder": "Habit Builder",
+  "wrappedArchetypeHabitBuilderDesc": "Your consistency keeps turning small actions into lasting habits.",
+  "wrappedArchetypeTaskCrusher": "Task Crusher",
+  "wrappedArchetypeTaskCrusherDesc": "You cleared your to-do list one satisfying win at a time.",
+  "wrappedArchetypeReflectiveSoul": "Reflective Soul",
+  "wrappedArchetypeReflectiveSoulDesc": "You made space to reflect and capture your thoughts in journals.",
+  "wrappedArchetypeAllRounder": "All-Rounder",
+  "wrappedArchetypeAllRounderDesc": "Tasks, focus, habits, and reflection all moved in harmony!",
+  "wrappedArchetypeStarter": "Fresh Start",
+  "wrappedArchetypeStarterDesc": "Every great journey begins with one small step.",
+  "taskStatusTodo": "To Do",
+  "taskStatusInProgress": "In Progress",
+  "taskStatusBlocked": "Blocked",
+  "taskStatusDone": "Done",
+  "taskStatusPickerTitle": "Change progress",
+  "taskStatusChangeTooltip": "Change progress",
+  "taskEditorStatusSection": "PROGRESS",
+  "homeFilterAll": "All",
+  "homeViewListTooltip": "List view",
+  "homeViewBoardTooltip": "Board view",
+  "homeBoardDragHint": "Hold & drag cards to move",
+  "homeBoardEmptyColumn": "No tasks here",
+  "homeBoardDropHere": "Drop to move here",
+  "homeBoardAddInColumn": "Add task in {status}",
+  "@homeBoardAddInColumn": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEmptyStatusFilter": "No tasks in {status}",
+  "@homeEmptyStatusFilter": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+
+  "trashTitle": "Trash",
+  "trashSettingsSubtitle": "Deleted items are kept for 30 days before permanent removal",
+  "trashSettingsCount": "{count} items",
+  "@trashSettingsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "trashSettingsEmpty": "Empty",
+  "trashRetentionBanner": "Items in Trash are automatically deleted permanently after 30 days.",
+  "trashChipAll": "All",
+  "trashChipNotes": "Notes",
+  "trashChipTodos": "Todo",
+  "trashChipHabits": "Habits",
+  "trashChipJournals": "Journal",
+  "trashDaysLeft": "{days}d left",
+  "@trashDaysLeft": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "trashRestore": "Restore",
+  "trashDeleteForever": "Delete forever",
+  "trashEmptyAction": "Empty",
+  "trashEmptyAllTitle": "Empty Trash?",
+  "trashEmptyCategoryTitle": "Empty {category}?",
+  "@trashEmptyCategoryTitle": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "trashEmptyConfirmMessage": "Permanently delete {count} item(s)? This cannot be undone.",
+  "@trashEmptyConfirmMessage": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "trashDeleteOneTitle": "Delete permanently?",
+  "trashDeleteOneMessage": "Permanently delete \"{title}\"? This cannot be undone.",
+  "@trashDeleteOneMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "trashRestoredFeedback": "\"{title}\" restored",
+  "@trashRestoredFeedback": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "trashMovedToTrashFeedback": "\"{title}\" moved to Trash (30 days)",
+  "@trashMovedToTrashFeedback": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "trashDeletedForeverFeedback": "Deleted permanently",
+  "trashEmptiedFeedback": "Trash emptied",
+  "trashEmptyStateTitle": "Trash is empty",
+  "trashEmptyStateCategoryTitle": "No trashed {category}",
+  "@trashEmptyStateCategoryTitle": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "trashEmptyStateSubtitle": "Deleted notes, todos, habits, and journals stay here for 30 days before being permanently removed.",
+  "trashOpenFullTrash": "Open Trash Bin",
+  "habitMoveToTrashConfirmTitle": "Move habit to Trash?",
+  "habitMoveToTrashConfirmMessage": "\"{title}\" will be moved to Trash for 30 days. Your streak history will be kept if restored.",
+  "@habitMoveToTrashConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "breakGamesSectionTitle": "Break Mini-Games",
+  "breakGamesSectionSubtitle": "Quick, light games to recharge during your break",
+  "breakGameDinoJumpTitle": "Dino Jump",
+  "breakGameDinoJumpSubtitle": "Tap to leap over cacti & rocks",
+  "breakGameDinoJumpHint": "Tap anywhere to jump",
+  "breakGameWhackMeteorTitle": "Whack-a-Meteor",
+  "breakGameWhackMeteorSubtitle": "Tap meteors & golden stars for 45s",
+  "breakGameWhackMeteorHint": "Tap falling meteors before they reach Dino. Golden stars give +3!",
+  "breakGameScore": "Score",
+  "breakGameBest": "Best",
+  "breakGameTapToJump": "Tap to jump",
+  "breakGameStart": "Start",
+  "breakGamePlayAgain": "Play again",
+  "breakGameGameOver": "Game Over",
+  "breakGameRoundDone": "Time's Up!",
+  "breakGameNewBest": "New Best Score!",
+  "breakGameScoreSummary": "Score {score}  •  Best {best}",
+  "@breakGameScoreSummary": {
+    "placeholders": {
+      "score": { "type": "int" },
+      "best": { "type": "int" }
+    }
+  },
+  "breakGameBestBadge": "Best {best}",
+  "@breakGameBestBadge": {
+    "placeholders": {
+      "best": { "type": "int" }
+    }
+  },
+  "breakGameBreakOverTitle": "Break is over!",
+  "breakGameBreakOverSubtitle": "Nice recharge. Ready to jump back into your focus session?",
+  "breakGameBackToFocus": "Back to Focus",
+  "breakGameKeepPlaying": "Stay here",
+  "breakGame2048Title": "2048",
+  "breakGame2048Subtitle": "Relaxed puzzle • progress auto-saves",
+  "breakGame2048Hint": "Swipe in any direction to merge matching numbers",
+  "breakGame2048WonTitle": "You reached 2048!",
+  "breakGameUndo": "Undo",
+  "breakGameNewGame": "New Game"
 }

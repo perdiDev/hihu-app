@@ -203,6 +203,24 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get commonSearch;
 
+  /// No description provided for @commonToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get commonToday;
+
+  /// No description provided for @commonTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get commonTomorrow;
+
+  /// No description provided for @commonYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get commonYesterday;
+
   /// No description provided for @navTodo.
   ///
   /// In en, this message translates to:
@@ -1256,8 +1274,50 @@ abstract class AppLocalizations {
   /// No description provided for @notesCopyText.
   ///
   /// In en, this message translates to:
-  /// **'Copy text'**
+  /// **'Copy note'**
   String get notesCopyText;
+
+  /// No description provided for @notesCopyAsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy note as...'**
+  String get notesCopyAsTitle;
+
+  /// No description provided for @notesCopyMarkdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get notesCopyMarkdownTitle;
+
+  /// No description provided for @notesCopyMarkdownSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps # headings, **bold**, *italic*, and - [ ] checklists'**
+  String get notesCopyMarkdownSubtitle;
+
+  /// No description provided for @notesCopyPlainTextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get notesCopyPlainTextTitle;
+
+  /// No description provided for @notesCopyPlainTextSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean text without Markdown symbols'**
+  String get notesCopyPlainTextSubtitle;
+
+  /// No description provided for @notesCopiedMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Note copied as Markdown'**
+  String get notesCopiedMarkdown;
+
+  /// No description provided for @notesCopiedPlainText.
+  ///
+  /// In en, this message translates to:
+  /// **'Note copied as plain text'**
+  String get notesCopiedPlainText;
 
   /// No description provided for @notesCopiedClipboard.
   ///
@@ -2992,6 +3052,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to preview'**
   String get themeTapToPreview;
+
+  /// No description provided for @themeMascotSection.
+  ///
+  /// In en, this message translates to:
+  /// **'MASCOT'**
+  String get themeMascotSection;
+
+  /// No description provided for @themeDinoMascotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dino Mascot'**
+  String get themeDinoMascotTitle;
+
+  /// No description provided for @themeDinoMascotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the default Dino character on non-character themes & widgets'**
+  String get themeDinoMascotSubtitle;
 
   /// No description provided for @themeCustomizerTitle.
   ///
@@ -4780,6 +4858,990 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Habits'**
   String get searchSectionHabits;
+
+  /// No description provided for @soundSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification Sounds'**
+  String get soundSettingsTitle;
+
+  /// No description provided for @soundSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize sounds for Todo, Habit & Journal'**
+  String get soundSettingsSubtitle;
+
+  /// No description provided for @soundCategorySection.
+  ///
+  /// In en, this message translates to:
+  /// **'DEFAULT SOUNDS BY CATEGORY'**
+  String get soundCategorySection;
+
+  /// No description provided for @soundCategoryTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Todo'**
+  String get soundCategoryTodo;
+
+  /// No description provided for @soundCategoryTodoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task alarms & reminders'**
+  String get soundCategoryTodoSubtitle;
+
+  /// No description provided for @soundCategoryHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit'**
+  String get soundCategoryHabit;
+
+  /// No description provided for @soundCategoryHabitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily habit reminders'**
+  String get soundCategoryHabitSubtitle;
+
+  /// No description provided for @soundCategoryJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get soundCategoryJournal;
+
+  /// No description provided for @soundCategoryJournalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reflection reminder'**
+  String get soundCategoryJournalSubtitle;
+
+  /// No description provided for @soundPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound for {category}'**
+  String soundPickerTitle(String category);
+
+  /// No description provided for @soundTestTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test notification'**
+  String get soundTestTooltip;
+
+  /// No description provided for @soundTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification sent for {category}'**
+  String soundTestSent(String category);
+
+  /// No description provided for @soundJournalReminderSection.
+  ///
+  /// In en, this message translates to:
+  /// **'JOURNAL REMINDER'**
+  String get soundJournalReminderSection;
+
+  /// No description provided for @soundJournalReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily journal reminder'**
+  String get soundJournalReminderTitle;
+
+  /// No description provided for @soundJournalReminderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a gentle daily nudge to write your reflection'**
+  String get soundJournalReminderSubtitle;
+
+  /// No description provided for @soundJournalReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get soundJournalReminderTime;
+
+  /// No description provided for @soundImportedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'IMPORTED SOUNDS ({count})'**
+  String soundImportedSection(int count);
+
+  /// No description provided for @soundImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get soundImportAction;
+
+  /// No description provided for @soundImportedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom sounds yet. Import MP3, WAV, OGG, M4A, AAC, or FLAC files (max 10 MB).'**
+  String get soundImportedEmpty;
+
+  /// No description provided for @soundImportedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported \"{name}\"'**
+  String soundImportedFeedback(String name);
+
+  /// No description provided for @soundImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import audio file. Make sure it is under 10 MB.'**
+  String get soundImportFailed;
+
+  /// No description provided for @soundLibrarySection.
+  ///
+  /// In en, this message translates to:
+  /// **'DEFAULT LIBRARY ({count} SOUNDS)'**
+  String soundLibrarySection(int count);
+
+  /// No description provided for @soundCustomTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get soundCustomTag;
+
+  /// No description provided for @soundSystemTag.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get soundSystemTag;
+
+  /// No description provided for @soundAssignAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get soundAssignAction;
+
+  /// No description provided for @soundRenameAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get soundRenameAction;
+
+  /// No description provided for @soundRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename sound'**
+  String get soundRenameTitle;
+
+  /// No description provided for @soundRenameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound name'**
+  String get soundRenameHint;
+
+  /// No description provided for @soundDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete custom sound?'**
+  String get soundDeleteTitle;
+
+  /// No description provided for @soundDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\"? Any category using it will revert to its default built-in sound.'**
+  String soundDeleteMessage(String name);
+
+  /// No description provided for @soundDeletedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom sound deleted'**
+  String get soundDeletedFeedback;
+
+  /// No description provided for @soundResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset notification sounds?'**
+  String get soundResetTitle;
+
+  /// No description provided for @soundResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Todo, Habit, and Journal to their default built-in notification sounds?'**
+  String get soundResetMessage;
+
+  /// No description provided for @soundResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get soundResetAction;
+
+  /// No description provided for @soundResetFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification sounds reset to defaults'**
+  String get soundResetFeedback;
+
+  /// No description provided for @soundSetAsDefaultPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which category should use this sound as its default:'**
+  String get soundSetAsDefaultPrompt;
+
+  /// No description provided for @soundSetForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Set for all categories'**
+  String get soundSetForAll;
+
+  /// No description provided for @soundAssignedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Set \"{name}\" as default for {category}'**
+  String soundAssignedFeedback(String name, String category);
+
+  /// No description provided for @soundAssignedAllFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Set \"{name}\" as default for Todo, Habit & Journal'**
+  String soundAssignedAllFeedback(String name);
+
+  /// No description provided for @wrappedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hihuu Wrapped'**
+  String get wrappedTitle;
+
+  /// No description provided for @wrappedWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get wrappedWeekly;
+
+  /// No description provided for @wrappedMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get wrappedMonthly;
+
+  /// No description provided for @wrappedEntryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hihuu Wrapped'**
+  String get wrappedEntryTitle;
+
+  /// No description provided for @wrappedEntrySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See your weekly & monthly recap'**
+  String get wrappedEntrySubtitle;
+
+  /// No description provided for @wrappedSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly and monthly productivity recaps'**
+  String get wrappedSettingsSubtitle;
+
+  /// No description provided for @wrappedViewStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story mode'**
+  String get wrappedViewStory;
+
+  /// No description provided for @wrappedViewOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Full overview'**
+  String get wrappedViewOverview;
+
+  /// No description provided for @wrappedThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This Week'**
+  String get wrappedThisWeek;
+
+  /// No description provided for @wrappedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This Month'**
+  String get wrappedThisMonth;
+
+  /// No description provided for @wrappedIntroHeadlineWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'What a week!'**
+  String get wrappedIntroHeadlineWeekly;
+
+  /// No description provided for @wrappedIntroHeadlineMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'What a month!'**
+  String get wrappedIntroHeadlineMonthly;
+
+  /// No description provided for @wrappedActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} of {total} active days'**
+  String wrappedActiveDays(int active, int total);
+
+  /// No description provided for @wrappedTasksAndFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & Focus'**
+  String get wrappedTasksAndFocusTitle;
+
+  /// No description provided for @wrappedTasksCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks completed'**
+  String get wrappedTasksCompleted;
+
+  /// No description provided for @wrappedFocusTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get wrappedFocusTime;
+
+  /// No description provided for @wrappedFocusSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} focus sessions'**
+  String wrappedFocusSessions(int count);
+
+  /// No description provided for @wrappedLongestSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest session: {minutes}m'**
+  String wrappedLongestSession(int minutes);
+
+  /// No description provided for @wrappedVsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} vs previous period'**
+  String wrappedVsPrevious(String delta);
+
+  /// No description provided for @wrappedSameAsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as previous period'**
+  String get wrappedSameAsPrevious;
+
+  /// No description provided for @wrappedHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit Journey'**
+  String get wrappedHabitsTitle;
+
+  /// No description provided for @wrappedHabitsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} scheduled completed'**
+  String wrappedHabitsCompleted(int done, int total);
+
+  /// No description provided for @wrappedTopHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Top habit'**
+  String get wrappedTopHabit;
+
+  /// No description provided for @wrappedBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak: {days} days'**
+  String wrappedBestStreak(int days);
+
+  /// No description provided for @wrappedNoHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'No active habits in this period yet.'**
+  String get wrappedNoHabits;
+
+  /// No description provided for @wrappedRhythmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Rhythm'**
+  String get wrappedRhythmTitle;
+
+  /// No description provided for @wrappedMostProductiveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Most productive day'**
+  String get wrappedMostProductiveDay;
+
+  /// No description provided for @wrappedConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get wrappedConsistency;
+
+  /// No description provided for @wrappedNoActivityYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity logged yet'**
+  String get wrappedNoActivityYet;
+
+  /// No description provided for @wrappedJournalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal & Mood'**
+  String get wrappedJournalTitle;
+
+  /// No description provided for @wrappedJournalEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal entries'**
+  String get wrappedJournalEntries;
+
+  /// No description provided for @wrappedDominantMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Dominant mood'**
+  String get wrappedDominantMood;
+
+  /// No description provided for @wrappedNotesTouched.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes updated'**
+  String get wrappedNotesTouched;
+
+  /// No description provided for @wrappedCalendarEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar events'**
+  String get wrappedCalendarEvents;
+
+  /// No description provided for @wrappedTopTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Top tags'**
+  String get wrappedTopTags;
+
+  /// No description provided for @wrappedNoJournalMood.
+  ///
+  /// In en, this message translates to:
+  /// **'No moods logged yet'**
+  String get wrappedNoJournalMood;
+
+  /// No description provided for @wrappedSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrapped Summary'**
+  String get wrappedSummaryTitle;
+
+  /// No description provided for @wrappedCopySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy summary'**
+  String get wrappedCopySummary;
+
+  /// No description provided for @wrappedCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Hihuu Wrapped summary copied'**
+  String get wrappedCopied;
+
+  /// No description provided for @wrappedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No data in this period yet'**
+  String get wrappedEmptyTitle;
+
+  /// No description provided for @wrappedEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete tasks, habits, focus sessions, or write a journal to unlock your recap.'**
+  String get wrappedEmptySubtitle;
+
+  /// No description provided for @wrappedArchetypeFocusMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Master'**
+  String get wrappedArchetypeFocusMaster;
+
+  /// No description provided for @wrappedArchetypeFocusMasterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You thrived in deep, distraction-free focus sessions.'**
+  String get wrappedArchetypeFocusMasterDesc;
+
+  /// No description provided for @wrappedArchetypeHabitBuilder.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit Builder'**
+  String get wrappedArchetypeHabitBuilder;
+
+  /// No description provided for @wrappedArchetypeHabitBuilderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your consistency keeps turning small actions into lasting habits.'**
+  String get wrappedArchetypeHabitBuilderDesc;
+
+  /// No description provided for @wrappedArchetypeTaskCrusher.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Crusher'**
+  String get wrappedArchetypeTaskCrusher;
+
+  /// No description provided for @wrappedArchetypeTaskCrusherDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You cleared your to-do list one satisfying win at a time.'**
+  String get wrappedArchetypeTaskCrusherDesc;
+
+  /// No description provided for @wrappedArchetypeReflectiveSoul.
+  ///
+  /// In en, this message translates to:
+  /// **'Reflective Soul'**
+  String get wrappedArchetypeReflectiveSoul;
+
+  /// No description provided for @wrappedArchetypeReflectiveSoulDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You made space to reflect and capture your thoughts in journals.'**
+  String get wrappedArchetypeReflectiveSoulDesc;
+
+  /// No description provided for @wrappedArchetypeAllRounder.
+  ///
+  /// In en, this message translates to:
+  /// **'All-Rounder'**
+  String get wrappedArchetypeAllRounder;
+
+  /// No description provided for @wrappedArchetypeAllRounderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks, focus, habits, and reflection all moved in harmony!'**
+  String get wrappedArchetypeAllRounderDesc;
+
+  /// No description provided for @wrappedArchetypeStarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh Start'**
+  String get wrappedArchetypeStarter;
+
+  /// No description provided for @wrappedArchetypeStarterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every great journey begins with one small step.'**
+  String get wrappedArchetypeStarterDesc;
+
+  /// No description provided for @taskStatusTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To Do'**
+  String get taskStatusTodo;
+
+  /// No description provided for @taskStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get taskStatusInProgress;
+
+  /// No description provided for @taskStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get taskStatusBlocked;
+
+  /// No description provided for @taskStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get taskStatusDone;
+
+  /// No description provided for @taskStatusPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change progress'**
+  String get taskStatusPickerTitle;
+
+  /// No description provided for @taskStatusChangeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change progress'**
+  String get taskStatusChangeTooltip;
+
+  /// No description provided for @taskEditorStatusSection.
+  ///
+  /// In en, this message translates to:
+  /// **'PROGRESS'**
+  String get taskEditorStatusSection;
+
+  /// No description provided for @homeFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeFilterAll;
+
+  /// No description provided for @homeViewListTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get homeViewListTooltip;
+
+  /// No description provided for @homeViewBoardTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Board view'**
+  String get homeViewBoardTooltip;
+
+  /// No description provided for @homeBoardDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold & drag cards to move'**
+  String get homeBoardDragHint;
+
+  /// No description provided for @homeBoardEmptyColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks here'**
+  String get homeBoardEmptyColumn;
+
+  /// No description provided for @homeBoardDropHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to move here'**
+  String get homeBoardDropHere;
+
+  /// No description provided for @homeBoardAddInColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task in {status}'**
+  String homeBoardAddInColumn(String status);
+
+  /// No description provided for @homeEmptyStatusFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks in {status}'**
+  String homeEmptyStatusFilter(String status);
+
+  /// No description provided for @trashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash'**
+  String get trashTitle;
+
+  /// No description provided for @trashSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted items are kept for 30 days before permanent removal'**
+  String get trashSettingsSubtitle;
+
+  /// No description provided for @trashSettingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String trashSettingsCount(int count);
+
+  /// No description provided for @trashSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get trashSettingsEmpty;
+
+  /// No description provided for @trashRetentionBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in Trash are automatically deleted permanently after 30 days.'**
+  String get trashRetentionBanner;
+
+  /// No description provided for @trashChipAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get trashChipAll;
+
+  /// No description provided for @trashChipNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get trashChipNotes;
+
+  /// No description provided for @trashChipTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'Todo'**
+  String get trashChipTodos;
+
+  /// No description provided for @trashChipHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get trashChipHabits;
+
+  /// No description provided for @trashChipJournals.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get trashChipJournals;
+
+  /// No description provided for @trashDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d left'**
+  String trashDaysLeft(int days);
+
+  /// No description provided for @trashRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get trashRestore;
+
+  /// No description provided for @trashDeleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get trashDeleteForever;
+
+  /// No description provided for @trashEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get trashEmptyAction;
+
+  /// No description provided for @trashEmptyAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty Trash?'**
+  String get trashEmptyAllTitle;
+
+  /// No description provided for @trashEmptyCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty {category}?'**
+  String trashEmptyCategoryTitle(String category);
+
+  /// No description provided for @trashEmptyConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete {count} item(s)? This cannot be undone.'**
+  String trashEmptyConfirmMessage(int count);
+
+  /// No description provided for @trashDeleteOneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently?'**
+  String get trashDeleteOneTitle;
+
+  /// No description provided for @trashDeleteOneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete \"{title}\"? This cannot be undone.'**
+  String trashDeleteOneMessage(String title);
+
+  /// No description provided for @trashRestoredFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" restored'**
+  String trashRestoredFeedback(String title);
+
+  /// No description provided for @trashMovedToTrashFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" moved to Trash (30 days)'**
+  String trashMovedToTrashFeedback(String title);
+
+  /// No description provided for @trashDeletedForeverFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted permanently'**
+  String get trashDeletedForeverFeedback;
+
+  /// No description provided for @trashEmptiedFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash emptied'**
+  String get trashEmptiedFeedback;
+
+  /// No description provided for @trashEmptyStateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trash is empty'**
+  String get trashEmptyStateTitle;
+
+  /// No description provided for @trashEmptyStateCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No trashed {category}'**
+  String trashEmptyStateCategoryTitle(String category);
+
+  /// No description provided for @trashEmptyStateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted notes, todos, habits, and journals stay here for 30 days before being permanently removed.'**
+  String get trashEmptyStateSubtitle;
+
+  /// No description provided for @trashOpenFullTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Trash Bin'**
+  String get trashOpenFullTrash;
+
+  /// No description provided for @habitMoveToTrashConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move habit to Trash?'**
+  String get habitMoveToTrashConfirmTitle;
+
+  /// No description provided for @habitMoveToTrashConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be moved to Trash for 30 days. Your streak history will be kept if restored.'**
+  String habitMoveToTrashConfirmMessage(String title);
+
+  /// No description provided for @breakGamesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Break Mini-Games'**
+  String get breakGamesSectionTitle;
+
+  /// No description provided for @breakGamesSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick, light games to recharge during your break'**
+  String get breakGamesSectionSubtitle;
+
+  /// No description provided for @breakGameDinoJumpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dino Jump'**
+  String get breakGameDinoJumpTitle;
+
+  /// No description provided for @breakGameDinoJumpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to leap over cacti & rocks'**
+  String get breakGameDinoJumpSubtitle;
+
+  /// No description provided for @breakGameDinoJumpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere to jump'**
+  String get breakGameDinoJumpHint;
+
+  /// No description provided for @breakGameWhackMeteorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whack-a-Meteor'**
+  String get breakGameWhackMeteorTitle;
+
+  /// No description provided for @breakGameWhackMeteorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap meteors & golden stars for 45s'**
+  String get breakGameWhackMeteorSubtitle;
+
+  /// No description provided for @breakGameWhackMeteorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap falling meteors before they reach Dino. Golden stars give +3!'**
+  String get breakGameWhackMeteorHint;
+
+  /// No description provided for @breakGameScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get breakGameScore;
+
+  /// No description provided for @breakGameBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get breakGameBest;
+
+  /// No description provided for @breakGameTapToJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to jump'**
+  String get breakGameTapToJump;
+
+  /// No description provided for @breakGameStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get breakGameStart;
+
+  /// No description provided for @breakGamePlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get breakGamePlayAgain;
+
+  /// No description provided for @breakGameGameOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Game Over'**
+  String get breakGameGameOver;
+
+  /// No description provided for @breakGameRoundDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s Up!'**
+  String get breakGameRoundDone;
+
+  /// No description provided for @breakGameNewBest.
+  ///
+  /// In en, this message translates to:
+  /// **'New Best Score!'**
+  String get breakGameNewBest;
+
+  /// No description provided for @breakGameScoreSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}  •  Best {best}'**
+  String breakGameScoreSummary(int score, int best);
+
+  /// No description provided for @breakGameBestBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {best}'**
+  String breakGameBestBadge(int best);
+
+  /// No description provided for @breakGameBreakOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Break is over!'**
+  String get breakGameBreakOverTitle;
+
+  /// No description provided for @breakGameBreakOverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice recharge. Ready to jump back into your focus session?'**
+  String get breakGameBreakOverSubtitle;
+
+  /// No description provided for @breakGameBackToFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Focus'**
+  String get breakGameBackToFocus;
+
+  /// No description provided for @breakGameKeepPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay here'**
+  String get breakGameKeepPlaying;
+
+  /// No description provided for @breakGame2048Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2048'**
+  String get breakGame2048Title;
+
+  /// No description provided for @breakGame2048Subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed puzzle • progress auto-saves'**
+  String get breakGame2048Subtitle;
+
+  /// No description provided for @breakGame2048Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe in any direction to merge matching numbers'**
+  String get breakGame2048Hint;
+
+  /// No description provided for @breakGame2048WonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached 2048!'**
+  String get breakGame2048WonTitle;
+
+  /// No description provided for @breakGameUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get breakGameUndo;
+
+  /// No description provided for @breakGameNewGame.
+  ///
+  /// In en, this message translates to:
+  /// **'New Game'**
+  String get breakGameNewGame;
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import '../../providers/notes_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../screens/note_editor_screen.dart';
 import '../../theme/app_theme.dart';
+import 'dashboard_section_header.dart';
 
 /// Shows up to 3 most recently updated active, unlocked notes on Beranda.
 /// Locked notes are strictly excluded by [NotesController.recentActiveNotes]
@@ -20,7 +21,6 @@ class RecentNotesSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
-    final theme = Theme.of(context);
     final notesController = context.watch<NotesController>();
 
     final recentNotes = notesController.recentActiveNotes(limit: 3);
@@ -28,83 +28,46 @@ class RecentNotesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              l10n.dashboardRecentNotes,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textPrimary,
-              ),
-            ),
-            const Spacer(),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () => MainShell.switchToTab(context, AppNavTab.notes),
-              child: Text(
-                l10n.dashboardSeeAll,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.accent,
-                ),
-              ),
-            ),
-          ],
+        DashboardSectionHeader(
+          icon: Icons.sticky_note_2_rounded,
+          title: l10n.dashboardRecentNotes,
+          badgeText: recentNotes.isNotEmpty ? '${recentNotes.length}' : null,
+          onAdd: () => NoteEditorScreen.open(context),
+          addTooltip: l10n.dashboardSpeedDialNote,
+          actionLabel: l10n.dashboardSeeAll,
+          onAction: () => MainShell.switchToTab(context, AppNavTab.notes),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Container(
           decoration: shape.cardDecoration(palette),
           clipBehavior: Clip.antiAlias,
           child: recentNotes.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 20,
+              ? DashboardEmptyState(
+                  icon: Icons.sticky_note_2_outlined,
+                  message: l10n.dashboardNoNotes,
+                  actionLabel: l10n.dashboardSpeedDialNote,
+                  onAction: () => NoteEditorScreen.open(context),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < recentNotes.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: 14,
+                          endIndent: 14,
+                          color: palette.hairline,
+                        ),
+                      _CompactNoteRow(
+                        note: recentNotes[i],
+                        onTap: () => NoteEditorScreen.open(
+                          context,
+                          existingNote: recentNotes[i],
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.sticky_note_2_outlined,
-                            size: 20,
-                            color: palette.textMuted,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              l10n.dashboardNoNotes,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        for (var i = 0; i < recentNotes.length; i++) ...[
-                          if (i > 0)
-                            Divider(
-                              height: 1,
-                              indent: 14,
-                              endIndent: 14,
-                              color: palette.hairline,
-                            ),
-                          _CompactNoteRow(
-                            note: recentNotes[i],
-                            onTap: () => NoteEditorScreen.open(
-                              context,
-                              existingNote: recentNotes[i],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    ],
+                  ],
+                ),
         ),
       ],
     );
@@ -124,6 +87,7 @@ class _CompactNoteRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
 
@@ -141,6 +105,9 @@ class _CompactNoteRow extends StatelessWidget {
 
     final timeLabel = DateFormat('d MMM', locale).format(note.updatedAt);
     final hasColor = note.color != NoteColor.none;
+    final swatchColor = hasColor
+        ? note.color.swatchColor(isDark: palette.isDark)
+        : palette.accent.withValues(alpha: 0.55);
 
     return InkWell(
       onTap: onTap,
@@ -149,13 +116,17 @@ class _CompactNoteRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 8,
-              height: 8,
+              width: 10,
+              height: 10,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: hasColor
-                    ? note.color.swatchColor(isDark: palette.isDark)
-                    : palette.accent.withValues(alpha: 0.45),
+                color: swatchColor,
+                border: hasColor
+                    ? Border.all(
+                        color: palette.hairline.withValues(alpha: 0.6),
+                        width: 0.8,
+                      )
+                    : null,
               ),
             ),
             const SizedBox(width: 12),
@@ -163,14 +134,28 @@ class _CompactNoteRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: palette.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      if (note.isPinned) ...[
+                        Icon(
+                          Icons.push_pin_rounded,
+                          size: 12.5,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: palette.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (preview.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -188,11 +173,20 @@ class _CompactNoteRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              timeLabel,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11,
-                color: palette.textMuted,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: palette.surfaceSubtle,
+                borderRadius:
+                    BorderRadius.circular(shape.chipRadius.clamp(6, 10)),
+              ),
+              child: Text(
+                timeLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: palette.textMuted,
+                ),
               ),
             ),
           ],
