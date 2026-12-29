@@ -416,17 +416,19 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
+    final chipRadius = shape.borderRadiusOf(shape.chipRadius.clamp(2, 12));
     final bg = selected ? palette.textPrimary : palette.surfaceSubtle;
     final fg = selected ? palette.surface : palette.textSecondary;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: chipRadius,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: chipRadius,
           border: Border.all(
             color: selected ? palette.textPrimary : palette.hairline,
           ),
@@ -494,12 +496,12 @@ class _CompactNoteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.hairline),
+      decoration: shape.cardDecoration(
+        palette,
+        radiusOverride: shape.cardRadius.clamp(4, 16),
       ),
       child: ListTile(
         dense: true,
@@ -540,12 +542,12 @@ class _CompactEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.hairline),
+      decoration: shape.cardDecoration(
+        palette,
+        radiusOverride: shape.cardRadius.clamp(4, 16),
       ),
       child: ListTile(
         dense: true,

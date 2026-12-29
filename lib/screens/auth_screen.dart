@@ -49,12 +49,13 @@ class AuthScreen extends StatelessWidget {
                         horizontal: 14,
                         vertical: 12,
                       ),
-                      decoration: BoxDecoration(
-                        color: palette.dangerSurface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: palette.danger.withValues(alpha: 0.25),
-                        ),
+                      decoration: context.shape.cardDecoration(
+                        palette,
+                        radiusOverride: context.shape.cardRadius.clamp(4, 14),
+                        colorOverride: palette.dangerSurface,
+                        borderColorOverride:
+                            palette.danger.withValues(alpha: 0.25),
+                        showShadow: false,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,11 +237,7 @@ class _PreviewTeaser extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.hairline),
-      ),
+      decoration: context.shape.cardDecoration(palette),
       child: Column(
         children: [
           Row(

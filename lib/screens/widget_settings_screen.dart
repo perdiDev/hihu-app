@@ -154,25 +154,31 @@ class _WidgetGalleryCard extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.11)
         : Colors.black.withValues(alpha: 0.10);
 
+    final shape = context.shape;
+    final cardRadius = shape.borderRadiusOf(shape.cardRadius.clamp(4.0, 20.0));
+    final innerRadius = shape.borderRadiusOf(
+      (shape.cardRadius.clamp(4.0, 20.0) - 6.0).clamp(2.0, 14.0),
+    );
     return Material(
       color: palette.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: cardRadius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: cardRadius,
         child: Container(
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: palette.hairline),
+          decoration: shape.cardDecoration(
+            palette,
+            radiusOverride: shape.cardRadius.clamp(4, 20),
+            colorOverride: Colors.transparent,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Scaled live widget preview frame (r_inner = 16 - 6 = 10)
+              // Scaled live widget preview frame (inner = outer - 6)
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: innerRadius,
                   child: DecoratedBox(
                     decoration: BoxDecoration(gradient: previewBgGradient),
                     child: CustomPaint(
@@ -232,7 +238,9 @@ class _WidgetGalleryCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: palette.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(5),
+                            borderRadius: shape.borderRadiusOf(
+                              shape.chipRadius.clamp(2, 8),
+                            ),
                           ),
                           child: Text(
                             kind.sizeLabel,

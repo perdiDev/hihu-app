@@ -98,7 +98,9 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     color: config.enabled
                         ? palette.accent.withValues(alpha: 0.14)
                         : palette.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: shape.borderRadiusOf(
+                      shape.chipRadius.clamp(2, 12),
+                    ),
                   ),
                   child: Icon(
                     config.enabled
@@ -514,6 +516,7 @@ class _SegmentedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     return Row(
       children: options.asMap().entries.map((entry) {
         final index = entry.key;
@@ -533,7 +536,9 @@ class _SegmentedRow extends StatelessWidget {
                   color: selected
                       ? palette.accent.withValues(alpha: 0.14)
                       : palette.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: shape.borderRadiusOf(
+                    shape.buttonRadius.clamp(2, 12),
+                  ),
                   border: Border.all(
                     color: selected ? palette.accent : palette.hairline,
                   ),

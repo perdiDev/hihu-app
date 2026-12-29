@@ -929,6 +929,7 @@ class _TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
 
     return GestureDetector(
       onTap: onTap,
@@ -940,7 +941,7 @@ class _TagChip extends StatelessWidget {
           color: selected
               ? palette.accent.withValues(alpha: 0.14)
               : palette.surfaceSubtle,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: shape.borderRadiusOf(shape.chipRadius.clamp(2, 12)),
           border: Border.all(
             color: selected ? palette.accent : Colors.transparent,
             width: 1,
@@ -975,6 +976,7 @@ class _SheetActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     final effectiveColor = color ?? palette.textPrimary;
 
     return ListTile(
@@ -989,7 +991,7 @@ class _SheetActionTile extends StatelessWidget {
           color: effectiveColor,
         ),
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: shape.outlinedBorder(shape.buttonRadius.clamp(4, 12)),
       onTap: onTap,
     );
   }
@@ -1012,6 +1014,7 @@ class _EmptyNotesState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final theme = Theme.of(context);
 
     final (IconData icon, String title, String subtitle) = hasFilters
@@ -1057,10 +1060,10 @@ class _EmptyNotesState extends StatelessWidget {
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.hairline),
+              decoration: shape.cardDecoration(
+                palette,
+                radiusOverride: shape.cardRadius.clamp(4, 18),
+                showShadow: false,
               ),
               child: Icon(icon, size: 24, color: palette.textSecondary),
             ),

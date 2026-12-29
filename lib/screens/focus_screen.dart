@@ -69,6 +69,7 @@ class _FocusScreenState extends State<FocusScreen> {
         .toList();
 
     final palette = context.palette;
+    final shape = context.shape;
     final selected = await showModalBottomSheet<String?>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -117,8 +118,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       final isSelected = t.id == focus.activeTaskId;
                       return ListTile(
                         dense: true,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        shape: shape.outlinedBorder(
+                          shape.cardRadius.clamp(4, 14),
                         ),
                         selected: isSelected,
                         leading: Icon(
@@ -738,7 +739,9 @@ class _StatCard extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: shape.borderRadiusOf(
+                shape.chipRadius.clamp(2, 12),
+              ),
             ),
             child: Icon(icon, size: 20, color: iconColor),
           ),

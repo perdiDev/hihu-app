@@ -245,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _showReorderListsSheet(TasksController controller) async {
     final palette = context.palette;
+    final shape = context.shape;
     final theme = Theme.of(context);
     await showModalBottomSheet<void>(
       context: context,
@@ -328,14 +329,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 horizontal: 14,
                                 vertical: 12,
                               ),
-                              decoration: BoxDecoration(
-                                color: palette.canvas,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isActive
-                                      ? palette.accent.withValues(alpha: 0.45)
-                                      : palette.hairline,
-                                ),
+                              decoration: shape.cardDecoration(
+                                palette,
+                                radiusOverride: shape.cardRadius.clamp(4, 14),
+                                colorOverride: palette.canvas,
+                                borderColorOverride: isActive
+                                    ? palette.accent.withValues(alpha: 0.45)
+                                    : palette.hairline,
+                                showShadow: false,
                               ),
                               child: Row(
                                 children: [
@@ -586,6 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
+    final shape = context.shape;
     final controller = context.watch<TasksController>();
     final pending = controller.pendingTasks;
     final completed = controller.completedTasks;
@@ -844,12 +846,12 @@ class _HomeScreenState extends State<HomeScreen> {
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: palette.dangerSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: palette.danger.withValues(alpha: 0.25),
-                ),
+              decoration: shape.cardDecoration(
+                palette,
+                radiusOverride: shape.cardRadius.clamp(4, 14),
+                colorOverride: palette.dangerSurface,
+                borderColorOverride: palette.danger.withValues(alpha: 0.25),
+                showShadow: false,
               ),
               child: Row(
                 children: [
@@ -893,11 +895,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Container(
                                     width: 44,
                                     height: 44,
-                                    decoration: BoxDecoration(
-                                      color: palette.surface,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border:
-                                          Border.all(color: palette.hairline),
+                                    decoration: shape.cardDecoration(
+                                      palette,
+                                      radiusOverride:
+                                          shape.cardRadius.clamp(4, 16),
+                                      showShadow: false,
                                     ),
                                     child: Icon(
                                       _searching
@@ -1206,10 +1208,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                       Container(
                         padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: palette.hairline),
+                        decoration: shape.cardDecoration(
+                          palette,
+                          radiusOverride: shape.inputRadius.clamp(4, 22),
                         ),
                         child: Row(
                           children: [
@@ -1255,8 +1256,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: IconButton.styleFrom(
                                   backgroundColor: palette.accent,
                                   foregroundColor: palette.onAccent,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
+                                  shape: shape.outlinedBorder(
+                                    shape.buttonRadius.clamp(4, 12),
                                   ),
                                 ),
                                 icon: const Icon(
@@ -1295,11 +1296,12 @@ class _QuickAddChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: palette.isDark ? 0.16 : 0.10),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: shape.borderRadiusOf(shape.chipRadius.clamp(2, 10)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1338,6 +1340,8 @@ class _ListTabChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
+    final chipRadius = shape.borderRadiusOf(shape.chipRadius.clamp(2, 12));
     final bgColor = selected ? palette.textPrimary : Colors.transparent;
     final fgColor = selected
         ? palette.surface
@@ -1346,7 +1350,7 @@ class _ListTabChip extends StatelessWidget {
             : palette.textSecondary;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: chipRadius,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -1357,7 +1361,7 @@ class _ListTabChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: chipRadius,
           border: isAction
               ? Border.all(color: palette.hairline)
               : null,
