@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/focus_session_model.dart';
 import '../services/app_database.dart';
+import '../services/focus_shield_service.dart';
 import '../services/focus_timer_notification_service.dart';
 import '../services/widget_bridge_service.dart';
 
@@ -48,11 +49,13 @@ class FocusController extends ChangeNotifier {
     AppDatabase? database,
     FocusSessionStore? sessionStore,
     FocusTimerNotificationService? notificationService,
+    FocusShieldService? shieldService,
     WidgetBridgeService? widgetBridge,
     DateTime Function()? clock,
   })  : _db = sessionStore ??
             _AppDatabaseFocusSessionStore(database ?? AppDatabase.instance),
         _notifications = notificationService ?? FocusTimerNotificationService(),
+        _shield = shieldService ?? FocusShieldService(),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _clock = clock ?? DateTime.now;
 
@@ -60,8 +63,13 @@ class FocusController extends ChangeNotifier {
 
   final FocusSessionStore _db;
   final FocusTimerNotificationService _notifications;
+  final FocusShieldService _shield;
   final WidgetBridgeService _widgetBridge;
   final DateTime Function() _clock;
+
+  FocusShieldConfig _shieldConfig = const FocusShieldConfig();
+  FocusShieldPermissionStatus _shieldPermissions =
+      FocusShieldPermissionStatus.none;
 
   String? _userId;
   bool _isInitialized = false;
@@ -104,12 +112,17 @@ class FocusController extends ChangeNotifier {
   String? get activeTaskTitle => _activeTaskTitle;
   ProductivityStats get stats => _stats;
   String? get lastCompletedMessage => _lastCompletedMessage;
+  FocusShieldConfig get shieldConfig => _shieldConfig;
+  FocusShieldPermissionStatus get shieldPermissions => _shieldPermissions;
+  bool get isShieldEnforcedNow =>
+      _isRunning && _mode == FocusTimerMode.focus && _shieldConfig.enabled;
 
   int durationFor(FocusTimerMode m) => _durationsMinutes[m] ?? m.defaultMinutes;
 
   Future<void> initializeIfNeeded({required String? userId}) async {
     if (userId == null) return;
     if (_isInitialized && _userId == userId) {
+      await refreshShieldState();
       await syncWithClock();
       await refreshStats();
       return;
@@ -117,8 +130,65 @@ class FocusController extends ChangeNotifier {
     _userId = userId;
     _isInitialized = true;
     await _restorePersistedState(userId);
+    await refreshShieldState();
     await syncWithClock();
     await refreshStats();
+  }
+
+  Future<void> refreshShieldState() async {
+    _shieldConfig = await _shield.getConfig();
+    _shieldPermissions = await _shield.getPermissionStatus();
+    await checkEmergencyExit();
+    notifyListeners();
+  }
+
+  Future<void> updateShieldConfig(FocusShieldConfig next) async {
+    _shieldConfig = next;
+    await _shield.syncConfig(next);
+    _shieldPermissions = await _shield.getPermissionStatus();
+    await _syncShieldWithTimer();
+    notifyListeners();
+  }
+
+  Future<List<InstalledAppInfo>> loadInstalledApps() =>
+      _shield.getInstalledApps();
+
+  Future<bool> openUsageStatsSettings() => _shield.openUsageStatsSettings();
+
+  Future<bool> openOverlaySettings() => _shield.openOverlaySettings();
+
+  Future<void> checkEmergencyExit() async {
+    final exited = await _shield.consumeEmergencyExit();
+    if (!exited) return;
+    if (_isRunning && _mode == FocusTimerMode.focus) {
+      if (_targetEndTime != null) {
+        final remainingMs = _targetEndTime!.difference(_clock()).inMilliseconds;
+        _remainingSeconds = remainingMs <= 0
+            ? 0
+            : (remainingMs / 1000).ceil().clamp(1, totalSeconds);
+      }
+      _stopTicker();
+      _isRunning = false;
+      _targetEndTime = null;
+      await _notifications.cancel();
+      await _persistState();
+      notifyListeners();
+    }
+  }
+
+  Future<void> _syncShieldWithTimer() async {
+    final shouldEnforce = _isRunning &&
+        _mode == FocusTimerMode.focus &&
+        _targetEndTime != null &&
+        _shieldConfig.enabled;
+    if (shouldEnforce) {
+      await _shield.startShield(
+        endAt: _targetEndTime!,
+        taskTitle: _activeTaskTitle,
+      );
+    } else {
+      await _shield.stopShield();
+    }
   }
 
   Future<void> syncWithClock() async {
@@ -154,6 +224,7 @@ class FocusController extends ChangeNotifier {
     _activeTaskTitle = null;
     _stats = ProductivityStats.empty;
     unawaited(_notifications.cancel());
+    unawaited(_shield.stopShield());
     unawaited(_clearPersistedState());
     unawaited(syncFocusWidget(signedIn: false));
     notifyListeners();
@@ -197,6 +268,7 @@ class FocusController extends ChangeNotifier {
           taskTitle: _activeTaskTitle,
         ),
       );
+      unawaited(_syncShieldWithTimer());
     }
     notifyListeners();
   }
@@ -214,6 +286,7 @@ class FocusController extends ChangeNotifier {
           taskTitle: null,
         ),
       );
+      unawaited(_syncShieldWithTimer());
     }
     notifyListeners();
   }
@@ -230,6 +303,7 @@ class FocusController extends ChangeNotifier {
     _mode = newMode;
     _remainingSeconds = durationFor(newMode) * 60;
     unawaited(_notifications.cancel());
+    unawaited(_shield.stopShield());
     unawaited(_persistState());
     notifyListeners();
   }
@@ -256,6 +330,7 @@ class FocusController extends ChangeNotifier {
       _isRunning = false;
       _targetEndTime = null;
       unawaited(_notifications.cancel());
+      unawaited(_shield.stopShield());
       unawaited(_persistState());
       notifyListeners();
       return;
@@ -277,6 +352,7 @@ class FocusController extends ChangeNotifier {
         taskTitle: _activeTaskTitle,
       ),
     );
+    unawaited(_syncShieldWithTimer());
     unawaited(_persistState());
     notifyListeners();
   }
@@ -287,6 +363,7 @@ class FocusController extends ChangeNotifier {
     _targetEndTime = null;
     _remainingSeconds = totalSeconds;
     unawaited(_notifications.cancel());
+    unawaited(_shield.stopShield());
     unawaited(_persistState());
     notifyListeners();
   }
@@ -296,6 +373,7 @@ class FocusController extends ChangeNotifier {
     _isRunning = false;
     _targetEndTime = null;
     await _notifications.cancel();
+    await _shield.stopShield();
     _advanceModeAfterComplete();
     await _persistState();
     notifyListeners();
@@ -323,6 +401,7 @@ class FocusController extends ChangeNotifier {
       final finishedAt = completedAt ?? _clock();
 
       await _notifications.cancel();
+      await _shield.stopShield();
 
       if (uid != null && completedMode == FocusTimerMode.focus) {
         final session = FocusSessionModel(
