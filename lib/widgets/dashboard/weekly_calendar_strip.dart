@@ -2,9 +2,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/week_utils.dart';
 
-/// Compact interactive 1-week calendar strip (Mon–Sun) with subtle dot
-/// indicators for days that have scheduled todos, habits, or events.
+/// Compact interactive 1-week calendar strip with today centered (index 3)
+/// and subtle dot indicators for days that have scheduled todos, habits, or
+/// events.
 class WeeklyCalendarStrip extends StatelessWidget {
   const WeeklyCalendarStrip({
     super.key,
@@ -17,8 +19,6 @@ class WeeklyCalendarStrip extends StatelessWidget {
   final ValueChanged<DateTime> onSelectDate;
   final bool Function(DateTime date) hasMarkerForDate;
 
-  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-
   static bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -30,13 +30,9 @@ class WeeklyCalendarStrip extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
 
-    final today = _dateOnly(DateTime.now());
-    final selected = _dateOnly(selectedDate);
-    final weekStart = selected.subtract(Duration(days: selected.weekday - 1));
-    final days = List<DateTime>.generate(
-      7,
-      (i) => weekStart.add(Duration(days: i)),
-    );
+    final today = dateOnly(DateTime.now());
+    final selected = dateOnly(selectedDate);
+    final days = centeredWeekDays(selected, today);
     final monthLabel = DateFormat('MMMM yyyy', locale).format(selected);
     final isTodaySelected = _isSameDay(selected, today);
 

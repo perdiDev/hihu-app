@@ -7,6 +7,7 @@ import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/week_utils.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
@@ -295,14 +296,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final monthName = DateFormat('MMMM', localeTag).format(focusedMonth);
     final yearText = DateFormat('yyyy', localeTag).format(focusedMonth);
-    final weekdayLabels = List<String>.generate(
-      7,
-      (i) => DateFormat('E', localeTag)
-          .format(DateTime(2024, 1, 1 + i))
-          .characters
-          .first
-          .toUpperCase(),
-    );
+    final weekDays = centeredWeekDays(selectedDate, today);
+    final headerDates = _isWeekView
+        ? weekDays
+        : List<DateTime>.generate(7, (i) => DateTime(2024, 1, 1 + i));
+    final weekdayLabels = headerDates
+        .map(
+          (d) => DateFormat('E', localeTag)
+              .format(d)
+              .characters
+              .first
+              .toUpperCase(),
+        )
+        .toList(growable: false);
     final showCalendarName = calController.visibleCalendarIds.length > 1;
 
     return Scaffold(
@@ -514,7 +520,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.4,
-                            color: i >= 5
+                            color: headerDates[i].weekday >= DateTime.saturday
                                 ? palette.textMuted.withValues(alpha: 0.7)
                                 : palette.textMuted,
                           ),
@@ -559,8 +565,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: _isWeekView
                         ? _CalendarWeekRow(
                             key: ValueKey(
-                              'week_${selectedDate.year}-${selectedDate.month}-${selectedDate.day}',
+                              'week_${weekDays.first.year}-${weekDays.first.month}-${weekDays.first.day}',
                             ),
+                            days: weekDays,
                             selectedDate: selectedDate,
                             today: today,
                             eventsForDay: calController.previewEventsForDay,
@@ -933,6 +940,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 class _CalendarWeekRow extends StatelessWidget {
   const _CalendarWeekRow({
     super.key,
+    required this.days,
     required this.selectedDate,
     required this.today,
     required this.eventsForDay,
@@ -940,6 +948,7 @@ class _CalendarWeekRow extends StatelessWidget {
     required this.onSelectDate,
   });
 
+  final List<DateTime> days;
   final DateTime selectedDate;
   final DateTime today;
   final List<CalendarEventModel> Function(DateTime day) eventsForDay;
@@ -949,13 +958,6 @@ class _CalendarWeekRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final weekStart = selectedDate.subtract(
-      Duration(days: selectedDate.weekday - 1),
-    );
-    final days = List<DateTime>.generate(
-      7,
-      (i) => DateTime(weekStart.year, weekStart.month, weekStart.day + i),
-    );
 
     return Row(
       children: [
@@ -984,7 +986,7 @@ class _CalendarWeekRow extends StatelessWidget {
                       ? (isToday ? palette.onAccent : palette.surface)
                       : isToday
                           ? palette.accent
-                          : i >= 5
+                          : d.weekday >= DateTime.saturday
                               ? palette.textSecondary
                               : palette.textPrimary;
 
