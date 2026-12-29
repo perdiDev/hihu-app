@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
+import '../models/trash_item_model.dart';
 import '../services/app_database.dart';
 import '../services/habit_reminder_service.dart';
 import '../services/widget_bridge_service.dart';
@@ -97,16 +98,24 @@ class HabitsController extends ChangeNotifier {
   List<HabitModel> get allHabits => List.unmodifiable(_habits);
 
   List<HabitModel> get activeHabits =>
-      List.unmodifiable(_habits.where((h) => !h.isArchived));
+      List.unmodifiable(_habits.where((h) => !h.isArchived && !h.isTrashed));
 
   List<HabitModel> get archivedHabits =>
-      List.unmodifiable(_habits.where((h) => h.isArchived));
+      List.unmodifiable(_habits.where((h) => h.isArchived && !h.isTrashed));
+
+  List<HabitModel> get trashedHabits {
+    final list = _habits.where((h) => h.isTrashed).toList()
+      ..sort((a, b) => b.effectiveTrashedAt.compareTo(a.effectiveTrashedAt));
+    return List.unmodifiable(list);
+  }
+
+  int get trashedCount => _habits.where((h) => h.isTrashed).length;
 
   /// Distinct non-empty categories across active habits, sorted alphabetically.
   List<String> get categories {
     final set = <String>{};
     for (final h in _habits) {
-      if (!h.isArchived && h.hasCategory) {
+      if (!h.isArchived && !h.isTrashed && h.hasCategory) {
         set.add(h.category.trim());
       }
     }
@@ -118,7 +127,7 @@ class HabitsController extends ChangeNotifier {
   /// Active habits matching [query] across title, description, and category.
   List<HabitModel> searchHabits(String query) {
     final q = query.trim().toLowerCase();
-    final active = _habits.where((h) => !h.isArchived);
+    final active = _habits.where((h) => !h.isArchived && !h.isTrashed);
     if (q.isEmpty) return active.toList();
     return active
         .where(
@@ -160,6 +169,7 @@ class HabitsController extends ChangeNotifier {
         ..addEntries(
           logs.map((l) => MapEntry(_logKey(l.habitId, l.dateKey), l)),
         );
+      await purgeExpiredTrash();
       _isInitialized = true;
       await drainPendingDoneReminders();
       unawaited(syncHabitsWidget());
@@ -188,6 +198,7 @@ class HabitsController extends ChangeNotifier {
         ..addEntries(
           logs.map((l) => MapEntry(_logKey(l.habitId, l.dateKey), l)),
         );
+      await purgeExpiredTrash();
       _isInitialized = true;
       await drainPendingDoneReminders();
       unawaited(syncHabitsWidget());
@@ -265,7 +276,7 @@ class HabitsController extends ChangeNotifier {
     final uid = _userId;
     if (uid == null || uid.isEmpty) return;
     await _reminderService.syncRemindersForHabits(
-      habits: _habits,
+      habits: _habits.where((h) => !h.isTrashed).toList(),
       now: _clock(),
     );
   }
@@ -280,7 +291,7 @@ class HabitsController extends ChangeNotifier {
     final today = _dateOnly(_clock());
     for (final habitId in ids) {
       final habit = _findHabit(habitId);
-      if (habit == null || habit.isArchived) continue;
+      if (habit == null || habit.isArchived || habit.isTrashed) continue;
       if (!isCompletedOn(habitId, today)) {
         await setHabitCount(habitId, today, habit.safeTargetCount);
       }
@@ -289,18 +300,20 @@ class HabitsController extends ChangeNotifier {
 
   List<HabitModel> habitsForDate(DateTime date) {
     return _habits
-        .where((h) => !h.isArchived && h.isScheduledOn(date))
+        .where((h) => !h.isArchived && !h.isTrashed && h.isScheduledOn(date))
         .toList();
   }
 
   List<HabitModel> unscheduledHabitsForDate(DateTime date) {
     return _habits
-        .where((h) => !h.isArchived && !h.isScheduledOn(date))
+        .where((h) => !h.isArchived && !h.isTrashed && !h.isScheduledOn(date))
         .toList();
   }
 
   bool hasScheduledHabitOn(DateTime date) {
-    return _habits.any((h) => !h.isArchived && h.isScheduledOn(date));
+    return _habits.any(
+      (h) => !h.isArchived && !h.isTrashed && h.isScheduledOn(date),
+    );
   }
 
   HabitLogModel? logFor(String habitId, DateTime date) {
@@ -607,7 +620,7 @@ class HabitsController extends ChangeNotifier {
   Future<void> reorderActiveHabits(int oldIndex, int newIndex) async {
     final uid = _userId;
     if (uid == null || uid.isEmpty) return;
-    final active = _habits.where((h) => !h.isArchived).toList();
+    final active = _habits.where((h) => !h.isArchived && !h.isTrashed).toList();
     if (oldIndex < 0 ||
         oldIndex >= active.length ||
         newIndex < 0 ||
@@ -627,8 +640,8 @@ class HabitsController extends ChangeNotifier {
       updates.add((id: h.id, sortOrder: i));
     }
 
-    final archived = _habits.where((h) => h.isArchived).toList();
-    _habits = [...reorderedActive, ...archived];
+    final inactive = _habits.where((h) => h.isArchived || h.isTrashed).toList();
+    _habits = [...reorderedActive, ...inactive];
     notifyListeners();
     await _store.updateHabitsSortOrder(uid, updates);
     unawaited(syncHabitsWidget());
@@ -636,10 +649,38 @@ class HabitsController extends ChangeNotifier {
 
   Future<void> toggleArchive(String habitId) async {
     final habit = _findHabit(habitId);
-    if (habit == null) return;
+    if (habit == null || habit.isTrashed) return;
     await updateHabit(habit.copyWith(isArchived: !habit.isArchived));
   }
 
+  /// Soft-deletes a habit into the 30-day Trash Bin while preserving its logs
+  /// so streak history is kept intact if restored.
+  Future<void> moveToTrash(String habitId) async {
+    final habit = _findHabit(habitId);
+    if (habit == null || habit.isTrashed) return;
+    final now = _clock();
+    await updateHabit(
+      habit.copyWith(
+        isTrashed: true,
+        trashedAt: now,
+        isArchived: false,
+      ),
+    );
+  }
+
+  /// Restores a soft-deleted habit from the Trash Bin.
+  Future<void> restoreFromTrash(String habitId) async {
+    final habit = _findHabit(habitId);
+    if (habit == null || !habit.isTrashed) return;
+    await updateHabit(
+      habit.copyWith(
+        isTrashed: false,
+        clearTrashedAt: true,
+      ),
+    );
+  }
+
+  /// Permanently removes a habit and all of its check-in logs.
   Future<void> deleteHabit(String habitId) async {
     final uid = _userId;
     if (uid == null || uid.isEmpty) return;
@@ -649,6 +690,39 @@ class HabitsController extends ChangeNotifier {
     await _store.deleteHabit(uid, habitId);
     unawaited(syncHabitsWidget());
     unawaited(syncHabitReminders());
+  }
+
+  Future<void> emptyTrash() async {
+    final uid = _userId;
+    if (uid == null || uid.isEmpty) return;
+    final trashedIds =
+        _habits.where((h) => h.isTrashed).map((h) => h.id).toSet();
+    if (trashedIds.isEmpty) return;
+    _habits = _habits.where((h) => !h.isTrashed).toList();
+    _logsByKey.removeWhere((_, log) => trashedIds.contains(log.habitId));
+    notifyListeners();
+    for (final id in trashedIds) {
+      await _store.deleteHabit(uid, id);
+    }
+    unawaited(syncHabitsWidget());
+    unawaited(syncHabitReminders());
+  }
+
+  Future<void> purgeExpiredTrash({DateTime? now}) async {
+    final uid = _userId;
+    if (uid == null || uid.isEmpty) return;
+    final cutoff = TrashRetention.cutoffDate(now: now ?? _clock());
+    final expiredIds = _habits
+        .where((h) => h.isTrashed && h.effectiveTrashedAt.isBefore(cutoff))
+        .map((h) => h.id)
+        .toSet();
+    if (expiredIds.isEmpty) return;
+    _habits = _habits.where((h) => !expiredIds.contains(h.id)).toList();
+    _logsByKey.removeWhere((_, log) => expiredIds.contains(log.habitId));
+    notifyListeners();
+    for (final id in expiredIds) {
+      await _store.deleteHabit(uid, id);
+    }
   }
 
   /// Sets an exact completion count for [habitId] on [date] (0 deletes the log
@@ -780,7 +854,7 @@ class HabitsController extends ChangeNotifier {
   /// Called when a Focus Timer session linked to [habitId] finishes.
   Future<void> recordFocusSessionForHabit(String habitId) async {
     final habit = _findHabit(habitId);
-    if (habit == null || habit.isArchived) return;
+    if (habit == null || habit.isArchived || habit.isTrashed) return;
     final today = _dateOnly(_clock());
     if (isCompletedOn(habitId, today)) return;
     await toggleOrIncrementHabit(habitId, today);

@@ -97,4 +97,17 @@ extension AppDatabaseJournalsDao on AppDatabase {
       whereArgs: [userId],
     );
   }
+
+  Future<int> purgeExpiredTrashedJournals(
+    String userId,
+    DateTime cutoff,
+  ) async {
+    final db = await database;
+    return db.delete(
+      'journals',
+      where:
+          'user_id = ? AND is_trashed = 1 AND COALESCE(trashed_at, updated_at) < ?',
+      whereArgs: [userId, cutoff.toIso8601String()],
+    );
+  }
 }

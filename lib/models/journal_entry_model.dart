@@ -101,6 +101,7 @@ class JournalEntryModel {
     this.isPinned = false,
     this.isLocked = false,
     this.isTrashed = false,
+    this.trashedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -122,8 +123,12 @@ class JournalEntryModel {
   final bool isPinned;
   final bool isLocked;
   final bool isTrashed;
+  final DateTime? trashedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Effective timestamp when this journal entered the trash.
+  DateTime get effectiveTrashedAt => trashedAt ?? updatedAt;
 
   static String formatDateKey(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
@@ -236,6 +241,8 @@ class JournalEntryModel {
     bool? isPinned,
     bool? isLocked,
     bool? isTrashed,
+    DateTime? trashedAt,
+    bool clearTrashedAt = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -253,6 +260,7 @@ class JournalEntryModel {
       isPinned: isPinned ?? this.isPinned,
       isLocked: isLocked ?? this.isLocked,
       isTrashed: isTrashed ?? this.isTrashed,
+      trashedAt: clearTrashedAt ? null : (trashedAt ?? this.trashedAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -274,6 +282,7 @@ class JournalEntryModel {
       'is_pinned': isPinned ? 1 : 0,
       'is_locked': isLocked ? 1 : 0,
       'is_trashed': isTrashed ? 1 : 0,
+      'trashed_at': trashedAt?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -311,6 +320,7 @@ class JournalEntryModel {
 
     final createdRaw = row['created_at'] as String?;
     final updatedRaw = row['updated_at'] as String?;
+    final trashedRaw = row['trashed_at'] as String?;
     final fallbackNow = DateTime.now();
 
     return JournalEntryModel(
@@ -327,6 +337,7 @@ class JournalEntryModel {
       isPinned: (row['is_pinned'] as int? ?? 0) == 1,
       isLocked: (row['is_locked'] as int? ?? 0) == 1,
       isTrashed: (row['is_trashed'] as int? ?? 0) == 1,
+      trashedAt: trashedRaw != null ? DateTime.tryParse(trashedRaw) : null,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
           fallbackNow,
       updatedAt: (updatedRaw != null ? DateTime.tryParse(updatedRaw) : null) ??

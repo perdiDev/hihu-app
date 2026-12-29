@@ -57,6 +57,64 @@ extension AppDatabaseHabitsDao on AppDatabase {
     });
   }
 
+  Future<void> emptyHabitTrash(String userId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'habits',
+        columns: ['id'],
+        where: 'user_id = ? AND is_trashed = 1',
+        whereArgs: [userId],
+      );
+      for (final row in rows) {
+        final id = row['id'] as String;
+        await txn.delete(
+          'habit_logs',
+          where: 'user_id = ? AND habit_id = ?',
+          whereArgs: [userId, id],
+        );
+      }
+      await txn.delete(
+        'habits',
+        where: 'user_id = ? AND is_trashed = 1',
+        whereArgs: [userId],
+      );
+    });
+  }
+
+  Future<int> purgeExpiredTrashedHabits(
+    String userId,
+    DateTime cutoff,
+  ) async {
+    final db = await database;
+    final cutoffIso = cutoff.toIso8601String();
+    var removed = 0;
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'habits',
+        columns: ['id'],
+        where:
+            'user_id = ? AND is_trashed = 1 AND COALESCE(trashed_at, updated_at) < ?',
+        whereArgs: [userId, cutoffIso],
+      );
+      for (final row in rows) {
+        final id = row['id'] as String;
+        await txn.delete(
+          'habit_logs',
+          where: 'user_id = ? AND habit_id = ?',
+          whereArgs: [userId, id],
+        );
+      }
+      removed = await txn.delete(
+        'habits',
+        where:
+            'user_id = ? AND is_trashed = 1 AND COALESCE(trashed_at, updated_at) < ?',
+        whereArgs: [userId, cutoffIso],
+      );
+    });
+    return removed;
+  }
+
   Future<List<HabitLogModel>> getHabitLogs(
     String userId, {
     String? sinceDateKey,

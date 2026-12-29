@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
+import '../models/trash_item_model.dart';
 import '../providers/habits_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -11,6 +12,7 @@ import '../widgets/habit_editor_sheet.dart';
 import '../widgets/habit_milestone_dialog.dart';
 import 'focus_screen.dart';
 import 'habit_detail_screen.dart';
+import 'trash_screen.dart';
 
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
@@ -59,21 +61,19 @@ class _HabitsScreenState extends State<HabitsScreen> {
   void _showUndoSnackbar({
     required String message,
     required VoidCallback onUndo,
+    IconData? icon,
+    Color? iconColor,
   }) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: l10n.habitsUndoAction,
-          onPressed: onUndo,
-        ),
-      ),
+    AppFeedback.showUndo(
+      context,
+      message: message,
+      actionLabel: l10n.habitsUndoAction,
+      onAction: onUndo,
+      icon: icon,
+      iconColor: iconColor,
+      duration: const Duration(seconds: 4),
     );
   }
 
@@ -101,8 +101,11 @@ class _HabitsScreenState extends State<HabitsScreen> {
       }
     }
     if (!mounted) return;
+    final palette = context.palette;
     _showUndoSnackbar(
       message: msg,
+      icon: nowDone ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+      iconColor: palette.success,
       onUndo: () async {
         await controller.setHabitCount(habit.id, date, prevCount);
         if (wasSkipped && !controller.isSkippedOn(habit.id, date)) {
@@ -127,6 +130,8 @@ class _HabitsScreenState extends State<HabitsScreen> {
         : l10n.habitsSkippedSnackbar(habit.title);
     _showUndoSnackbar(
       message: msg,
+      icon: wasSkipped ? Icons.replay_rounded : Icons.fast_forward_rounded,
+      iconColor: wasSkipped ? context.palette.accent : context.palette.warning,
       onUndo: () async {
         await controller.toggleSkipDay(habit.id, date);
         if (!wasSkipped && prevCount > 0) {
@@ -151,13 +156,19 @@ class _HabitsScreenState extends State<HabitsScreen> {
       if (result.deleteRequested) {
         final confirmed = await AppFeedback.confirm(
           context,
-          title: l10n.habitDeleteConfirmTitle,
-          message: l10n.habitDeleteConfirmMessage(existing.title),
+          title: l10n.habitMoveToTrashConfirmTitle,
+          message: l10n.habitMoveToTrashConfirmMessage(existing.title),
           confirmLabel: l10n.commonDelete,
           isDestructive: true,
         );
         if (confirmed) {
-          await controller.deleteHabit(existing.id);
+          await controller.moveToTrash(existing.id);
+          if (mounted) {
+            _showUndoSnackbar(
+              message: l10n.trashMovedToTrashFeedback(existing.title),
+              onUndo: () => controller.restoreFromTrash(existing.id),
+            );
+          }
         }
         return;
       }
@@ -576,6 +587,18 @@ class _HabitsScreenState extends State<HabitsScreen> {
                   _isReordering = false;
                 }),
               ),
+            IconButton(
+              tooltip: l10n.trashTitle,
+              icon: Badge(
+                isLabelVisible: habits.trashedCount > 0,
+                label: Text('${habits.trashedCount}'),
+                child: const Icon(Icons.delete_outline_rounded, size: 20),
+              ),
+              onPressed: () => TrashScreen.open(
+                context,
+                initialCategory: TrashCategory.habit,
+              ),
+            ),
           ],
           const SizedBox(width: 6),
         ],

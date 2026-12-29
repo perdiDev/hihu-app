@@ -118,14 +118,26 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     if (result.deleteRequested) {
       final confirmed = await AppFeedback.confirm(
         context,
-        title: l10n.habitDeleteConfirmTitle,
-        message: l10n.habitDeleteConfirmMessage(habit.title),
+        title: l10n.habitMoveToTrashConfirmTitle,
+        message: l10n.habitMoveToTrashConfirmMessage(habit.title),
         confirmLabel: l10n.commonDelete,
         isDestructive: true,
       );
       if (confirmed && mounted) {
-        await controller.deleteHabit(habit.id);
+        final messenger = ScaffoldMessenger.of(context);
+        await controller.moveToTrash(habit.id);
         if (mounted) Navigator.of(context).pop();
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.trashMovedToTrashFeedback(habit.title)),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: l10n.commonUndo,
+              onPressed: () => controller.restoreFromTrash(habit.id),
+            ),
+          ),
+        );
       }
       return;
     }

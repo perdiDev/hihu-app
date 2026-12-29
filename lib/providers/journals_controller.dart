@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/journal_entry_model.dart';
 import '../models/journal_template_model.dart';
 import '../models/note_model.dart';
+import '../models/trash_item_model.dart';
 import '../services/app_database.dart';
 
 /// Offline-first controller for Journals and Journal Templates.
@@ -52,6 +53,13 @@ class JournalsController extends ChangeNotifier {
 
   int get activeCount => _entries.where((e) => !e.isTrashed).length;
   int get trashedCount => _entries.where((e) => e.isTrashed).length;
+
+  /// Trashed journal entries sorted newest trashed first.
+  List<JournalEntryModel> get trashedEntries {
+    final list = _entries.where((e) => e.isTrashed).toList()
+      ..sort((a, b) => b.effectiveTrashedAt.compareTo(a.effectiveTrashedAt));
+    return List.unmodifiable(list);
+  }
 
   /// All distinct `dateKey`s that have at least one active (non-trashed) entry.
   Set<String> get activeDateKeys => _entries
@@ -169,6 +177,10 @@ class JournalsController extends ChangeNotifier {
         await _db.upsertJournalTemplatesBatch(targetUser, presets);
         templates = presets;
       }
+      await _db.purgeExpiredTrashedJournals(
+        targetUser,
+        TrashRetention.cutoffDate(),
+      );
       final entries = await _db.getJournals(targetUser);
       _templates = templates;
       _entries = entries;
@@ -286,13 +298,24 @@ class JournalsController extends ChangeNotifier {
   Future<void> moveToTrash(String entryId) async {
     final entry = getEntryById(entryId);
     if (entry == null) return;
-    await saveEntry(entry.copyWith(isTrashed: true, isPinned: false));
+    await saveEntry(
+      entry.copyWith(
+        isTrashed: true,
+        trashedAt: DateTime.now(),
+        isPinned: false,
+      ),
+    );
   }
 
   Future<void> restoreFromTrash(String entryId) async {
     final entry = getEntryById(entryId);
     if (entry == null) return;
-    await saveEntry(entry.copyWith(isTrashed: false));
+    await saveEntry(
+      entry.copyWith(
+        isTrashed: false,
+        clearTrashedAt: true,
+      ),
+    );
   }
 
   Future<void> deleteEntryPermanently(String entryId) async {
@@ -301,6 +324,28 @@ class JournalsController extends ChangeNotifier {
     _entries.removeWhere((e) => e.id == entryId);
     notifyListeners();
     await _db.deleteJournalPermanently(uid, entryId);
+  }
+
+  Future<void> emptyTrash() async {
+    final uid = _userId;
+    if (uid == null || uid.isEmpty) return;
+    _entries.removeWhere((e) => e.isTrashed);
+    notifyListeners();
+    await _db.emptyJournalTrash(uid);
+  }
+
+  Future<void> purgeExpiredTrash({DateTime? now}) async {
+    final uid = _userId;
+    if (uid == null || uid.isEmpty) return;
+    final cutoff = TrashRetention.cutoffDate(now: now);
+    final before = _entries.length;
+    _entries.removeWhere(
+      (e) => e.isTrashed && e.effectiveTrashedAt.isBefore(cutoff),
+    );
+    if (_entries.length != before) {
+      notifyListeners();
+    }
+    await _db.purgeExpiredTrashedJournals(uid, cutoff);
   }
 
   Future<void> saveTemplate(JournalTemplateModel template) async {

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/note_model.dart';
+import '../models/trash_item_model.dart';
 import '../services/app_database.dart';
 import '../services/note_lock_service.dart';
 import '../services/widget_bridge_service.dart';
@@ -99,6 +100,13 @@ class NotesController extends ChangeNotifier {
 
   int get trashedCount =>
       _notes.where((n) => n.isTrashed && !n.isLocked).length;
+
+  /// Trashed unlocked notes sorted newest trashed first.
+  List<NoteModel> get trashedNotes {
+    final list = _notes.where((n) => n.isTrashed && !n.isLocked).toList()
+      ..sort((a, b) => b.effectiveTrashedAt.compareTo(a.effectiveTrashedAt));
+    return List.unmodifiable(list);
+  }
 
   bool get hasActiveFilters =>
       _selectedTag != null || _searchQuery.trim().isNotEmpty;
@@ -230,6 +238,10 @@ class NotesController extends ChangeNotifier {
 
     try {
       await _loadPreferences();
+      await _db.purgeExpiredTrashedNotes(
+        effectiveUserId,
+        TrashRetention.cutoffDate(),
+      );
       _notes = await _db.getNotes(effectiveUserId);
       _isInitialized = true;
       unawaited(_syncNotesWidget());
@@ -249,6 +261,7 @@ class NotesController extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
+      await _db.purgeExpiredTrashedNotes(uid, TrashRetention.cutoffDate());
       _notes = await _db.getNotes(uid);
       _isInitialized = true;
       unawaited(_syncNotesWidget());
@@ -454,12 +467,14 @@ class NotesController extends ChangeNotifier {
   Future<void> moveToTrash(String id) async {
     final note = getNoteById(id);
     if (note == null) return;
+    final now = DateTime.now();
     await _replaceAndPersist(
       note.copyWith(
         isTrashed: true,
+        trashedAt: now,
         isPinned: false,
         isArchived: false,
-        updatedAt: DateTime.now(),
+        updatedAt: now,
       ),
     );
   }
@@ -470,9 +485,26 @@ class NotesController extends ChangeNotifier {
     await _replaceAndPersist(
       note.copyWith(
         isTrashed: false,
+        clearTrashedAt: true,
         updatedAt: DateTime.now(),
       ),
     );
+  }
+
+  Future<void> purgeExpiredTrash({DateTime? now}) async {
+    final uid = _userId;
+    if (uid == null) return;
+    final cutoff = TrashRetention.cutoffDate(now: now);
+    final before = _notes.length;
+    _notes = _notes
+        .where((n) => !n.isTrashed || !n.effectiveTrashedAt.isBefore(cutoff))
+        .toList();
+    if (_notes.length != before) {
+      notifyListeners();
+    }
+    try {
+      await _db.purgeExpiredTrashedNotes(uid, cutoff);
+    } catch (_) {}
   }
 
   Future<void> deletePermanently(String id) async {

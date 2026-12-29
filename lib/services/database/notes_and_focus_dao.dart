@@ -43,6 +43,16 @@ extension AppDatabaseNotesAndFocusDao on AppDatabase {
     );
   }
 
+  Future<int> purgeExpiredTrashedNotes(String userId, DateTime cutoff) async {
+    final db = await database;
+    return db.delete(
+      'notes',
+      where:
+          'user_id = ? AND is_trashed = 1 AND COALESCE(trashed_at, updated_at) < ?',
+      whereArgs: [userId, cutoff.toIso8601String()],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Focus Sessions (Pomodoro & Productivity Stats)
   // ---------------------------------------------------------------------------

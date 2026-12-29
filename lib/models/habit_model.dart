@@ -128,6 +128,8 @@ class HabitModel {
     this.reminderTime,
     this.timeOfDay = HabitTimeOfDay.anytime,
     this.isArchived = false,
+    this.isTrashed = false,
+    this.trashedAt,
     this.sortOrder = 0,
     required this.createdAt,
     required this.updatedAt,
@@ -167,9 +169,14 @@ class HabitModel {
   final String? reminderTime;
   final HabitTimeOfDay timeOfDay;
   final bool isArchived;
+  final bool isTrashed;
+  final DateTime? trashedAt;
   final int sortOrder;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Effective timestamp when this habit entered the trash.
+  DateTime get effectiveTrashedAt => trashedAt ?? updatedAt;
 
   IconData get icon => HabitIcons.resolve(iconKey);
   Color get color => HabitColors.parse(colorHex);
@@ -215,6 +222,9 @@ class HabitModel {
     bool clearReminderTime = false,
     HabitTimeOfDay? timeOfDay,
     bool? isArchived,
+    bool? isTrashed,
+    DateTime? trashedAt,
+    bool clearTrashedAt = false,
     int? sortOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -239,6 +249,8 @@ class HabitModel {
           clearReminderTime ? null : (reminderTime ?? this.reminderTime),
       timeOfDay: timeOfDay ?? this.timeOfDay,
       isArchived: isArchived ?? this.isArchived,
+      isTrashed: isTrashed ?? this.isTrashed,
+      trashedAt: clearTrashedAt ? null : (trashedAt ?? this.trashedAt),
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -271,6 +283,8 @@ class HabitModel {
       'reminder_time': reminderTime,
       'time_of_day': timeOfDay.name,
       'is_archived': isArchived ? 1 : 0,
+      'is_trashed': isTrashed ? 1 : 0,
+      'trashed_at': trashedAt?.toIso8601String(),
       'sort_order': sortOrder,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -300,6 +314,7 @@ class HabitModel {
     final now = DateTime.now();
     final createdRaw = map['created_at'] as String?;
     final updatedRaw = map['updated_at'] as String?;
+    final trashedRaw = map['trashed_at'] as String?;
     final targetCountRaw = (map['target_count'] as num?)?.toInt() ?? 1;
     final stepSizeRaw = (map['step_size'] as num?)?.toInt() ?? 1;
     final focusMinRaw = (map['focus_duration_minutes'] as num?)?.toInt() ?? 0;
@@ -323,6 +338,8 @@ class HabitModel {
       reminderTime: map['reminder_time'] as String?,
       timeOfDay: HabitTimeOfDay.fromName(map['time_of_day'] as String?),
       isArchived: ((map['is_archived'] as num?)?.toInt() ?? 0) == 1,
+      isTrashed: ((map['is_trashed'] as num?)?.toInt() ?? 0) == 1,
+      trashedAt: trashedRaw != null ? DateTime.tryParse(trashedRaw) : null,
       sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
           now,

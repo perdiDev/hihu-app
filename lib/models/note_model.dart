@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import '../utils/markdown_text_controller.dart';
 
 /// Curated, calm background tints for note cards.
 /// Kept subtle so they stay harmonious across both light and dark themes.
@@ -156,6 +157,7 @@ class NoteModel {
     this.isPinned = false,
     this.isArchived = false,
     this.isTrashed = false,
+    this.trashedAt,
     this.isLocked = false,
     required this.createdAt,
     required this.updatedAt,
@@ -170,9 +172,13 @@ class NoteModel {
   final bool isPinned;
   final bool isArchived;
   final bool isTrashed;
+  final DateTime? trashedAt;
   final bool isLocked;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Effective timestamp when this note entered the trash.
+  DateTime get effectiveTrashedAt => trashedAt ?? updatedAt;
 
   bool get hasChecklist => checklist.isNotEmpty;
 
@@ -225,11 +231,35 @@ class NoteModel {
         .length;
   }
 
-  /// Plain-text representation for copying or sharing.
+  /// Plain-text representation for copying or sharing, with Markdown syntax stripped.
   String toPlainText() {
     final buffer = StringBuffer();
     if (title.trim().isNotEmpty) {
-      buffer.writeln(title.trim());
+      buffer.writeln(stripMarkdown(title.trim()));
+    }
+    if (content.trim().isNotEmpty) {
+      if (buffer.isNotEmpty) buffer.writeln();
+      buffer.writeln(stripMarkdown(content.trim()));
+    }
+    if (checklist.isNotEmpty) {
+      if (buffer.isNotEmpty) buffer.writeln();
+      for (final item in checklist) {
+        final mark = item.isDone ? 'x' : ' ';
+        buffer.writeln('[$mark] ${stripMarkdown(item.text)}');
+      }
+    }
+    if (tags.isNotEmpty) {
+      if (buffer.isNotEmpty) buffer.writeln();
+      buffer.write(tags.map((t) => '#$t').join(' '));
+    }
+    return buffer.toString().trim();
+  }
+
+  /// Markdown representation preserving formatting syntax, headings, and task lists.
+  String toMarkdown() {
+    final buffer = StringBuffer();
+    if (title.trim().isNotEmpty) {
+      buffer.writeln('# ${title.trim()}');
     }
     if (content.trim().isNotEmpty) {
       if (buffer.isNotEmpty) buffer.writeln();
@@ -239,7 +269,7 @@ class NoteModel {
       if (buffer.isNotEmpty) buffer.writeln();
       for (final item in checklist) {
         final mark = item.isDone ? 'x' : ' ';
-        buffer.writeln('[$mark] ${item.text}');
+        buffer.writeln('- [$mark] ${item.text}');
       }
     }
     if (tags.isNotEmpty) {
@@ -259,6 +289,8 @@ class NoteModel {
     bool? isPinned,
     bool? isArchived,
     bool? isTrashed,
+    DateTime? trashedAt,
+    bool clearTrashedAt = false,
     bool? isLocked,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -273,6 +305,7 @@ class NoteModel {
       isPinned: isPinned ?? this.isPinned,
       isArchived: isArchived ?? this.isArchived,
       isTrashed: isTrashed ?? this.isTrashed,
+      trashedAt: clearTrashedAt ? null : (trashedAt ?? this.trashedAt),
       isLocked: isLocked ?? this.isLocked,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -291,6 +324,7 @@ class NoteModel {
       'is_pinned': isPinned ? 1 : 0,
       'is_archived': isArchived ? 1 : 0,
       'is_trashed': isTrashed ? 1 : 0,
+      'trashed_at': trashedAt?.toIso8601String(),
       'is_locked': isLocked ? 1 : 0,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
@@ -329,6 +363,7 @@ class NoteModel {
 
     final createdRaw = row['created_at'] as String?;
     final updatedRaw = row['updated_at'] as String?;
+    final trashedRaw = row['trashed_at'] as String?;
     final fallbackNow = DateTime.now();
 
     return NoteModel(
@@ -341,6 +376,7 @@ class NoteModel {
       isPinned: (row['is_pinned'] as int? ?? 0) == 1,
       isArchived: (row['is_archived'] as int? ?? 0) == 1,
       isTrashed: (row['is_trashed'] as int? ?? 0) == 1,
+      trashedAt: trashedRaw != null ? DateTime.tryParse(trashedRaw) : null,
       isLocked: (row['is_locked'] as int? ?? 0) == 1,
       createdAt: (createdRaw != null ? DateTime.tryParse(createdRaw) : null) ??
           fallbackNow,

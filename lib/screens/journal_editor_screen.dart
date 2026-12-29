@@ -243,8 +243,9 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
   Future<void> _deleteEntry() async {
     final confirmed = await AppFeedback.confirm(
       context,
-      title: 'Hapus Jurnal?',
-      message: 'Jurnal ini akan dipindahkan ke tempat sampah.',
+      title: 'Pindahkan Jurnal ke Tong Sampah?',
+      message:
+          'Jurnal ini akan disimpan di Tong Sampah selama 30 hari sebelum dihapus permanen.',
       confirmLabel: 'Hapus',
       isDestructive: true,
     );
