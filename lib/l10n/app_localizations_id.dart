@@ -1620,6 +1620,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Ketuk widget untuk mengatur latar belakang, opasitas, dan tampilan.';
 
   @override
+  String get widgetCategoryAll => 'Semua';
+
+  @override
+  String get widgetCategoryProductivity => 'Produktivitas';
+
+  @override
+  String get widgetCategoryClockMusic => 'Jam & Musik';
+
+  @override
+  String get widgetCategorySummary => 'Ringkasan';
+
+  @override
   String get widgetDefaultListTitle => 'Tugas Saya';
 
   @override
@@ -1976,4 +1988,205 @@ class AppLocalizationsId extends AppLocalizations {
   String habitDeleteConfirmMessage(String title) {
     return 'Ini akan menghapus \"$title\" beserta riwayatnya.';
   }
+
+  @override
+  String get notesFilterLocked => 'Terkunci';
+
+  @override
+  String get notesLockNote => 'Kunci catatan';
+
+  @override
+  String get notesUnlockNote => 'Buka kunci catatan';
+
+  @override
+  String get noteEditorBodyHint => 'Tulis catatan...';
+
+  @override
+  String noteEditorChecklistHeader(int done, int total) {
+    return 'CHECKLIST  $done/$total';
+  }
+
+  @override
+  String get noteEditorExistingTags => 'YANG ADA';
+
+  @override
+  String get noteEditorTrashBanner =>
+      'Catatan ini ada di Sampah. Pulihkan untuk mengedit.';
+
+  @override
+  String get backupRestoreTitle => 'Backup & Pulihkan';
+
+  @override
+  String get backupRestoreSubtitle => 'Backup cloud, export & import file JSON';
+
+  @override
+  String get backupSaveSuccess => 'File backup berhasil disimpan.';
+
+  @override
+  String backupSaveFailed(String error) {
+    return 'Gagal menyimpan file backup: $error';
+  }
+
+  @override
+  String backupReadFailed(String error) {
+    return 'Gagal membaca file backup: $error';
+  }
+
+  @override
+  String get backupSignInAgain => 'Login Ulang';
+
+  @override
+  String get backupExportSection => 'Export';
+
+  @override
+  String get backupExportFileTitle => 'Export ke File (.json)';
+
+  @override
+  String get backupExportFileSubtitle =>
+      'Simpan salinan backup ke penyimpanan perangkat';
+
+  @override
+  String get backupImportSection => 'Import';
+
+  @override
+  String get backupImportFileTitle => 'Import dari File (.json)';
+
+  @override
+  String get backupImportFileSubtitle =>
+      'Pilih file backup dari penyimpanan perangkat';
+
+  @override
+  String get authContinueLocal => 'Mulai tanpa akun (Lokal)';
+
+  @override
+  String get settingsLocalModeBadge => 'Mode Lokal (Offline)';
+
+  @override
+  String get settingsConnectGoogle => 'Hubungkan Google';
+
+  @override
+  String get backupAutoDailyTitle => 'Auto-backup harian';
+
+  @override
+  String get backupAutoDailySubtitle =>
+      'Unggah snapshot terenkripsi sekali sehari saat online';
+
+  @override
+  String get backupHistoryTitle => 'RIWAYAT SNAPSHOT';
+
+  @override
+  String backupHistoryItemMeta(int notes, int habits, String size) {
+    return '$notes catatan · $habits habit · $size';
+  }
+
+  @override
+  String get habitFrequencyWeeklyTarget => 'Target mingguan';
+
+  @override
+  String get habitWeeklyTargetLabel => 'Hari per minggu';
+
+  @override
+  String get habitReminderLabel => 'Pengingat';
+
+  @override
+  String get habitReminderNone => 'Tidak ada pengingat';
+
+  @override
+  String get habitReminderSet => 'Atur jam';
+
+  @override
+  String habitBestStreakLabel(int days) {
+    return 'Terbaik: ${days}h';
+  }
+
+  @override
+  String get habitSkipToday => 'Lewati / Freeze hari ini';
+
+  @override
+  String get habitUnskipToday => 'Batal lewati hari ini';
+
+  @override
+  String get habitSkippedBadge => 'Dilewati';
+
+  @override
+  String get focusAutoStartBreakTitle => 'Mulai istirahat otomatis';
+
+  @override
+  String get focusAutoStartBreakSubtitle =>
+      'Otomatis mulai istirahat setelah sesi fokus selesai';
+
+  @override
+  String get focusCompleteLinkedTask => 'Selesaikan task tertaut';
+
+  @override
+  String get focusTaskCompletedToast => 'Task tertaut selesai!';
+
+  @override
+  String get dashboardNoEvents => 'Tidak ada jadwal di hari ini';
+
+  @override
+  String get dashboardConnectCalendar => 'Hubungkan Kalender';
+
+  @override
+  String get dashboardSpeedDialHabit => 'Habit baru';
+
+  @override
+  String get dashboardSpeedDialNote => 'Catatan baru';
+
+  @override
+  String get dashboardSpeedDialEvent => 'Acara baru';
+
+  @override
+  String get calendarViewMonth => 'Bulan';
+
+  @override
+  String get calendarViewWeek => 'Minggu';
+
+  @override
+  String get calendarAgendaList => 'Daftar agenda';
+
+  @override
+  String get calendarAgendaTimeline => 'Timeline per jam';
+
+  @override
+  String get calendarPermissionNeededForEvent =>
+      'Berikan akses Kalender terlebih dahulu untuk membuat acara.';
+
+  @override
+  String habitsSelectedDayProgressTitle(String date) {
+    return 'Progres $date';
+  }
+
+  @override
+  String get habitsBackToToday => 'Hari ini';
+
+  @override
+  String get homeQuickChipToday => 'hari ini';
+
+  @override
+  String get homeQuickChipTomorrow => 'besok';
+
+  @override
+  String get homeQuickChipTag => '#kerja';
+
+  @override
+  String get onboardingSlide4Title => 'Fokus, Offline & Backup Cloud';
+
+  @override
+  String get onboardingSlide4Desc =>
+      'Tetap fokus dengan Pomodoro & Focus Shield, gunakan Mode Lokal tanpa akun, dan amankan data dengan snapshot terenkripsi di cloud.';
+
+  @override
+  String get onboardingSlide2NewTitle => 'Habits & Google Calendar';
+
+  @override
+  String get onboardingSlide2NewDesc =>
+      'Bangun rutinitas dengan target mingguan, pengingat, streak freeze, dan pantau jadwal Google Calendar langsung berdampingan.';
+
+  @override
+  String get onboardingSlide3NewTitle => 'Catatan, Wikilink & Kunci';
+
+  @override
+  String get onboardingSlide3NewDesc =>
+      'Tulis dengan toolbar Markdown, checklist geser-urut, tautan [[wikilink]] ke tugas, dan lindungi catatan pribadi dengan kunci PIN/biometrik per catatan.';
 }

@@ -753,6 +753,10 @@
   "widgetGallerySyncTooltip": "Sync all widgets now",
   "widgetGallerySynced": "All widgets synced",
   "widgetGalleryIntro": "Tap a widget to customize background, opacity, and display.",
+  "widgetCategoryAll": "All",
+  "widgetCategoryProductivity": "Productivity",
+  "widgetCategoryClockMusic": "Clock & Music",
+  "widgetCategorySummary": "Summary",
   "widgetDefaultListTitle": "My Tasks",
 
   "widgetCustomSyncTooltip": "Sync widget now",
@@ -900,5 +904,94 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  }
+  },
+  "notesFilterLocked": "Locked",
+  "notesLockNote": "Lock note",
+  "notesUnlockNote": "Unlock note",
+  "noteEditorBodyHint": "Write a note...",
+  "noteEditorChecklistHeader": "CHECKLIST  {done}/{total}",
+  "@noteEditorChecklistHeader": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "noteEditorExistingTags": "EXISTING",
+  "noteEditorTrashBanner": "This note is in Trash. Restore it to make edits.",
+  "backupRestoreTitle": "Backup & Restore",
+  "backupRestoreSubtitle": "Cloud backup, export & import JSON files",
+  "backupSaveSuccess": "Backup file saved successfully.",
+  "backupSaveFailed": "Failed to save backup file: {error}",
+  "@backupSaveFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "backupReadFailed": "Failed to read backup file: {error}",
+  "@backupReadFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "backupSignInAgain": "Sign in again",
+  "backupExportSection": "Export",
+  "backupExportFileTitle": "Export to File (.json)",
+  "backupExportFileSubtitle": "Save a backup copy to device storage",
+  "backupImportSection": "Import",
+  "backupImportFileTitle": "Import from File (.json)",
+  "backupImportFileSubtitle": "Select a backup file from device storage",
+  "authContinueLocal": "Continue without account (Local)",
+  "settingsLocalModeBadge": "Local Mode (Offline)",
+  "settingsConnectGoogle": "Connect Google",
+  "backupAutoDailyTitle": "Daily auto-backup",
+  "backupAutoDailySubtitle": "Upload encrypted snapshot once a day when online",
+  "backupHistoryTitle": "SNAPSHOT HISTORY",
+  "backupHistoryItemMeta": "{notes} notes · {habits} habits · {size}",
+  "@backupHistoryItemMeta": {
+    "placeholders": {
+      "notes": { "type": "int" },
+      "habits": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "habitFrequencyWeeklyTarget": "Weekly target",
+  "habitWeeklyTargetLabel": "Days per week",
+  "habitReminderLabel": "Reminder",
+  "habitReminderNone": "No reminder set",
+  "habitReminderSet": "Set time",
+  "habitBestStreakLabel": "Best: {days}d",
+  "@habitBestStreakLabel": {
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "habitSkipToday": "Skip / Freeze today",
+  "habitUnskipToday": "Undo skip today",
+  "habitSkippedBadge": "Skipped",
+  "focusAutoStartBreakTitle": "Auto-start break",
+  "focusAutoStartBreakSubtitle": "Automatically start break when focus ends",
+  "focusCompleteLinkedTask": "Complete linked task",
+  "focusTaskCompletedToast": "Linked task completed!",
+  "dashboardNoEvents": "No events for this day",
+  "dashboardConnectCalendar": "Connect Calendar",
+  "dashboardSpeedDialHabit": "New habit",
+  "dashboardSpeedDialNote": "New note",
+  "dashboardSpeedDialEvent": "New event",
+  "calendarViewMonth": "Month",
+  "calendarViewWeek": "Week",
+  "calendarAgendaList": "Agenda list",
+  "calendarAgendaTimeline": "Hourly timeline",
+  "calendarPermissionNeededForEvent": "Grant Calendar access first to create events.",
+  "habitsSelectedDayProgressTitle": "Progress for {date}",
+  "@habitsSelectedDayProgressTitle": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "habitsBackToToday": "Today",
+  "homeQuickChipToday": "today",
+  "homeQuickChipTomorrow": "tomorrow",
+  "homeQuickChipTag": "#work",
+  "onboardingSlide4Title": "Focus, Offline & Cloud Backup",
+  "onboardingSlide4Desc": "Stay in the zone with Pomodoro & Focus Shield, work offline in Local Mode, and protect your data with encrypted cloud snapshots.",
+  "onboardingSlide2NewTitle": "Habits & Google Calendar",
+  "onboardingSlide2NewDesc": "Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.",
+  "onboardingSlide3NewTitle": "Notes, Wikilinks & Lock",
+  "onboardingSlide3NewDesc": "Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock."
 }

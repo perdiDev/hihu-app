@@ -1611,6 +1611,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a widget to customize background, opacity, and display.';
 
   @override
+  String get widgetCategoryAll => 'All';
+
+  @override
+  String get widgetCategoryProductivity => 'Productivity';
+
+  @override
+  String get widgetCategoryClockMusic => 'Clock & Music';
+
+  @override
+  String get widgetCategorySummary => 'Summary';
+
+  @override
   String get widgetDefaultListTitle => 'My Tasks';
 
   @override
@@ -1966,4 +1978,205 @@ class AppLocalizationsEn extends AppLocalizations {
   String habitDeleteConfirmMessage(String title) {
     return 'This will delete \"$title\" and its history.';
   }
+
+  @override
+  String get notesFilterLocked => 'Locked';
+
+  @override
+  String get notesLockNote => 'Lock note';
+
+  @override
+  String get notesUnlockNote => 'Unlock note';
+
+  @override
+  String get noteEditorBodyHint => 'Write a note...';
+
+  @override
+  String noteEditorChecklistHeader(int done, int total) {
+    return 'CHECKLIST  $done/$total';
+  }
+
+  @override
+  String get noteEditorExistingTags => 'EXISTING';
+
+  @override
+  String get noteEditorTrashBanner =>
+      'This note is in Trash. Restore it to make edits.';
+
+  @override
+  String get backupRestoreTitle => 'Backup & Restore';
+
+  @override
+  String get backupRestoreSubtitle =>
+      'Cloud backup, export & import JSON files';
+
+  @override
+  String get backupSaveSuccess => 'Backup file saved successfully.';
+
+  @override
+  String backupSaveFailed(String error) {
+    return 'Failed to save backup file: $error';
+  }
+
+  @override
+  String backupReadFailed(String error) {
+    return 'Failed to read backup file: $error';
+  }
+
+  @override
+  String get backupSignInAgain => 'Sign in again';
+
+  @override
+  String get backupExportSection => 'Export';
+
+  @override
+  String get backupExportFileTitle => 'Export to File (.json)';
+
+  @override
+  String get backupExportFileSubtitle => 'Save a backup copy to device storage';
+
+  @override
+  String get backupImportSection => 'Import';
+
+  @override
+  String get backupImportFileTitle => 'Import from File (.json)';
+
+  @override
+  String get backupImportFileSubtitle =>
+      'Select a backup file from device storage';
+
+  @override
+  String get authContinueLocal => 'Continue without account (Local)';
+
+  @override
+  String get settingsLocalModeBadge => 'Local Mode (Offline)';
+
+  @override
+  String get settingsConnectGoogle => 'Connect Google';
+
+  @override
+  String get backupAutoDailyTitle => 'Daily auto-backup';
+
+  @override
+  String get backupAutoDailySubtitle =>
+      'Upload encrypted snapshot once a day when online';
+
+  @override
+  String get backupHistoryTitle => 'SNAPSHOT HISTORY';
+
+  @override
+  String backupHistoryItemMeta(int notes, int habits, String size) {
+    return '$notes notes · $habits habits · $size';
+  }
+
+  @override
+  String get habitFrequencyWeeklyTarget => 'Weekly target';
+
+  @override
+  String get habitWeeklyTargetLabel => 'Days per week';
+
+  @override
+  String get habitReminderLabel => 'Reminder';
+
+  @override
+  String get habitReminderNone => 'No reminder set';
+
+  @override
+  String get habitReminderSet => 'Set time';
+
+  @override
+  String habitBestStreakLabel(int days) {
+    return 'Best: ${days}d';
+  }
+
+  @override
+  String get habitSkipToday => 'Skip / Freeze today';
+
+  @override
+  String get habitUnskipToday => 'Undo skip today';
+
+  @override
+  String get habitSkippedBadge => 'Skipped';
+
+  @override
+  String get focusAutoStartBreakTitle => 'Auto-start break';
+
+  @override
+  String get focusAutoStartBreakSubtitle =>
+      'Automatically start break when focus ends';
+
+  @override
+  String get focusCompleteLinkedTask => 'Complete linked task';
+
+  @override
+  String get focusTaskCompletedToast => 'Linked task completed!';
+
+  @override
+  String get dashboardNoEvents => 'No events for this day';
+
+  @override
+  String get dashboardConnectCalendar => 'Connect Calendar';
+
+  @override
+  String get dashboardSpeedDialHabit => 'New habit';
+
+  @override
+  String get dashboardSpeedDialNote => 'New note';
+
+  @override
+  String get dashboardSpeedDialEvent => 'New event';
+
+  @override
+  String get calendarViewMonth => 'Month';
+
+  @override
+  String get calendarViewWeek => 'Week';
+
+  @override
+  String get calendarAgendaList => 'Agenda list';
+
+  @override
+  String get calendarAgendaTimeline => 'Hourly timeline';
+
+  @override
+  String get calendarPermissionNeededForEvent =>
+      'Grant Calendar access first to create events.';
+
+  @override
+  String habitsSelectedDayProgressTitle(String date) {
+    return 'Progress for $date';
+  }
+
+  @override
+  String get habitsBackToToday => 'Today';
+
+  @override
+  String get homeQuickChipToday => 'today';
+
+  @override
+  String get homeQuickChipTomorrow => 'tomorrow';
+
+  @override
+  String get homeQuickChipTag => '#work';
+
+  @override
+  String get onboardingSlide4Title => 'Focus, Offline & Cloud Backup';
+
+  @override
+  String get onboardingSlide4Desc =>
+      'Stay in the zone with Pomodoro & Focus Shield, work offline in Local Mode, and protect your data with encrypted cloud snapshots.';
+
+  @override
+  String get onboardingSlide2NewTitle => 'Habits & Google Calendar';
+
+  @override
+  String get onboardingSlide2NewDesc =>
+      'Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.';
+
+  @override
+  String get onboardingSlide3NewTitle => 'Notes, Wikilinks & Lock';
+
+  @override
+  String get onboardingSlide3NewDesc =>
+      'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.';
 }

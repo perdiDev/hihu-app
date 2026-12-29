@@ -2993,6 +2993,30 @@ abstract class AppLocalizations {
   /// **'Tap a widget to customize background, opacity, and display.'**
   String get widgetGalleryIntro;
 
+  /// No description provided for @widgetCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get widgetCategoryAll;
+
+  /// No description provided for @widgetCategoryProductivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Productivity'**
+  String get widgetCategoryProductivity;
+
+  /// No description provided for @widgetCategoryClockMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock & Music'**
+  String get widgetCategoryClockMusic;
+
+  /// No description provided for @widgetCategorySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get widgetCategorySummary;
+
   /// No description provided for @widgetDefaultListTitle.
   ///
   /// In en, this message translates to:
@@ -3664,6 +3688,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This will delete \"{title}\" and its history.'**
   String habitDeleteConfirmMessage(String title);
+
+  /// No description provided for @notesFilterLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get notesFilterLocked;
+
+  /// No description provided for @notesLockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock note'**
+  String get notesLockNote;
+
+  /// No description provided for @notesUnlockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock note'**
+  String get notesUnlockNote;
+
+  /// No description provided for @noteEditorBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note...'**
+  String get noteEditorBodyHint;
+
+  /// No description provided for @noteEditorChecklistHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'CHECKLIST  {done}/{total}'**
+  String noteEditorChecklistHeader(int done, int total);
+
+  /// No description provided for @noteEditorExistingTags.
+  ///
+  /// In en, this message translates to:
+  /// **'EXISTING'**
+  String get noteEditorExistingTags;
+
+  /// No description provided for @noteEditorTrashBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This note is in Trash. Restore it to make edits.'**
+  String get noteEditorTrashBanner;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Restore'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud backup, export & import JSON files'**
+  String get backupRestoreSubtitle;
+
+  /// No description provided for @backupSaveSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file saved successfully.'**
+  String get backupSaveSuccess;
+
+  /// No description provided for @backupSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save backup file: {error}'**
+  String backupSaveFailed(String error);
+
+  /// No description provided for @backupReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to read backup file: {error}'**
+  String backupReadFailed(String error);
+
+  /// No description provided for @backupSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get backupSignInAgain;
+
+  /// No description provided for @backupExportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get backupExportSection;
+
+  /// No description provided for @backupExportFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to File (.json)'**
+  String get backupExportFileTitle;
+
+  /// No description provided for @backupExportFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a backup copy to device storage'**
+  String get backupExportFileSubtitle;
+
+  /// No description provided for @backupImportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get backupImportSection;
+
+  /// No description provided for @backupImportFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from File (.json)'**
+  String get backupImportFileTitle;
+
+  /// No description provided for @backupImportFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a backup file from device storage'**
+  String get backupImportFileSubtitle;
+
+  /// No description provided for @authContinueLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without account (Local)'**
+  String get authContinueLocal;
+
+  /// No description provided for @settingsLocalModeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Mode (Offline)'**
+  String get settingsLocalModeBadge;
+
+  /// No description provided for @settingsConnectGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google'**
+  String get settingsConnectGoogle;
+
+  /// No description provided for @backupAutoDailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily auto-backup'**
+  String get backupAutoDailyTitle;
+
+  /// No description provided for @backupAutoDailySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload encrypted snapshot once a day when online'**
+  String get backupAutoDailySubtitle;
+
+  /// No description provided for @backupHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SNAPSHOT HISTORY'**
+  String get backupHistoryTitle;
+
+  /// No description provided for @backupHistoryItemMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{notes} notes · {habits} habits · {size}'**
+  String backupHistoryItemMeta(int notes, int habits, String size);
+
+  /// No description provided for @habitFrequencyWeeklyTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly target'**
+  String get habitFrequencyWeeklyTarget;
+
+  /// No description provided for @habitWeeklyTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days per week'**
+  String get habitWeeklyTargetLabel;
+
+  /// No description provided for @habitReminderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get habitReminderLabel;
+
+  /// No description provided for @habitReminderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminder set'**
+  String get habitReminderNone;
+
+  /// No description provided for @habitReminderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set time'**
+  String get habitReminderSet;
+
+  /// No description provided for @habitBestStreakLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {days}d'**
+  String habitBestStreakLabel(int days);
+
+  /// No description provided for @habitSkipToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip / Freeze today'**
+  String get habitSkipToday;
+
+  /// No description provided for @habitUnskipToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo skip today'**
+  String get habitUnskipToday;
+
+  /// No description provided for @habitSkippedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get habitSkippedBadge;
+
+  /// No description provided for @focusAutoStartBreakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-start break'**
+  String get focusAutoStartBreakTitle;
+
+  /// No description provided for @focusAutoStartBreakSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically start break when focus ends'**
+  String get focusAutoStartBreakSubtitle;
+
+  /// No description provided for @focusCompleteLinkedTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete linked task'**
+  String get focusCompleteLinkedTask;
+
+  /// No description provided for @focusTaskCompletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked task completed!'**
+  String get focusTaskCompletedToast;
+
+  /// No description provided for @dashboardNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No events for this day'**
+  String get dashboardNoEvents;
+
+  /// No description provided for @dashboardConnectCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Calendar'**
+  String get dashboardConnectCalendar;
+
+  /// No description provided for @dashboardSpeedDialHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'New habit'**
+  String get dashboardSpeedDialHabit;
+
+  /// No description provided for @dashboardSpeedDialNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get dashboardSpeedDialNote;
+
+  /// No description provided for @dashboardSpeedDialEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'New event'**
+  String get dashboardSpeedDialEvent;
+
+  /// No description provided for @calendarViewMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get calendarViewMonth;
+
+  /// No description provided for @calendarViewWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get calendarViewWeek;
+
+  /// No description provided for @calendarAgendaList.
+  ///
+  /// In en, this message translates to:
+  /// **'Agenda list'**
+  String get calendarAgendaList;
+
+  /// No description provided for @calendarAgendaTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly timeline'**
+  String get calendarAgendaTimeline;
+
+  /// No description provided for @calendarPermissionNeededForEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Calendar access first to create events.'**
+  String get calendarPermissionNeededForEvent;
+
+  /// No description provided for @habitsSelectedDayProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress for {date}'**
+  String habitsSelectedDayProgressTitle(String date);
+
+  /// No description provided for @habitsBackToToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get habitsBackToToday;
+
+  /// No description provided for @homeQuickChipToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get homeQuickChipToday;
+
+  /// No description provided for @homeQuickChipTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow'**
+  String get homeQuickChipTomorrow;
+
+  /// No description provided for @homeQuickChipTag.
+  ///
+  /// In en, this message translates to:
+  /// **'#work'**
+  String get homeQuickChipTag;
+
+  /// No description provided for @onboardingSlide4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus, Offline & Cloud Backup'**
+  String get onboardingSlide4Title;
+
+  /// No description provided for @onboardingSlide4Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in the zone with Pomodoro & Focus Shield, work offline in Local Mode, and protect your data with encrypted cloud snapshots.'**
+  String get onboardingSlide4Desc;
+
+  /// No description provided for @onboardingSlide2NewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits & Google Calendar'**
+  String get onboardingSlide2NewTitle;
+
+  /// No description provided for @onboardingSlide2NewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.'**
+  String get onboardingSlide2NewDesc;
+
+  /// No description provided for @onboardingSlide3NewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes, Wikilinks & Lock'**
+  String get onboardingSlide3NewTitle;
+
+  /// No description provided for @onboardingSlide3NewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.'**
+  String get onboardingSlide3NewDesc;
 }
 
 class _AppLocalizationsDelegate
