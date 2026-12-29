@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/note_model.dart';
 import '../services/app_database.dart';
+import '../services/note_lock_service.dart';
 import '../services/widget_bridge_service.dart';
 
 /// Offline-first controller for the Notes workspace.
@@ -16,7 +17,20 @@ class NotesController extends ChangeNotifier {
     AppDatabase? database,
     WidgetBridgeService? widgetBridge,
   })  : _db = database ?? AppDatabase.instance,
-        _widgetBridge = widgetBridge ?? WidgetBridgeService();
+        _widgetBridge = widgetBridge ?? WidgetBridgeService() {
+    NoteLockService.stateVersion.addListener(_onNoteLockStateChanged);
+  }
+
+  void _onNoteLockStateChanged() {
+    if (!_isInitialized) return;
+    unawaited(_syncNotesWidget());
+  }
+
+  @override
+  void dispose() {
+    NoteLockService.stateVersion.removeListener(_onNoteLockStateChanged);
+    super.dispose();
+  }
 
   static const String _prefGridViewKey = 'notes_is_grid_view';
   static const String _prefSortOrderKey = 'notes_sort_order';
@@ -507,9 +521,11 @@ class NotesController extends ChangeNotifier {
   }
 
   Future<void> _syncNotesWidget() async {
+    final locked = await NoteLockService.isEnabled();
     await _widgetBridge.pushNotesSnapshot(
       notes: _notes,
       isSignedIn: _userId != null,
+      isLocked: locked,
     );
   }
 

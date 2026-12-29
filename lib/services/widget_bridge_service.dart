@@ -400,12 +400,25 @@ class WidgetBridgeService {
     await pushNotesSnapshot(notes: const [], isSignedIn: false);
   }
 
-  /// Pushes the latest non-archived, non-trashed notes snapshot (pinned first,
-  /// then most recently edited) to the Android Notes home-screen widget.
-  Future<void> pushNotesSnapshot({
+  /// Builds the serializable Notes widget payload.
+  ///
+  /// When [isLocked] is `true`, note titles, previews, tags, and IDs are
+  /// omitted so private notes never leak onto the home screen.
+  static Map<String, Object?> buildNotesPayload({
     required List<NoteModel> notes,
     bool isSignedIn = true,
-  }) async {
+    bool isLocked = false,
+    DateTime? now,
+  }) {
+    if (!isSignedIn || isLocked) {
+      return {
+        'isSignedIn': isSignedIn,
+        'isLocked': isLocked,
+        'totalCount': 0,
+        'notes': const <Map<String, Object?>>[],
+      };
+    }
+
     final active = notes
         .where((n) => !n.isTrashed && !n.isArchived)
         .toList()
@@ -414,7 +427,7 @@ class WidgetBridgeService {
         return b.updatedAt.compareTo(a.updatedAt);
       });
 
-    final now = DateTime.now();
+    final referenceNow = now ?? DateTime.now();
     final items = active.take(6).map((note) {
       final preview = note.previewText.trim().isNotEmpty
           ? note.previewText.replaceAll('\n', ' ').trim()
@@ -428,22 +441,37 @@ class WidgetBridgeService {
                   ? note.tags.map((t) => '#$t').join(' ')
                   : '';
 
-      return {
+      return <String, Object?>{
         'id': note.id,
         'title': note.displayTitle,
         'preview': preview,
         'isPinned': note.isPinned,
         'checklistDone': note.checklistCompletedCount,
         'checklistTotal': note.checklistTotalCount,
-        'updatedLabel': _formatCompactTimestamp(note.updatedAt, now),
+        'updatedLabel': _formatCompactTimestamp(note.updatedAt, referenceNow),
       };
     }).toList();
 
-    final payload = {
-      'isSignedIn': isSignedIn,
+    return {
+      'isSignedIn': true,
+      'isLocked': false,
       'totalCount': active.length,
       'notes': items,
     };
+  }
+
+  /// Pushes the latest non-archived, non-trashed notes snapshot (pinned first,
+  /// then most recently edited) to the Android Notes home-screen widget.
+  Future<void> pushNotesSnapshot({
+    required List<NoteModel> notes,
+    bool isSignedIn = true,
+    bool isLocked = false,
+  }) async {
+    final payload = buildNotesPayload(
+      notes: notes,
+      isSignedIn: isSignedIn,
+      isLocked: isLocked,
+    );
 
     try {
       await HomeWidget.saveWidgetData<String>(

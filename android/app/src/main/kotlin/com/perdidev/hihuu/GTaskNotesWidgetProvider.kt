@@ -24,6 +24,7 @@ data class WidgetNoteItem(
 
 data class NotesWidgetSnapshot(
     val isSignedIn: Boolean = true,
+    val isLocked: Boolean = false,
     val totalCount: Int = 0,
     val notes: List<WidgetNoteItem> = emptyList(),
 ) {
@@ -52,6 +53,7 @@ data class NotesWidgetSnapshot(
                 }
                 NotesWidgetSnapshot(
                     isSignedIn = root.optBoolean("isSignedIn", true),
+                    isLocked = root.optBoolean("isLocked", false),
                     totalCount = root.optInt("totalCount", items.size),
                     notes = items,
                 )
@@ -160,7 +162,10 @@ class GTaskNotesWidgetProvider : HomeWidgetProvider() {
             views.setOnClickPendingIntent(R.id.notes_header, openNotesIntent)
             views.setOnClickPendingIntent(R.id.notes_btn_add, newNoteIntent)
 
-            if (notesSnapshot.totalCount > 0 && notesSnapshot.isSignedIn) {
+            if (notesSnapshot.totalCount > 0 &&
+                notesSnapshot.isSignedIn &&
+                !notesSnapshot.isLocked
+            ) {
                 views.setTextViewText(R.id.notes_count, "${notesSnapshot.totalCount}")
             } else {
                 views.setTextViewText(R.id.notes_count, "")
@@ -172,6 +177,14 @@ class GTaskNotesWidgetProvider : HomeWidgetProvider() {
                 views.setTextViewText(R.id.notes_empty_title, "Sign in required")
                 views.setTextColor(R.id.notes_empty_title, glassPalette.primaryText)
                 views.setTextViewText(R.id.notes_empty_subtitle, "Tap to open hihuu")
+                views.setTextColor(R.id.notes_empty_subtitle, glassPalette.mutedText)
+                views.setOnClickPendingIntent(R.id.notes_empty_container, openNotesIntent)
+            } else if (notesSnapshot.isLocked) {
+                views.setViewVisibility(R.id.notes_list_container, View.GONE)
+                views.setViewVisibility(R.id.notes_empty_container, View.VISIBLE)
+                views.setTextViewText(R.id.notes_empty_title, "Notes locked")
+                views.setTextColor(R.id.notes_empty_title, glassPalette.primaryText)
+                views.setTextViewText(R.id.notes_empty_subtitle, "Tap to unlock with PIN")
                 views.setTextColor(R.id.notes_empty_subtitle, glassPalette.mutedText)
                 views.setOnClickPendingIntent(R.id.notes_empty_container, openNotesIntent)
             } else if (notesSnapshot.notes.isEmpty()) {
