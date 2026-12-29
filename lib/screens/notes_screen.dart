@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../models/note_model.dart';
 import '../providers/notes_controller.dart';
 import '../services/google_docs_export_service.dart';
+import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/note_card.dart';
+import '../widgets/note_lock_dialog.dart';
 import 'note_editor_screen.dart';
 
 /// Complete offline-first Notes workspace supporting search, tags, pinning,
@@ -17,14 +19,52 @@ class NotesScreen extends StatefulWidget {
   State<NotesScreen> createState() => _NotesScreenState();
 }
 
-class _NotesScreenState extends State<NotesScreen> {
+class _NotesScreenState extends State<NotesScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   bool _searching = false;
+  bool _pinLockEnabled = false;
+  bool _lockChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    NoteLockService.stateVersion.addListener(_refreshLockState);
+    _refreshLockState();
+  }
+
+  Future<void> _refreshLockState() async {
+    final enabled = await NoteLockService.isEnabled();
+    if (!mounted) return;
+    setState(() {
+      _pinLockEnabled = enabled;
+      _lockChecked = true;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      if (_pinLockEnabled) {
+        NoteLockService.lockSession();
+      }
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    NoteLockService.stateVersion.removeListener(_refreshLockState);
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _promptUnlock() async {
+    final ok = await NoteLockDialog.promptVerifyPin(context);
+    if (!ok || !mounted) return;
+    setState(() {});
   }
 
   void _toggleSearch(NotesController controller) {
@@ -365,6 +405,63 @@ class _NotesScreenState extends State<NotesScreen> {
         pinned.isNotEmpty &&
         others.isNotEmpty;
 
+    if (!_lockChecked) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_pinLockEnabled && !NoteLockService.isSessionUnlocked) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Notes')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: palette.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.hairline),
+                  ),
+                  child: Icon(
+                    Icons.lock_outline_rounded,
+                    size: 26,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Notes Terkunci',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: palette.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Masukkan PIN untuk melihat catatan pribadi Anda.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: _promptUnlock,
+                  icon: const Icon(Icons.lock_open_rounded, size: 18),
+                  label: const Text('Buka dengan PIN'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: _searching
@@ -404,6 +501,16 @@ class _NotesScreenState extends State<NotesScreen> {
                 ],
               ),
         actions: [
+          if (_pinLockEnabled)
+            IconButton(
+              tooltip: 'Kunci Notes',
+              icon: Icon(
+                Icons.lock_outline_rounded,
+                color: palette.textSecondary,
+                size: 20,
+              ),
+              onPressed: NoteLockService.lockSession,
+            ),
           IconButton(
             tooltip: _searching ? 'Close search' : 'Search notes',
             icon: Icon(

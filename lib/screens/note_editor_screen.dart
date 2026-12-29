@@ -6,8 +6,10 @@ import '../models/note_model.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/google_docs_export_service.dart';
+import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/note_card.dart';
+import '../widgets/note_lock_dialog.dart';
 
 /// Distraction-free full-screen note editor with auto-save, checklists,
 /// tags, subtle color tints, pin/archive/trash actions, and note-to-task
@@ -26,8 +28,15 @@ class NoteEditorScreen extends StatefulWidget {
     BuildContext context, {
     NoteModel? existingNote,
     bool startWithChecklist = false,
-  }) {
-    return Navigator.of(context).push(
+  }) async {
+    final lockEnabled = await NoteLockService.isEnabled();
+    if (lockEnabled && !NoteLockService.isSessionUnlocked) {
+      if (!context.mounted) return;
+      final unlocked = await NoteLockDialog.promptVerifyPin(context);
+      if (!unlocked || !context.mounted) return;
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => NoteEditorScreen(
           existingNote: existingNote,
