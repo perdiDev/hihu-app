@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/journal_template_model.dart';
 import '../providers/journals_controller.dart';
 import '../theme/app_theme.dart';
@@ -61,7 +62,7 @@ class JournalTemplatesScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Template Baru'),
       ),
       body: templates.isEmpty
@@ -72,7 +73,7 @@ class JournalTemplatesScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.menu_book_outlined,
+                      LucideIcons.bookOpen,
                       size: 42,
                       color: palette.textMuted,
                     ),
@@ -490,7 +491,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
                 ),
                 TextButton.icon(
                   onPressed: _addSection,
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(LucideIcons.plus, size: 18),
                   label: const Text('Tambah'),
                 ),
               ],
@@ -524,7 +525,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
                             IconButton(
                               onPressed: () => _removeSection(i),
                               icon: Icon(
-                                Icons.close_rounded,
+                                LucideIcons.x,
                                 size: 18,
                                 color: palette.danger,
                               ),

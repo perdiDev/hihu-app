@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../theme/app_theme.dart';
@@ -19,7 +20,7 @@ class AppFeedback {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.info_outline_rounded,
+      icon: LucideIcons.info,
       duration: duration,
     );
   }
@@ -32,7 +33,7 @@ class AppFeedback {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.check_circle_outline_rounded,
+      icon: LucideIcons.circleCheck,
       iconColor: context.palette.success,
       duration: duration,
     );
@@ -46,7 +47,7 @@ class AppFeedback {
     _showSnackBar(
       context,
       message: message,
-      icon: Icons.error_outline_rounded,
+      icon: LucideIcons.circleAlert,
       iconColor: context.palette.danger,
       duration: duration,
     );
@@ -64,10 +65,10 @@ class AppFeedback {
     _showSnackBar(
       context,
       message: message,
-      icon: icon ?? Icons.check_circle_outline_rounded,
+      icon: icon ?? LucideIcons.circleCheck,
       iconColor: iconColor ?? context.palette.accent,
       actionLabel: actionLabel,
-      actionIcon: Icons.undo_rounded,
+      actionIcon: LucideIcons.undo2,
       onAction: onAction,
       showProgressBar: true,
       duration: duration,
@@ -97,7 +98,7 @@ class AppFeedback {
         : shape.inputRadius.clamp(12.0, 18.0);
     final surfaceColor =
         isDark ? const Color(0xFF23262F) : const Color(0xFF181A20);
-    final effectiveIcon = icon ?? Icons.info_outline_rounded;
+    final effectiveIcon = icon ?? LucideIcons.info;
     final effectiveIconColor = iconColor ?? palette.accent;
     final hasAction = actionLabel != null && onAction != null;
 

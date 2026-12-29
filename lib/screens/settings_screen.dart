@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/habits_controller.dart';
@@ -94,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 trailing: isSelected
-                    ? Icon(Icons.check_rounded, color: palette.accent, size: 20)
+                    ? Icon(LucideIcons.check, color: palette.accent, size: 20)
                     : null,
               );
             }).toList(),
@@ -279,7 +280,7 @@ class SettingsScreen extends StatelessWidget {
                       Row(
                         children: [
                           const _SettingsIconBadge(
-                            icon: Icons.palette_outlined,
+                            icon: LucideIcons.palette,
                             tone: _IconBadgeTone.accent,
                           ),
                           const SizedBox(width: 12),
@@ -341,7 +342,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                           Icon(
-                            Icons.chevron_right_rounded,
+                            LucideIcons.chevronRight,
                             color: palette.textMuted,
                             size: 20,
                           ),
@@ -359,7 +360,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _SettingsTile(
-                icon: Icons.text_fields_rounded,
+                icon: LucideIcons.type,
                 title: l10n.settingsFontTitle,
                 valueText: FontPickerSheet.fontLabel(
                   l10n,
@@ -376,7 +377,7 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
               _SettingsTile(
-                icon: Icons.apps_rounded,
+                icon: LucideIcons.layoutGrid,
                 title: l10n.settingsAppIconTitle,
                 subtitle: l10n.settingsAppIconSubtitle,
                 onTap: () => Navigator.of(context).push(
@@ -386,7 +387,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _SettingsTile(
-                icon: Icons.view_week_outlined,
+                icon: LucideIcons.columns3,
                 title: l10n.navbarSettingsTitle,
                 subtitle: l10n.navbarSettingsSubtitle,
                 onTap: () => Navigator.of(context).push(
@@ -396,7 +397,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _SettingsTile(
-                icon: Icons.widgets_outlined,
+                icon: LucideIcons.layoutGrid,
                 title: l10n.settingsWidgetTitle,
                 subtitle: l10n.settingsWidgetSubtitle,
                 onTap: () => Navigator.of(context).push(
@@ -414,7 +415,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               if (nicknameController != null)
                 _SettingsTile(
-                  icon: Icons.badge_outlined,
+                  icon: LucideIcons.badgeCheck,
                   iconTone: nicknameController.hasNickname
                       ? _IconBadgeTone.accent
                       : _IconBadgeTone.neutral,
@@ -424,15 +425,15 @@ class SettingsScreen extends StatelessWidget {
                       _editNickname(context, nicknameController, tasks),
                 ),
               _SettingsTile(
-                icon: Icons.language_rounded,
+                icon: LucideIcons.globe,
                 title: l10n.languageTitle,
                 valueText: _localeLabel(l10n, localeController.locale),
                 onTap: () => _showLanguagePicker(context, localeController),
               ),
               _SettingsTile(
                 icon: tasks.alarmConfig.enabled
-                    ? Icons.alarm_on_rounded
-                    : Icons.alarm_off_rounded,
+                    ? LucideIcons.alarmClockCheck
+                    : LucideIcons.alarmClockOff,
                 iconTone: alarmNeedsPerm
                     ? _IconBadgeTone.warning
                     : tasks.alarmConfig.enabled
@@ -450,14 +451,14 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _SettingsTile(
-                icon: Icons.auto_awesome_rounded,
+                icon: LucideIcons.sparkles,
                 iconTone: _IconBadgeTone.accent,
                 title: l10n.wrappedTitle,
                 subtitle: l10n.wrappedSettingsSubtitle,
                 onTap: () => WrappedScreen.open(context),
               ),
               _SettingsTile(
-                icon: Icons.music_note_rounded,
+                icon: LucideIcons.music,
                 iconTone: _IconBadgeTone.accent,
                 title: l10n.soundSettingsTitle,
                 subtitle: l10n.soundSettingsSubtitle,
@@ -482,7 +483,7 @@ class SettingsScreen extends StatelessWidget {
                 : null,
             children: [
               _ServiceRow(
-                icon: Icons.check_circle_outline_rounded,
+                icon: LucideIcons.circleCheck,
                 title: 'Google Tasks',
                 subtitle: tasksSynced,
                 statusColor: palette.success,
@@ -491,7 +492,7 @@ class SettingsScreen extends StatelessWidget {
                 onSync: tasks.refreshAll,
               ),
               _ServiceRow(
-                icon: Icons.calendar_today_outlined,
+                icon: LucideIcons.calendar,
                 title: 'Google Calendar',
                 subtitle: calendarStatus,
                 statusColor: calendar.needsPermission
@@ -529,7 +530,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               if (tasks.pendingSyncCount > 0)
                 _SettingsTile(
-                  icon: Icons.cloud_upload_outlined,
+                  icon: LucideIcons.cloudUpload,
                   iconTone: _IconBadgeTone.warning,
                   title: l10n.settingsOfflineQueueTitle,
                   valueText: l10n.settingsPendingChanges(
@@ -549,7 +550,7 @@ class SettingsScreen extends StatelessWidget {
               const _NoteLockSettingsTile(),
               if (tasks.isBackendAuthEnabled)
                 _SettingsTile(
-                  icon: Icons.devices_rounded,
+                  icon: LucideIcons.monitorSmartphone,
                   title: l10n.settingsActiveDevicesTitle,
                   subtitle: l10n.settingsActiveDevicesSubtitle,
                   onTap: () => Navigator.of(context).push(
@@ -566,7 +567,7 @@ class SettingsScreen extends StatelessWidget {
             title: l10n.settingsDataBackupSection,
             children: [
               _SettingsTile(
-                icon: Icons.cloud_done_outlined,
+                icon: LucideIcons.cloudCheck,
                 title: l10n.backupRestoreTitle,
                 subtitle: l10n.backupRestoreSubtitle,
                 onTap: () => Navigator.of(context).push(
@@ -576,7 +577,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               _SettingsTile(
-                icon: Icons.delete_outline_rounded,
+                icon: LucideIcons.trash2,
                 title: l10n.trashTitle,
                 subtitle: l10n.trashSettingsSubtitle,
                 valueText: totalTrashCount > 0
@@ -593,13 +594,13 @@ class SettingsScreen extends StatelessWidget {
             title: l10n.settingsAboutSection,
             children: [
               _SettingsTile(
-                icon: Icons.auto_stories_outlined,
+                icon: LucideIcons.bookOpen,
                 title: l10n.settingsViewOnboardingTitle,
                 subtitle: l10n.settingsViewOnboardingSubtitle,
                 onTap: () => OnboardingScreen.open(context),
               ),
               _SettingsTile(
-                icon: Icons.info_outline_rounded,
+                icon: LucideIcons.info,
                 title: l10n.settingsAppVersionTitle,
                 valueText: _appVersion,
                 tabularValue: true,
@@ -622,7 +623,7 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: shape.outlinedBorder(shape.buttonRadius.clamp(2, 24)),
               ),
-              icon: const Icon(Icons.logout_rounded, size: 18),
+              icon: const Icon(LucideIcons.logOut, size: 18),
               label: Text(l10n.settingsSignOut),
               onPressed: () => _confirmSignOut(context, tasks, calendar),
             ),
@@ -931,7 +932,7 @@ class _SettingsTile extends StatelessWidget {
             if (showChevron) ...[
               const SizedBox(width: 4),
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 color: palette.textMuted,
                 size: 20,
               ),
@@ -974,7 +975,7 @@ class _ReauthBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.warning_amber_rounded,
+            LucideIcons.triangleAlert,
             size: 20,
             color: palette.warning,
           ),
@@ -1087,7 +1088,7 @@ class _ServiceRow extends StatelessWidget {
                       ),
                     )
                   : Icon(
-                      Icons.sync_rounded,
+                      LucideIcons.refreshCw,
                       size: 19,
                       color: palette.textSecondary,
                     ),
@@ -1251,7 +1252,7 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _SettingsTile(
-          icon: enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
+          icon: enabled ? LucideIcons.lock : LucideIcons.lock,
           iconTone: enabled ? _IconBadgeTone.accent : _IconBadgeTone.neutral,
           title: l10n.noteLockTitle,
           subtitle: _enabled == null
@@ -1272,7 +1273,7 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
               child: Row(
                 children: [
                   _SettingsIconBadge(
-                    icon: Icons.fingerprint_rounded,
+                    icon: LucideIcons.fingerprint,
                     tone: _biometricEnabled
                         ? _IconBadgeTone.accent
                         : _IconBadgeTone.neutral,

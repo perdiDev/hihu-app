@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
@@ -156,7 +157,7 @@ class ThemedCheckmark extends StatelessWidget {
         ),
         child: checked
             ? Icon(
-                Icons.check_sharp,
+                LucideIcons.check,
                 size: size * 0.68,
                 color: _iconColor,
               )
@@ -189,7 +190,7 @@ class ThemedCheckmark extends StatelessWidget {
         ),
         child: checked
             ? Icon(
-                Icons.check_rounded,
+                LucideIcons.check,
                 size: size * 0.64,
                 color: _iconColor,
               )
@@ -243,7 +244,7 @@ class ThemedCheckmark extends StatelessWidget {
         ),
         child: checked
             ? Icon(
-                Icons.check_rounded,
+                LucideIcons.check,
                 size: size * 0.62,
                 color: _iconColor,
               )
@@ -260,7 +261,7 @@ class ThemedCheckmark extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             switchInCurve: Curves.easeOutCubic,
             child: Icon(
-              checked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              checked ? LucideIcons.heart : LucideIcons.heart,
               key: ValueKey<bool>(checked),
               size: size + 1,
               color: checked ? fillColor : ringColor,
@@ -295,7 +296,7 @@ class ThemedCheckmark extends StatelessWidget {
                   ? Transform.rotate(
                       angle: -math.pi / 4,
                       child: Icon(
-                        Icons.check_rounded,
+                        LucideIcons.check,
                         size: size * 0.58,
                         color: _iconColor,
                       ),
@@ -328,7 +329,7 @@ class ThemedCheckmark extends StatelessWidget {
       ),
       child: checked
           ? Icon(
-              Icons.check_rounded,
+              LucideIcons.check,
               size: size * 0.65,
               color: _iconColor,
             )

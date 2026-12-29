@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/focus_session_model.dart';
 import '../../providers/focus_controller.dart';
@@ -36,7 +37,7 @@ class BreakTimerBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.timer_rounded, size: 14, color: color),
+              Icon(LucideIcons.timer, size: 14, color: color),
               const SizedBox(width: 4),
               Text(
                 _formatClock(focus.remainingSeconds),
@@ -175,7 +176,7 @@ class BreakFinishedOverlay extends StatelessWidget {
                     foregroundColor: palette.onAccent,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  icon: const Icon(Icons.play_arrow_rounded),
+                  icon: const Icon(LucideIcons.play),
                   label: Text(
                     l10n.breakGameBackToFocus,
                     style: const TextStyle(fontWeight: FontWeight.w700),

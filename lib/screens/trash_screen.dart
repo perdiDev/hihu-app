@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
 import '../models/journal_entry_model.dart';
@@ -78,15 +79,15 @@ class _TrashScreenState extends State<TrashScreen> {
   IconData _categoryIcon(TrashCategory cat) {
     switch (cat) {
       case TrashCategory.all:
-        return Icons.delete_outline_rounded;
+        return LucideIcons.trash2;
       case TrashCategory.note:
-        return Icons.sticky_note_2_outlined;
+        return LucideIcons.stickyNote;
       case TrashCategory.todo:
-        return Icons.check_circle_outline_rounded;
+        return LucideIcons.circleCheck;
       case TrashCategory.habit:
-        return Icons.repeat_rounded;
+        return LucideIcons.repeat;
       case TrashCategory.journal:
-        return Icons.menu_book_outlined;
+        return LucideIcons.bookOpen;
     }
   }
 
@@ -114,7 +115,7 @@ class _TrashScreenState extends State<TrashScreen> {
             title: note.displayTitle,
             subtitle: preview,
             trashedAt: note.effectiveTrashedAt,
-            icon: Icons.sticky_note_2_outlined,
+            icon: LucideIcons.stickyNote,
             note: note,
           ),
         );
@@ -141,7 +142,7 @@ class _TrashScreenState extends State<TrashScreen> {
             title: item.title.trim().isEmpty ? '(Untitled)' : item.title,
             subtitle: parts.join(' • '),
             trashedAt: item.trashedAt,
-            icon: Icons.check_circle_outline_rounded,
+            icon: LucideIcons.circleCheck,
             trashedTask: item,
           ),
         );
@@ -188,7 +189,7 @@ class _TrashScreenState extends State<TrashScreen> {
             title: entry.displayTitle,
             subtitle: parts.join(' • '),
             trashedAt: entry.effectiveTrashedAt,
-            icon: Icons.menu_book_outlined,
+            icon: LucideIcons.bookOpen,
             journal: entry,
           ),
         );
@@ -400,7 +401,7 @@ class _TrashScreenState extends State<TrashScreen> {
             child: Row(
               children: [
                 Icon(
-                  Icons.auto_delete_outlined,
+                  LucideIcons.trash2,
                   size: 18,
                   color: palette.textSecondary,
                 ),
@@ -749,7 +750,7 @@ class _TrashItemCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     shape: shape.outlinedBorder(shape.buttonRadius.clamp(6, 16)),
                   ),
-                  icon: const Icon(Icons.restore_from_trash_rounded, size: 17),
+                  icon: const Icon(LucideIcons.archiveRestore, size: 17),
                   label: Text(restoreLabel),
                 ),
               ),
@@ -762,7 +763,7 @@ class _TrashItemCard extends StatelessWidget {
                   backgroundColor: palette.dangerSurface,
                   shape: shape.outlinedBorder(shape.buttonRadius.clamp(6, 16)),
                 ),
-                icon: const Icon(Icons.delete_forever_outlined, size: 20),
+                icon: const Icon(LucideIcons.trash2, size: 20),
               ),
             ],
           ),

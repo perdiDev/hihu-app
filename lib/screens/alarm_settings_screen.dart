@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/notification_sound_model.dart';
 import '../models/task_alarm_config.dart';
@@ -107,8 +108,8 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                   ),
                   child: Icon(
                     config.enabled
-                        ? Icons.alarm_on_rounded
-                        : Icons.alarm_off_rounded,
+                        ? LucideIcons.alarmClockCheck
+                        : LucideIcons.alarmClockOff,
                     size: 19,
                     color: config.enabled ? palette.accent : palette.textMuted,
                   ),
@@ -235,7 +236,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                         ),
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.chevron_right_rounded,
+                          LucideIcons.chevronRight,
                           size: 18,
                           color: palette.textMuted,
                         ),
@@ -365,7 +366,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.music_note_rounded,
+                          LucideIcons.music,
                           size: 18,
                           color: palette.accent,
                         ),
@@ -395,7 +396,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                           ),
                         ),
                         Icon(
-                          Icons.chevron_right_rounded,
+                          LucideIcons.chevronRight,
                           size: 18,
                           color: palette.textMuted,
                         ),
@@ -424,7 +425,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.notifications_active_outlined,
+                          LucideIcons.bellRing,
                           size: 18,
                           color: palette.accent,
                         ),
@@ -504,7 +505,7 @@ class _PermissionBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            Icons.warning_amber_rounded,
+            LucideIcons.triangleAlert,
             size: 20,
             color: palette.warning,
           ),
@@ -633,7 +634,7 @@ class _UpcomingAlarmRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.notifications_none_rounded,
+            LucideIcons.bell,
             size: 16,
             color: palette.textMuted,
           ),

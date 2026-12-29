@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,12 +180,12 @@ class _SetPinSheetState extends State<_SetPinSheet>
       title: l10n.pinSetTitle,
       subtitle: _isConfirmStep ? l10n.pinConfirmLabel : l10n.pinNewLabel,
       hint: _isConfirmStep ? l10n.pinConfirmHint : l10n.pinNewHint,
-      icon: _isConfirmStep ? Icons.lock_outline_rounded : Icons.pin_rounded,
+      icon: _isConfirmStep ? LucideIcons.lock : LucideIcons.pin,
       leadingAction: _isConfirmStep
           ? IconButton(
               onPressed: _goBackToFirstStep,
               icon: Icon(
-                Icons.arrow_back_rounded,
+                LucideIcons.arrowLeft,
                 size: 20,
                 color: palette.textSecondary,
               ),
@@ -326,7 +327,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
     return _PinSheetContainer(
       title: l10n.pinVerifyTitle,
       hint: l10n.pinEnterHint,
-      icon: Icons.lock_rounded,
+      icon: LucideIcons.lock,
       pinLength: _pin.length,
       error: _error,
       shakeAnimation: _shakeController,
@@ -451,7 +452,7 @@ class _PinSheetContainer extends StatelessWidget {
                     child: IconButton(
                       onPressed: onCancel,
                       icon: Icon(
-                        Icons.close_rounded,
+                        LucideIcons.x,
                         size: 20,
                         color: palette.textSecondary,
                       ),
@@ -709,7 +710,7 @@ class _PinKeypad extends StatelessWidget {
                   ? _PinActionKey(
                       key: const ValueKey('pin_key_biometric'),
                       height: keyHeight,
-                      icon: Icons.fingerprint_rounded,
+                      icon: LucideIcons.fingerprint,
                       tooltip: biometricTooltip,
                       onTap: onBiometric!,
                       isAccent: true,
@@ -730,7 +731,7 @@ class _PinKeypad extends StatelessWidget {
               child: _PinActionKey(
                 key: const ValueKey('pin_key_backspace'),
                 height: keyHeight,
-                icon: Icons.backspace_outlined,
+                icon: LucideIcons.delete,
                 onTap: onBackspace,
                 onLongPress: onClear,
               ),

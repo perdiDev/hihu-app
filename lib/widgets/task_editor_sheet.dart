@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
@@ -631,7 +632,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     if (matchingList != null && widget.taskLists.length > 1) {
       detailRows.add(
         _ViewDetailRow(
-          icon: Icons.folder_outlined,
+          icon: LucideIcons.folder,
           label: l10n.taskEditorListLabel,
           value: matchingList.title,
         ),
@@ -648,7 +649,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           : l10n.taskEditorReminderDefault;
       detailRows.add(
         _ViewDetailRow(
-          icon: Icons.calendar_today_outlined,
+          icon: LucideIcons.calendar,
           iconColor: task.isOverdue ? palette.danger : palette.accent,
           label: l10n.taskViewDueLabel,
           value: dueDisplay,
@@ -660,7 +661,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     if (task.hasRepeat) {
       detailRows.add(
         _ViewDetailRow(
-          icon: Icons.repeat_rounded,
+          icon: LucideIcons.repeat,
           iconColor: palette.accent,
           label: l10n.taskViewRepeatLabel,
           value: task.repeatLabel,
@@ -670,7 +671,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     if (task.isStarred) {
       detailRows.add(
         _ViewDetailRow(
-          icon: Icons.star_rounded,
+          icon: LucideIcons.star,
           iconColor: const Color(0xFFF59E0B),
           label: l10n.taskViewFocusPinLabel,
           value: _windowLabel(task.remindBeforeMinutes, l10n),
@@ -714,7 +715,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
               ),
               if (!isVisuallyCompleted && task.isOverdue)
                 _ViewBadge(
-                  icon: Icons.schedule_rounded,
+                  icon: LucideIcons.clock,
                   label: l10n.taskViewStatusOverdue,
                   color: palette.danger,
                 ),
@@ -726,7 +727,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 ),
               if (task.isStarred)
                 _ViewBadge(
-                  icon: Icons.star_rounded,
+                  icon: LucideIcons.star,
                   label: l10n.homeStarredChip,
                   color: const Color(0xFFF59E0B),
                 ),
@@ -891,8 +892,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                             padding: const EdgeInsets.only(top: 1),
                             child: Icon(
                               task.subtasks[i].isCompleted
-                                  ? Icons.check_circle_rounded
-                                  : Icons.radio_button_unchecked_rounded,
+                                  ? LucideIcons.circleCheck
+                                  : LucideIcons.circle,
                               size: 16,
                               color: task.subtasks[i].isCompleted
                                   ? palette.success
@@ -954,10 +955,20 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
       ),
       child: Row(
         children: [
+          _ViewActionTab(
+            key: const ValueKey('task_view_tab_delete'),
+            icon: LucideIcons.trash2,
+            tooltip: l10n.commonDelete,
+            color: palette.danger,
+            highlighted: false,
+            radius: innerRadius,
+            onTap: _handleDelete,
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: _ViewActionTab(
               key: const ValueKey('task_view_tab_edit'),
-              icon: Icons.edit_outlined,
+              icon: LucideIcons.pencil,
               label: l10n.taskViewEdit,
               color: palette.accent,
               highlighted: true,
@@ -968,20 +979,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           const SizedBox(width: 4),
           Expanded(
             child: _ViewActionTab(
-              key: const ValueKey('task_view_tab_delete'),
-              icon: Icons.delete_outline_rounded,
-              label: l10n.commonDelete,
-              color: palette.danger,
-              highlighted: false,
-              radius: innerRadius,
-              onTap: _handleDelete,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _ViewActionTab(
               key: const ValueKey('task_view_tab_close'),
-              icon: Icons.close_rounded,
+              icon: LucideIcons.x,
               label: l10n.commonClose,
               color: palette.textSecondary,
               highlighted: false,
@@ -1037,7 +1036,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: Icon(
-                    Icons.arrow_back_rounded,
+                    LucideIcons.arrowLeft,
                     size: 18,
                     color: palette.textPrimary,
                   ),
@@ -1156,7 +1155,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: const Icon(Icons.link_rounded, size: 16),
+              icon: const Icon(LucideIcons.link, size: 16),
               label: Text(l10n.taskEditorLinkAction),
             ),
           ),
@@ -1331,7 +1330,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   ),
                   onPressed: _pickDueDate,
                   icon: Icon(
-                    Icons.calendar_today_outlined,
+                    LucideIcons.calendar,
                     size: 16,
                     color: _dueDate == null
                         ? palette.textMuted
@@ -1370,7 +1369,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   ),
                   onPressed: _pickDueTime,
                   icon: Icon(
-                    Icons.schedule_rounded,
+                    LucideIcons.clock,
                     size: 16,
                     color: _dueTime == null
                         ? palette.textMuted
@@ -1411,7 +1410,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     }
                   }),
                   icon: Icon(
-                    Icons.close_rounded,
+                    LucideIcons.x,
                     size: 18,
                     color: palette.textSecondary,
                   ),
@@ -1424,7 +1423,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             Row(
               children: [
                 Icon(
-                  Icons.alarm_rounded,
+                  LucideIcons.alarmClock,
                   size: 13,
                   color: palette.textMuted,
                 ),
@@ -1463,8 +1462,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   children: [
                     Icon(
                       _isStarred
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                          ? LucideIcons.star
+                          : LucideIcons.star,
                       size: 18,
                       color: _isStarred
                           ? const Color(0xFFF59E0B)
@@ -1811,7 +1810,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                         ),
                         side: BorderSide(color: palette.hairline),
                       ),
-                      icon: const Icon(Icons.event_rounded, size: 15),
+                      icon: const Icon(LucideIcons.calendar, size: 15),
                       label: Text(
                         _repeatStartDate != null
                             ? DateFormat(
@@ -1888,7 +1887,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                         ),
                         side: BorderSide(color: palette.hairline),
                       ),
-                      icon: const Icon(Icons.event_busy_rounded, size: 15),
+                      icon: const Icon(LucideIcons.calendarX, size: 15),
                       label: Text(
                         _repeatEndDate != null
                             ? DateFormat(
@@ -1980,7 +1979,7 @@ class _StepperPill extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Icon(
-                Icons.remove_rounded,
+                LucideIcons.minus,
                 size: 16,
                 color: value > min ? palette.textPrimary : palette.textMuted,
               ),
@@ -2007,7 +2006,7 @@ class _StepperPill extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Icon(
-                Icons.add_rounded,
+                LucideIcons.plus,
                 size: 16,
                 color: value < max ? palette.textPrimary : palette.textMuted,
               ),
@@ -2194,7 +2193,8 @@ class _ViewActionTab extends StatelessWidget {
   const _ViewActionTab({
     super.key,
     required this.icon,
-    required this.label,
+    this.label,
+    this.tooltip,
     required this.color,
     required this.highlighted,
     required this.radius,
@@ -2202,7 +2202,8 @@ class _ViewActionTab extends StatelessWidget {
   });
 
   final IconData icon;
-  final String label;
+  final String? label;
+  final String? tooltip;
   final Color color;
   final bool highlighted;
   final double radius;
@@ -2212,40 +2213,55 @@ class _ViewActionTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final borderRadius = context.shape.borderRadiusOf(radius);
-    return Material(
+    final isIconOnly = label == null;
+
+    Widget content = Material(
       color: highlighted ? palette.surface : Colors.transparent,
       borderRadius: borderRadius,
       child: InkWell(
         onTap: onTap,
         borderRadius: borderRadius,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          padding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: isIconOnly ? 14 : 6,
+          ),
           decoration: BoxDecoration(
             borderRadius: borderRadius,
             border: highlighted ? Border.all(color: palette.hairline) : null,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
-                    color: color,
-                  ),
+          child: isIconOnly
+              ? Icon(icon, size: 16, color: color)
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16, color: color),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: highlighted
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );
+
+    if (tooltip != null) {
+      content = Tooltip(message: tooltip!, child: content);
+    }
+
+    return content;
   }
 }

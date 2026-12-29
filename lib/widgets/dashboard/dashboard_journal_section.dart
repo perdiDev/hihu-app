@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/journals_controller.dart';
 import '../../screens/journal_editor_screen.dart';
@@ -42,7 +43,7 @@ class DashboardJournalSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DashboardSectionHeader(
-          icon: Icons.menu_book_rounded,
+          icon: LucideIcons.bookOpen,
           title: 'Journal',
           badgeText: entries.isNotEmpty ? '${entries.length}' : null,
           onAdd: () => _createJournal(context),
@@ -61,7 +62,7 @@ class DashboardJournalSection extends StatelessWidget {
               child: InkWell(
                 onTap: () => _createJournal(context),
                 child: DashboardEmptyState(
-                  icon: Icons.menu_book_outlined,
+                  icon: LucideIcons.bookOpen,
                   message: isIndonesian
                       ? 'Belum ada journal tanggal ini'
                       : 'No journal entry for this date',

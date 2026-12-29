@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/nickname_controller.dart';
 import '../theme/app_theme.dart';
@@ -110,7 +111,7 @@ class _NicknamePromptSheetState extends State<NicknamePromptSheet> {
                   borderRadius: context.shape.borderRadiusOf(12),
                 ),
                 child: Icon(
-                  Icons.waving_hand_rounded,
+                  LucideIcons.hand,
                   size: 20,
                   color: palette.accent,
                 ),
@@ -158,7 +159,7 @@ class _NicknamePromptSheetState extends State<NicknamePromptSheet> {
                         setState(() {});
                       },
                       icon: Icon(
-                        Icons.close_rounded,
+                        LucideIcons.x,
                         size: 18,
                         color: palette.textMuted,
                       ),
@@ -172,7 +173,7 @@ class _NicknamePromptSheetState extends State<NicknamePromptSheet> {
               alignment: Alignment.centerLeft,
               child: ActionChip(
                 avatar: Icon(
-                  Icons.auto_awesome_rounded,
+                  LucideIcons.sparkles,
                   size: 15,
                   color: palette.accent,
                 ),

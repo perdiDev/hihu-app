@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_icon_service.dart';
 import '../theme/app_theme.dart';
@@ -136,7 +137,7 @@ class _AppIconSettingsScreenState extends State<AppIconSettingsScreen> {
                                             ),
                                           ),
                                           child: const Icon(
-                                            Icons.check_rounded,
+                                            LucideIcons.check,
                                             size: 14,
                                             color: Colors.white,
                                           ),

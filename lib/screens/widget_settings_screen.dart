@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
@@ -65,7 +66,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         actions: [
           IconButton(
             tooltip: l10n.widgetGallerySyncTooltip,
-            icon: const Icon(Icons.sync_rounded, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               await habitsController.syncHabitsWidget();

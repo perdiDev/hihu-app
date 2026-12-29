@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -304,15 +305,15 @@ class _WrappedScreenState extends State<WrappedScreen> {
                 : l10n.wrappedViewOverview,
             icon: Icon(
               _overviewMode
-                  ? Icons.auto_stories_outlined
-                  : Icons.dashboard_outlined,
+                  ? LucideIcons.bookOpen
+                  : LucideIcons.layoutDashboard,
             ),
             onPressed: () => setState(() => _overviewMode = !_overviewMode),
           ),
           if (_stats != null)
             IconButton(
               tooltip: l10n.wrappedCopySummary,
-              icon: const Icon(Icons.copy_rounded, size: 20),
+              icon: const Icon(LucideIcons.copy, size: 20),
               onPressed: () => _copySummary(_stats!),
             ),
           const SizedBox(width: 4),
@@ -411,14 +412,14 @@ class _WrappedScreenState extends State<WrappedScreen> {
                   onPressed: _currentSlide > 0
                       ? () => _goToSlide(_currentSlide - 1)
                       : null,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const Icon(LucideIcons.chevronLeft),
                   label: Text('${_currentSlide + 1}/$_slideCount'),
                 ),
                 const Spacer(),
                 if (_currentSlide < _slideCount - 1)
                   FilledButton.icon(
                     onPressed: () => _goToSlide(_currentSlide + 1),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(LucideIcons.chevronRight),
                     label: Text(
                       Localizations.localeOf(context).languageCode == 'id'
                           ? 'Lanjut'
@@ -428,7 +429,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                 else
                   FilledButton.icon(
                     onPressed: () => _copySummary(stats),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    icon: const Icon(LucideIcons.copy, size: 18),
                     label: Text(AppLocalizations.of(context).wrappedCopySummary),
                   ),
               ],
@@ -542,7 +543,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
           ),
           const SizedBox(height: 18),
           _PillStat(
-            icon: Icons.local_fire_department_rounded,
+            icon: LucideIcons.flame,
             label: l10n.wrappedActiveDays(stats.activeDays, stats.totalDays),
           ),
         ],
@@ -579,12 +580,12 @@ class _WrappedScreenState extends State<WrappedScreen> {
             compact ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
           _SlideHeader(
-            icon: Icons.bolt_rounded,
+            icon: LucideIcons.zap,
             title: l10n.wrappedTasksAndFocusTitle,
           ),
           const SizedBox(height: 18),
           _HeroMetricTile(
-            icon: Icons.check_circle_rounded,
+            icon: LucideIcons.circleCheck,
             label: l10n.wrappedTasksCompleted,
             value: '${stats.completedTasks}',
             subtext: taskDeltaText,
@@ -593,7 +594,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
           ),
           const SizedBox(height: 12),
           _HeroMetricTile(
-            icon: Icons.timer_rounded,
+            icon: LucideIcons.timer,
             label: l10n.wrappedFocusTime,
             value: _formatFocusDuration(stats.focusMinutes, isIndonesian),
             subtext: focusDeltaText,
@@ -606,12 +607,12 @@ class _WrappedScreenState extends State<WrappedScreen> {
             runSpacing: 8,
             children: [
               _PillStat(
-                icon: Icons.repeat_rounded,
+                icon: LucideIcons.repeat,
                 label: l10n.wrappedFocusSessions(stats.focusSessions),
               ),
               if (stats.longestSessionMinutes > 0)
                 _PillStat(
-                  icon: Icons.emoji_events_outlined,
+                  icon: LucideIcons.trophy,
                   label: l10n.wrappedLongestSession(stats.longestSessionMinutes),
                 ),
             ],
@@ -637,7 +638,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
             compact ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
           _SlideHeader(
-            icon: Icons.repeat_rounded,
+            icon: LucideIcons.repeat,
             title: l10n.wrappedHabitsTitle,
           ),
           const SizedBox(height: 16),
@@ -756,7 +757,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
             compact ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
           _SlideHeader(
-            icon: Icons.bar_chart_rounded,
+            icon: LucideIcons.barChart3,
             title: l10n.wrappedRhythmTitle,
           ),
           const SizedBox(height: 18),
@@ -821,7 +822,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
             compact ? MainAxisAlignment.start : MainAxisAlignment.center,
         children: [
           _SlideHeader(
-            icon: Icons.menu_book_rounded,
+            icon: LucideIcons.bookOpen,
             title: l10n.wrappedJournalTitle,
           ),
           const SizedBox(height: 16),
@@ -1028,7 +1029,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: () => _copySummary(stats),
-              icon: const Icon(Icons.copy_rounded, size: 18),
+              icon: const Icon(LucideIcons.copy, size: 18),
               label: Text(l10n.wrappedCopySummary),
             ),
           ],
@@ -1090,7 +1091,7 @@ class _WrappedHeaderControls extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: onPrevious,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(LucideIcons.chevronLeft),
               ),
               Flexible(
                 child: Text(
@@ -1107,7 +1108,7 @@ class _WrappedHeaderControls extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: canGoNext ? onNext : null,
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(LucideIcons.chevronRight),
               ),
             ],
           ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -277,19 +278,19 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
         appBar: AppBar(
           backgroundColor: bg,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: const Icon(LucideIcons.arrowLeft),
             onPressed: _saveNowAndPop,
           ),
           actions: [
             IconButton(
               tooltip: 'Tautkan Note / Task',
-              icon: const Icon(Icons.link_rounded),
+              icon: const Icon(LucideIcons.link),
               onPressed: _linkEntity,
             ),
             IconButton(
               tooltip: _isPinned ? 'Lepas pin' : 'Pin',
               icon: Icon(
-                _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                _isPinned ? LucideIcons.pin : LucideIcons.pin,
                 color: _isPinned ? palette.accent : null,
               ),
               onPressed: () {
@@ -300,14 +301,14 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
             IconButton(
               tooltip: _isLocked ? 'Buka kunci' : 'Kunci jurnal',
               icon: Icon(
-                _isLocked ? Icons.lock_rounded : Icons.lock_open_outlined,
+                _isLocked ? LucideIcons.lock : LucideIcons.lockOpen,
               ),
               onPressed: _toggleLock,
             ),
             if (widget.existingEntry != null)
               IconButton(
                 tooltip: 'Hapus',
-                icon: Icon(Icons.delete_outline_rounded, color: palette.danger),
+                icon: Icon(LucideIcons.trash2, color: palette.danger),
                 onPressed: _deleteEntry,
               ),
           ],
@@ -328,7 +329,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
               children: [
                 ActionChip(
                   avatar: Icon(
-                    Icons.calendar_today_outlined,
+                    LucideIcons.calendar,
                     size: 14,
                     color: palette.accent,
                   ),

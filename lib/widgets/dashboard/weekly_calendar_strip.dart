@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/week_utils.dart';
@@ -101,7 +102,7 @@ class WeeklyCalendarStrip extends StatelessWidget {
                   ),
                 _WeekArrowButton(
                   tooltip: l10n.dashboardPreviousWeek,
-                  icon: Icons.chevron_left_rounded,
+                  icon: LucideIcons.chevronLeft,
                   onPressed: () => _select(
                     selected.subtract(const Duration(days: 7)),
                   ),
@@ -109,7 +110,7 @@ class WeeklyCalendarStrip extends StatelessWidget {
                 const SizedBox(width: 4),
                 _WeekArrowButton(
                   tooltip: l10n.dashboardNextWeek,
-                  icon: Icons.chevron_right_rounded,
+                  icon: LucideIcons.chevronRight,
                   onPressed: () => _select(
                     selected.add(const Duration(days: 7)),
                   ),

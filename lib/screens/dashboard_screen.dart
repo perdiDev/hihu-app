@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
@@ -67,11 +67,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  String _greeting(BuildContext context, String? nickname) {
+  String _timeGreeting(BuildContext context, String? nickname) {
+    final localeCode = Localizations.localeOf(context).languageCode;
+    return DailyGreeting.forTimeOfDay(
+      localeCode: localeCode,
+      nickname: nickname,
+    );
+  }
+
+  String _greetingPrompt(BuildContext context) {
     final localeCode = Localizations.localeOf(context).languageCode;
     return DailyGreeting.forDate(
       localeCode: localeCode,
-      nickname: nickname,
     );
   }
 
@@ -218,15 +225,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
 
     final tasks = context.watch<TasksController>();
     final habits = context.watch<HabitsController>();
     final calendar = context.watch<CalendarController>();
     final journals = context.watch<JournalsController>();
     final nicknameController = NicknameController.maybeOf(context);
-
-    final dateLabel = DateFormat('EEEE, d MMM', locale).format(_selectedDate);
 
     return Scaffold(
       appBar: AppBar(
@@ -237,8 +241,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _greeting(context, nicknameController?.nickname),
-              maxLines: 2,
+              _timeGreeting(context, nicknameController?.nickname),
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
@@ -249,7 +253,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 3),
             Text(
-              dateLabel,
+              _greetingPrompt(context),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -261,7 +267,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           _HeaderIconButton(
             tooltip: l10n.searchHint,
-            icon: Icons.search_rounded,
+            icon: LucideIcons.search,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -273,7 +279,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(width: 8),
           _HeaderIconButton(
             tooltip: l10n.settingsTitle,
-            icon: Icons.settings_outlined,
+            icon: LucideIcons.settings,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -292,35 +298,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (_dialOpen) ...[
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialEvent,
-              icon: Icons.event_outlined,
+              icon: LucideIcons.calendar,
               delayIndex: 4,
               onTap: () => _openCreateEvent(calendar),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialNote,
-              icon: Icons.sticky_note_2_outlined,
+              icon: LucideIcons.stickyNote,
               delayIndex: 3,
               onTap: _openCreateNote,
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: 'Journal',
-              icon: Icons.menu_book_outlined,
+              icon: LucideIcons.bookOpen,
               delayIndex: 2,
               onTap: _openCreateJournal,
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardSpeedDialHabit,
-              icon: Icons.repeat_rounded,
+              icon: LucideIcons.repeat,
               delayIndex: 1,
               onTap: () => _openCreateHabit(habits),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardNewTodoTooltip,
-              icon: Icons.check_circle_outline_rounded,
+              icon: LucideIcons.circleCheck,
               delayIndex: 0,
               onTap: () => _openCreateTodo(tasks),
             ),
@@ -333,7 +339,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               turns: _dialOpen ? 0.125 : 0,
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              child: const Icon(Icons.add_rounded, size: 24),
+              child: const Icon(LucideIcons.plus, size: 24),
             ),
           ),
         ],

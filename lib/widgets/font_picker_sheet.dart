@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_font_preset.dart';
 import '../theme/app_theme.dart';
@@ -101,7 +102,7 @@ class _FontPickerSheetState extends State<FontPickerSheet> {
                 IconButton(
                   tooltip: l10n.commonCancel,
                   icon: Icon(
-                    Icons.close_rounded,
+                    LucideIcons.x,
                     color: palette.textSecondary,
                     size: 22,
                   ),
@@ -391,13 +392,13 @@ class _FontOptionRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 if (isSelected)
                   Icon(
-                    Icons.check_circle_rounded,
+                    LucideIcons.circleCheck,
                     color: palette.accent,
                     size: 20,
                   )
                 else
                   Icon(
-                    Icons.radio_button_unchecked_rounded,
+                    LucideIcons.circle,
                     color: palette.hairline,
                     size: 20,
                   ),

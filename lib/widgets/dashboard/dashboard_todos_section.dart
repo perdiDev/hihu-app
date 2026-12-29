@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/nav_tab.dart';
 import '../../models/task_item_model.dart';
@@ -111,7 +112,7 @@ class DashboardTodosSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DashboardSectionHeader(
-          icon: Icons.check_circle_outline_rounded,
+          icon: LucideIcons.circleCheck,
           title: l10n.navTodo,
           badgeText: dayTasks.isNotEmpty
               ? (allDone ? '${dayTasks.length}/${dayTasks.length}' : '$pendingCount')
@@ -130,7 +131,7 @@ class DashboardTodosSection extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: shown.isEmpty
               ? DashboardEmptyState(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: LucideIcons.circleCheck,
                   message: l10n.dashboardNoTodos,
                   actionLabel: tasks.taskLists.isNotEmpty
                       ? l10n.dashboardNewTodoTooltip
@@ -230,7 +231,7 @@ class _CompactTodoRow extends StatelessWidget {
                 children: [
                   if (task.isStarred && !isDone) ...[
                     Icon(
-                      Icons.star_rounded,
+                      LucideIcons.star,
                       size: 14,
                       color: palette.warning,
                     ),

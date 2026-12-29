@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/nav_tab.dart';
 import '../../models/note_model.dart';
@@ -29,7 +30,7 @@ class RecentNotesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DashboardSectionHeader(
-          icon: Icons.sticky_note_2_rounded,
+          icon: LucideIcons.stickyNote,
           title: l10n.dashboardRecentNotes,
           badgeText: recentNotes.isNotEmpty ? '${recentNotes.length}' : null,
           onAdd: () => NoteEditorScreen.open(context),
@@ -43,7 +44,7 @@ class RecentNotesSection extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: recentNotes.isEmpty
               ? DashboardEmptyState(
-                  icon: Icons.sticky_note_2_outlined,
+                  icon: LucideIcons.stickyNote,
                   message: l10n.dashboardNoNotes,
                   actionLabel: l10n.dashboardSpeedDialNote,
                   onAction: () => NoteEditorScreen.open(context),
@@ -138,7 +139,7 @@ class _CompactNoteRow extends StatelessWidget {
                     children: [
                       if (note.isPinned) ...[
                         Icon(
-                          Icons.push_pin_rounded,
+                          LucideIcons.pin,
                           size: 12.5,
                           color: palette.accent,
                         ),

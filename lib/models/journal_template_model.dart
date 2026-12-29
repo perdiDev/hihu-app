@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
@@ -98,15 +99,15 @@ class JournalTemplateModel {
   IconData get iconData => iconForKey(iconKey);
 
   static IconData iconForKey(String key) => switch (key) {
-        'today' => Icons.today_rounded,
-        'week' => Icons.date_range_rounded,
-        'month' => Icons.calendar_month_rounded,
-        'work' => Icons.work_outline_rounded,
-        'heart' => Icons.favorite_outline_rounded,
-        'spark' => Icons.auto_awesome_outlined,
-        'bulb' => Icons.lightbulb_outline_rounded,
-        'edit' => Icons.edit_note_rounded,
-        _ => Icons.menu_book_rounded,
+        'today' => LucideIcons.calendar,
+        'week' => LucideIcons.calendarRange,
+        'month' => LucideIcons.calendar,
+        'work' => LucideIcons.briefcase,
+        'heart' => LucideIcons.heart,
+        'spark' => LucideIcons.sparkles,
+        'bulb' => LucideIcons.lightbulb,
+        'edit' => LucideIcons.filePenLine,
+        _ => LucideIcons.bookOpen,
       };
 
   static const List<String> availableIconKeys = [

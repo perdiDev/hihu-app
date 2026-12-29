@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/nav_tab.dart';
 import '../providers/navigation_controller.dart';
@@ -11,13 +12,13 @@ class NavbarSettingsScreen extends StatelessWidget {
   const NavbarSettingsScreen({super.key});
 
   IconData _iconFor(AppNavTab tab) => switch (tab) {
-        AppNavTab.home => Icons.home_rounded,
-        AppNavTab.todo => Icons.check_circle_outline_rounded,
-        AppNavTab.habits => Icons.repeat_rounded,
-        AppNavTab.calendar => Icons.calendar_today_outlined,
-        AppNavTab.notes => Icons.sticky_note_2_outlined,
-        AppNavTab.journal => Icons.menu_book_outlined,
-        AppNavTab.focus => Icons.timer_outlined,
+        AppNavTab.home => LucideIcons.house,
+        AppNavTab.todo => LucideIcons.circleCheck,
+        AppNavTab.habits => LucideIcons.repeat,
+        AppNavTab.calendar => LucideIcons.calendar,
+        AppNavTab.notes => LucideIcons.stickyNote,
+        AppNavTab.journal => LucideIcons.bookOpen,
+        AppNavTab.focus => LucideIcons.timer,
       };
 
   String _labelFor(AppNavTab tab, AppLocalizations l10n) => switch (tab) {
@@ -202,7 +203,7 @@ class NavbarSettingsScreen extends StatelessWidget {
                   ),
                 ),
                 trailing: Icon(
-                  Icons.push_pin_rounded,
+                  LucideIcons.pin,
                   size: 18,
                   color: palette.textMuted,
                 ),
@@ -249,7 +250,7 @@ class NavbarSettingsScreen extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(6),
                             child: Icon(
-                              Icons.drag_handle_rounded,
+                              LucideIcons.gripHorizontal,
                               color: palette.textMuted,
                             ),
                           ),

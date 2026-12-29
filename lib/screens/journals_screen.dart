@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../l10n/app_localizations.dart';
-import '../models/trash_item_model.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../providers/journals_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -12,7 +11,6 @@ import '../widgets/journal/journal_template_picker_sheet.dart';
 import 'journal_editor_screen.dart';
 import 'journal_templates_screen.dart';
 import 'note_editor_screen.dart';
-import 'trash_screen.dart';
 
 /// Standalone Journal page (accessible as optional bottom navbar tab or via
 /// route push from Dashboard / Calendar / Notes).
@@ -89,28 +87,16 @@ class _JournalsScreenState extends State<JournalsScreen> {
             : const Text('Journal'),
         actions: [
           IconButton(
-            tooltip: AppLocalizations.of(context).trashTitle,
-            icon: Badge(
-              isLabelVisible: controller.trashedCount > 0,
-              label: Text('${controller.trashedCount}'),
-              child: const Icon(Icons.delete_outline_rounded, size: 20),
-            ),
-            onPressed: () => TrashScreen.open(
-              context,
-              initialCategory: TrashCategory.journal,
-            ),
-          ),
-          IconButton(
             tooltip: 'Template Journal',
-            icon: const Icon(Icons.dashboard_customize_outlined),
+            icon: const Icon(LucideIcons.layoutTemplate),
             onPressed: () => JournalTemplatesScreen.open(context),
           ),
           IconButton(
             tooltip: 'Filter kalender mingguan',
             icon: Icon(
               _showCalendarFilter
-                  ? Icons.calendar_view_week_rounded
-                  : Icons.calendar_view_week_outlined,
+                  ? LucideIcons.calendarRange
+                  : LucideIcons.calendarRange,
               color: _showCalendarFilter ? palette.accent : null,
             ),
             onPressed: () {
@@ -120,7 +106,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
           IconButton(
             tooltip: _searching ? 'Tutup pencarian' : 'Cari',
             icon: Icon(
-              _searching ? Icons.close_rounded : Icons.search_rounded,
+              _searching ? LucideIcons.x : LucideIcons.search,
             ),
             onPressed: () {
               setState(() {
@@ -138,7 +124,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
         onPressed: () => _createWithTemplate(
           controller.selectedDateFilter ?? _selectedDate,
         ),
-        icon: const Icon(Icons.edit_rounded),
+        icon: const Icon(LucideIcons.pencil),
         label: const Text('Tulis Journal'),
       ),
       body: ListView(
@@ -163,7 +149,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () => controller.setDateFilter(null),
-                  icon: const Icon(Icons.close_rounded, size: 15),
+                  icon: const Icon(LucideIcons.x, size: 15),
                   label: const Text('Tampilkan semua tanggal'),
                 ),
               ),
@@ -195,7 +181,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                     ),
                   ),
                 ActionChip(
-                  avatar: const Icon(Icons.add_rounded, size: 16),
+                  avatar: const Icon(LucideIcons.plus, size: 16),
                   label: const Text('Template'),
                   onPressed: () => JournalTemplatesScreen.open(context),
                 ),
@@ -219,7 +205,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
               child: Column(
                 children: [
                   Icon(
-                    Icons.menu_book_outlined,
+                    LucideIcons.bookOpen,
                     size: 40,
                     color: palette.textMuted,
                   ),

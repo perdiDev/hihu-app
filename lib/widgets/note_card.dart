@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../theme/app_theme.dart';
@@ -88,7 +89,7 @@ class NoteCard extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
                         child: Icon(
-                          Icons.push_pin_rounded,
+                          LucideIcons.pin,
                           size: 14,
                           color: palette.accent,
                         ),
@@ -209,7 +210,7 @@ class NoteCard extends StatelessWidget {
                     if (note.hasChecklist) ...[
                       const SizedBox(width: 8),
                       Icon(
-                        Icons.check_box_outlined,
+                        LucideIcons.squareCheck,
                         size: 12,
                         color: palette.textMuted,
                       ),
@@ -262,8 +263,8 @@ class _ChecklistPreviewRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: 1.5),
               child: Icon(
                 item.isDone
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
+                    ? LucideIcons.circleCheck
+                    : LucideIcons.circle,
                 size: 15,
                 color: item.isDone ? palette.accent : palette.textMuted,
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/focus_session_model.dart';
 import '../../models/nav_tab.dart';
@@ -67,8 +68,8 @@ class FocusQuickCard extends StatelessWidget {
                       ),
                       child: Icon(
                         isRunning
-                            ? Icons.timer_rounded
-                            : Icons.play_circle_outline_rounded,
+                            ? LucideIcons.timer
+                            : LucideIcons.circlePlay,
                         size: 22,
                         color: isRunning ? palette.onAccent : palette.accent,
                       ),
@@ -128,8 +129,8 @@ class FocusQuickCard extends StatelessWidget {
                         },
                         icon: Icon(
                           isRunning
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                              ? LucideIcons.pause
+                              : LucideIcons.play,
                           size: 18,
                         ),
                         label: Text(
@@ -152,7 +153,7 @@ class FocusQuickCard extends StatelessWidget {
                           focus.startOrPause();
                           MainShell.switchToTab(context, AppNavTab.focus);
                         },
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        icon: const Icon(LucideIcons.play, size: 18),
                         label: Text(l10n.dashboardStartFocus),
                       ),
                   ],

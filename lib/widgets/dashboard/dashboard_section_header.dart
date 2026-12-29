@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/app_theme.dart';
 
 /// Unified section header used across Beranda (Dashboard) sections for
@@ -48,7 +49,7 @@ class DashboardSectionHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Flexible(
+        Expanded(
           child: Text(
             title,
             maxLines: 1,
@@ -60,57 +61,13 @@ class DashboardSectionHeader extends StatelessWidget {
             ),
           ),
         ),
-        if (badgeText != null && badgeText!.isNotEmpty) ...[
-          const SizedBox(width: 7),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(
-              color: badgeHighlight
-                  ? palette.success.withValues(alpha: 0.14)
-                  : palette.accent.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              badgeText!,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: badgeHighlight ? palette.success : palette.accent,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-        const Spacer(),
-        if (onAdd != null) ...[
-          Tooltip(
-            message: addTooltip ?? '',
-            child: Material(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(iconRadius),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(iconRadius),
-                onTap: onAdd,
-                child: SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: Icon(
-                    Icons.add_rounded,
-                    size: 16,
-                    color: palette.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
-        if (actionLabel != null && onAction != null)
+        if (actionLabel != null && onAction != null) ...[
+          const SizedBox(width: 8),
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: onAction,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              padding: const EdgeInsets.only(left: 6, top: 4, bottom: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -124,7 +81,7 @@ class DashboardSectionHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 1),
                   Icon(
-                    Icons.chevron_right_rounded,
+                    LucideIcons.chevronRight,
                     size: 16,
                     color: palette.accent,
                   ),
@@ -132,6 +89,7 @@ class DashboardSectionHeader extends StatelessWidget {
               ),
             ),
           ),
+        ],
       ],
     );
   }

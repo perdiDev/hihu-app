@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/journal_template_model.dart';
 import '../../providers/journals_controller.dart';
 import '../../screens/journal_templates_screen.dart';
@@ -73,7 +74,7 @@ class _TemplatePickerContent extends StatelessWidget {
                   Navigator.of(context).pop();
                   JournalTemplatesScreen.open(context);
                 },
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Template'),
               ),
             ],
@@ -136,7 +137,7 @@ class _TemplatePickerContent extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        Icons.edit_note_rounded,
+                        LucideIcons.filePenLine,
                         color: palette.textSecondary,
                         size: 20,
                       ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
@@ -108,8 +109,8 @@ class _TaskTileState extends State<TaskTile> {
         ),
         child: Icon(
           isVisuallyCompleted
-              ? Icons.replay_rounded
-              : Icons.check_circle_outline_rounded,
+              ? LucideIcons.rotateCcw
+              : LucideIcons.circleCheck,
           size: 20,
           color: palette.success,
         ),
@@ -125,7 +126,7 @@ class _TaskTileState extends State<TaskTile> {
           showShadow: false,
         ),
         child: Icon(
-          Icons.delete_outline_rounded,
+          LucideIcons.trash2,
           size: 20,
           color: palette.danger,
         ),
@@ -203,7 +204,7 @@ class _TaskTileState extends State<TaskTile> {
                                     const Padding(
                                       padding: EdgeInsets.only(top: 2, right: 5),
                                       child: Icon(
-                                        Icons.star_rounded,
+                                        LucideIcons.star,
                                         size: 14,
                                         color: Color(0xFFF59E0B),
                                       ),
@@ -278,8 +279,8 @@ class _TaskTileState extends State<TaskTile> {
                                       _MetaLabel(
                                         icon: task.hasDueTime &&
                                                 !isVisuallyCompleted
-                                            ? Icons.alarm_rounded
-                                            : Icons.calendar_today_outlined,
+                                            ? LucideIcons.alarmClock
+                                            : LucideIcons.calendar,
                                         label: isCompletedToday
                                             ? l10n.taskTileNextDue(_formatDue(task, l10n))
                                             : _formatDue(task, l10n),
@@ -293,7 +294,7 @@ class _TaskTileState extends State<TaskTile> {
                                       ),
                                     if (task.hasRepeat)
                                       _MetaLabel(
-                                        icon: Icons.repeat_rounded,
+                                        icon: LucideIcons.repeat,
                                         label: task.repeatLabel,
                                         color: palette.textMuted,
                                       ),
@@ -304,7 +305,7 @@ class _TaskTileState extends State<TaskTile> {
                                           () => _expanded = !_expanded,
                                         ),
                                         child: _MetaLabel(
-                                          icon: Icons.checklist_rounded,
+                                          icon: LucideIcons.listChecks,
                                           label:
                                               '${task.completedSubtaskCount}/${task.subtasks.length}',
                                           color: palette.textMuted,
@@ -328,7 +329,7 @@ class _TaskTileState extends State<TaskTile> {
                             tooltip: l10n.taskStatusChangeTooltip,
                             icon: Icon(
                               task.effectiveStatus == TaskStatus.todo
-                                  ? Icons.play_circle_outline_rounded
+                                  ? LucideIcons.circlePlay
                                   : task.effectiveStatus.icon,
                               size: 17,
                               color: task.effectiveStatus == TaskStatus.todo
@@ -352,8 +353,8 @@ class _TaskTileState extends State<TaskTile> {
                             curve: Curves.easeOutCubic,
                             child: Icon(
                               hasSubtasks
-                                  ? Icons.expand_more_rounded
-                                  : Icons.subdirectory_arrow_right_rounded,
+                                  ? LucideIcons.chevronDown
+                                  : LucideIcons.cornerDownRight,
                               size: 18,
                               color: palette.textMuted,
                             ),
@@ -376,7 +377,7 @@ class _TaskTileState extends State<TaskTile> {
                             height: 26,
                             child: Center(
                               child: Icon(
-                                Icons.drag_indicator_rounded,
+                                LucideIcons.gripVertical,
                                 size: 17,
                                 color: palette.textMuted.withValues(alpha: 0.65),
                               ),
@@ -437,7 +438,7 @@ class _TaskTileState extends State<TaskTile> {
                                           child: IconButton(
                                             padding: EdgeInsets.zero,
                                             icon: Icon(
-                                              Icons.close_rounded,
+                                              LucideIcons.x,
                                               size: 15,
                                               color: palette.textMuted,
                                             ),
@@ -494,7 +495,7 @@ class _TaskTileState extends State<TaskTile> {
                                             ),
                                             onPressed: _submitSubtask,
                                             icon: const Icon(
-                                              Icons.check_rounded,
+                                              LucideIcons.check,
                                               size: 17,
                                             ),
                                           ),
@@ -517,7 +518,7 @@ class _TaskTileState extends State<TaskTile> {
                                       onPressed: () =>
                                           setState(() => _addingSubtask = true),
                                       icon: const Icon(
-                                        Icons.add_rounded,
+                                        LucideIcons.plus,
                                         size: 15,
                                       ),
                                       label: Text(

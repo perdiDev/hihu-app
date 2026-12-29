@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/task_item_model.dart';
 import '../../models/widget_config.dart';
@@ -143,7 +144,7 @@ class CustomizerCustomHexButton extends StatelessWidget {
             border: Border.all(color: palette.hairline, width: 0.9),
           ),
           child: Icon(
-            Icons.colorize_rounded,
+            LucideIcons.pipette,
             size: 15,
             color: active && color != null
                 ? (color!.computeLuminance() < 0.45

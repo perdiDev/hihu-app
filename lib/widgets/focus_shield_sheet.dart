@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/focus_controller.dart';
 import '../services/focus_shield_service.dart';
@@ -105,7 +106,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                 ),
                 Row(
                   children: [
-                    Icon(Icons.shield_rounded, color: palette.accent, size: 22),
+                    Icon(LucideIcons.shield, color: palette.accent, size: 22),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -147,7 +148,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                       ),
                       const SizedBox(height: 8),
                       _PermissionRow(
-                        icon: Icons.bar_chart_rounded,
+                        icon: LucideIcons.barChart3,
                         title: l10n.focusShieldUsageStatsTitle,
                         subtitle: l10n.focusShieldUsageStatsDesc,
                         granted: perms.usageStatsGranted,
@@ -157,7 +158,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                       ),
                       const SizedBox(height: 8),
                       _PermissionRow(
-                        icon: Icons.layers_rounded,
+                        icon: LucideIcons.layers,
                         title: l10n.focusShieldOverlayTitle,
                         subtitle: l10n.focusShieldOverlayDesc,
                         granted: perms.overlayGranted,
@@ -240,7 +241,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                         child: Row(
                           children: [
                             Icon(
-                              Icons.info_outline_rounded,
+                              LucideIcons.info,
                               size: 16,
                               color: palette.textSecondary,
                             ),
@@ -268,7 +269,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                               decoration: InputDecoration(
                                 isDense: true,
                                 prefixIcon: const Icon(
-                                  Icons.search_rounded,
+                                  LucideIcons.search,
                                   size: 18,
                                 ),
                                 hintText: l10n.focusShieldSearchAppsHint,

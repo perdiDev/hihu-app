@@ -2,27 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_status.dart';
-import '../models/trash_item_model.dart';
 import '../providers/tasks_controller.dart';
 import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/smart_quick_add_parser.dart';
-import '../widgets/dino_character_art.dart';
-import '../widgets/neko_cat_art.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_kanban_board.dart';
 import '../widgets/task_tile.dart';
-import 'global_search_screen.dart';
-import 'trash_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -158,34 +154,16 @@ class _HomeScreenState extends State<HomeScreen> {
     TaskListModel? existing,
   }) async {
     final l10n = AppLocalizations.of(context);
-    final textController = TextEditingController(text: existing?.title ?? '');
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? l10n.homeNewList : l10n.homeRenameList),
-        content: TextField(
-          controller: textController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: l10n.homeListHint,
-          ),
-          textInputAction: TextInputAction.done,
-          onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(textController.text.trim()),
-            child: Text(existing == null ? l10n.commonCreate : l10n.commonSave),
-          ),
-        ],
+      builder: (ctx) => _ListNameDialog(
+        title: existing == null ? l10n.homeNewList : l10n.homeRenameList,
+        initialText: existing?.title ?? '',
+        hintText: l10n.homeListHint,
+        cancelLabel: l10n.commonCancel,
+        confirmLabel: existing == null ? l10n.commonCreate : l10n.commonSave,
       ),
     );
-    textController.dispose();
     if (name == null || name.isEmpty) return;
     if (existing == null) {
       await controller.createTaskList(name);
@@ -362,7 +340,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.list_rounded,
+                                    LucideIcons.list,
                                     size: 18,
                                     color: isActive
                                         ? palette.accent
@@ -385,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 8),
                                       child: Icon(
-                                        Icons.drag_indicator_rounded,
+                                        LucideIcons.gripVertical,
                                         size: 20,
                                         color: palette.textMuted,
                                       ),
@@ -440,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       message: l10n.homeDoneNext(label),
       actionLabel: l10n.commonUndo,
-      icon: Icons.check_circle_rounded,
+      icon: LucideIcons.circleCheck,
       iconColor: context.palette.success,
       onAction: () {
         controller.updateTask(previous);
@@ -462,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       message: l10n.homeDoneNext(label),
       actionLabel: l10n.commonUndo,
-      icon: Icons.check_circle_rounded,
+      icon: LucideIcons.circleCheck,
       iconColor: context.palette.success,
       onAction: () {
         controller.updateTask(previous);
@@ -495,7 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
           context,
           message: l10n.homeDeletedTask(deleted.title),
           actionLabel: l10n.commonUndo,
-          icon: Icons.delete_outline_rounded,
+          icon: LucideIcons.trash2,
           iconColor: context.palette.danger,
           onAction: () {
             controller.addTask(
@@ -583,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   child: Icon(
-                    Icons.expand_more_rounded,
+                    LucideIcons.chevronDown,
                     size: 18,
                     color: palette.textMuted,
                   ),
@@ -652,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   child: Icon(
-                    Icons.expand_more_rounded,
+                    LucideIcons.chevronDown,
                     size: 18,
                     color: palette.textMuted,
                   ),
@@ -719,7 +697,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   child: Icon(
-                    Icons.expand_more_rounded,
+                    LucideIcons.chevronDown,
                     size: 18,
                     color: palette.textMuted,
                   ),
@@ -808,50 +786,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          activeList?.title ?? l10n.homeTasksFallback,
+                          'To Do',
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleLarge,
                         ),
                       ),
-                      if (context.shape.showsDino) ...[
-                        const SizedBox(width: 6),
-                        const DinoPeekingArt(
-                          width: 28,
-                          showHands: false,
-                          expression: DinoExpression.happy,
-                        ),
-                      ],
-                      if (context.shape.preset.hasCat) ...[
-                        const SizedBox(width: 6),
-                        NekoPeekingCat(
-                          width: 28,
-                          furColor: palette.surface,
-                          outlineColor: palette.textPrimary,
-                          accentColor: palette.accent,
-                          showPaws: false,
-                        ),
-                      ],
-                      if (pending.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${pending.length}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontSize: 11,
-                              color: palette.textSecondary,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                   if (controller.lastSyncedAt != null ||
@@ -881,30 +820,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         actions: [
           IconButton(
-            tooltip: l10n.trashTitle,
-            icon: Badge(
-              isLabelVisible: controller.trashedCount > 0,
-              label: Text('${controller.trashedCount}'),
-              child: const Icon(Icons.delete_outline_rounded, size: 20),
-            ),
-            onPressed: () => TrashScreen.open(
-              context,
-              initialCategory: TrashCategory.todo,
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.homeSmartViewsTooltip,
-            icon: const Icon(Icons.grid_view_rounded, size: 20),
-            onPressed: () => GlobalSearchScreen.open(
-              context,
-              initialFilter: SmartViewFilter.today,
-              autofocusSearch: false,
-            ),
-          ),
-          IconButton(
             tooltip: _searching ? l10n.homeCloseSearchTooltip : l10n.commonSearch,
             icon: Icon(
-              _searching ? Icons.close_rounded : Icons.search_rounded,
+              _searching ? LucideIcons.x : LucideIcons.search,
               size: 21,
             ),
             onPressed: () {
@@ -928,12 +846,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: palette.textSecondary,
                     ),
                   )
-                : const Icon(Icons.sync_rounded, size: 20),
+                : const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: controller.isSyncing ? null : controller.refreshAll,
           ),
           if (activeList != null)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz_rounded, size: 22),
+              icon: const Icon(LucideIcons.ellipsis, size: 22),
               onSelected: (value) {
                 if (value == 'rename') {
                   _showListNameDialog(controller, existing: activeList);
@@ -949,7 +867,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.edit_outlined,
+                        LucideIcons.pencil,
                         size: 18,
                         color: palette.textSecondary,
                       ),
@@ -964,7 +882,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.swap_vert_rounded,
+                          LucideIcons.arrowUpDown,
                           size: 18,
                           color: palette.textSecondary,
                         ),
@@ -978,7 +896,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.delete_outline_rounded,
+                        LucideIcons.trash2,
                         size: 18,
                         color: palette.danger,
                       ),
@@ -1002,11 +920,31 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 44,
             child: Row(
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, top: 6, bottom: 6),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: palette.hairline),
+                    ),
+                    child: _ViewModeButton(
+                      icon: LucideIcons.kanban,
+                      tooltip: l10n.homeViewBoardTooltip,
+                      selected: _isBoardView,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _isBoardView = !_isBoardView);
+                      },
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: ReorderableListView.builder(
                     scrollDirection: Axis.horizontal,
                     buildDefaultDragHandles: false,
-                    padding: const EdgeInsets.only(left: 16, top: 6, bottom: 6),
+                    padding: const EdgeInsets.only(left: 6, top: 6, bottom: 6),
                     itemCount: controller.taskLists.length,
                     proxyDecorator: _buildReorderProxy,
                     onReorderStart: (_) => HapticFeedback.lightImpact(),
@@ -1035,155 +973,49 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 6, 16, 6),
-                  child: _ListTabChip(
-                    label: l10n.homeNewList,
-                    icon: Icons.add_rounded,
-                    selected: false,
-                    isAction: true,
-                    onTap: () => _showListNameDialog(controller),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: palette.hairline),
+                    ),
+                    child: _ViewModeButton(
+                      icon: LucideIcons.plus,
+                      tooltip: l10n.homeNewList,
+                      selected: false,
+                      onTap: () => _showListNameDialog(controller),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 2),
-          // Status filter chips + List / Board view toggle
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _isBoardView
-                      ? Row(
-                          children: [
-                            Icon(
-                              Icons.drag_indicator_rounded,
-                              size: 14,
-                              color: palette.textMuted,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                l10n.homeBoardDragHint,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color: palette.textMuted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _StatusFilterChip(
-                                label: l10n.homeFilterAll,
-                                count: pending.length + completed.length,
-                                selected: _statusFilter == null,
-                                color: palette.accent,
-                                onTap: () =>
-                                    setState(() => _statusFilter = null),
-                              ),
-                              const SizedBox(width: 6),
-                              _StatusFilterChip(
-                                label: TaskStatus.inProgress
-                                    .localizedLabel(l10n),
-                                count: inProgress.length,
-                                selected:
-                                    _statusFilter == TaskStatus.inProgress,
-                                color: TaskStatus.inProgress.color,
-                                onTap: () => setState(
-                                  () => _statusFilter =
-                                      _statusFilter == TaskStatus.inProgress
-                                          ? null
-                                          : TaskStatus.inProgress,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              _StatusFilterChip(
-                                label: TaskStatus.todo.localizedLabel(l10n),
-                                count: todo.length,
-                                selected: _statusFilter == TaskStatus.todo,
-                                color: TaskStatus.todo.color,
-                                onTap: () => setState(
-                                  () => _statusFilter =
-                                      _statusFilter == TaskStatus.todo
-                                          ? null
-                                          : TaskStatus.todo,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              _StatusFilterChip(
-                                label: TaskStatus.blocked.localizedLabel(l10n),
-                                count: blocked.length,
-                                selected: _statusFilter == TaskStatus.blocked,
-                                color: TaskStatus.blocked.color,
-                                onTap: () => setState(
-                                  () => _statusFilter =
-                                      _statusFilter == TaskStatus.blocked
-                                          ? null
-                                          : TaskStatus.blocked,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              _StatusFilterChip(
-                                label: TaskStatus.done.localizedLabel(l10n),
-                                count: completed.length,
-                                selected: _statusFilter == TaskStatus.done,
-                                color: TaskStatus.done.color,
-                                onTap: () => setState(
-                                  () => _statusFilter =
-                                      _statusFilter == TaskStatus.done
-                                          ? null
-                                          : TaskStatus.done,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: palette.hairline),
+          if (_isBoardView)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.gripVertical,
+                    size: 14,
+                    color: palette.textMuted,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _ViewModeButton(
-                        icon: Icons.view_agenda_outlined,
-                        tooltip: l10n.homeViewListTooltip,
-                        selected: !_isBoardView,
-                        onTap: () {
-                          if (_isBoardView) {
-                            HapticFeedback.selectionClick();
-                            setState(() => _isBoardView = false);
-                          }
-                        },
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      l10n.homeBoardDragHint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                        color: palette.textMuted,
                       ),
-                      _ViewModeButton(
-                        icon: Icons.view_kanban_outlined,
-                        tooltip: l10n.homeViewBoardTooltip,
-                        selected: _isBoardView,
-                        onTap: () {
-                          if (!_isBoardView) {
-                            HapticFeedback.selectionClick();
-                            setState(() => _isBoardView = true);
-                          }
-                        },
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           Divider(color: palette.hairline),
           if (controller.errorMessage != null)
             Container(
@@ -1266,8 +1098,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                           child: Icon(
                                             _searching
-                                                ? Icons.search_off_rounded
-                                                : Icons.check_rounded,
+                                                ? LucideIcons.searchX
+                                                : LucideIcons.check,
                                             size: 20,
                                             color: palette.textMuted,
                                           ),
@@ -1580,20 +1412,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               if (preview.due != null)
                                 _QuickAddChip(
-                                  icon: Icons.calendar_today_outlined,
+                                  icon: LucideIcons.calendar,
                                   label: DateFormat('EEE, d MMM')
                                       .format(preview.due!),
                                   color: palette.accent,
                                 ),
                               if (preview.dueTime != null)
                                 _QuickAddChip(
-                                  icon: Icons.alarm_rounded,
+                                  icon: LucideIcons.alarmClock,
                                   label: preview.dueTime!,
                                   color: palette.accent,
                                 ),
                               if (preview.priority != TaskPriority.none)
                                 _QuickAddChip(
-                                  icon: Icons.flag_rounded,
+                                  icon: LucideIcons.flag,
                                   label: preview.priority.label,
                                   color: preview.priority.color,
                                 ),
@@ -1605,13 +1437,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               if (preview.isStarred)
                                 _QuickAddChip(
-                                  icon: Icons.star_rounded,
+                                  icon: LucideIcons.star,
                                   label: l10n.homeStarredChip,
                                   color: const Color(0xFFF59E0B),
                                 ),
                               for (final tag in preview.tags)
                                 _QuickAddChip(
-                                  icon: Icons.tag_rounded,
+                                  icon: LucideIcons.tag,
                                   label: tag,
                                   color: palette.textSecondary,
                                 ),
@@ -1655,7 +1487,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               tooltip: l10n.homeAddWithDetailsTooltip,
                               visualDensity: VisualDensity.compact,
                               icon: Icon(
-                                Icons.tune_rounded,
+                                LucideIcons.slidersHorizontal,
                                 size: 19,
                                 color: palette.textSecondary,
                               ),
@@ -1682,7 +1514,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ),
                                 icon: const Icon(
-                                  Icons.arrow_upward_rounded,
+                                  LucideIcons.arrowUp,
                                   size: 18,
                                 ),
                                 onPressed: () => _submitQuickAdd(controller),
@@ -1748,15 +1580,11 @@ class _ListTabChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.icon,
-    this.isAction = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final IconData? icon;
-  final bool isAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1764,11 +1592,7 @@ class _ListTabChip extends StatelessWidget {
     final shape = context.shape;
     final chipRadius = shape.borderRadiusOf(shape.chipRadius.clamp(2, 12));
     final bgColor = selected ? palette.textPrimary : Colors.transparent;
-    final fgColor = selected
-        ? palette.surface
-        : isAction
-            ? palette.textMuted
-            : palette.textSecondary;
+    final fgColor = selected ? palette.surface : palette.textSecondary;
 
     return InkWell(
       borderRadius: chipRadius,
@@ -1776,109 +1600,18 @@ class _ListTabChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(
-          horizontal: isAction ? 10 : 12,
-          vertical: 6,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: chipRadius,
-          border: isAction
-              ? Border.all(color: palette.hairline)
-              : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: fgColor),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontSize: 12.5,
-                    color: fgColor,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusFilterChip extends StatelessWidget {
-  const _StatusFilterChip({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected
-                ? color.withValues(alpha: 0.45)
-                : palette.hairline,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: selected ? color : color.withValues(alpha: 0.7),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 11.5,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontSize: 12.5,
+                color: fgColor,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? color : palette.textSecondary,
               ),
-            ),
-            if (count > 0) ...[
-              const SizedBox(width: 4),
-              Text(
-                '$count',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
-                  color: selected ? color : palette.textMuted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ],
         ),
       ),
     );
@@ -1922,6 +1655,69 @@ class _ViewModeButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ListNameDialog extends StatefulWidget {
+  const _ListNameDialog({
+    required this.title,
+    required this.initialText,
+    required this.hintText,
+    required this.cancelLabel,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String initialText;
+  final String hintText;
+  final String cancelLabel;
+  final String confirmLabel;
+
+  @override
+  State<_ListNameDialog> createState() => _ListNameDialogState();
+}
+
+class _ListNameDialogState extends State<_ListNameDialog> {
+  late final TextEditingController _textController;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _textController,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+        ),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (val) => Navigator.of(context).pop(val.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context).pop(_textController.text.trim()),
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/nav_tab.dart';
 import '../providers/journals_controller.dart';
@@ -46,10 +47,10 @@ class EntityLinksBar extends StatelessWidget {
         for (final link in links)
           _LinkChip(
             icon: link.type == 'note'
-                ? Icons.sticky_note_2_outlined
+                ? LucideIcons.stickyNote
                 : link.type == 'journal'
-                    ? Icons.menu_book_outlined
-                    : Icons.check_circle_outline_rounded,
+                    ? LucideIcons.bookOpen
+                    : LucideIcons.circleCheck,
             label: link.title,
             accent: link.type == 'note'
                 ? const Color(0xFF10B981)
@@ -69,7 +70,7 @@ class EntityLinksBar extends StatelessWidget {
           ),
         for (final url in urls)
           _LinkChip(
-            icon: Icons.open_in_new_rounded,
+            icon: LucideIcons.externalLink,
             label: LinkAndTagUtils.shortUrlLabel(url),
             accent: palette.textSecondary,
             compact: compact,
@@ -143,7 +144,7 @@ class _LinkChip extends StatelessWidget {
                 GestureDetector(
                   onTap: onRemove,
                   child: Icon(
-                    Icons.close_rounded,
+                    LucideIcons.x,
                     size: 13,
                     color: palette.textMuted,
                   ),
@@ -343,7 +344,7 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
               autofocus: true,
               decoration: InputDecoration(
                 hintText: l10n.linksPickerSearchHint,
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                prefixIcon: const Icon(LucideIcons.search, size: 18),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
@@ -366,8 +367,8 @@ class _EntityLinkPickerSheetState extends State<_EntityLinkPickerSheet> {
                           dense: true,
                           leading: Icon(
                             isNote
-                                ? Icons.sticky_note_2_outlined
-                                : Icons.check_circle_outline_rounded,
+                                ? LucideIcons.stickyNote
+                                : LucideIcons.circleCheck,
                             size: 19,
                             color: isNote
                                 ? const Color(0xFF10B981)

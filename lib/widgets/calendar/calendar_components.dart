@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/calendar_event_model.dart';
 import '../../models/task_item_model.dart';
@@ -379,7 +380,7 @@ class CalendarTimedEventRow extends StatelessWidget {
               if (event.isReadOnly) ...[
                 const SizedBox(width: 8),
                 Icon(
-                  Icons.lock_outline_rounded,
+                  LucideIcons.lock,
                   size: 14,
                   color: palette.textMuted,
                 ),
@@ -472,7 +473,7 @@ class CalendarDueTaskRow extends StatelessWidget {
                               if (task.hasRepeat) ...[
                                 const SizedBox(width: 6),
                                 Icon(
-                                  Icons.repeat_rounded,
+                                  LucideIcons.repeat,
                                   size: 13,
                                   color: palette.textMuted,
                                 ),
@@ -538,8 +539,8 @@ class CalendarDueTaskRow extends StatelessWidget {
         color: palette.success.withValues(alpha: 0.14),
         child: Icon(
           completedOnDay
-              ? Icons.replay_rounded
-              : Icons.check_circle_outline_rounded,
+              ? LucideIcons.rotateCcw
+              : LucideIcons.circleCheck,
           size: 20,
           color: palette.success,
         ),
@@ -549,7 +550,7 @@ class CalendarDueTaskRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         color: palette.dangerSurface,
         child: Icon(
-          Icons.delete_outline_rounded,
+          LucideIcons.trash2,
           size: 20,
           color: palette.danger,
         ),
@@ -640,7 +641,7 @@ class CalendarLayerFilterSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _LayerBulkActionButton(
-                          icon: Icons.done_all_rounded,
+                          icon: LucideIcons.checkCheck,
                           label: l10n.calendarLayersSelectAll,
                           enabled: !allVisible,
                           accent: true,
@@ -650,7 +651,7 @@ class CalendarLayerFilterSheet extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _LayerBulkActionButton(
-                          icon: Icons.remove_done_rounded,
+                          icon: LucideIcons.listX,
                           label: l10n.calendarLayersClearAll,
                           enabled: !noneVisible,
                           accent: false,
@@ -822,7 +823,7 @@ class _CalendarLayerRow extends StatelessWidget {
                   ),
                   child: isVisible
                       ? Icon(
-                          Icons.check_rounded,
+                          LucideIcons.check,
                           size: 15,
                           color: checkIconColor,
                         )
@@ -847,7 +848,7 @@ class _CalendarLayerRow extends StatelessWidget {
                 if (!calendar.isWritable) ...[
                   const SizedBox(width: 8),
                   Icon(
-                    Icons.lock_outline_rounded,
+                    LucideIcons.lock,
                     size: 15,
                     color: palette.textMuted.withValues(
                       alpha: isVisible ? 0.8 : 0.45,

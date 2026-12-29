@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
@@ -56,7 +57,7 @@ class ThemeSettingsScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              icon: const Icon(Icons.tune_rounded, size: 18),
+              icon: const Icon(LucideIcons.slidersHorizontal, size: 18),
               label: Text(
                 config.hasCustomColors
                     ? l10n.themeCustomizeColorsCustomized
@@ -85,17 +86,17 @@ class ThemeSettingsScreen extends StatelessWidget {
                 ButtonSegment(
                   value: ThemeMode.system,
                   label: Text(l10n.themeModeSystem),
-                  icon: const Icon(Icons.brightness_auto_rounded, size: 16),
+                  icon: const Icon(LucideIcons.sunMoon, size: 16),
                 ),
                 ButtonSegment(
                   value: ThemeMode.light,
                   label: Text(l10n.themeModeLight),
-                  icon: const Icon(Icons.light_mode_outlined, size: 16),
+                  icon: const Icon(LucideIcons.sun, size: 16),
                 ),
                 ButtonSegment(
                   value: ThemeMode.dark,
                   label: Text(l10n.themeModeDark),
-                  icon: const Icon(Icons.dark_mode_outlined, size: 16),
+                  icon: const Icon(LucideIcons.moon, size: 16),
                 ),
               ],
               selected: {config.themeMode},
@@ -326,7 +327,7 @@ class _ThemePresetCard extends StatelessWidget {
                   ),
                   child: selected
                       ? Icon(
-                          Icons.check_rounded,
+                          LucideIcons.check,
                           size: 14,
                           color: previewPalette.onAccent,
                         )

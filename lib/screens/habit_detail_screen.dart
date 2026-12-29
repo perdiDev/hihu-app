@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
@@ -244,7 +245,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         actions: [
           IconButton(
             tooltip: l10n.habitEditTitle,
-            icon: const Icon(Icons.edit_outlined, size: 20),
+            icon: const Icon(LucideIcons.pencil, size: 20),
             onPressed: () => _openEditor(controller, habit),
           ),
           const SizedBox(width: 4),
@@ -279,7 +280,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                   runSpacing: 6,
                   children: [
                     _MetaChip(
-                      icon: Icons.repeat_rounded,
+                      icon: LucideIcons.repeat,
                       label: _frequencyLabel(l10n, habit),
                       color: habitColor,
                     ),
@@ -290,25 +291,25 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                     ),
                     if (habit.reminderTime != null)
                       _MetaChip(
-                        icon: Icons.alarm_rounded,
+                        icon: LucideIcons.alarmClock,
                         label: habit.reminderTime!,
                         color: palette.textSecondary,
                       ),
                     if (habit.isQuitHabit)
                       _MetaChip(
-                        icon: Icons.block_rounded,
+                        icon: LucideIcons.ban,
                         label: l10n.habitQuitBadge,
                         color: palette.warning,
                       ),
                     if (habit.hasCategory)
                       _MetaChip(
-                        icon: Icons.label_outline_rounded,
+                        icon: LucideIcons.tag,
                         label: habit.category,
                         color: palette.textSecondary,
                       ),
                     if (habit.safeTargetCount > 1)
                       _MetaChip(
-                        icon: Icons.track_changes_rounded,
+                        icon: LucideIcons.target,
                         label: habit.hasUnit
                             ? '${habit.formatValue(habit.safeTargetCount)} / day'
                             : '${habit.safeTargetCount}x / day',
@@ -321,7 +322,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.timer_outlined, size: 18),
+                      icon: const Icon(LucideIcons.timer, size: 18),
                       label: Text(
                         l10n.habitStartFocusTooltip(habit.focusDurationMinutes),
                       ),
@@ -344,7 +345,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             children: [
               Expanded(
                 child: _MetricCard(
-                  icon: Icons.local_fire_department_rounded,
+                  icon: LucideIcons.flame,
                   iconColor: habitColor,
                   label: l10n.habitDetailCurrentStreak,
                   value: _streakText(l10n, habit, currentStreak),
@@ -353,7 +354,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _MetricCard(
-                  icon: Icons.emoji_events_outlined,
+                  icon: LucideIcons.trophy,
                   iconColor: palette.warning,
                   label: l10n.habitDetailBestStreak,
                   value: _streakText(l10n, habit, bestStreak),
@@ -366,7 +367,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             children: [
               Expanded(
                 child: _MetricCard(
-                  icon: Icons.trending_up_rounded,
+                  icon: LucideIcons.trendingUp,
                   iconColor: palette.success,
                   label: l10n.habitDetailRate30d,
                   value: '${(rate30 * 100).round()}%',
@@ -375,7 +376,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _MetricCard(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: LucideIcons.circleCheck,
                   iconColor: palette.accent,
                   label: l10n.habitDetailTotalDone,
                   value: '$totalDays',
@@ -957,7 +958,7 @@ class _MonthlyCalendarCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(LucideIcons.chevronLeft),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => onChangeMonth(
                   DateTime(displayedMonth.year, displayedMonth.month - 1, 1),
@@ -971,7 +972,7 @@ class _MonthlyCalendarCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(LucideIcons.chevronRight),
                 visualDensity: VisualDensity.compact,
                 onPressed: isCurrentMonth
                     ? null
@@ -1447,7 +1448,7 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                                 count - 1,
                               )
                           : null,
-                      icon: const Icon(Icons.remove_rounded, size: 18),
+                      icon: const Icon(LucideIcons.minus, size: 18),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1465,7 +1466,7 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                         widget.date,
                         count + 1,
                       ),
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const Icon(LucideIcons.plus, size: 18),
                     ),
                   ],
                 ),
@@ -1487,7 +1488,7 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                         isDone ? 0 : target,
                       ),
                       icon: Icon(
-                        isDone ? Icons.undo_rounded : Icons.check_rounded,
+                        isDone ? LucideIcons.undo2 : LucideIcons.check,
                         size: 18,
                       ),
                       label: Text(
@@ -1502,7 +1503,7 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                     child: OutlinedButton.icon(
                       onPressed: () =>
                           controller.toggleSkipDay(habit.id, widget.date),
-                      icon: const Icon(Icons.ac_unit_rounded, size: 16),
+                      icon: const Icon(LucideIcons.snowflake, size: 16),
                       label: Text(
                         isSkipped
                             ? l10n.habitDetailUnskipDay

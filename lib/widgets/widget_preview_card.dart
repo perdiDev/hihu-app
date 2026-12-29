@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
@@ -382,7 +383,7 @@ class _TaskListPreview extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Icon(Icons.sync_rounded, size: 15, color: style.textMuted),
+              Icon(LucideIcons.refreshCw, size: 15, color: style.textMuted),
               const SizedBox(width: 8),
               Container(
                 width: 24,
@@ -392,7 +393,7 @@ class _TaskListPreview extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Icon(
-                  Icons.add_rounded,
+                  LucideIcons.plus,
                   size: 15,
                   color: style.accentOnFill,
                 ),
@@ -958,7 +959,7 @@ class _TodayDuePreview extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: 8),
-              Icon(Icons.sync_rounded, size: 15, color: style.textMuted),
+              Icon(LucideIcons.refreshCw, size: 15, color: style.textMuted),
             ],
           ),
           const SizedBox(height: 9),
@@ -1119,7 +1120,7 @@ class _QuickCapturePreview extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.add_rounded, size: 18, color: style.accent),
+                  Icon(LucideIcons.plus, size: 18, color: style.accent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1144,13 +1145,13 @@ class _QuickCapturePreview extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.warning_rounded,
+              LucideIcons.triangleAlert,
               size: 16,
               color: Colors.white,
             ),
           ),
           const SizedBox(width: 6),
-          Icon(Icons.sync_rounded, size: 18, color: style.textSecondary),
+          Icon(LucideIcons.refreshCw, size: 18, color: style.textSecondary),
         ],
       ),
     );
@@ -1190,7 +1191,7 @@ class _TaskRow extends StatelessWidget {
             ),
             child: task.isCompleted
                 ? Icon(
-                    Icons.check_rounded,
+                    LucideIcons.check,
                     size: cfg.compactMode ? 9 : 10,
                     color: style.accentOnFill,
                   )
@@ -1378,7 +1379,7 @@ class _CalendarWidgetPreviewState extends State<_CalendarWidgetPreview> {
                   ),
                 ),
                 child: const Icon(
-                  Icons.settings_outlined,
+                  LucideIcons.settings,
                   size: 16,
                   color: Color(0xFFF1F5F9),
                 ),
@@ -1435,7 +1436,7 @@ class _CalendarWidgetPreviewState extends State<_CalendarWidgetPreview> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.edit_outlined,
+                      LucideIcons.pencil,
                       size: 14,
                       color: const Color(0xFFE8EDF5).withValues(alpha: 0.88),
                     ),
@@ -1760,7 +1761,7 @@ class _NotesWidgetPreview extends StatelessWidget {
               ),
               const Spacer(),
               Icon(
-                Icons.add_rounded,
+                LucideIcons.plus,
                 size: 18,
                 color: style.accent,
               ),
@@ -2370,7 +2371,7 @@ class _MusicPreviewState extends State<_MusicPreview> {
               ),
             ),
             child: const Icon(
-              Icons.music_note_rounded,
+              LucideIcons.music,
               color: Colors.white,
               size: 32,
             ),
@@ -2439,7 +2440,7 @@ class _MusicPreviewState extends State<_MusicPreview> {
                       ),
                     ),
                     Icon(
-                      Icons.skip_previous_rounded,
+                      LucideIcons.skipBack,
                       size: 20,
                       color: style.textPrimary,
                     ),
@@ -2455,8 +2456,8 @@ class _MusicPreviewState extends State<_MusicPreview> {
                         ),
                         child: Icon(
                           _isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                              ? LucideIcons.pause
+                              : LucideIcons.play,
                           size: 18,
                           color: playFg,
                         ),
@@ -2464,7 +2465,7 @@ class _MusicPreviewState extends State<_MusicPreview> {
                     ),
                     const SizedBox(width: 6),
                     Icon(
-                      Icons.skip_next_rounded,
+                      LucideIcons.skipForward,
                       size: 20,
                       color: style.textPrimary,
                     ),
@@ -2523,7 +2524,7 @@ class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
                       ),
                     ),
                     child: const Icon(
-                      Icons.music_note_rounded,
+                      LucideIcons.music,
                       color: Colors.white,
                       size: 22,
                     ),
@@ -2565,7 +2566,7 @@ class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.skip_previous_rounded,
+                    LucideIcons.skipBack,
                     size: 20,
                     color: style.textPrimary,
                   ),
@@ -2581,8 +2582,8 @@ class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
                       ),
                       child: Icon(
                         _isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
+                            ? LucideIcons.pause
+                            : LucideIcons.play,
                         size: 18,
                         color: playFg,
                       ),
@@ -2590,7 +2591,7 @@ class _MusicSquarePreviewState extends State<_MusicSquarePreview> {
                   ),
                   const SizedBox(width: 10),
                   Icon(
-                    Icons.skip_next_rounded,
+                    LucideIcons.skipForward,
                     size: 20,
                     color: style.textPrimary,
                   ),
@@ -2678,7 +2679,7 @@ class _HabitsPreview extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.add_rounded, size: 18, color: style.accent),
+              Icon(LucideIcons.plus, size: 18, color: style.accent),
             ],
           ),
           const SizedBox(height: 8),
@@ -2702,7 +2703,7 @@ class _HabitsPreview extends StatelessWidget {
                       ),
                     ),
                     child: rows[i].done
-                        ? const Icon(Icons.check_rounded, size: 10, color: Colors.white)
+                        ? const Icon(LucideIcons.check, size: 10, color: Colors.white)
                         : null,
                   ),
                   const SizedBox(width: 9),
@@ -2891,7 +2892,7 @@ class _FocusTimerPreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.timer_outlined, size: 15, color: style.accent),
+              Icon(LucideIcons.timer, size: 15, color: style.accent),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -2956,7 +2957,7 @@ class _FocusTimerPreview extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      isRunning ? LucideIcons.pause : LucideIcons.play,
                       size: 16,
                       color: style.accentOnFill,
                     ),
@@ -3153,10 +3154,10 @@ class _QuickActionsPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const actions = [
-      (icon: Icons.add_task_rounded, label: 'Task'),
-      (icon: Icons.check_circle_outline_rounded, label: 'Habit'),
-      (icon: Icons.timer_outlined, label: 'Focus'),
-      (icon: Icons.edit_note_rounded, label: 'Note'),
+      (icon: LucideIcons.listPlus, label: 'Task'),
+      (icon: LucideIcons.circleCheck, label: 'Habit'),
+      (icon: LucideIcons.timer, label: 'Focus'),
+      (icon: LucideIcons.filePenLine, label: 'Note'),
     ];
     return Container(
       decoration: style.cardDecoration(),

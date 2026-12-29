@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -89,7 +90,7 @@ class DailyOverviewCard extends StatelessWidget {
                   child: Center(
                     child: isAllDone
                         ? Icon(
-                            Icons.check_rounded,
+                            LucideIcons.check,
                             size: 18,
                             color: palette.success,
                           )
@@ -115,7 +116,7 @@ class DailyOverviewCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _MiniStatPill(
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: LucideIcons.circleCheck,
                     value: '$doneTasks/$totalTasks',
                     tooltip: l10n.navTodo,
                     accent: totalTasks > 0 && doneTasks == totalTasks
@@ -127,7 +128,7 @@ class DailyOverviewCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: _MiniStatPill(
-                    icon: Icons.repeat_rounded,
+                    icon: LucideIcons.repeat,
                     value: '$doneHabits/$totalHabits',
                     tooltip: l10n.navHabits,
                     accent: totalHabits > 0 && doneHabits == totalHabits
@@ -141,7 +142,7 @@ class DailyOverviewCard extends StatelessWidget {
                 Expanded(
                   child: focusMinutes > 0
                       ? _MiniStatPill(
-                          icon: Icons.timer_outlined,
+                          icon: LucideIcons.timer,
                           value: '${focusMinutes}m',
                           tooltip: l10n.navFocus,
                           accent: palette.accent,
@@ -149,7 +150,7 @@ class DailyOverviewCard extends StatelessWidget {
                               MainShell.switchToTab(context, AppNavTab.focus),
                         )
                       : _MiniStatPill(
-                          icon: Icons.event_outlined,
+                          icon: LucideIcons.calendar,
                           value: '$eventsCount',
                           tooltip: l10n.navCalendar,
                           accent: palette.accent,

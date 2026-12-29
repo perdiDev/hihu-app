@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -485,7 +486,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       context,
       message: l10n.notesMovedToTrash,
       actionLabel: l10n.commonUndo,
-      icon: Icons.delete_outline_rounded,
+      icon: LucideIcons.trash2,
       iconColor: palette.danger,
       onAction: () => _notesController.restoreFromTrash(_noteId),
     );
@@ -561,7 +562,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
             tooltip: l10n.noteEditorBackTooltip,
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: const Icon(LucideIcons.arrowLeft),
             onPressed: _saveAndClose,
           ),
           actions: [
@@ -569,7 +570,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               IconButton(
                 tooltip: l10n.notesCopyText,
                 icon: Icon(
-                  Icons.copy_rounded,
+                  LucideIcons.copy,
                   size: 20,
                   color: palette.textSecondary,
                 ),
@@ -578,7 +579,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               IconButton(
                 tooltip: _isLocked ? l10n.notesUnlockNote : l10n.notesLockNote,
                 icon: Icon(
-                  _isLocked ? Icons.lock_rounded : Icons.lock_open_outlined,
+                  _isLocked ? LucideIcons.lock : LucideIcons.lockOpen,
                   color: _isLocked ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () async {
@@ -600,8 +601,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 tooltip: _isPinned ? l10n.notesUnpin : l10n.noteEditorPinTooltip,
                 icon: Icon(
                   _isPinned
-                      ? Icons.push_pin_rounded
-                      : Icons.push_pin_outlined,
+                      ? LucideIcons.pin
+                      : LucideIcons.pin,
                   color: _isPinned ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () {
@@ -618,8 +619,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     _isArchived ? l10n.notesUnarchive : l10n.notesArchive,
                 icon: Icon(
                   _isArchived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
+                      ? LucideIcons.archiveRestore
+                      : LucideIcons.archive,
                   color: _isArchived ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () {
@@ -634,7 +635,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               PopupMenuButton<_EditorMenuAction>(
                 tooltip: l10n.noteEditorMoreTooltip,
                 icon: Icon(
-                  Icons.more_horiz_rounded,
+                  LucideIcons.ellipsis,
                   color: palette.textSecondary,
                 ),
                 onSelected: (action) {
@@ -662,7 +663,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.copy_rounded, size: 19),
+                      leading: const Icon(LucideIcons.copy, size: 19),
                       title: Text(l10n.notesCopyText),
                     ),
                   ),
@@ -671,7 +672,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.control_point_duplicate_rounded, size: 19),
+                      leading: const Icon(LucideIcons.copyPlus, size: 19),
                       title: Text(l10n.notesDuplicate),
                     ),
                   ),
@@ -680,7 +681,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.add_task_rounded, size: 19),
+                      leading: const Icon(LucideIcons.listPlus, size: 19),
                       title: Text(l10n.noteEditorSendToTodo),
                     ),
                   ),
@@ -689,7 +690,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.description_outlined, size: 19),
+                      leading: const Icon(LucideIcons.fileText, size: 19),
                       title: Text(l10n.notesExportGoogleDocs),
                     ),
                   ),
@@ -699,7 +700,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.delete_outline_rounded, size: 19),
+                      leading: const Icon(LucideIcons.trash2, size: 19),
                       title: Text(l10n.notesMoveToTrash),
                     ),
                   ),
@@ -708,13 +709,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             ] else ...[
               TextButton.icon(
                 onPressed: _restoreFromTrash,
-                icon: const Icon(Icons.restore_from_trash_rounded, size: 18),
+                icon: const Icon(LucideIcons.archiveRestore, size: 18),
                 label: Text(l10n.notesRestore),
               ),
               IconButton(
                 tooltip: l10n.notesDeleteForever,
                 icon: Icon(
-                  Icons.delete_forever_outlined,
+                  LucideIcons.trash2,
                   color: palette.danger,
                 ),
                 onPressed: _deletePermanently,
@@ -812,7 +813,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 4),
                                       child: Icon(
-                                        Icons.close_rounded,
+                                        LucideIcons.x,
                                         size: 14,
                                         color: palette.textMuted,
                                       ),
@@ -972,7 +973,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         child: Row(
                           children: [
                             Icon(
-                              Icons.add_rounded,
+                              LucideIcons.plus,
                               size: 20,
                               color: palette.textMuted,
                             ),
@@ -1110,7 +1111,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       IconButton(
                         tooltip: l10n.noteEditorChecklistHint,
                         icon: Icon(
-                          Icons.check_box_outlined,
+                          LucideIcons.squareCheck,
                           size: 20,
                           color: palette.textSecondary,
                         ),
@@ -1124,7 +1125,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       IconButton(
                         tooltip: l10n.noteEditorAddTagTitle,
                         icon: Icon(
-                          Icons.label_outline_rounded,
+                          LucideIcons.tag,
                           size: 20,
                           color: palette.textSecondary,
                         ),
@@ -1133,7 +1134,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       IconButton(
                         tooltip: l10n.noteEditorLinkTooltip,
                         icon: Icon(
-                          Icons.link_rounded,
+                          LucideIcons.link,
                           size: 20,
                           color: palette.textSecondary,
                         ),
@@ -1153,7 +1154,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       IconButton(
                         tooltip: l10n.noteEditorColorTooltip,
                         icon: Icon(
-                          Icons.palette_outlined,
+                          LucideIcons.palette,
                           size: 20,
                           color: _showColorBar
                               ? palette.accent
@@ -1267,7 +1268,7 @@ class _EditableChecklistRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: Icon(
-                  Icons.drag_indicator_rounded,
+                  LucideIcons.gripVertical,
                   size: 18,
                   color: palette.textMuted,
                 ),
@@ -1280,8 +1281,8 @@ class _EditableChecklistRow extends StatelessWidget {
               padding: const EdgeInsets.all(4),
               child: Icon(
                 item.isDone
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
+                    ? LucideIcons.circleCheck
+                    : LucideIcons.circle,
                 size: 20,
                 color: item.isDone ? palette.accent : palette.textMuted,
               ),
@@ -1317,7 +1318,7 @@ class _EditableChecklistRow extends StatelessWidget {
             IconButton(
               tooltip: AppLocalizations.of(context).noteEditorRemoveItemTooltip,
               icon: Icon(
-                Icons.close_rounded,
+                LucideIcons.x,
                 size: 17,
                 color: palette.textMuted,
               ),
@@ -1364,7 +1365,7 @@ class _ColorSwatchButton extends StatelessWidget {
           ),
           child: selected
               ? Icon(
-                  Icons.check_rounded,
+                  LucideIcons.check,
                   size: 15,
                   color: palette.isDark ? Colors.white : palette.textPrimary,
                 )

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -327,7 +328,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                             child: GameStatPill(
                               label: l10n.breakGameScore,
                               value: _score.toString(),
-                              icon: Icons.grid_view_rounded,
+                              icon: LucideIcons.layoutGrid,
                               accentColor: palette.accent,
                             ),
                           ),
@@ -336,7 +337,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                             child: GameStatPill(
                               label: l10n.breakGameBest,
                               value: _bestScore.toString(),
-                              icon: Icons.emoji_events_rounded,
+                              icon: LucideIcons.trophy,
                               accentColor: const Color(0xFFEAB308),
                             ),
                           ),
@@ -350,13 +351,13 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                         children: [
                           FilledButton.tonalIcon(
                             onPressed: _previousBoard != null ? _undo : null,
-                            icon: const Icon(Icons.undo_rounded, size: 18),
+                            icon: const Icon(LucideIcons.undo2, size: 18),
                             label: Text(l10n.breakGameUndo),
                           ),
                           const SizedBox(width: 8),
                           FilledButton.tonalIcon(
                             onPressed: () => _startNewGame(),
-                            icon: const Icon(Icons.replay_rounded, size: 18),
+                            icon: const Icon(LucideIcons.rotateCcw, size: 18),
                             label: Text(l10n.breakGameNewGame),
                           ),
                         ],

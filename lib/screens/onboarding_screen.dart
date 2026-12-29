@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
@@ -46,25 +47,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   List<_OnboardingSlideData> _buildSlides(AppLocalizations l10n) => [
     _OnboardingSlideData(
-      icon: Icons.check_circle_outline_rounded,
+      icon: LucideIcons.circleCheck,
       accentHex: 0xFF6366F1,
       title: l10n.onboardingSlide1Title,
       description: l10n.onboardingSlide1Desc,
     ),
     _OnboardingSlideData(
-      icon: Icons.calendar_month_outlined,
+      icon: LucideIcons.calendar,
       accentHex: 0xFF0EA5E9,
       title: l10n.onboardingSlide2NewTitle,
       description: l10n.onboardingSlide2NewDesc,
     ),
     _OnboardingSlideData(
-      icon: Icons.sticky_note_2_outlined,
+      icon: LucideIcons.stickyNote,
       accentHex: 0xFF10B981,
       title: l10n.onboardingSlide3NewTitle,
       description: l10n.onboardingSlide3NewDesc,
     ),
     _OnboardingSlideData(
-      icon: Icons.shield_outlined,
+      icon: LucideIcons.shield,
       accentHex: 0xFFF97316,
       title: l10n.onboardingSlide4Title,
       description: l10n.onboardingSlide4Desc,

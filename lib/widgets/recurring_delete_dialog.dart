@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
@@ -65,7 +66,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               ),
               const SizedBox(height: 14),
               _DeleteOptionTile(
-                icon: Icons.today_rounded,
+                icon: LucideIcons.calendar,
                 title: l10n.recurringDeleteOnlyThis,
                 subtitle: l10n.recurringDeleteOnlyThisSubtitle(dateLabel),
                 color: palette.textPrimary,
@@ -73,7 +74,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               ),
               Divider(height: 1, color: palette.hairline),
               _DeleteOptionTile(
-                icon: Icons.fast_forward_rounded,
+                icon: LucideIcons.fastForward,
                 title: l10n.recurringDeleteThisAndFollowing,
                 subtitle: l10n.recurringDeleteThisAndFollowingSubtitle(dateLabel),
                 color: palette.textPrimary,
@@ -82,7 +83,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               ),
               Divider(height: 1, color: palette.hairline),
               _DeleteOptionTile(
-                icon: Icons.delete_forever_rounded,
+                icon: LucideIcons.trash2,
                 title: l10n.recurringDeleteAll,
                 subtitle: l10n.recurringDeleteAllSubtitle,
                 color: palette.danger,

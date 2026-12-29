@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../models/habit_model.dart';
@@ -240,7 +241,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           if (_query.isNotEmpty)
             IconButton(
               tooltip: l10n.searchClearTooltip,
-              icon: const Icon(Icons.close_rounded, size: 20),
+              icon: const Icon(LucideIcons.x, size: 20),
               onPressed: () {
                 _searchController.clear();
                 setState(() => _query = '');
@@ -259,7 +260,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 _FilterPill(
                   label: l10n.searchFilterToday,
                   count: todayTasks.length,
-                  icon: Icons.today_rounded,
+                  icon: LucideIcons.calendar,
                   selected: _filter == SmartViewFilter.today,
                   onTap: () => setState(() => _filter = SmartViewFilter.today),
                 ),
@@ -267,7 +268,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 _FilterPill(
                   label: l10n.searchFilterStarred,
                   count: starredTasks.length,
-                  icon: Icons.star_rounded,
+                  icon: LucideIcons.star,
                   selected: _filter == SmartViewFilter.starred,
                   onTap: () =>
                       setState(() => _filter = SmartViewFilter.starred),
@@ -276,7 +277,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 _FilterPill(
                   label: l10n.searchFilterAll,
                   count: pendingTasks.length,
-                  icon: Icons.inbox_rounded,
+                  icon: LucideIcons.inbox,
                   selected: _filter == SmartViewFilter.all,
                   onTap: () => setState(() => _filter = SmartViewFilter.all),
                 ),
@@ -284,7 +285,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 _FilterPill(
                   label: l10n.searchFilterNotes,
                   count: activeNotes.length,
-                  icon: Icons.sticky_note_2_outlined,
+                  icon: LucideIcons.stickyNote,
                   selected: _filter == SmartViewFilter.notes,
                   onTap: () => setState(() => _filter = SmartViewFilter.notes),
                 ),
@@ -292,7 +293,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 _FilterPill(
                   label: l10n.searchFilterHabits,
                   count: habitsController.activeHabits.length,
-                  icon: Icons.repeat_rounded,
+                  icon: LucideIcons.repeat,
                   selected: _filter == SmartViewFilter.habits,
                   onTap: () => setState(() => _filter = SmartViewFilter.habits),
                 ),
@@ -429,7 +430,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                       )
                                     : null,
                                 trailing: const Icon(
-                                  Icons.chevron_right_rounded,
+                                  LucideIcons.chevronRight,
                                   size: 18,
                                 ),
                                 onTap: () => HabitDetailScreen.open(
@@ -556,7 +557,7 @@ class _CompactNoteRow extends StatelessWidget {
         dense: true,
         onTap: onTap,
         leading: const Icon(
-          Icons.sticky_note_2_outlined,
+          LucideIcons.stickyNote,
           size: 19,
           color: Color(0xFF10B981),
         ),
@@ -602,7 +603,7 @@ class _CompactEventRow extends StatelessWidget {
         dense: true,
         onTap: onTap,
         leading: Icon(
-          Icons.event_outlined,
+          LucideIcons.calendar,
           size: 19,
           color: palette.accent,
         ),

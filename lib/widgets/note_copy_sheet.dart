@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../theme/app_theme.dart';
@@ -47,14 +48,14 @@ Future<void> copyNoteWithFormatPicker(
                 ),
               ),
               _CopyFormatOptionTile(
-                icon: Icons.code_rounded,
+                icon: LucideIcons.code,
                 title: l10n.notesCopyMarkdownTitle,
                 subtitle: l10n.notesCopyMarkdownSubtitle,
                 onTap: () => Navigator.of(ctx).pop(NoteCopyFormat.markdown),
               ),
               const SizedBox(height: 8),
               _CopyFormatOptionTile(
-                icon: Icons.text_fields_rounded,
+                icon: LucideIcons.type,
                 title: l10n.notesCopyPlainTextTitle,
                 subtitle: l10n.notesCopyPlainTextSubtitle,
                 onTap: () => Navigator.of(ctx).pop(NoteCopyFormat.plainText),
@@ -150,7 +151,7 @@ class _CopyFormatOptionTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 size: 18,
                 color: palette.textMuted,
               ),

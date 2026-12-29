@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/focus_controller.dart';
 import '../providers/habits_controller.dart';
@@ -530,10 +531,10 @@ class _BackupScreenState extends State<BackupScreen> {
                 ListTile(
                   leading: _BackupIconBadge(
                     icon: !tasks.isBackendAuthEnabled
-                        ? Icons.cloud_off_rounded
+                        ? LucideIcons.cloudOff
                         : _needsBackendLogin
-                            ? Icons.cloud_sync_outlined
-                            : Icons.cloud_done_outlined,
+                            ? LucideIcons.refreshCw
+                            : LucideIcons.cloudCheck,
                     color: _needsBackendLogin
                         ? palette.warning
                         : meta != null
@@ -561,7 +562,7 @@ class _BackupScreenState extends State<BackupScreen> {
                           ? IconButton(
                               tooltip: l10n.cloudBackupRefreshTooltip,
                               icon: Icon(
-                                Icons.refresh_rounded,
+                                LucideIcons.refreshCw,
                                 size: 19,
                                 color: palette.textSecondary,
                               ),
@@ -579,14 +580,14 @@ class _BackupScreenState extends State<BackupScreen> {
                         if (_needsBackendLogin || tasks.needsReauth)
                           FilledButton.icon(
                             onPressed: _cloudBusy ? null : _reloginBackend,
-                            icon: const Icon(Icons.login_rounded, size: 16),
+                            icon: const Icon(LucideIcons.logIn, size: 16),
                             label: Text(
                               l10n.backupSignInAgain,
                             ),
                           ),
                         FilledButton.tonalIcon(
                           onPressed: _cloudBusy ? null : _uploadCloud,
-                          icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                          icon: const Icon(LucideIcons.cloudUpload, size: 16),
                           label: Text(l10n.cloudBackupActionBackup),
                         ),
                         OutlinedButton.icon(
@@ -594,7 +595,7 @@ class _BackupScreenState extends State<BackupScreen> {
                               ? null
                               : _restoreCloud,
                           icon: const Icon(
-                            Icons.cloud_download_outlined,
+                            LucideIcons.cloudDownload,
                             size: 16,
                           ),
                           label: Text(l10n.cloudBackupActionRestore),
@@ -603,7 +604,7 @@ class _BackupScreenState extends State<BackupScreen> {
                           TextButton.icon(
                             onPressed: _cloudBusy ? null : _deleteCloud,
                             icon: Icon(
-                              Icons.delete_outline_rounded,
+                              LucideIcons.trash2,
                               size: 16,
                               color: palette.danger,
                             ),
@@ -636,7 +637,7 @@ class _BackupScreenState extends State<BackupScreen> {
                       ListTile(
                         dense: true,
                         leading: Icon(
-                          Icons.history_rounded,
+                          LucideIcons.history,
                           size: 18,
                           color: palette.textSecondary,
                         ),
@@ -682,7 +683,7 @@ class _BackupScreenState extends State<BackupScreen> {
               children: [
                 ListTile(
                   leading: _BackupIconBadge(
-                    icon: Icons.save_alt_rounded,
+                    icon: LucideIcons.download,
                     color: palette.accent,
                   ),
                   title: Text(
@@ -692,7 +693,7 @@ class _BackupScreenState extends State<BackupScreen> {
                     l10n.backupExportFileSubtitle,
                   ),
                   trailing: Icon(
-                    Icons.chevron_right_rounded,
+                    LucideIcons.chevronRight,
                     color: palette.textMuted,
                     size: 20,
                   ),
@@ -701,13 +702,13 @@ class _BackupScreenState extends State<BackupScreen> {
                 Divider(height: 1, color: palette.hairline, indent: 68),
                 ListTile(
                   leading: _BackupIconBadge(
-                    icon: Icons.copy_rounded,
+                    icon: LucideIcons.copy,
                     color: palette.textSecondary,
                   ),
                   title: Text(l10n.settingsExportBackupTitle),
                   subtitle: Text(l10n.settingsExportBackupSubtitle),
                   trailing: Icon(
-                    Icons.chevron_right_rounded,
+                    LucideIcons.chevronRight,
                     color: palette.textMuted,
                     size: 20,
                   ),
@@ -733,7 +734,7 @@ class _BackupScreenState extends State<BackupScreen> {
               children: [
                 ListTile(
                   leading: _BackupIconBadge(
-                    icon: Icons.file_open_outlined,
+                    icon: LucideIcons.folderOpen,
                     color: palette.accent,
                   ),
                   title: Text(
@@ -743,7 +744,7 @@ class _BackupScreenState extends State<BackupScreen> {
                     l10n.backupImportFileSubtitle,
                   ),
                   trailing: Icon(
-                    Icons.chevron_right_rounded,
+                    LucideIcons.chevronRight,
                     color: palette.textMuted,
                     size: 20,
                   ),
@@ -752,13 +753,13 @@ class _BackupScreenState extends State<BackupScreen> {
                 Divider(height: 1, color: palette.hairline, indent: 68),
                 ListTile(
                   leading: _BackupIconBadge(
-                    icon: Icons.paste_rounded,
+                    icon: LucideIcons.clipboardPaste,
                     color: palette.textSecondary,
                   ),
                   title: Text(l10n.settingsImportBackupTitle),
                   subtitle: Text(l10n.settingsImportBackupSubtitle),
                   trailing: Icon(
-                    Icons.chevron_right_rounded,
+                    LucideIcons.chevronRight,
                     color: palette.textMuted,
                     size: 20,
                   ),

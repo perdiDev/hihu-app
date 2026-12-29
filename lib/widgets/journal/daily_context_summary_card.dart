@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/focus_session_model.dart';
 import '../../models/note_model.dart';
 import '../../providers/focus_controller.dart';
@@ -91,7 +92,7 @@ class _DailyContextSummaryCardState extends State<DailyContextSummaryCard> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.insights_rounded,
+                    LucideIcons.lineChart,
                     size: 18,
                     color: palette.accent,
                   ),
@@ -127,8 +128,8 @@ class _DailyContextSummaryCardState extends State<DailyContextSummaryCard> {
                   const SizedBox(width: 4),
                   Icon(
                     _expanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
                     color: palette.textSecondary,
                   ),
                 ],
@@ -143,22 +144,22 @@ class _DailyContextSummaryCardState extends State<DailyContextSummaryCard> {
               runSpacing: 6,
               children: [
                 _StatPill(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: LucideIcons.circleCheck,
                   label: '${completedTasks.length} task',
                   color: palette.accent,
                 ),
                 _StatPill(
-                  icon: Icons.repeat_rounded,
+                  icon: LucideIcons.repeat,
                   label: '${completedHabits.length} habit',
                   color: const Color(0xFF10B981),
                 ),
                 _StatPill(
-                  icon: Icons.timer_outlined,
+                  icon: LucideIcons.timer,
                   label: '$focusMinutes mnt',
                   color: const Color(0xFF8B5CF6),
                 ),
                 _StatPill(
-                  icon: Icons.sticky_note_2_outlined,
+                  icon: LucideIcons.stickyNote,
                   label: '${notesEditedToday.length} note',
                   color: const Color(0xFFF59E0B),
                 ),

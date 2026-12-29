@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 
 /// Progress status for a task.
@@ -72,13 +73,13 @@ enum TaskStatus {
   IconData get icon {
     switch (this) {
       case TaskStatus.todo:
-        return Icons.radio_button_unchecked_rounded;
+        return LucideIcons.circle;
       case TaskStatus.inProgress:
-        return Icons.timelapse_rounded;
+        return LucideIcons.timer;
       case TaskStatus.blocked:
-        return Icons.pause_circle_outline_rounded;
+        return LucideIcons.circlePause;
       case TaskStatus.done:
-        return Icons.check_circle_rounded;
+        return LucideIcons.circleCheck;
     }
   }
 

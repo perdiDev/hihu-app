@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
@@ -177,7 +178,7 @@ class _KanbanColumn extends StatelessWidget {
                             status.localizedLabel(l10n),
                           ),
                           icon: Icon(
-                            Icons.add_rounded,
+                            LucideIcons.plus,
                             size: 18,
                             color: palette.textSecondary,
                           ),
@@ -199,7 +200,7 @@ class _KanbanColumn extends StatelessWidget {
                             children: [
                               Icon(
                                 isHovered
-                                    ? Icons.move_to_inbox_rounded
+                                    ? LucideIcons.inbox
                                     : status.icon,
                                 size: 22,
                                 color: isHovered
@@ -354,7 +355,7 @@ class _KanbanTaskCard extends StatelessWidget {
                       const Padding(
                         padding: EdgeInsets.only(top: 2, right: 5),
                         child: Icon(
-                          Icons.star_rounded,
+                          LucideIcons.star,
                           size: 13,
                           color: Color(0xFFF59E0B),
                         ),
@@ -383,7 +384,7 @@ class _KanbanTaskCard extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(2),
                         child: Icon(
-                          Icons.swap_horiz_rounded,
+                          LucideIcons.arrowLeftRight,
                           size: 16,
                           color: palette.textMuted,
                         ),
@@ -416,8 +417,8 @@ class _KanbanTaskCard extends StatelessWidget {
                           children: [
                             Icon(
                               task.hasDueTime && !isDone
-                                  ? Icons.alarm_rounded
-                                  : Icons.calendar_today_outlined,
+                                  ? LucideIcons.alarmClock
+                                  : LucideIcons.calendar,
                               size: 12,
                               color: isDone
                                   ? palette.textMuted
@@ -448,7 +449,7 @@ class _KanbanTaskCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.checklist_rounded,
+                              LucideIcons.listChecks,
                               size: 12,
                               color: palette.textMuted,
                             ),
@@ -467,7 +468,7 @@ class _KanbanTaskCard extends StatelessWidget {
                         ),
                       if (task.hasRepeat)
                         Icon(
-                          Icons.repeat_rounded,
+                          LucideIcons.repeat,
                           size: 12,
                           color: palette.textMuted,
                         ),

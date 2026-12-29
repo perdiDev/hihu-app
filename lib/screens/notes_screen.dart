@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../models/trash_item_model.dart';
@@ -186,7 +187,7 @@ class _NotesScreenState extends State<NotesScreen>
                               ),
                               child: note.color == c
                                   ? Icon(
-                                      Icons.check_rounded,
+                                      LucideIcons.check,
                                       size: 14,
                                       color: palette.isDark
                                           ? Colors.white
@@ -202,8 +203,8 @@ class _NotesScreenState extends State<NotesScreen>
                   Divider(height: 1, color: palette.hairline),
                   _SheetActionTile(
                     icon: note.isPinned
-                        ? Icons.push_pin_outlined
-                        : Icons.push_pin_rounded,
+                        ? LucideIcons.pin
+                        : LucideIcons.pin,
                     label: note.isPinned ? l10n.notesUnpin : l10n.notesPinToTop,
                     onTap: () {
                       Navigator.of(ctx).pop();
@@ -211,7 +212,7 @@ class _NotesScreenState extends State<NotesScreen>
                     },
                   ),
                   _SheetActionTile(
-                    icon: Icons.copy_rounded,
+                    icon: LucideIcons.copy,
                     label: l10n.notesCopyText,
                     onTap: () {
                       Navigator.of(ctx).pop();
@@ -219,7 +220,7 @@ class _NotesScreenState extends State<NotesScreen>
                     },
                   ),
                   _SheetActionTile(
-                    icon: Icons.description_outlined,
+                    icon: LucideIcons.fileText,
                     label: l10n.notesExportGoogleDocs,
                     onTap: () async {
                       Navigator.of(ctx).pop();
@@ -261,7 +262,7 @@ class _NotesScreenState extends State<NotesScreen>
                     },
                   ),
                   _SheetActionTile(
-                    icon: Icons.control_point_duplicate_rounded,
+                    icon: LucideIcons.copyPlus,
                     label: l10n.notesDuplicate,
                     onTap: () {
                       Navigator.of(ctx).pop();
@@ -270,8 +271,8 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: note.isLocked
-                        ? Icons.lock_open_rounded
-                        : Icons.lock_outline_rounded,
+                        ? LucideIcons.lockOpen
+                        : LucideIcons.lock,
                     label: note.isLocked
                         ? l10n.notesUnlockNote
                         : l10n.notesLockNote,
@@ -294,8 +295,8 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: note.isArchived
-                        ? Icons.unarchive_outlined
-                        : Icons.archive_outlined,
+                        ? LucideIcons.archiveRestore
+                        : LucideIcons.archive,
                     label: note.isArchived
                         ? l10n.notesUnarchive
                         : l10n.notesArchive,
@@ -309,15 +310,15 @@ class _NotesScreenState extends State<NotesScreen>
                             archiving ? l10n.notesArchived : l10n.notesRestored,
                         actionLabel: l10n.commonUndo,
                         icon: archiving
-                            ? Icons.archive_outlined
-                            : Icons.unarchive_outlined,
+                            ? LucideIcons.archive
+                            : LucideIcons.archiveRestore,
                         iconColor: palette.accent,
                         onAction: () => controller.toggleArchive(note.id),
                       );
                     },
                   ),
                   _SheetActionTile(
-                    icon: Icons.delete_outline_rounded,
+                    icon: LucideIcons.trash2,
                     label: l10n.notesMoveToTrash,
                     color: palette.danger,
                     onTap: () {
@@ -327,7 +328,7 @@ class _NotesScreenState extends State<NotesScreen>
                         context,
                         message: l10n.notesMovedToTrash,
                         actionLabel: l10n.commonUndo,
-                        icon: Icons.delete_outline_rounded,
+                        icon: LucideIcons.trash2,
                         iconColor: palette.danger,
                         onAction: () => controller.restoreFromTrash(note.id),
                       );
@@ -335,7 +336,7 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                 ] else ...[
                   _SheetActionTile(
-                    icon: Icons.restore_from_trash_rounded,
+                    icon: LucideIcons.archiveRestore,
                     label: l10n.notesRestore,
                     onTap: () {
                       Navigator.of(ctx).pop();
@@ -343,7 +344,7 @@ class _NotesScreenState extends State<NotesScreen>
                     },
                   ),
                   _SheetActionTile(
-                    icon: Icons.delete_forever_outlined,
+                    icon: LucideIcons.trash2,
                     label: l10n.notesDeleteForever,
                     color: palette.danger,
                     onTap: () async {
@@ -381,7 +382,7 @@ class _NotesScreenState extends State<NotesScreen>
                 ),
               ),
               _SheetActionTile(
-                icon: Icons.notes_rounded,
+                icon: LucideIcons.alignLeft,
                 label: l10n.notesNewTextNote,
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -389,7 +390,7 @@ class _NotesScreenState extends State<NotesScreen>
                 },
               ),
               _SheetActionTile(
-                icon: Icons.check_box_outlined,
+                icon: LucideIcons.squareCheck,
                 label: l10n.notesNewChecklist,
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -472,9 +473,15 @@ class _NotesScreenState extends State<NotesScreen>
               )
             : Row(
                 children: [
-                  Text(l10n.navNotes),
+                  Flexible(
+                    child: Text(
+                      l10n.navNotes,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   if (controller.activeCount > 0) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
                       '${controller.activeCount}',
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -491,7 +498,7 @@ class _NotesScreenState extends State<NotesScreen>
             IconButton(
               tooltip: l10n.notesLockTooltip,
               icon: Icon(
-                Icons.lock_outline_rounded,
+                LucideIcons.lock,
                 color: palette.textSecondary,
                 size: 20,
               ),
@@ -503,8 +510,8 @@ class _NotesScreenState extends State<NotesScreen>
                 : 'Filter kalender mingguan',
             icon: Icon(
               _showWeekCalendarFilter
-                  ? Icons.calendar_today_rounded
-                  : Icons.calendar_today_outlined,
+                  ? LucideIcons.calendar
+                  : LucideIcons.calendar,
               color: _showWeekCalendarFilter || _selectedDateFilter != null
                   ? palette.accent
                   : palette.textSecondary,
@@ -524,7 +531,7 @@ class _NotesScreenState extends State<NotesScreen>
                 ? l10n.homeCloseSearchTooltip
                 : l10n.notesSearchTooltip,
             icon: Icon(
-              _searching ? Icons.close_rounded : Icons.search_rounded,
+              _searching ? LucideIcons.x : LucideIcons.search,
               color: palette.textSecondary,
             ),
             onPressed: () => _toggleSearch(controller),
@@ -535,8 +542,8 @@ class _NotesScreenState extends State<NotesScreen>
                 : l10n.notesGridViewTooltip,
             icon: Icon(
               controller.isGridView
-                  ? Icons.view_agenda_outlined
-                  : Icons.grid_view_outlined,
+                  ? LucideIcons.rows3
+                  : LucideIcons.layoutGrid,
               color: palette.textSecondary,
               size: 21,
             ),
@@ -544,7 +551,7 @@ class _NotesScreenState extends State<NotesScreen>
           ),
           PopupMenuButton<NoteSortOrder>(
             tooltip: l10n.notesSortTooltip,
-            icon: Icon(Icons.sort_rounded, color: palette.textSecondary),
+            icon: Icon(LucideIcons.arrowUpDown, color: palette.textSecondary),
             initialValue: controller.sortOrder,
             onSelected: controller.setSortOrder,
             itemBuilder: (_) => [
@@ -557,7 +564,7 @@ class _NotesScreenState extends State<NotesScreen>
                         width: 22,
                         child: order == controller.sortOrder
                             ? Icon(
-                                Icons.check_rounded,
+                                LucideIcons.check,
                                 size: 17,
                                 color: palette.accent,
                               )
@@ -603,7 +610,7 @@ class _NotesScreenState extends State<NotesScreen>
                       child: TextButton.icon(
                         onPressed: () =>
                             setState(() => _selectedDateFilter = null),
-                        icon: const Icon(Icons.close_rounded, size: 15),
+                        icon: const Icon(LucideIcons.x, size: 15),
                         label: const Text(
                           'Semua tanggal',
                           style: TextStyle(fontSize: 12),
@@ -665,7 +672,7 @@ class _NotesScreenState extends State<NotesScreen>
                   TextButton.icon(
                     onPressed: () => JournalTemplatesScreen.open(context),
                     icon: const Icon(
-                      Icons.dashboard_customize_outlined,
+                      LucideIcons.layoutTemplate,
                       size: 16,
                     ),
                     label: const Text('Template'),
@@ -764,7 +771,7 @@ class _NotesScreenState extends State<NotesScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.menu_book_outlined,
+                                LucideIcons.bookOpen,
                                 size: 42,
                                 color: palette.textMuted,
                               ),
@@ -824,7 +831,7 @@ class _NotesScreenState extends State<NotesScreen>
                               border: Border.all(color: palette.hairline),
                             ),
                             child: Icon(
-                              Icons.lock_outline_rounded,
+                              LucideIcons.lock,
                               size: 26,
                               color: palette.textSecondary,
                             ),
@@ -849,8 +856,8 @@ class _NotesScreenState extends State<NotesScreen>
                             onPressed: _promptUnlock,
                             icon: Icon(
                               _biometricEnabled
-                                  ? Icons.fingerprint_rounded
-                                  : Icons.lock_open_rounded,
+                                  ? LucideIcons.fingerprint
+                                  : LucideIcons.lockOpen,
                               size: 18,
                             ),
                             label: Text(
@@ -929,7 +936,7 @@ class _NotesScreenState extends State<NotesScreen>
                   initialDate: _selectedDateFilter,
                 );
               },
-              icon: const Icon(Icons.edit_rounded, size: 20),
+              icon: const Icon(LucideIcons.pencil, size: 20),
               label: const Text('Tulis Journal'),
             )
           : (controller.viewFilter == NoteViewFilter.trashed ||
@@ -941,7 +948,7 @@ class _NotesScreenState extends State<NotesScreen>
                     heroTag: 'notes_fab',
                     tooltip: l10n.notesFabTooltip,
                     onPressed: () => NoteEditorScreen.open(context),
-                    child: const Icon(Icons.add_rounded, size: 26),
+                    child: const Icon(LucideIcons.plus, size: 26),
                   ),
                 ),
     );
@@ -1245,38 +1252,38 @@ class _EmptyNotesState extends StatelessWidget {
 
     final (IconData icon, String title, String subtitle) = hasFilters
         ? (
-            Icons.search_off_rounded,
+            LucideIcons.searchX,
             l10n.notesEmptyMatchTitle,
             l10n.notesEmptyMatchSubtitle,
           )
         : switch (filter) {
             NoteViewFilter.all => (
-                Icons.sticky_note_2_outlined,
+                LucideIcons.stickyNote,
                 l10n.notesEmptyAllTitle,
                 l10n.notesEmptyAllSubtitle,
               ),
             NoteViewFilter.pinned => (
-                Icons.push_pin_outlined,
+                LucideIcons.pin,
                 l10n.notesEmptyPinnedTitle,
                 l10n.notesEmptyPinnedSubtitle,
               ),
             NoteViewFilter.checklist => (
-                Icons.check_box_outlined,
+                LucideIcons.squareCheck,
                 l10n.notesEmptyChecklistTitle,
                 l10n.notesEmptyChecklistSubtitle,
               ),
             NoteViewFilter.archived => (
-                Icons.archive_outlined,
+                LucideIcons.archive,
                 l10n.notesEmptyArchiveTitle,
                 l10n.notesEmptyArchiveSubtitle,
               ),
             NoteViewFilter.locked => (
-                Icons.lock_outline_rounded,
+                LucideIcons.lock,
                 l10n.notesLockedTitle,
                 l10n.notesLockedSubtitle,
               ),
             NoteViewFilter.trashed => (
-                Icons.delete_outline_rounded,
+                LucideIcons.trash2,
                 l10n.notesEmptyTrashStateTitle,
                 l10n.notesEmptyTrashStateSubtitle,
               ),
@@ -1324,7 +1331,7 @@ class _EmptyNotesState extends StatelessWidget {
             else if (filter == NoteViewFilter.all)
               FilledButton.icon(
                 onPressed: onCreateNote,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text(l10n.notesCreateNote),
               ),
           ],

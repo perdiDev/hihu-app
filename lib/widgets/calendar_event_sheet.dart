@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../theme/app_theme.dart';
@@ -265,7 +266,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
                   IconButton(
                     tooltip: l10n.calendarEventDeleteTooltip,
                     icon: Icon(
-                      Icons.delete_outline_rounded,
+                      LucideIcons.trash2,
                       size: 20,
                       color: palette.danger,
                     ),
@@ -302,7 +303,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.schedule_rounded,
+                          LucideIcons.clock,
                           size: 18,
                           color: palette.textSecondary,
                         ),
@@ -375,7 +376,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 hintText: l10n.calendarEventLocationHint,
-                prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
+                prefixIcon: const Icon(LucideIcons.mapPin, size: 18),
               ),
               textInputAction: TextInputAction.next,
             ),

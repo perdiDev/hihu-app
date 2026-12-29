@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/calendar_event_model.dart';
 import '../../models/nav_tab.dart';
@@ -104,7 +105,7 @@ class DashboardEventsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DashboardSectionHeader(
-          icon: Icons.calendar_today_rounded,
+          icon: LucideIcons.calendar,
           title: l10n.navCalendar,
           badgeText: events.isNotEmpty ? '${events.length}' : null,
           onAdd: cal.needsPermission ? null : () => _createEvent(context, cal),
@@ -118,14 +119,14 @@ class DashboardEventsSection extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: cal.needsPermission
               ? DashboardEmptyState(
-                  icon: Icons.event_outlined,
+                  icon: LucideIcons.calendar,
                   message: l10n.calendarConnectTitle,
                   actionLabel: l10n.dashboardConnectCalendar,
                   onAction: cal.isLoading ? null : cal.grantCalendarAccess,
                 )
               : shown.isEmpty
                   ? DashboardEmptyState(
-                      icon: Icons.event_available_outlined,
+                      icon: LucideIcons.calendarCheck,
                       message: l10n.dashboardNoEvents,
                     )
                   : Column(
@@ -224,7 +225,7 @@ class _CompactEventRow extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.place_outlined,
+                          LucideIcons.mapPin,
                           size: 12,
                           color: palette.textMuted,
                         ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
@@ -194,10 +195,10 @@ class ThemeMiniAppPreview extends StatelessWidget {
 
     Widget miniNavBar() {
       final items = <IconData>[
-        Icons.check_circle_rounded,
-        Icons.calendar_today_outlined,
-        Icons.widgets_outlined,
-        Icons.settings_outlined,
+        LucideIcons.circleCheck,
+        LucideIcons.calendar,
+        LucideIcons.layoutGrid,
+        LucideIcons.settings,
       ];
       final row = Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -499,7 +500,7 @@ class ThemeMiniAppPreview extends StatelessWidget {
         height: btnSize,
         decoration: deco,
         child: Icon(
-          isPixel ? Icons.add_sharp : Icons.add_rounded,
+          isPixel ? LucideIcons.plus : LucideIcons.plus,
           size: compact ? 10 : 15,
           color: palette.onAccent,
         ),

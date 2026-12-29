@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/notification_sound_model.dart';
 import '../providers/notification_sounds_controller.dart';
@@ -59,11 +60,11 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
   IconData _categoryIcon(NotificationSoundCategory cat) {
     switch (cat) {
       case NotificationSoundCategory.todo:
-        return Icons.check_circle_outline_rounded;
+        return LucideIcons.circleCheck;
       case NotificationSoundCategory.habit:
-        return Icons.repeat_rounded;
+        return LucideIcons.repeat;
       case NotificationSoundCategory.journal:
-        return Icons.menu_book_outlined;
+        return LucideIcons.bookOpen;
     }
   }
 
@@ -279,7 +280,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                     leading: Icon(_categoryIcon(cat), color: palette.accent),
                     title: Text(_categoryTitle(l10n, cat)),
                     trailing: controller.soundIdFor(cat) == sound.id
-                        ? Icon(Icons.check_rounded, color: palette.accent)
+                        ? Icon(LucideIcons.check, color: palette.accent)
                         : null,
                     onTap: () async {
                       await controller.setCategorySound(cat, sound.id);
@@ -343,7 +344,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
         actions: [
           IconButton(
             tooltip: l10n.soundResetAction,
-            icon: const Icon(Icons.restart_alt_rounded),
+            icon: const Icon(LucideIcons.rotateCcw),
             onPressed: () => _confirmResetDefaults(context, controller),
           ),
         ],
@@ -422,7 +423,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                               IconButton(
                                 tooltip: l10n.soundTestTooltip,
                                 icon: Icon(
-                                  Icons.notifications_active_outlined,
+                                  LucideIcons.bellRing,
                                   size: 19,
                                   color: palette.accent,
                                 ),
@@ -446,7 +447,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                                 },
                               ),
                               Icon(
-                                Icons.chevron_right_rounded,
+                                LucideIcons.chevronRight,
                                 size: 20,
                                 color: palette.textMuted,
                               ),
@@ -536,7 +537,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                           ),
                           const SizedBox(width: 4),
                           Icon(
-                            Icons.chevron_right_rounded,
+                            LucideIcons.chevronRight,
                             size: 18,
                             color: palette.textMuted,
                           ),
@@ -571,7 +572,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.upload_file_rounded, size: 18),
+                    : const Icon(LucideIcons.upload, size: 18),
                 label: Text(l10n.soundImportAction),
               ),
             ],
@@ -583,7 +584,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.library_music_outlined,
+                    LucideIcons.music,
                     size: 20,
                     color: palette.textMuted,
                   ),
@@ -626,7 +627,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                       ),
                       trailingMenu: PopupMenuButton<String>(
                         icon: Icon(
-                          Icons.more_vert_rounded,
+                          LucideIcons.ellipsisVertical,
                           size: 19,
                           color: palette.textMuted,
                         ),
@@ -772,8 +773,8 @@ class _SoundLibraryRow extends StatelessWidget {
               onPressed: onPreview,
               icon: Icon(
                 isPlaying
-                    ? Icons.stop_circle_rounded
-                    : Icons.play_circle_outline_rounded,
+                    ? LucideIcons.circleStop
+                    : LucideIcons.circlePlay,
                 size: 24,
                 color: isPlaying ? palette.accent : palette.textSecondary,
               ),
@@ -861,7 +862,7 @@ class _SoundLibraryRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Icon(
-                  Icons.tune_rounded,
+                  LucideIcons.slidersHorizontal,
                   size: 16,
                   color: palette.textMuted,
                 ),
@@ -916,7 +917,7 @@ class _SoundPickerSheet extends StatelessWidget {
                   ),
                   TextButton.icon(
                     onPressed: onImport,
-                    icon: const Icon(Icons.upload_file_rounded, size: 17),
+                    icon: const Icon(LucideIcons.upload, size: 17),
                     label: Text(l10n.soundImportAction),
                   ),
                 ],
@@ -949,8 +950,8 @@ class _SoundPickerSheet extends StatelessWidget {
                       onPressed: () => controller.togglePreview(item.id),
                       icon: Icon(
                         isPlaying
-                            ? Icons.stop_circle_rounded
-                            : Icons.play_circle_outline_rounded,
+                            ? LucideIcons.circleStop
+                            : LucideIcons.circlePlay,
                         color: isPlaying
                             ? palette.accent
                             : palette.textSecondary,
@@ -966,7 +967,7 @@ class _SoundPickerSheet extends StatelessWidget {
                     ),
                     subtitle: subtitle.isNotEmpty ? Text(subtitle) : null,
                     trailing: isSelected
-                        ? Icon(Icons.check_rounded, color: palette.accent)
+                        ? Icon(LucideIcons.check, color: palette.accent)
                         : null,
                     onTap: () async {
                       await controller.setCategorySound(category, item.id);

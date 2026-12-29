@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
 import '../theme/app_theme.dart';
@@ -58,7 +59,7 @@ class HabitMilestoneDialog extends StatelessWidget {
                 ),
               ),
               child: Icon(
-                Icons.local_fire_department_rounded,
+                LucideIcons.flame,
                 size: 38,
                 color: color,
               ),

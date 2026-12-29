@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/habit_model.dart';
 import '../../models/nav_tab.dart';
@@ -59,7 +60,7 @@ class DashboardHabitsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DashboardSectionHeader(
-          icon: Icons.repeat_rounded,
+          icon: LucideIcons.repeat,
           title: l10n.navHabits,
           badgeText:
               scheduled.isNotEmpty ? '$doneCount/${scheduled.length}' : null,
@@ -75,7 +76,7 @@ class DashboardHabitsSection extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: scheduled.isEmpty
               ? DashboardEmptyState(
-                  icon: Icons.repeat_rounded,
+                  icon: LucideIcons.repeat,
                   message: l10n.dashboardNoHabits,
                   actionLabel: l10n.dashboardAddHabit,
                   onAction: () => _createHabit(context, habits),
@@ -168,7 +169,7 @@ class _CompactHabitRow extends StatelessWidget {
                       children: [
                         if (streak > 0) ...[
                           Icon(
-                            Icons.local_fire_department_rounded,
+                            LucideIcons.flame,
                             size: 12.5,
                             color: habitColor,
                           ),
@@ -235,7 +236,7 @@ class _CompactHabitRow extends StatelessWidget {
               alignment: Alignment.center,
               child: isDone
                   ? const Icon(
-                      Icons.check_rounded,
+                      LucideIcons.check,
                       size: 16,
                       color: Colors.white,
                     )
@@ -252,7 +253,7 @@ class _CompactHabitRow extends StatelessWidget {
                           ),
                         )
                       : Icon(
-                          Icons.add_rounded,
+                          LucideIcons.plus,
                           size: 16,
                           color: palette.textSecondary,
                         ),

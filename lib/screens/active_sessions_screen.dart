@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -61,11 +62,11 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   IconData _deviceIcon(String clientType) {
     return switch (clientType) {
-      'android' => Icons.phone_android_rounded,
-      'ios' => Icons.phone_iphone_rounded,
-      'cli' => Icons.terminal_rounded,
-      'web' => Icons.language_rounded,
-      _ => Icons.devices_other_rounded,
+      'android' => LucideIcons.smartphone,
+      'ios' => LucideIcons.smartphone,
+      'cli' => LucideIcons.terminal,
+      'web' => LucideIcons.globe,
+      _ => LucideIcons.monitorSmartphone,
     };
   }
 
@@ -141,7 +142,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
           IconButton(
             tooltip: l10n.commonRefresh,
             onPressed: _isLoading || _isMutating ? null : _loadSessions,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.refreshCw),
           ),
         ],
       ),
@@ -166,7 +167,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.cloud_off_rounded,
+                LucideIcons.cloudOff,
                 size: 40,
                 color: palette.textMuted,
               ),
@@ -181,7 +182,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _loadSessions,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text(l10n.commonRetry),
               ),
             ],
@@ -240,7 +241,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
               shape: shape.outlinedBorder(shape.buttonRadius.clamp(2, 24)),
             ),
             onPressed: _isMutating ? null : _signOutAllDevices,
-            icon: const Icon(Icons.devices_rounded, size: 18),
+            icon: const Icon(LucideIcons.monitorSmartphone, size: 18),
             label: Text(l10n.sessionsSignOutAllButton),
           ),
         ),

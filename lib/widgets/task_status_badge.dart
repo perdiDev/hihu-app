@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/task_status.dart';
 import '../theme/app_theme.dart';
@@ -160,7 +161,7 @@ Future<TaskStatus?> showTaskStatusPickerSheet(
                             ),
                             if (status == currentStatus)
                               Icon(
-                                Icons.check_rounded,
+                                LucideIcons.check,
                                 size: 18,
                                 color: status.color,
                               ),

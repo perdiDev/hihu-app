@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
@@ -256,7 +257,7 @@ class ThemeCustomizerScreen extends StatelessWidget {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: themeController.resetCustomColors,
-                      icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                      icon: const Icon(LucideIcons.rotateCcw, size: 18),
                       label: Text(l10n.themeCustomizerResetAll),
                     ),
                   ),
@@ -302,7 +303,7 @@ class _SwatchDot extends StatelessWidget {
         ),
         child: selected
             ? Icon(
-                Icons.check_rounded,
+                LucideIcons.check,
                 size: 16,
                 color: color.computeLuminance() > 0.56
                     ? const Color(0xFF151514)
@@ -333,7 +334,7 @@ class _CustomSwatchButton extends StatelessWidget {
           border: Border.all(color: palette.hairline, width: 1.2),
         ),
         child: Icon(
-          Icons.colorize_rounded,
+          LucideIcons.pipette,
           size: 16,
           color: palette.textSecondary,
         ),
@@ -459,7 +460,7 @@ class _ColorOverrideTile extends StatelessWidget {
               IconButton(
                 tooltip: AppLocalizations.of(context).themeCustomizerResetTooltip,
                 icon: Icon(
-                  Icons.undo_rounded,
+                  LucideIcons.undo2,
                   size: 18,
                   color: palette.textSecondary,
                 ),
@@ -467,7 +468,7 @@ class _ColorOverrideTile extends StatelessWidget {
               )
             else
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 size: 20,
                 color: palette.textMuted,
               ),

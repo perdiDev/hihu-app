@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -338,7 +339,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
                             child: GameStatPill(
                               label: l10n.breakGameScore,
                               value: _score.toString(),
-                              icon: Icons.bolt_rounded,
+                              icon: LucideIcons.zap,
                               accentColor: palette.accent,
                             ),
                           ),
@@ -347,7 +348,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
                             child: GameStatPill(
                               label: l10n.breakGameBest,
                               value: _bestScore.toString(),
-                              icon: Icons.emoji_events_rounded,
+                              icon: LucideIcons.trophy,
                               accentColor: const Color(0xFFEAB308),
                             ),
                           ),
@@ -366,8 +367,8 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
                                 padding: const EdgeInsets.only(right: 3),
                                 child: Icon(
                                   alive
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
+                                      ? LucideIcons.heart
+                                      : LucideIcons.heart,
                                   size: 20,
                                   color: alive
                                       ? const Color(0xFFEF4444)
@@ -618,7 +619,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
                                                       palette.onAccent,
                                                 ),
                                                 icon: const Icon(
-                                                  Icons.play_arrow_rounded,
+                                                  LucideIcons.play,
                                                 ),
                                                 label: Text(
                                                   l10n.breakGameStart,
@@ -679,7 +680,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
                                                       palette.onAccent,
                                                 ),
                                                 icon: const Icon(
-                                                  Icons.replay_rounded,
+                                                  LucideIcons.rotateCcw,
                                                 ),
                                                 label: Text(
                                                   l10n.breakGamePlayAgain,

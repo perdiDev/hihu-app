@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 
 /// Option model for [ModernDropdownField].
@@ -188,7 +189,7 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
                                 if (isSelected) ...[
                                   const SizedBox(width: 10),
                                   Icon(
-                                    Icons.check_rounded,
+                                    LucideIcons.check,
                                     size: 18,
                                     color: palette.accent,
                                   ),
@@ -292,7 +293,7 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
                   child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
+                    LucideIcons.chevronDown,
                     size: 20,
                     color: palette.textMuted,
                   ),

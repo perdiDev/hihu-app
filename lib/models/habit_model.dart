@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,15 +41,15 @@ enum HabitTimeOfDay {
   IconData get icon {
     switch (this) {
       case HabitTimeOfDay.morning:
-        return Icons.wb_sunny_outlined;
+        return LucideIcons.sun;
       case HabitTimeOfDay.afternoon:
-        return Icons.light_mode_outlined;
+        return LucideIcons.sun;
       case HabitTimeOfDay.evening:
-        return Icons.wb_twilight_rounded;
+        return LucideIcons.sunrise;
       case HabitTimeOfDay.night:
-        return Icons.bedtime_outlined;
+        return LucideIcons.moon;
       case HabitTimeOfDay.anytime:
-        return Icons.schedule_rounded;
+        return LucideIcons.clock;
     }
   }
 }
@@ -60,18 +61,54 @@ class HabitIcons {
   static const String defaultKey = 'check';
 
   static const Map<String, IconData> all = {
-    'check': Icons.check_circle_outline_rounded,
-    'water': Icons.water_drop_outlined,
-    'book': Icons.menu_book_rounded,
-    'run': Icons.directions_run_rounded,
-    'fitness': Icons.fitness_center_rounded,
-    'meditate': Icons.self_improvement_rounded,
-    'sleep': Icons.bedtime_outlined,
-    'code': Icons.code_rounded,
-    'heart': Icons.favorite_outline_rounded,
-    'music': Icons.music_note_rounded,
-    'sun': Icons.wb_sunny_outlined,
-    'leaf': Icons.eco_outlined,
+    'check': LucideIcons.circleCheck,
+    'water': LucideIcons.droplets,
+    'book': LucideIcons.bookOpen,
+    'run': LucideIcons.footprints,
+    'fitness': LucideIcons.dumbbell,
+    'meditate': LucideIcons.flower2,
+    'sleep': LucideIcons.moon,
+    'code': LucideIcons.code,
+    'heart': LucideIcons.heart,
+    'music': LucideIcons.music,
+    'sun': LucideIcons.sun,
+    'leaf': LucideIcons.leaf,
+    'flame': LucideIcons.flame,
+    'zap': LucideIcons.zap,
+    'star': LucideIcons.star,
+    'trophy': LucideIcons.trophy,
+    'target': LucideIcons.target,
+    'flag': LucideIcons.flag,
+    'sparkles': LucideIcons.sparkles,
+    'sunrise': LucideIcons.sunrise,
+    'sun_moon': LucideIcons.sunMoon,
+    'snowflake': LucideIcons.snowflake,
+    'briefcase': LucideIcons.briefcase,
+    'pencil': LucideIcons.pencil,
+    'note': LucideIcons.filePenLine,
+    'journal': LucideIcons.stickyNote,
+    'lightbulb': LucideIcons.lightbulb,
+    'terminal': LucideIcons.terminal,
+    'timer': LucideIcons.timer,
+    'alarm': LucideIcons.alarmClock,
+    'calendar': LucideIcons.calendarCheck,
+    'repeat': LucideIcons.repeat,
+    'list': LucideIcons.listChecks,
+    'trend': LucideIcons.trendingUp,
+    'chart': LucideIcons.barChart3,
+    'shield': LucideIcons.shieldCheck,
+    'badge': LucideIcons.badgeCheck,
+    'home': LucideIcons.house,
+    'globe': LucideIcons.globe,
+    'gamepad': LucideIcons.gamepad2,
+    'palette': LucideIcons.palette,
+    'ban': LucideIcons.ban,
+    'clock': LucideIcons.clock,
+    'bell': LucideIcons.bell,
+    'pin': LucideIcons.pin,
+    'layers': LucideIcons.layers,
+    'link': LucideIcons.link,
+    'line_chart': LucideIcons.lineChart,
   };
 
   static IconData resolve(String? key) => all[key] ?? all[defaultKey]!;
@@ -84,15 +121,44 @@ class HabitColors {
   static const String defaultHex = '#4F7CAC';
 
   static const List<String> palette = [
+    // Blues & Cyan
     '#4F7CAC', // Steel Blue
+    '#3B82F6', // Bright Blue
+    '#06B6D4', // Cyan
+    // Teals & Greens
+    '#14B8A6', // Teal
+    '#2A9D8F', // Deep Teal
+    '#10B981', // Emerald
     '#4C956C', // Forest Sage
-    '#D97757', // Terracotta
-    '#8B6BB7', // Soft Lavender
+    '#65A30D', // Olive Lime
+    // Yellows, Ambers & Oranges
+    '#EAB308', // Sun Yellow
     '#D4A33A', // Warm Amber
+    '#F97316', // Orange
+    '#D97757', // Terracotta
+    // Reds, Corals & Pinks
+    '#EF4444', // Coral Red
+    '#E11D48', // Crimson
     '#C95D78', // Rose
-    '#2A9D8F', // Teal
-    '#5C6BC0', // Indigo
+    '#EC4899', // Pink
+    // Purples & Indigos
+    '#A855F7', // Purple
+    '#8B6BB7', // Soft Lavender
+    '#6366F1', // Indigo
+    '#5C6BC0', // Periwinkle
+    // Neutral
+    '#64748B', // Slate
   ];
+
+  static String toHex(Color color) {
+    final rgb = color.toARGB32() & 0x00FFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  static bool isInPalette(String hex) {
+    final normalized = hex.trim().toLowerCase();
+    return palette.any((p) => p.toLowerCase() == normalized);
+  }
 
   static Color parse(String? hex, {Color fallback = const Color(0xFF4F7CAC)}) {
     if (hex == null || hex.trim().isEmpty) return fallback;

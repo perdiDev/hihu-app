@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/widget_config.dart';
 import '../providers/focus_controller.dart';
@@ -111,7 +112,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
         actions: [
           IconButton(
             tooltip: l10n.widgetCustomSyncTooltip,
-            icon: const Icon(Icons.sync_rounded, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               await habitsController.syncHabitsWidget();
@@ -171,7 +172,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.add_to_home_screen_rounded, size: 18),
+              icon: const Icon(LucideIcons.smartphone, size: 18),
               label: Text(l10n.widgetCustomPinButton(kind.title)),
             ),
           ),

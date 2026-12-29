@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/journal_entry_model.dart';
 import '../../theme/app_theme.dart';
 
@@ -77,14 +78,14 @@ class JournalEntryCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: Icon(
-                        Icons.push_pin_rounded,
+                        LucideIcons.pin,
                         size: 14,
                         color: palette.accent,
                       ),
                     ),
                   if (entry.isLocked)
                     Icon(
-                      Icons.lock_outline_rounded,
+                      LucideIcons.lock,
                       size: 14,
                       color: palette.textMuted,
                     ),
@@ -125,7 +126,7 @@ class JournalEntryCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.calendar_today_outlined,
+                    LucideIcons.calendar,
                     size: 12,
                     color: palette.textMuted,
                   ),

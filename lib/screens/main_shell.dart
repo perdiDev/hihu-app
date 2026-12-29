@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -63,44 +64,44 @@ class _MainShellState extends State<MainShell> {
       AppNavTab.home => _NavItemData(
           tab: tab,
           label: l10n.navHome,
-          icon: Icons.home_outlined,
-          activeIcon: Icons.home_rounded,
+          icon: LucideIcons.house,
+          activeIcon: LucideIcons.house,
         ),
       AppNavTab.todo => _NavItemData(
           tab: tab,
           label: l10n.navTodo,
-          icon: Icons.check_circle_outline_rounded,
-          activeIcon: Icons.check_circle_rounded,
+          icon: LucideIcons.circleCheck,
+          activeIcon: LucideIcons.circleCheck,
         ),
       AppNavTab.habits => _NavItemData(
           tab: tab,
           label: l10n.navHabits,
-          icon: Icons.repeat_rounded,
-          activeIcon: Icons.repeat_rounded,
+          icon: LucideIcons.repeat,
+          activeIcon: LucideIcons.repeat,
         ),
       AppNavTab.calendar => _NavItemData(
           tab: tab,
           label: l10n.navCalendar,
-          icon: Icons.calendar_today_outlined,
-          activeIcon: Icons.calendar_today_rounded,
+          icon: LucideIcons.calendar,
+          activeIcon: LucideIcons.calendar,
         ),
       AppNavTab.notes => _NavItemData(
           tab: tab,
           label: l10n.navNotes,
-          icon: Icons.sticky_note_2_outlined,
-          activeIcon: Icons.sticky_note_2_rounded,
+          icon: LucideIcons.stickyNote,
+          activeIcon: LucideIcons.stickyNote,
         ),
       AppNavTab.journal => const _NavItemData(
           tab: AppNavTab.journal,
           label: 'Journal',
-          icon: Icons.menu_book_outlined,
-          activeIcon: Icons.menu_book_rounded,
+          icon: LucideIcons.bookOpen,
+          activeIcon: LucideIcons.bookOpen,
         ),
       AppNavTab.focus => _NavItemData(
           tab: tab,
           label: l10n.navFocus,
-          icon: Icons.timer_outlined,
-          activeIcon: Icons.timer_rounded,
+          icon: LucideIcons.timer,
+          activeIcon: LucideIcons.timer,
         ),
     };
   }

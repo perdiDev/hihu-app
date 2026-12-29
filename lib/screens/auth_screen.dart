@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -61,7 +62,7 @@ class AuthScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            Icons.error_outline_rounded,
+                            LucideIcons.circleAlert,
                             size: 18,
                             color: palette.danger,
                           ),
@@ -98,7 +99,7 @@ class AuthScreen extends StatelessWidget {
                           : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.account_circle_outlined, size: 19),
+                                const Icon(LucideIcons.circleUser, size: 19),
                                 const SizedBox(width: 10),
                                 Text(l10n.authContinueWithGoogle),
                               ],
@@ -113,7 +114,7 @@ class AuthScreen extends StatelessWidget {
                       onPressed: controller.isLoading
                           ? null
                           : () => controller.continueAsGuest(),
-                      icon: const Icon(Icons.offline_pin_outlined, size: 18),
+                      icon: const Icon(LucideIcons.circleCheck, size: 18),
                       label: Text(l10n.authContinueLocal),
                     ),
                   ),
@@ -339,7 +340,7 @@ class _TeaserRow extends StatelessWidget {
             ),
           ),
           child: done
-              ? Icon(Icons.check_rounded, size: 11, color: palette.onAccent)
+              ? Icon(LucideIcons.check, size: 11, color: palette.onAccent)
               : null,
         ),
         const SizedBox(width: 10),

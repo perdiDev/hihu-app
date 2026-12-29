@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
@@ -338,7 +339,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               IconButton(
                 tooltip: l10n.calendarFilterTooltip,
                 icon: Icon(
-                  Icons.layers_outlined,
+                  LucideIcons.layers,
                   size: 20,
                   color: hasHiddenCalendars
                       ? palette.textPrimary
@@ -372,7 +373,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       color: palette.textSecondary,
                     ),
                   )
-                : const Icon(Icons.sync_rounded, size: 20),
+                : const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: calController.isSyncing ? null : calController.refresh,
           ),
           const SizedBox(width: 6),
@@ -383,7 +384,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ? l10n.calendarGrantAccess
             : l10n.calendarNewEventTooltip,
         onPressed: () => _openEventSheet(calController),
-        child: const Icon(Icons.add_rounded, size: 24),
+        child: const Icon(LucideIcons.plus, size: 24),
       ),
       body: Column(
         children: [
@@ -451,8 +452,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             children: [
                               Icon(
                                 _isWeekView
-                                    ? Icons.calendar_view_month_rounded
-                                    : Icons.view_week_rounded,
+                                    ? LucideIcons.calendarDays
+                                    : LucideIcons.columns3,
                                 size: 14,
                                 color: palette.textSecondary,
                               ),
@@ -474,7 +475,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     const Spacer(),
                     CalendarCompactIconButton(
                       tooltip: l10n.calendarPrevMonthTooltip,
-                      icon: Icons.chevron_left_rounded,
+                      icon: LucideIcons.chevronLeft,
                       color: palette.textSecondary,
                       onPressed: () => _isWeekView
                           ? calController.selectDate(
@@ -485,7 +486,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     const SizedBox(width: 4),
                     CalendarCompactIconButton(
                       tooltip: l10n.calendarNextMonthTooltip,
-                      icon: Icons.chevron_right_rounded,
+                      icon: LucideIcons.chevronRight,
                       color: palette.textSecondary,
                       onPressed: () => _isWeekView
                           ? calController.selectDate(
@@ -724,8 +725,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   ? l10n.calendarAgendaList
                                   : l10n.calendarAgendaTimeline,
                               icon: _isTimelineView
-                                  ? Icons.view_agenda_outlined
-                                  : Icons.schedule_rounded,
+                                  ? LucideIcons.rows3
+                                  : LucideIcons.clock,
                               color: _isTimelineView
                                   ? palette.accent
                                   : palette.textSecondary,
@@ -748,7 +749,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Column(
                         children: [
                           Icon(
-                            Icons.event_available_outlined,
+                            LucideIcons.calendarCheck,
                             size: 24,
                             color: palette.textMuted.withValues(alpha: 0.7),
                           ),
@@ -771,7 +772,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             const SizedBox(height: 14),
                             TextButton.icon(
                               onPressed: () => _openEventSheet(calController),
-                              icon: const Icon(Icons.add_rounded, size: 17),
+                              icon: const Icon(LucideIcons.plus, size: 17),
                               label: Text(l10n.calendarAddEvent),
                               style: TextButton.styleFrom(
                                 foregroundColor: palette.accent,
@@ -924,7 +925,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.repeat_rounded,
+                            LucideIcons.repeat,
                             size: 14,
                             color: palette.textMuted,
                           ),
@@ -966,8 +967,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Container(
                         decoration: shape.cardDecoration(palette),
                         clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: Column(
+                            children: [
                             for (var i = 0; i < dayHabits.length; i++) ...[
                               if (i > 0)
                                 Divider(
@@ -1014,7 +1017,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                         alignment: Alignment.center,
                                         child: done
                                             ? const Icon(
-                                                Icons.check_rounded,
+                                                LucideIcons.check,
                                                 size: 14,
                                                 color: Colors.white,
                                               )
@@ -1046,6 +1049,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ),
                             ],
                           ],
+                        ),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -1082,7 +1086,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 initialDate: selectedDate,
                               );
                             },
-                            icon: const Icon(Icons.add_rounded, size: 15),
+                            icon: const Icon(LucideIcons.plus, size: 15),
                             label: const Text(
                               'Tulis Journal',
                               style: TextStyle(fontSize: 12),
