@@ -39,7 +39,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         fun postAlarmNotification(context: Context, alarm: StoredTaskAlarm) {
-            TaskAlarmScheduler.ensureNotificationChannel(context)
+            val channelId = TaskAlarmScheduler.ensureNotificationChannel(context)
             val notificationId = TaskAlarmScheduler.notificationIdFor(alarm.taskId)
 
             val contentIntent = TaskAlarmScheduler.buildOpenTaskPendingIntent(
@@ -71,12 +71,15 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                 else -> Color.parseColor("#6366F1")
             }
 
-            val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val soundUri = NotificationSoundManager.resolveCategorySoundUri(
+                context,
+                NotificationSoundManager.CATEGORY_TODO,
+            ) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
             val contentText = alarm.body.ifBlank { "Scheduled to-do reminder" }
 
-            val builder = NotificationCompat.Builder(context, TaskAlarmScheduler.CHANNEL_ID)
+            val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(alarm.title)
                 .setContentText(contentText)

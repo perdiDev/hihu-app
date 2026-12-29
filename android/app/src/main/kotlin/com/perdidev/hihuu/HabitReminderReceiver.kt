@@ -46,7 +46,11 @@ class HabitReminderReceiver : BroadcastReceiver() {
             body: String,
             colorHex: String,
         ) {
-            HabitReminderScheduler.ensureNotificationChannel(context)
+            val channelId = HabitReminderScheduler.ensureNotificationChannel(context)
+            val soundUri = NotificationSoundManager.resolveCategorySoundUri(
+                context,
+                NotificationSoundManager.CATEGORY_HABIT,
+            )
             val notificationId = HabitReminderScheduler.notificationIdFor(habitId)
 
             val contentIntent = HabitReminderScheduler.buildOpenHabitsPendingIntent(
@@ -84,7 +88,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
 
             val contentText = body.ifBlank { "Time for your habit" }
 
-            val notification = NotificationCompat.Builder(context, HabitReminderScheduler.CHANNEL_ID)
+            val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(contentText)
@@ -94,6 +98,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
+                .setSound(soundUri)
                 .setVibrate(longArrayOf(0, 250, 150, 250))
                 .setContentIntent(contentIntent)
                 .addAction(

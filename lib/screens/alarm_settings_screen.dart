@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../models/notification_sound_model.dart';
 import '../models/task_alarm_config.dart';
+import '../providers/notification_sounds_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import 'notification_sounds_screen.dart';
 
 class AlarmSettingsScreen extends StatefulWidget {
   const AlarmSettingsScreen({super.key});
@@ -345,6 +348,59 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Divider(height: 1, color: palette.hairline),
+                InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NotificationSoundsScreen(),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.music_note_rounded,
+                          size: 18,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.soundSettingsTitle,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: palette.textPrimary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context
+                                    .watch<NotificationSoundsController>()
+                                    .soundFor(NotificationSoundCategory.todo)
+                                    .name,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: palette.textMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Divider(height: 1, color: palette.hairline),

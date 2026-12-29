@@ -45,32 +45,11 @@ object TaskAlarmScheduler {
     private fun actionRequestCode(taskId: String, salt: Int): Int =
         notificationIdFor(taskId) * 31 + salt
 
-    fun ensureNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-
-        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = CHANNEL_DESC
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 400, 200, 400)
-            enableLights(true)
-            setShowBadge(true)
-            setSound(alarmSound, audioAttributes)
-            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-        }
-        nm.createNotificationChannel(channel)
+    fun ensureNotificationChannel(context: Context): String {
+        return NotificationSoundManager.ensureChannelForCategory(
+            context,
+            NotificationSoundManager.CATEGORY_TODO,
+        )
     }
 
     fun hasNotificationPermission(context: Context): Boolean {

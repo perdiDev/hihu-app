@@ -23,10 +23,12 @@ class MainActivity : FlutterFragmentActivity() {
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
         private const val URL_CHANNEL = "com.perdidev.hihuu/url"
         private const val BACKUP_FILE_CHANNEL = "com.perdidev.hihuu/backup_file"
+        private const val SOUND_CHANNEL = "com.perdidev.hihuu/notification_sounds"
         private val ALLOWED_URL_SCHEMES = setOf("http", "https", "mailto", "tel")
         private const val REQ_POST_NOTIFICATIONS = 4091
         private const val REQ_CREATE_BACKUP_FILE = 4092
         private const val REQ_OPEN_BACKUP_FILE = 4093
+        private const val REQ_PICK_SOUND_FILE = 4094
         private const val MAX_BACKUP_FILE_BYTES = 20L * 1024L * 1024L
         private const val DEFAULT_ICON = "kedip_hitam"
         private val ICON_KEYS = listOf(
@@ -46,11 +48,13 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingSaveBackupResult: MethodChannel.Result? = null
     private var pendingSaveBackupContent: String? = null
     private var pendingOpenBackupResult: MethodChannel.Result? = null
+    private var pendingPickSoundResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TaskAlarmScheduler.ensureNotificationChannel(this)
         HabitReminderScheduler.ensureNotificationChannel(this)
+        NotificationSoundManager.ensureChannelForCategory(this, NotificationSoundManager.CATEGORY_JOURNAL)
         FocusTimerScheduler.ensureChannels(this)
         FocusShieldService.ensureChannel(this)
 
@@ -355,6 +359,114 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SOUND_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getState" -> {
+                        result.success(
+                            mapOf(
+                                "assignments" to NotificationSoundManager.getAllCategoryAssignments(this),
+                                "customSounds" to NotificationSoundManager.getCustomSounds(this).map { it.toMap() },
+                                "journalReminderEnabled" to JournalReminderScheduler.isEnabled(this),
+                                "journalReminderHour" to JournalReminderScheduler.getHour(this),
+                                "journalReminderMinute" to JournalReminderScheduler.getMinute(this),
+                            )
+                        )
+                    }
+
+                    "setCategorySound" -> {
+                        val category = call.argument<String>("category").orEmpty()
+                        val soundId = call.argument<String>("soundId").orEmpty()
+                        if (category !in listOf(
+                                NotificationSoundManager.CATEGORY_TODO,
+                                NotificationSoundManager.CATEGORY_HABIT,
+                                NotificationSoundManager.CATEGORY_JOURNAL,
+                            )
+                        ) {
+                            result.error("INVALID_CATEGORY", "Unknown sound category: $category", null)
+                            return@setMethodCallHandler
+                        }
+                        val resolved = NotificationSoundManager.setSoundIdForCategory(this, category, soundId)
+                        result.success(resolved)
+                    }
+
+                    "previewSound" -> {
+                        val soundId = call.argument<String>("soundId").orEmpty()
+                        val started = NotificationSoundManager.previewSound(this, soundId)
+                        result.success(started)
+                    }
+
+                    "stopPreview" -> {
+                        NotificationSoundManager.stopPreview()
+                        result.success(true)
+                    }
+
+                    "importSound" -> {
+                        if (pendingPickSoundResult != null) {
+                            result.success(null)
+                            return@setMethodCallHandler
+                        }
+                        pendingPickSoundResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf(
+                                    "audio/mpeg",
+                                    "audio/wav",
+                                    "audio/x-wav",
+                                    "audio/ogg",
+                                    "audio/mp4",
+                                    "audio/x-m4a",
+                                    "audio/aac",
+                                    "audio/flac",
+                                ),
+                            )
+                        }
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_PICK_SOUND_FILE)
+                        } catch (e: ActivityNotFoundException) {
+                            pendingPickSoundResult = null
+                            result.error("NO_FILE_MANAGER", "No file manager available.", e.message)
+                        }
+                    }
+
+                    "renameCustomSound" -> {
+                        val soundId = call.argument<String>("soundId").orEmpty()
+                        val name = call.argument<String>("name").orEmpty()
+                        result.success(NotificationSoundManager.renameCustomSound(this, soundId, name))
+                    }
+
+                    "deleteCustomSound" -> {
+                        val soundId = call.argument<String>("soundId").orEmpty()
+                        result.success(NotificationSoundManager.deleteCustomSound(this, soundId))
+                    }
+
+                    "configureJournalReminder" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val hour = call.argument<Int>("hour") ?: 21
+                        val minute = call.argument<Int>("minute") ?: 0
+                        JournalReminderScheduler.configure(this, enabled, hour, minute)
+                        result.success(true)
+                    }
+
+                    "sendTestNotification" -> {
+                        val category = call.argument<String>("category").orEmpty()
+                        when (category) {
+                            NotificationSoundManager.CATEGORY_TODO -> TaskAlarmScheduler.showTestNotification(this)
+                            NotificationSoundManager.CATEGORY_HABIT -> HabitReminderScheduler.showTestNotification(this)
+                            NotificationSoundManager.CATEGORY_JOURNAL -> JournalReminderScheduler.showTestNotification(this)
+                            else -> result.error("INVALID_CATEGORY", "Unknown sound category: $category", null)
+                        }
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_FILE_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -466,6 +578,23 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 } catch (e: Exception) {
                     callback.error("READ_FAILED", e.message ?: "Failed to read backup file.", null)
+                }
+            }
+
+            REQ_PICK_SOUND_FILE -> {
+                val callback = pendingPickSoundResult
+                pendingPickSoundResult = null
+                if (callback == null) return
+                val uri = data?.data
+                if (resultCode != Activity.RESULT_OK || uri == null) {
+                    callback.success(null)
+                    return
+                }
+                try {
+                    val record = NotificationSoundManager.importSoundFromUri(this, uri)
+                    callback.success(record.toMap())
+                } catch (e: Exception) {
+                    callback.error("IMPORT_FAILED", e.message ?: "Failed to import audio file.", null)
                 }
             }
         }

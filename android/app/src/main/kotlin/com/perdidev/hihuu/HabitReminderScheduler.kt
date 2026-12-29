@@ -202,23 +202,21 @@ object HabitReminderScheduler {
     private fun actionRequestCode(habitId: String, salt: Int): Int =
         (notificationIdFor(habitId) % 100_000) * 31 + salt + 5_000_000
 
-    fun ensureNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+    fun ensureNotificationChannel(context: Context): String {
+        return NotificationSoundManager.ensureChannelForCategory(
+            context,
+            NotificationSoundManager.CATEGORY_HABIT,
+        )
+    }
 
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = CHANNEL_DESC
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 250, 150, 250)
-            setShowBadge(true)
-            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-        }
-        nm.createNotificationChannel(channel)
+    fun showTestNotification(context: Context) {
+        HabitReminderReceiver.postNotification(
+            context = context,
+            habitId = "__test_habit__",
+            title = "Habit reminder",
+            body = "Notifications and custom habit sound are working properly.",
+            colorHex = "#4F7CAC",
+        )
     }
 
     /**
