@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/widget_config.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -57,6 +58,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final config = controller.widgetConfig;
     final kind = widget.kind;
@@ -104,13 +106,13 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Sync widget now',
+            tooltip: l10n.widgetCustomSyncTooltip,
             icon: const Icon(Icons.sync_rounded, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Widget synced')),
+                SnackBar(content: Text(l10n.widgetCustomSynced)),
               );
             },
           ),
@@ -132,7 +134,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
           const SizedBox(height: 12),
           WidgetPreviewCard(
             kind: kind,
-            listTitle: targetList?.title ?? 'My Tasks',
+            listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
             tasks: controller.allTasks,
             config: config,
             focusListTitle: focusList?.title ?? targetList?.title,
@@ -155,18 +157,18 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                   SnackBar(
                     content: Text(
                       supported == true
-                          ? 'Follow the prompt to pin ${kind.title}.'
-                          : 'Add "hihuu ${kind.title}" from your launcher widgets.',
+                          ? l10n.widgetCustomPinPrompt(kind.title)
+                          : l10n.widgetCustomPinFallback(kind.title),
                     ),
                   ),
                 );
               },
               icon: const Icon(Icons.add_to_home_screen_rounded, size: 18),
-              label: Text('Pin ${kind.title} to home screen'),
+              label: Text(l10n.widgetCustomPinButton(kind.title)),
             ),
           ),
           const SizedBox(height: 24),
-          const CustomizerSectionHeader('BACKGROUND'),
+          CustomizerSectionHeader(l10n.widgetCustomBgSection),
           const SizedBox(height: 8),
           CustomizerSettingsCard(
             children: [
@@ -179,7 +181,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Background color',
+                          l10n.widgetCustomBgColor,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
@@ -196,7 +198,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                           )
                         else
                           Text(
-                            'AUTO',
+                            l10n.widgetCustomBgAuto,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: palette.textMuted,
                             ),
@@ -233,7 +235,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                           );
                         }),
                         Tooltip(
-                          message: 'Custom hex color',
+                          message: l10n.widgetCustomHexTooltip,
                           child: CustomizerCustomHexButton(
                             active: customBg != null &&
                                 !WidgetConfig.backgroundPresets.any(
@@ -261,7 +263,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Opacity',
+                          l10n.widgetCustomOpacity,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
@@ -314,7 +316,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ],
           ),
           const SizedBox(height: 22),
-          const CustomizerSectionHeader('APPEARANCE'),
+          CustomizerSectionHeader(l10n.widgetCustomAppearanceSection),
           const SizedBox(height: 8),
           CustomizerSettingsCard(
             children: [
@@ -327,14 +329,14 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Base theme',
+                          l10n.widgetCustomBaseTheme,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         if (config.backgroundColorHex != null)
                           Text(
-                            'Auto contrast active',
+                            l10n.widgetCustomAutoContrast,
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontSize: 11,
                               color: palette.textMuted,
@@ -372,7 +374,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Accent color',
+                      l10n.widgetCustomAccentColor,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
@@ -405,7 +407,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
           ),
           if (kind == WidgetKind.quietFocus) ...[
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('QUIET FOCUS'),
+            CustomizerSectionHeader(l10n.widgetCustomQuietFocusSection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
@@ -415,23 +417,23 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Category',
+                        l10n.widgetCustomCategory,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
                       ModernDropdownField<String?>(
-                        sheetTitle: 'Category',
+                        sheetTitle: l10n.widgetCustomCategory,
                         value: lists.any(
                           (l) => l.id == config.quietFocusCategoryId,
                         )
                             ? config.quietFocusCategoryId
                             : null,
                         options: [
-                          const AppDropdownOption<String?>(
+                          AppDropdownOption<String?>(
                             value: null,
-                            label: 'All Categories',
+                            label: l10n.widgetCustomAllCategories,
                           ),
                           ...lists.map(
                             (list) => AppDropdownOption<String?>(
@@ -458,14 +460,14 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Countdown trigger',
+                        l10n.widgetCustomCountdownTrigger,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
                       ModernDropdownField<QuietCountdownTrigger>(
-                        sheetTitle: 'Countdown trigger',
+                        sheetTitle: l10n.widgetCustomCountdownTrigger,
                         value: config.quietCountdownTrigger,
                         options: QuietCountdownTrigger.values
                             .map(
@@ -502,7 +504,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Countdown format',
+                        l10n.widgetCustomCountdownFormat,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -532,7 +534,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               ],
             ),
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('QUIET DISPLAY'),
+            CustomizerSectionHeader(l10n.widgetCustomQuietDisplaySection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
@@ -542,7 +544,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Alignment',
+                        l10n.widgetCustomAlignment,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -574,7 +576,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Typography',
+                        l10n.widgetCustomTypography,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
@@ -601,8 +603,8 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                 ),
                 Divider(color: palette.hairline),
                 CustomizerToggleRow(
-                  title: 'Show category label',
-                  subtitle: 'Display list name next to the countdown',
+                  title: l10n.widgetCustomShowCategoryTitle,
+                  subtitle: l10n.widgetCustomShowCategorySubtitle,
                   value: config.quietShowCategoryLabel,
                   onChanged: (value) => controller.updateWidgetConfig(
                     config.copyWith(quietShowCategoryLabel: value),
@@ -612,7 +614,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ),
           ] else if (kind == WidgetKind.focusTask) ...[
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('FOCUS PIN (AUTO-ADVANCE QUEUE)'),
+            CustomizerSectionHeader(l10n.widgetCustomFocusPinSection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
@@ -622,14 +624,14 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'List to monitor',
+                        l10n.widgetCustomListToMonitor,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
                       ModernDropdownField<String?>(
-                        sheetTitle: 'List to monitor',
+                        sheetTitle: l10n.widgetCustomListToMonitor,
                         value: focusList?.id,
                         options: lists
                             .map(
@@ -660,19 +662,19 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pinned task (shows urgent red when overdue)',
+                        l10n.widgetCustomPinnedTaskLabel,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 6),
                       ModernDropdownField<String?>(
-                        sheetTitle: 'Pinned task',
+                        sheetTitle: l10n.widgetCustomPinnedTaskSheet,
                         value: validFocusTaskId,
                         options: [
-                          const AppDropdownOption<String?>(
+                          AppDropdownOption<String?>(
                             value: null,
-                            label: 'None selected',
+                            label: l10n.widgetCustomNoneSelected,
                           ),
                           ...focusCandidates.map(
                             (task) => AppDropdownOption<String?>(
@@ -702,7 +704,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
           ] else if (kind == WidgetKind.timeNow ||
               kind == WidgetKind.timeNowSquare) ...[
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('TYPOGRAPHY'),
+            CustomizerSectionHeader(l10n.widgetCustomTypographySection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
@@ -715,7 +717,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Clock font',
+                            l10n.widgetCustomClockFont,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w500,
                             ),
@@ -758,19 +760,19 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ),
           ] else ...[
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('SOURCE LIST'),
+            CustomizerSectionHeader(l10n.widgetCustomSourceListSection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: ModernDropdownField<String?>(
-                    sheetTitle: 'Source list',
+                    sheetTitle: l10n.widgetCustomSourceListSheet,
                     value: config.selectedTaskListId,
                     options: [
-                      const AppDropdownOption<String?>(
+                      AppDropdownOption<String?>(
                         value: null,
-                        label: 'Follow active list',
+                        label: l10n.widgetCustomFollowActiveList,
                       ),
                       ...lists.map(
                         (list) => AppDropdownOption<String?>(
@@ -795,13 +797,13 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
               kind != WidgetKind.timeNow &&
               kind != WidgetKind.timeNowSquare) ...[
             const SizedBox(height: 22),
-            const CustomizerSectionHeader('DISPLAY'),
+            CustomizerSectionHeader(l10n.widgetCustomDisplaySection),
             const SizedBox(height: 8),
             CustomizerSettingsCard(
               children: [
                 CustomizerToggleRow(
-                  title: 'Compact density',
-                  subtitle: 'Show more tasks in less space',
+                  title: l10n.widgetCustomCompactTitle,
+                  subtitle: l10n.widgetCustomCompactSubtitle,
                   value: config.compactMode,
                   onChanged: (value) => controller.updateWidgetConfig(
                     config.copyWith(compactMode: value),
@@ -809,7 +811,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                 ),
                 Divider(color: palette.hairline),
                 CustomizerToggleRow(
-                  title: 'Due dates',
+                  title: l10n.widgetCustomDueDates,
                   value: config.showDueDate,
                   onChanged: (value) => controller.updateWidgetConfig(
                     config.copyWith(showDueDate: value),
@@ -817,7 +819,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                 ),
                 Divider(color: palette.hairline),
                 CustomizerToggleRow(
-                  title: 'Priority rings',
+                  title: l10n.widgetCustomPriorityRings,
                   value: config.showPriority,
                   onChanged: (value) => controller.updateWidgetConfig(
                     config.copyWith(showPriority: value),
@@ -825,7 +827,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
                 ),
                 Divider(color: palette.hairline),
                 CustomizerToggleRow(
-                  title: 'Completed tasks',
+                  title: l10n.widgetCustomCompletedTasks,
                   value: config.showCompleted,
                   onChanged: (value) => controller.updateWidgetConfig(
                     config.copyWith(showCompleted: value),
@@ -835,7 +837,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ),
           ],
           const SizedBox(height: 22),
-          const CustomizerSectionHeader('SYNC INTERVAL'),
+          CustomizerSectionHeader(l10n.widgetCustomSyncIntervalSection),
           const SizedBox(height: 8),
           CustomizerSettingsCard(
             children: [

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../models/widget_config.dart';
@@ -18,6 +19,7 @@ class WidgetSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final notesController = context.watch<NotesController>();
     final config = controller.widgetConfig;
@@ -26,16 +28,16 @@ class WidgetSettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Widget Gallery'),
+        title: Text(l10n.widgetGalleryTitle),
         actions: [
           IconButton(
-            tooltip: 'Sync all widgets now',
+            tooltip: l10n.widgetGallerySyncTooltip,
             icon: const Icon(Icons.sync_rounded, size: 20),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('All widgets synced')),
+                SnackBar(content: Text(l10n.widgetGallerySynced)),
               );
             },
           ),
@@ -48,7 +50,7 @@ class WidgetSettingsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
             child: Text(
-              'Tap a widget to customize background, opacity, and display.',
+              l10n.widgetGalleryIntro,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: palette.textSecondary,
               ),
@@ -68,7 +70,7 @@ class WidgetSettingsScreen extends StatelessWidget {
               final kind = WidgetKind.values[index];
               return _WidgetGalleryCard(
                 kind: kind,
-                listTitle: targetList?.title ?? 'My Tasks',
+                listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
                 tasks: controller.allTasks,
                 config: config,
                 focusListTitle: focusList?.title ?? targetList?.title,
