@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/task_item_model.dart';
 import '../../models/widget_config.dart';
 import '../../theme/app_theme.dart';
@@ -61,9 +62,10 @@ class CustomizerAutoBgSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     return Tooltip(
-      message: 'Auto (follow base theme)',
+      message: l10n.widgetCustomAutoFollowTheme,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -300,9 +302,9 @@ class CustomizerFocusTaskMenuItem extends StatelessWidget {
               color: const Color(0xFFDC2626),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Text(
-              'URGENT',
-              style: TextStyle(
+            child: Text(
+              AppLocalizations.of(context).widgetCustomUrgentBadge,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 9,
                 fontWeight: FontWeight.w500,
@@ -454,6 +456,7 @@ class _CustomizerQuietCustomTriggerInputState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       children: [
         Expanded(
@@ -463,7 +466,9 @@ class _CustomizerQuietCustomTriggerInputState
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               isDense: true,
-              hintText: _useHours ? 'Hours before due' : 'Minutes before due',
+              hintText: _useHours
+                  ? l10n.widgetCustomHoursBeforeDue
+                  : l10n.widgetCustomMinutesBeforeDue,
             ),
             onSubmitted: _emit,
             onChanged: _emit,
@@ -471,9 +476,15 @@ class _CustomizerQuietCustomTriggerInputState
         ),
         const SizedBox(width: 10),
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment<bool>(value: false, label: Text('min')),
-            ButtonSegment<bool>(value: true, label: Text('hr')),
+          segments: [
+            ButtonSegment<bool>(
+              value: false,
+              label: Text(l10n.widgetCustomUnitMin),
+            ),
+            ButtonSegment<bool>(
+              value: true,
+              label: Text(l10n.widgetCustomUnitHr),
+            ),
           ],
           selected: {_useHours},
           onSelectionChanged: (selection) {

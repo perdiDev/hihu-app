@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/widget_config.dart';
 import '../../theme/app_theme.dart';
 
@@ -66,6 +67,7 @@ class _CustomColorDialogState extends State<CustomColorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final preview = _currentColor;
     final textOnPreview = preview.computeLuminance() < 0.45
@@ -73,7 +75,7 @@ class _CustomColorDialogState extends State<CustomColorDialog> {
         : const Color(0xFF151514);
 
     return AlertDialog(
-      title: const Text('Custom background'),
+      title: Text(l10n.widgetCustomBgTitle),
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
@@ -102,8 +104,8 @@ class _CustomColorDialogState extends State<CustomColorDialog> {
             const SizedBox(height: 14),
             TextField(
               controller: _hexController,
-              decoration: const InputDecoration(
-                labelText: 'Hex color',
+              decoration: InputDecoration(
+                labelText: l10n.widgetCustomHexColorLabel,
                 hintText: '#16181D',
                 isDense: true,
               ),
@@ -148,11 +150,11 @@ class _CustomColorDialogState extends State<CustomColorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_currentHex),
-          child: const Text('Apply'),
+          child: Text(l10n.themeCustomizerApply),
         ),
       ],
     );
