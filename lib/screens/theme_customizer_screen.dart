@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_color_picker_dialog.dart';
 import '../widgets/theme_preview_card.dart';
 
 /// Fine-grained color customization screen for the active theme preset.
@@ -50,12 +50,10 @@ class ThemeCustomizerScreen extends StatelessWidget {
     required Color initialColor,
     required ValueChanged<String> onSelected,
   }) async {
-    final hex = await showDialog<String>(
-      context: context,
-      builder: (_) => _ColorPickerDialog(
-        title: title,
-        initialColor: initialColor,
-      ),
+    final hex = await AppColorPickerDialog.show(
+      context,
+      title: title,
+      initialColor: initialColor,
     );
     if (hex != null) onSelected(hex);
   }
@@ -476,206 +474,6 @@ class _ColorOverrideTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ColorPickerDialog extends StatefulWidget {
-  const _ColorPickerDialog({
-    required this.title,
-    required this.initialColor,
-  });
-
-  final String title;
-  final Color initialColor;
-
-  @override
-  State<_ColorPickerDialog> createState() => _ColorPickerDialogState();
-}
-
-class _ColorPickerDialogState extends State<_ColorPickerDialog> {
-  late double _r;
-  late double _g;
-  late double _b;
-  late final TextEditingController _hexController;
-
-  @override
-  void initState() {
-    super.initState();
-    final argb = widget.initialColor.toARGB32();
-    _r = ((argb >> 16) & 0xFF).toDouble();
-    _g = ((argb >> 8) & 0xFF).toDouble();
-    _b = (argb & 0xFF).toDouble();
-    _hexController = TextEditingController(text: _currentHex);
-  }
-
-  @override
-  void dispose() {
-    _hexController.dispose();
-    super.dispose();
-  }
-
-  Color get _currentColor =>
-      Color.fromARGB(255, _r.round(), _g.round(), _b.round());
-
-  String get _currentHex => AppThemeConfig.toHex(_currentColor);
-
-  void _syncHexText() {
-    _hexController.text = _currentHex;
-  }
-
-  void _applyHexInput(String raw) {
-    final parsed = AppThemeConfig.tryParseHexColor(raw);
-    if (parsed == null) return;
-    final argb = parsed.toARGB32();
-    setState(() {
-      _r = ((argb >> 16) & 0xFF).toDouble();
-      _g = ((argb >> 8) & 0xFF).toDouble();
-      _b = (argb & 0xFF).toDouble();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final l10n = AppLocalizations.of(context);
-
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: 52,
-              decoration: BoxDecoration(
-                color: _currentColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: palette.hairline),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _currentHex,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: _currentColor.computeLuminance() > 0.56
-                      ? const Color(0xFF151514)
-                      : Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _hexController,
-              decoration: InputDecoration(
-                labelText: l10n.themeCustomizerHexLabel,
-                hintText: '#4F8CFF',
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[#0-9a-fA-F]')),
-                LengthLimitingTextInputFormatter(7),
-              ],
-              onChanged: _applyHexInput,
-            ),
-            const SizedBox(height: 12),
-            _ChannelSlider(
-              label: 'R',
-              value: _r,
-              activeColor: const Color(0xFFEF4444),
-              onChanged: (v) {
-                setState(() => _r = v);
-                _syncHexText();
-              },
-            ),
-            _ChannelSlider(
-              label: 'G',
-              value: _g,
-              activeColor: const Color(0xFF22C55E),
-              onChanged: (v) {
-                setState(() => _g = v);
-                _syncHexText();
-              },
-            ),
-            _ChannelSlider(
-              label: 'B',
-              value: _b,
-              activeColor: const Color(0xFF3B82F6),
-              onChanged: (v) {
-                setState(() => _b = v);
-                _syncHexText();
-              },
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_currentHex),
-          child: Text(l10n.themeCustomizerApply),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChannelSlider extends StatelessWidget {
-  const _ChannelSlider({
-    required this.label,
-    required this.value,
-    required this.activeColor,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double value;
-  final Color activeColor;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Row(
-      children: [
-        SizedBox(
-          width: 18,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Slider(
-            value: value,
-            min: 0,
-            max: 255,
-            activeColor: activeColor,
-            onChanged: onChanged,
-          ),
-        ),
-        SizedBox(
-          width: 30,
-          child: Text(
-            value.round().toString(),
-            textAlign: TextAlign.end,
-            style: TextStyle(
-              fontSize: 12,
-              color: palette.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
