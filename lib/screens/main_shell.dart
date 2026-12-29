@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/notes_controller.dart';
@@ -33,29 +34,29 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _currentIndex;
 
-  static const _items = <_NavItemData>[
+  static List<_NavItemData> _buildItems(AppLocalizations l10n) => [
     _NavItemData(
-      label: 'Todo',
+      label: l10n.navTodo,
       icon: Icons.check_circle_outline_rounded,
       activeIcon: Icons.check_circle_rounded,
     ),
     _NavItemData(
-      label: 'Calendar',
+      label: l10n.navCalendar,
       icon: Icons.calendar_today_outlined,
       activeIcon: Icons.calendar_today_rounded,
     ),
     _NavItemData(
-      label: 'Focus',
+      label: l10n.navFocus,
       icon: Icons.timer_outlined,
       activeIcon: Icons.timer_rounded,
     ),
     _NavItemData(
-      label: 'Note',
+      label: l10n.navNotes,
       icon: Icons.sticky_note_2_outlined,
       activeIcon: Icons.sticky_note_2_rounded,
     ),
     _NavItemData(
-      label: 'Setting',
+      label: l10n.navSettings,
       icon: Icons.settings_outlined,
       activeIcon: Icons.settings_rounded,
     ),
@@ -64,7 +65,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, _items.length - 1);
+    _currentIndex = widget.initialIndex.clamp(0, 4);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<CalendarController>().initializeIfNeeded();
@@ -84,6 +85,8 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final items = _buildItems(l10n);
     final palette = context.palette;
     final shape = context.shape;
     final isFloating = shape.navStyle == AppNavStyle.floatingPill;
@@ -92,10 +95,10 @@ class _MainShellState extends State<MainShell> {
       height: shape.navHeight,
       child: Row(
         children: [
-          for (var i = 0; i < _items.length; i++)
+          for (var i = 0; i < items.length; i++)
             Expanded(
               child: _NavButton(
-                item: _items[i],
+                item: items[i],
                 selected: i == _currentIndex,
                 onTap: () => _onSelectTab(i),
               ),

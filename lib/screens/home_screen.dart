@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../providers/tasks_controller.dart';
+import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../utils/smart_quick_add_parser.dart';
 import '../widgets/neko_cat_art.dart';
@@ -92,8 +94,9 @@ class _HomeScreenState extends State<HomeScreen> {
           updatedValues: updated,
         );
         if (mounted && moved != null && targetList != null) {
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Dipindahkan ke "${targetList.title}"')),
+            SnackBar(content: Text(l10n.homeMovedToList(targetList.title))),
           );
         }
       } else {
@@ -119,16 +122,17 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller, {
     TaskListModel? existing,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final textController = TextEditingController(text: existing?.title ?? '');
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(existing == null ? 'New list' : 'Rename list'),
+        title: Text(existing == null ? l10n.homeNewList : l10n.homeRenameList),
         content: TextField(
           controller: textController,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Work, Personal, Errands',
+          decoration: InputDecoration(
+            hintText: l10n.homeListHint,
           ),
           textInputAction: TextInputAction.done,
           onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
@@ -136,11 +140,11 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(textController.text.trim()),
-            child: Text(existing == null ? 'Create' : 'Save'),
+            child: Text(existing == null ? l10n.commonCreate : l10n.commonSave),
           ),
         ],
       ),
@@ -177,10 +181,11 @@ class _HomeScreenState extends State<HomeScreen> {
           mode: 'thisOnly',
         );
         if (mounted) {
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Skipped ${DateFormat('EEE, d MMM').format(anchor)}',
+                l10n.homeSkippedDate(DateFormat('EEE, d MMM').format(anchor)),
               ),
             ),
           );
@@ -193,9 +198,10 @@ class _HomeScreenState extends State<HomeScreen> {
           mode: 'thisAndFollowing',
         );
         if (mounted) {
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Stopped repeating from this date'),
+            SnackBar(
+              content: Text(l10n.homeStoppedRepeating),
             ),
           );
         }
@@ -209,16 +215,17 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller,
     TaskListModel list,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete list?'),
-        content: Text('Tasks inside "${list.title}" will be permanently removed.'),
+        title: Text(l10n.homeDeleteListTitle),
+        content: Text(l10n.homeDeleteListMessage(list.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -226,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -274,13 +281,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(
                         children: [
                           Text(
-                            'Reorder lists',
+                            AppLocalizations.of(ctx).homeReorderLists,
                             style: theme.textTheme.titleMedium,
                           ),
                           const Spacer(),
                           TextButton(
                             onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('Done'),
+                            child: Text(AppLocalizations.of(ctx).commonDone),
                           ),
                         ],
                       ),
@@ -426,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               children: [
                 Text(
-                  'COMPLETED',
+                  AppLocalizations.of(context).homeCompletedSection,
                   style: theme.textTheme.labelSmall,
                 ),
                 const SizedBox(width: 6),
@@ -513,7 +520,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               children: [
                 Text(
-                  'UPCOMING',
+                  AppLocalizations.of(context).homeUpcomingSection,
                   style: theme.textTheme.labelSmall,
                 ),
                 const SizedBox(width: 6),
@@ -580,6 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
     final controller = context.watch<TasksController>();
@@ -596,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 autofocus: true,
                 style: theme.textTheme.bodyLarge,
                 decoration: InputDecoration(
-                  hintText: 'Search tasks...',
+                  hintText: l10n.homeSearchTasksHint,
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -615,7 +623,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          activeList?.title ?? 'Tasks',
+                          activeList?.title ?? l10n.homeTasksFallback,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleLarge,
                         ),
@@ -659,22 +667,29 @@ class _HomeScreenState extends State<HomeScreen> {
                       controller.pendingSyncCount > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: SyncStatusBadge(
-                        isSyncing: controller.isSyncing,
-                        lastSyncedAt: controller.lastSyncedAt,
-                        hasError: controller.errorMessage != null,
-                        pendingCount: controller.pendingSyncCount,
-                        onTap: controller.isSyncing
-                            ? null
-                            : controller.refreshAll,
+                      child: Tooltip(
+                        message: controller.errorMessage ?? '',
+                        child: SyncStatusBadge(
+                          isSyncing: controller.isSyncing,
+                          lastSyncedAt: controller.lastSyncedAt,
+                          hasError: controller.errorMessage != null,
+                          isOffline: controller.errorMessage == null ||
+                              OfflineSyncQueue.isRetryableNetworkError(
+                                controller.errorMessage!,
+                              ),
+                          pendingCount: controller.pendingSyncCount,
+                          onTap: controller.isSyncing
+                              ? null
+                              : controller.refreshAll,
+                        ),
                       ),
                     ),
                 ],
               ),
         actions: [
           IconButton(
-            tooltip: 'Smart views & global search',
-            icon: const Icon(Icons.travel_explore_rounded, size: 21),
+            tooltip: l10n.homeSmartViewsTooltip,
+            icon: const Icon(Icons.grid_view_rounded, size: 20),
             onPressed: () => GlobalSearchScreen.open(
               context,
               initialFilter: SmartViewFilter.today,
@@ -682,7 +697,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
-            tooltip: _searching ? 'Close search' : 'Search',
+            tooltip: _searching ? l10n.homeCloseSearchTooltip : l10n.commonSearch,
             icon: Icon(
               _searching ? Icons.close_rounded : Icons.search_rounded,
               size: 21,
@@ -698,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Sync now',
+            tooltip: l10n.homeSyncNowTooltip,
             icon: controller.isSyncing
                 ? SizedBox(
                     width: 16,
@@ -734,7 +749,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: palette.textSecondary,
                       ),
                       const SizedBox(width: 12),
-                      const Text('Rename list'),
+                      Text(l10n.homeRenameList),
                     ],
                   ),
                 ),
@@ -749,7 +764,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: palette.textSecondary,
                         ),
                         const SizedBox(width: 12),
-                        const Text('Reorder lists'),
+                        Text(l10n.homeReorderLists),
                       ],
                     ),
                   ),
@@ -764,7 +779,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Delete list',
+                        l10n.homeDeleteList,
                         style: TextStyle(color: palette.danger),
                       ),
                     ],
@@ -816,7 +831,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 6, 16, 6),
                   child: _ListTabChip(
-                    label: 'New list',
+                    label: l10n.homeNewList,
                     icon: Icons.add_rounded,
                     selected: false,
                     isAction: true,
@@ -856,7 +871,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       foregroundColor: palette.danger,
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text('Dismiss'),
+                    child: Text(l10n.commonDismiss),
                   ),
                 ],
               ),
@@ -899,8 +914,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(height: 14),
                                   Text(
                                     _searching
-                                        ? 'No matching tasks'
-                                        : 'Nothing left to do',
+                                        ? l10n.homeEmptySearchTitle
+                                        : l10n.homeEmptyTasksTitle,
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       color: palette.textPrimary,
                                     ),
@@ -908,8 +923,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     _searching
-                                        ? 'Try a different keyword.'
-                                        : 'Capture a task below to keep it on your widget.',
+                                        ? l10n.homeEmptySearchSubtitle
+                                        : l10n.homeEmptyTasksSubtitle,
                                     textAlign: TextAlign.center,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: palette.textMuted,
@@ -942,9 +957,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       .format(nextDue);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Done · Next: $label'),
+                                      content: Text(l10n.homeDoneNext(label)),
                                       action: SnackBarAction(
-                                        label: 'Undo',
+                                        label: l10n.commonUndo,
                                         onPressed: () {
                                           controller.updateTask(previous);
                                         },
@@ -966,10 +981,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   }
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content:
-                                          Text('Deleted "${deleted.title}"'),
+                                      content: Text(
+                                        l10n.homeDeletedTask(deleted.title),
+                                      ),
                                       action: SnackBarAction(
-                                        label: 'Undo',
+                                        label: l10n.commonUndo,
                                         onPressed: () {
                                           controller.addTask(
                                             title: deleted.title,
@@ -1067,9 +1083,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       .format(nextDue);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Done · Next: $label'),
+                                      content: Text(l10n.homeDoneNext(label)),
                                       action: SnackBarAction(
-                                        label: 'Undo',
+                                        label: l10n.commonUndo,
                                         onPressed: () {
                                           controller.updateTask(previous);
                                         },
@@ -1091,10 +1107,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   }
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content:
-                                          Text('Deleted "${deleted.title}"'),
+                                      content: Text(
+                                        l10n.homeDeletedTask(deleted.title),
+                                      ),
                                       action: SnackBarAction(
-                                        label: 'Undo',
+                                        label: l10n.commonUndo,
                                         onPressed: () {
                                           controller.addTask(
                                             title: deleted.title,
@@ -1176,10 +1193,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   color: preview.priority.color,
                                 ),
                               if (preview.isStarred)
-                                const _QuickAddChip(
+                                _QuickAddChip(
                                   icon: Icons.star_rounded,
-                                  label: 'Starred',
-                                  color: Color(0xFFF59E0B),
+                                  label: l10n.homeStarredChip,
+                                  color: const Color(0xFFF59E0B),
                                 ),
                               for (final tag in preview.tags)
                                 _QuickAddChip(
@@ -1206,7 +1223,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: theme.textTheme.bodyMedium,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'Add task (besok 14:00 !p1 #kerja)',
+                                  hintText: l10n.homeQuickAddHint,
                                   filled: false,
                                   isDense: true,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -1223,7 +1240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Add with details',
+                              tooltip: l10n.homeAddWithDetailsTooltip,
                               visualDensity: VisualDensity.compact,
                               icon: Icon(
                                 Icons.tune_rounded,
@@ -1237,7 +1254,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               width: 34,
                               height: 34,
                               child: IconButton(
-                                tooltip: 'Add task',
+                                tooltip: l10n.homeAddTaskTooltip,
                                 padding: EdgeInsets.zero,
                                 style: IconButton.styleFrom(
                                   backgroundColor: palette.accent,

@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
-import '../models/task_priority.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -12,6 +12,7 @@ import '../services/app_database.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
 import '../widgets/task_editor_sheet.dart';
+import '../widgets/task_tile.dart';
 import 'main_shell.dart';
 import 'note_editor_screen.dart';
 
@@ -94,9 +95,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
     });
   }
 
-  String _listTitle(TasksController controller, String listId) {
+  String _listTitle(
+    AppLocalizations l10n,
+    TasksController controller,
+    String listId,
+  ) {
     final match = controller.taskLists.where((l) => l.id == listId).firstOrNull;
-    return match?.title ?? 'List';
+    return match?.title ?? l10n.searchListFallback;
   }
 
   bool _matchesQuery(String q, List<String> fields) {
@@ -156,6 +161,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
     final tasksController = context.watch<TasksController>();
@@ -164,13 +170,31 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
     final q = _query.trim().toLowerCase();
 
-    final todayTasks = _allTasks.where(_isDueTodayOrOverdue).toList()
+    final subtasksByParent = <String, List<TaskItemModel>>{};
+    for (final t in _allTasks) {
+      final parentId = t.parent;
+      if (parentId != null && parentId.isNotEmpty) {
+        subtasksByParent.putIfAbsent(parentId, () => <TaskItemModel>[]).add(t);
+      }
+    }
+    final topLevelTasks = _allTasks
+        .where((t) => t.parent == null)
+        .map(
+          (t) => subtasksByParent.containsKey(t.id)
+              ? t.copyWith(subtasks: subtasksByParent[t.id])
+              : t,
+        )
+        .toList();
+
+    final todayTasks = topLevelTasks.where(_isDueTodayOrOverdue).toList()
       ..sort((a, b) => a.priority.sortWeight.compareTo(b.priority.sortWeight));
-    final starredTasks = _allTasks
-        .where((t) => t.isStarred && !t.isCompleted)
+    final starredTasks = topLevelTasks
+        .where((t) => t.isStarred && !t.isCompleted && !t.isRecurringCompletedToday())
         .toList()
       ..sort((a, b) => a.priority.sortWeight.compareTo(b.priority.sortWeight));
-    final pendingTasks = _allTasks.where((t) => !t.isCompleted).toList()
+    final pendingTasks = topLevelTasks
+        .where((t) => !t.isCompleted && !t.isRecurringCompletedToday())
+        .toList()
       ..sort((a, b) => a.priority.sortWeight.compareTo(b.priority.sortWeight));
     final activeNotes =
         notesController.allNotes.where((n) => !n.isTrashed).toList();
@@ -207,7 +231,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           autofocus: widget.autofocusSearch,
           style: theme.textTheme.bodyLarge,
           decoration: InputDecoration(
-            hintText: 'Cari task, note, atau event...',
+            hintText: l10n.searchHint,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -219,7 +243,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         actions: [
           if (_query.isNotEmpty)
             IconButton(
-              tooltip: 'Hapus pencarian',
+              tooltip: l10n.searchClearTooltip,
               icon: const Icon(Icons.close_rounded, size: 20),
               onPressed: () {
                 _searchController.clear();
@@ -237,7 +261,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               children: [
                 _FilterPill(
-                  label: 'Hari Ini',
+                  label: l10n.searchFilterToday,
                   count: todayTasks.length,
                   icon: Icons.today_rounded,
                   selected: _filter == SmartViewFilter.today,
@@ -245,7 +269,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ),
                 const SizedBox(width: 8),
                 _FilterPill(
-                  label: 'Berbintang',
+                  label: l10n.searchFilterStarred,
                   count: starredTasks.length,
                   icon: Icons.star_rounded,
                   selected: _filter == SmartViewFilter.starred,
@@ -254,7 +278,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ),
                 const SizedBox(width: 8),
                 _FilterPill(
-                  label: 'Semua Task',
+                  label: l10n.searchFilterAll,
                   count: pendingTasks.length,
                   icon: Icons.inbox_rounded,
                   selected: _filter == SmartViewFilter.all,
@@ -262,7 +286,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ),
                 const SizedBox(width: 8),
                 _FilterPill(
-                  label: 'Catatan',
+                  label: l10n.searchFilterNotes,
                   count: activeNotes.length,
                   icon: Icons.sticky_note_2_outlined,
                   selected: _filter == SmartViewFilter.notes,
@@ -279,8 +303,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                     ? Center(
                         child: Text(
                           q.isEmpty
-                              ? 'Belum ada item pada tampilan ini.'
-                              : 'Tidak ada hasil untuk "$_query".',
+                              ? l10n.searchEmptyView
+                              : l10n.searchEmptyQuery(_query),
                           style: TextStyle(color: palette.textMuted),
                         ),
                       )
@@ -289,24 +313,51 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                         children: [
                           if (filteredTasks.isNotEmpty) ...[
                             _SectionLabel(
-                              title: 'TASKS',
+                              title: l10n.searchSectionTasks,
                               count: filteredTasks.length,
                             ),
                             const SizedBox(height: 6),
-                            for (final task in filteredTasks)
-                              _CompactTaskRow(
-                                task: task,
-                                listTitle:
-                                    _listTitle(tasksController, task.taskListId),
-                                onToggle: () => _toggleTask(task),
-                                onTap: () => _editTask(task),
+                            for (final task in filteredTasks) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4, bottom: 2),
+                                child: Text(
+                                  _listTitle(l10n, tasksController, task.taskListId),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: palette.textMuted,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
                               ),
+                              TaskTile(
+                                task: task,
+                                compact: true,
+                                onToggle: () => _toggleTask(task),
+                                onEdit: () => _editTask(task),
+                                onDelete: () async {
+                                  await tasksController.deleteTask(task);
+                                  await _loadData();
+                                },
+                                onToggleSubtask: (sub) => _toggleTask(sub),
+                                onAddSubtask: (title) async {
+                                  await tasksController.addTask(
+                                    title: title,
+                                    taskListId: task.taskListId,
+                                    parentId: task.id,
+                                  );
+                                  await _loadData();
+                                },
+                                onDeleteSubtask: (sub) async {
+                                  await tasksController.deleteTask(sub);
+                                  await _loadData();
+                                },
+                              ),
+                            ],
                           ],
                           if (filteredNotes.isNotEmpty) ...[
                             if (filteredTasks.isNotEmpty)
                               const SizedBox(height: 14),
                             _SectionLabel(
-                              title: 'NOTES',
+                              title: l10n.searchSectionNotes,
                               count: filteredNotes.length,
                             ),
                             const SizedBox(height: 6),
@@ -324,7 +375,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                 filteredNotes.isNotEmpty)
                               const SizedBox(height: 14),
                             _SectionLabel(
-                              title: 'CALENDAR',
+                              title: l10n.searchSectionCalendar,
                               count: filteredEvents.length,
                             ),
                             const SizedBox(height: 6),
@@ -430,108 +481,6 @@ class _SectionLabel extends StatelessWidget {
               ),
         ),
       ],
-    );
-  }
-}
-
-class _CompactTaskRow extends StatelessWidget {
-  const _CompactTaskRow({
-    required this.task,
-    required this.listTitle,
-    required this.onToggle,
-    required this.onTap,
-  });
-
-  final TaskItemModel task;
-  final String listTitle;
-  final VoidCallback onToggle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final cleanNotes = LinkAndTagUtils.stripLinks(task.notes);
-    final ringColor = task.priority != TaskPriority.none
-        ? task.priority.color
-        : palette.textMuted;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.hairline),
-      ),
-      child: ListTile(
-        dense: true,
-        onTap: onTap,
-        contentPadding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
-        leading: IconButton(
-          icon: Icon(
-            task.isCompleted
-                ? Icons.check_circle_rounded
-                : Icons.radio_button_unchecked_rounded,
-            size: 20,
-            color: task.isCompleted ? palette.accent : ringColor,
-          ),
-          onPressed: onToggle,
-        ),
-        title: Row(
-          children: [
-            if (task.isStarred) ...[
-              const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF59E0B)),
-              const SizedBox(width: 4),
-            ],
-            Expanded(
-              child: Text(
-                task.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: palette.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        subtitle: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: palette.surfaceSubtle,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                listTitle,
-                style: TextStyle(fontSize: 10.5, color: palette.textSecondary),
-              ),
-            ),
-            if (task.due != null) ...[
-              const SizedBox(width: 6),
-              Text(
-                DateFormat('d MMM').format(task.due!),
-                style: TextStyle(
-                  fontSize: 11,
-                  color: task.isOverdue ? palette.danger : palette.textMuted,
-                ),
-              ),
-            ],
-            if (cleanNotes.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  cleanNotes,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: palette.textMuted),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
