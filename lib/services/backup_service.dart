@@ -1,5 +1,7 @@
 import 'dart:convert';
 import '../models/focus_session_model.dart';
+import '../models/habit_log_model.dart';
+import '../models/habit_model.dart';
 import '../models/note_model.dart';
 import 'app_database.dart';
 
@@ -7,10 +9,12 @@ class BackupResult {
   const BackupResult({
     required this.notesCount,
     required this.focusSessionsCount,
+    this.habitsCount = 0,
   });
 
   final int notesCount;
   final int focusSessionsCount;
+  final int habitsCount;
 }
 
 class ParsedBackup {
@@ -18,6 +22,8 @@ class ParsedBackup {
     required this.version,
     required this.notes,
     required this.focusSessions,
+    this.habits = const [],
+    this.habitLogs = const [],
     this.exportedAt,
   });
 
@@ -25,6 +31,8 @@ class ParsedBackup {
   final DateTime? exportedAt;
   final List<NoteModel> notes;
   final List<FocusSessionModel> focusSessions;
+  final List<HabitModel> habits;
+  final List<HabitLogModel> habitLogs;
 }
 
 /// Local JSON backup & restore for user-owned app data (notes & focus sessions).
@@ -39,7 +47,7 @@ class BackupService {
   final AppDatabase _db;
 
   static const String appId = 'hihuu';
-  static const int formatVersion = 1;
+  static const int formatVersion = 2;
   static const int minSupportedVersion = 1;
 
   Future<String> exportBackupJson(String userId) async {
@@ -48,6 +56,8 @@ class BackupService {
       userId,
       DateTime(2000, 1, 1),
     );
+    final habits = await _db.getHabits(userId);
+    final habitLogs = await _db.getHabitLogs(userId);
 
     final payload = <String, Object?>{
       'app': appId,
@@ -55,6 +65,9 @@ class BackupService {
       'exportedAt': DateTime.now().toIso8601String(),
       'notes': notes.map((n) => n.toMap(userId)).toList(),
       'focusSessions': sessions.map((s) => s.toMap()).toList(),
+      'habits': habits.map((h) => h.toMap(overrideUserId: userId)).toList(),
+      'habitLogs':
+          habitLogs.map((l) => l.toMap(overrideUserId: userId)).toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -149,11 +162,65 @@ class BackupService {
       }
     }
 
+    final habits = <HabitModel>[];
+    final habitsRaw = root['habits'];
+    if (habitsRaw != null && habitsRaw is! List) {
+      throw const FormatException('Field "habits" harus berupa array.');
+    }
+    if (habitsRaw is List) {
+      for (var i = 0; i < habitsRaw.length; i++) {
+        final item = habitsRaw[i];
+        if (item is! Map) {
+          throw FormatException('Data habit pada indeks $i tidak valid.');
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException('Habit pada indeks $i tidak memiliki ID valid.');
+        }
+        map['user_id'] = userId;
+        try {
+          habits.add(HabitModel.fromMap(map));
+        } catch (e) {
+          throw FormatException('Gagal membaca habit pada indeks $i: $e');
+        }
+      }
+    }
+
+    final habitLogs = <HabitLogModel>[];
+    final habitLogsRaw = root['habitLogs'];
+    if (habitLogsRaw != null && habitLogsRaw is! List) {
+      throw const FormatException('Field "habitLogs" harus berupa array.');
+    }
+    if (habitLogsRaw is List) {
+      for (var i = 0; i < habitLogsRaw.length; i++) {
+        final item = habitLogsRaw[i];
+        if (item is! Map) {
+          throw FormatException('Data log habit pada indeks $i tidak valid.');
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException(
+            'Log habit pada indeks $i tidak memiliki ID valid.',
+          );
+        }
+        map['user_id'] = userId;
+        try {
+          habitLogs.add(HabitLogModel.fromMap(map));
+        } catch (e) {
+          throw FormatException('Gagal membaca log habit pada indeks $i: $e');
+        }
+      }
+    }
+
     return ParsedBackup(
       version: versionRaw,
       exportedAt: exportedAt,
       notes: notes,
       focusSessions: sessions,
+      habits: habits,
+      habitLogs: habitLogs,
     );
   }
 
@@ -163,10 +230,13 @@ class BackupService {
       userId,
       notes: parsed.notes,
       focusSessions: parsed.focusSessions,
+      habits: parsed.habits,
+      habitLogs: parsed.habitLogs,
     );
     return BackupResult(
       notesCount: parsed.notes.length,
       focusSessionsCount: parsed.focusSessions.length,
+      habitsCount: parsed.habits.length,
     );
   }
 }
