@@ -2,6 +2,8 @@ import 'dart:convert';
 import '../models/focus_session_model.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
+import '../models/journal_entry_model.dart';
+import '../models/journal_template_model.dart';
 import '../models/note_model.dart';
 import 'app_database.dart';
 
@@ -10,11 +12,13 @@ class BackupResult {
     required this.notesCount,
     required this.focusSessionsCount,
     this.habitsCount = 0,
+    this.journalsCount = 0,
   });
 
   final int notesCount;
   final int focusSessionsCount;
   final int habitsCount;
+  final int journalsCount;
 }
 
 class ParsedBackup {
@@ -24,6 +28,8 @@ class ParsedBackup {
     required this.focusSessions,
     this.habits = const [],
     this.habitLogs = const [],
+    this.journalTemplates = const [],
+    this.journals = const [],
     this.exportedAt,
   });
 
@@ -33,9 +39,12 @@ class ParsedBackup {
   final List<FocusSessionModel> focusSessions;
   final List<HabitModel> habits;
   final List<HabitLogModel> habitLogs;
+  final List<JournalTemplateModel> journalTemplates;
+  final List<JournalEntryModel> journals;
 }
 
-/// Local JSON backup & restore for user-owned app data (notes & focus sessions).
+/// Local JSON backup & restore for user-owned app data (notes, focus sessions,
+/// habits, and journals).
 ///
 /// Validates the backup envelope and every record before performing an atomic
 /// transactional write into SQLite so malformed backups never leave partial
@@ -47,7 +56,7 @@ class BackupService {
   final AppDatabase _db;
 
   static const String appId = 'hihuu';
-  static const int formatVersion = 2;
+  static const int formatVersion = 3;
   static const int minSupportedVersion = 1;
 
   Future<String> exportBackupJson(String userId) async {
@@ -58,6 +67,8 @@ class BackupService {
     );
     final habits = await _db.getHabits(userId);
     final habitLogs = await _db.getHabitLogs(userId);
+    final journalTemplates = await _db.getJournalTemplates(userId);
+    final journals = await _db.getJournals(userId);
 
     final payload = <String, Object?>{
       'app': appId,
@@ -68,6 +79,9 @@ class BackupService {
       'habits': habits.map((h) => h.toMap(overrideUserId: userId)).toList(),
       'habitLogs':
           habitLogs.map((l) => l.toMap(overrideUserId: userId)).toList(),
+      'journalTemplates':
+          journalTemplates.map((t) => t.toMap(userId)).toList(),
+      'journals': journals.map((j) => j.toMap(userId)).toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -214,6 +228,64 @@ class BackupService {
       }
     }
 
+    final journalTemplates = <JournalTemplateModel>[];
+    final templatesRaw = root['journalTemplates'];
+    if (templatesRaw != null && templatesRaw is! List) {
+      throw const FormatException(
+        'Field "journalTemplates" harus berupa array.',
+      );
+    }
+    if (templatesRaw is List) {
+      for (var i = 0; i < templatesRaw.length; i++) {
+        final item = templatesRaw[i];
+        if (item is! Map) {
+          throw FormatException(
+            'Data template journal pada indeks $i tidak valid.',
+          );
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException(
+            'Template journal pada indeks $i tidak memiliki ID valid.',
+          );
+        }
+        try {
+          journalTemplates.add(JournalTemplateModel.fromMap(map));
+        } catch (e) {
+          throw FormatException(
+            'Gagal membaca template journal pada indeks $i: $e',
+          );
+        }
+      }
+    }
+
+    final journals = <JournalEntryModel>[];
+    final journalsRaw = root['journals'];
+    if (journalsRaw != null && journalsRaw is! List) {
+      throw const FormatException('Field "journals" harus berupa array.');
+    }
+    if (journalsRaw is List) {
+      for (var i = 0; i < journalsRaw.length; i++) {
+        final item = journalsRaw[i];
+        if (item is! Map) {
+          throw FormatException('Data journal pada indeks $i tidak valid.');
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException(
+            'Journal pada indeks $i tidak memiliki ID valid.',
+          );
+        }
+        try {
+          journals.add(JournalEntryModel.fromMap(map));
+        } catch (e) {
+          throw FormatException('Gagal membaca journal pada indeks $i: $e');
+        }
+      }
+    }
+
     return ParsedBackup(
       version: versionRaw,
       exportedAt: exportedAt,
@@ -221,6 +293,8 @@ class BackupService {
       focusSessions: sessions,
       habits: habits,
       habitLogs: habitLogs,
+      journalTemplates: journalTemplates,
+      journals: journals,
     );
   }
 
@@ -232,11 +306,14 @@ class BackupService {
       focusSessions: parsed.focusSessions,
       habits: parsed.habits,
       habitLogs: parsed.habitLogs,
+      journalTemplates: parsed.journalTemplates,
+      journals: parsed.journals,
     );
     return BackupResult(
       notesCount: parsed.notes.length,
       focusSessionsCount: parsed.focusSessions.length,
       habitsCount: parsed.habits.length,
+      journalsCount: parsed.journals.length,
     );
   }
 }

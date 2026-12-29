@@ -690,6 +690,7 @@ class GoogleAuthService {
     int? notesCount,
     int? focusSessionsCount,
     int? habitsCount,
+    int? journalsCount,
   }) async {
     final auth = await _requireBackendAuth();
     return auth.backend.uploadBackup(
@@ -699,6 +700,7 @@ class GoogleAuthService {
       notesCount: notesCount,
       focusSessionsCount: focusSessionsCount,
       habitsCount: habitsCount,
+      journalsCount: journalsCount,
     );
   }
 

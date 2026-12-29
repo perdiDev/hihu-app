@@ -147,6 +147,7 @@ void workmanagerCallbackDispatcher() {
           notesCount: parsed.notes.length,
           focusSessionsCount: parsed.focusSessions.length,
           habitsCount: parsed.habits.length,
+          journalsCount: parsed.journals.length,
         );
         return true;
       } catch (e, stackTrace) {

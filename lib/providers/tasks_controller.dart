@@ -282,6 +282,7 @@ class TasksController extends ChangeNotifier {
     int? notesCount,
     int? focusSessionsCount,
     int? habitsCount,
+    int? journalsCount,
   }) {
     return _authService.uploadCloudBackup(
       payloadJson: payloadJson,
@@ -289,6 +290,7 @@ class TasksController extends ChangeNotifier {
       notesCount: notesCount,
       focusSessionsCount: focusSessionsCount,
       habitsCount: habitsCount,
+      journalsCount: journalsCount,
     );
   }
 

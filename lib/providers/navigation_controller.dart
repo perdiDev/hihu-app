@@ -5,19 +5,28 @@ import '../models/nav_tab.dart';
 /// Persists bottom navigation bar configuration:
 /// - [AppNavTab.home] is always pinned leftmost (index 0).
 /// - All other tabs are freely reorderable.
-/// - [AppNavTab.focus] is optional and disabled by default.
+/// - [AppNavTab.focus] and [AppNavTab.journal] are optional and disabled by default.
 class NavigationController extends ChangeNotifier {
   static const String _prefTabOrderKey = 'nav_tab_order_v1';
   static const String _prefShowFocusKey = 'nav_show_focus_v1';
+  static const String _prefShowJournalKey = 'nav_show_journal_v1';
 
   List<AppNavTab> _sortableTabs = List<AppNavTab>.of(
     AppNavTab.defaultSortableOrder,
   );
   bool _showFocusInNavbar = false;
+  bool _showJournalInNavbar = false;
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
   bool get showFocusInNavbar => _showFocusInNavbar;
+  bool get showJournalInNavbar => _showJournalInNavbar;
+
+  bool _isTabVisible(AppNavTab tab) {
+    if (tab == AppNavTab.focus) return _showFocusInNavbar;
+    if (tab == AppNavTab.journal) return _showJournalInNavbar;
+    return true;
+  }
 
   /// Full ordered list of all non-home tabs (including hidden ones).
   List<AppNavTab> get sortableTabs => List<AppNavTab>.unmodifiable(
@@ -26,9 +35,7 @@ class NavigationController extends ChangeNotifier {
 
   /// Visible non-home tabs in the user's preferred order.
   List<AppNavTab> get visibleSortableTabs => List<AppNavTab>.unmodifiable(
-        _sortableTabs.where(
-          (tab) => tab != AppNavTab.focus || _showFocusInNavbar,
-        ),
+        _sortableTabs.where(_isTabVisible),
       );
 
   /// Complete ordered list of tabs rendered in the bottom navbar.
@@ -42,6 +49,7 @@ class NavigationController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final savedOrder = prefs.getStringList(_prefTabOrderKey);
     final savedShowFocus = prefs.getBool(_prefShowFocusKey) ?? false;
+    final savedShowJournal = prefs.getBool(_prefShowJournalKey) ?? false;
 
     final restored = <AppNavTab>[];
     if (savedOrder != null) {
@@ -60,6 +68,7 @@ class NavigationController extends ChangeNotifier {
 
     _sortableTabs = restored;
     _showFocusInNavbar = savedShowFocus;
+    _showJournalInNavbar = savedShowJournal;
     _loaded = true;
     notifyListeners();
   }
@@ -72,8 +81,17 @@ class NavigationController extends ChangeNotifier {
     await prefs.setBool(_prefShowFocusKey, value);
   }
 
-  /// Reorders tabs within [visibleSortableTabs] while keeping any hidden tab
-  /// (currently [AppNavTab.focus] when disabled) at its relative slot.
+  Future<void> setShowJournalInNavbar(bool value) async {
+    if (_showJournalInNavbar == value) return;
+    _showJournalInNavbar = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefShowJournalKey, value);
+  }
+
+  /// Reorders tabs within [visibleSortableTabs] while keeping any hidden tabs
+  /// ([AppNavTab.focus] / [AppNavTab.journal] when disabled) at their
+  /// relative slots.
   ///
   /// Expects [newIndex] already adjusted for removal of [oldIndex]
   /// (matching `ReorderableListView.onReorderItem`).
@@ -90,7 +108,7 @@ class NavigationController extends ChangeNotifier {
     final nextFull = <AppNavTab>[];
     var visibleCursor = 0;
     for (final tab in _sortableTabs) {
-      if (tab == AppNavTab.focus && !_showFocusInNavbar) {
+      if (!_isTabVisible(tab)) {
         nextFull.add(tab);
       } else {
         nextFull.add(visible[visibleCursor++]);
@@ -105,6 +123,7 @@ class NavigationController extends ChangeNotifier {
   Future<void> resetToDefault() async {
     _sortableTabs = List<AppNavTab>.of(AppNavTab.defaultSortableOrder);
     _showFocusInNavbar = false;
+    _showJournalInNavbar = false;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -112,6 +131,7 @@ class NavigationController extends ChangeNotifier {
       _sortableTabs.map((t) => t.name).toList(),
     );
     await prefs.setBool(_prefShowFocusKey, false);
+    await prefs.setBool(_prefShowJournalKey, false);
   }
 
   Future<void> _persistOrder() async {

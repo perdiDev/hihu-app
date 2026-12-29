@@ -9,6 +9,7 @@ import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
 import 'providers/focus_controller.dart';
 import 'providers/habits_controller.dart';
+import 'providers/journals_controller.dart';
 import 'providers/locale_controller.dart';
 import 'providers/navigation_controller.dart';
 import 'providers/nickname_controller.dart';
@@ -50,6 +51,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final TasksController _controller;
   late final CalendarController _calendarController;
   late final NotesController _notesController;
+  late final JournalsController _journalsController;
   late final FocusController _focusController;
   late final HabitsController _habitsController;
   late final NavigationController _navigationController;
@@ -78,6 +80,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
     _notesController = NotesController();
+    _journalsController = JournalsController();
     _habitsController = HabitsController();
     _focusController = FocusController(
       onHabitSessionCompleted: (habitId, _) =>
@@ -97,6 +100,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           syncRemote: !isQuickAddLaunch,
         );
         _notesController.initializeIfNeeded(
+          userId: _controller.currentUserId,
+        );
+        _journalsController.initializeIfNeeded(
           userId: _controller.currentUserId,
         );
         _focusController.initializeIfNeeded(
@@ -392,6 +398,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       if (_notesController.isInitialized) {
         _notesController.clear();
       }
+      if (_journalsController.isInitialized) {
+        _journalsController.clearSession();
+      }
       if (_focusController.isInitialized) {
         _focusController.clear();
       }
@@ -403,6 +412,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     final uid = _controller.currentUserId;
     if (uid != null && uid != _notesController.userId) {
       _notesController.initializeIfNeeded(userId: uid);
+    }
+    if (uid != null && uid != _journalsController.userId) {
+      _journalsController.initializeIfNeeded(userId: uid);
     }
     if (uid != null && uid != _focusController.userId) {
       _focusController.initializeIfNeeded(userId: uid);
@@ -420,6 +432,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _controller.dispose();
     _calendarController.dispose();
     _notesController.dispose();
+    _journalsController.dispose();
     _focusController.dispose();
     _habitsController.dispose();
     _navigationController.dispose();
@@ -439,6 +452,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<NotesController>.value(
           value: _notesController,
+        ),
+        ChangeNotifierProvider<JournalsController>.value(
+          value: _journalsController,
         ),
         ChangeNotifierProvider<FocusController>.value(
           value: _focusController,

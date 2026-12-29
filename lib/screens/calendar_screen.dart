@@ -6,15 +6,19 @@ import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/habits_controller.dart';
+import '../providers/journals_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/week_utils.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
+import '../widgets/journal/journal_entry_card.dart';
+import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'habit_detail_screen.dart';
+import 'journal_editor_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -254,12 +258,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final calController = context.watch<CalendarController>();
     final tasksController = context.watch<TasksController>();
     final habitsController = context.watch<HabitsController>();
+    final journalsController = context.watch<JournalsController>();
 
     final today = _today();
     final selectedDate = calController.selectedDate;
     final dayHabits = _showHabitsLayer
         ? habitsController.habitsForDate(selectedDate)
         : const [];
+    final dayJournals = journalsController.entriesForDate(selectedDate);
     final focusedMonth = calController.focusedMonth;
     final isTodaySelected = _isSameDay(selectedDate, today);
     final isCurrentMonth =
@@ -1042,6 +1048,61 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ],
                         ),
                       ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2, bottom: 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Journal',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.textMuted,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () async {
+                              final tpl = await JournalTemplatePickerSheet.show(
+                                context,
+                              );
+                              if (tpl == null || !context.mounted) return;
+                              await JournalEditorScreen.open(
+                                context,
+                                template: tpl,
+                                initialDate: selectedDate,
+                              );
+                            },
+                            icon: const Icon(Icons.add_rounded, size: 15),
+                            label: const Text(
+                              'Tulis Journal',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (dayJournals.isNotEmpty) ...[
+                      for (final entry in dayJournals) ...[
+                        JournalEntryCard(
+                          entry: entry,
+                          onTap: () => JournalEditorScreen.open(
+                            context,
+                            existingEntry: entry,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
                   ],
                 ],
               ),

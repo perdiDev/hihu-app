@@ -131,6 +131,7 @@ class _BackupScreenState extends State<BackupScreen> {
         notesCount: parsed.notes.length,
         focusSessionsCount: parsed.focusSessions.length,
         habitsCount: parsed.habits.length,
+        journalsCount: parsed.journals.length,
       );
       if (!mounted) return;
       setState(() {

@@ -212,6 +212,7 @@ class CloudBackupMetadata {
     required this.notesCount,
     required this.focusSessionsCount,
     this.habitsCount = 0,
+    this.journalsCount = 0,
     required this.sizeBytes,
     required this.sha256,
     required this.updatedAt,
@@ -221,6 +222,7 @@ class CloudBackupMetadata {
   final int notesCount;
   final int focusSessionsCount;
   final int habitsCount;
+  final int journalsCount;
   final int sizeBytes;
   final String sha256;
   final DateTime updatedAt;
@@ -240,6 +242,7 @@ class CloudBackupMetadata {
       notesCount: (json['notesCount'] as num?)?.toInt() ?? 0,
       focusSessionsCount: (json['focusSessionsCount'] as num?)?.toInt() ?? 0,
       habitsCount: (json['habitsCount'] as num?)?.toInt() ?? 0,
+      journalsCount: (json['journalsCount'] as num?)?.toInt() ?? 0,
       sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       sha256: json['sha256'] as String? ?? '',
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
@@ -509,6 +512,7 @@ class BackendAuthClient {
     int? notesCount,
     int? focusSessionsCount,
     int? habitsCount,
+    int? journalsCount,
   }) async {
     final json = await _sendJson(
       method: 'PUT',
@@ -519,6 +523,7 @@ class BackendAuthClient {
         if (notesCount != null) 'notesCount': notesCount,
         if (focusSessionsCount != null) 'focusSessionsCount': focusSessionsCount,
         if (habitsCount != null) 'habitsCount': habitsCount,
+        if (journalsCount != null) 'journalsCount': journalsCount,
         'payload': payloadJson,
       },
       retryable: true,

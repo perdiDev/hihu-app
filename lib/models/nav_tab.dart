@@ -1,13 +1,15 @@
 /// Top-level destinations supported by the bottom navigation bar.
 ///
 /// [home] (Beranda) is always pinned at index 0. All other tabs can be
-/// reordered in Settings, and [focus] can be toggled on or off (default off).
+/// reordered in Settings, and [focus] and [journal] can be toggled on or off
+/// (both default off).
 enum AppNavTab {
   home,
   todo,
   habits,
   calendar,
   notes,
+  journal,
   focus;
 
   /// Default ordering for all non-home (sortable) tabs.
@@ -16,6 +18,7 @@ enum AppNavTab {
     AppNavTab.habits,
     AppNavTab.calendar,
     AppNavTab.notes,
+    AppNavTab.journal,
     AppNavTab.focus,
   ];
 

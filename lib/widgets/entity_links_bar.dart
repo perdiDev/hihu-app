@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/nav_tab.dart';
+import '../providers/journals_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../screens/journal_editor_screen.dart';
 import '../screens/main_shell.dart';
 import '../screens/note_editor_screen.dart';
 import '../services/external_url_service.dart';
@@ -45,11 +47,15 @@ class EntityLinksBar extends StatelessWidget {
           _LinkChip(
             icon: link.type == 'note'
                 ? Icons.sticky_note_2_outlined
-                : Icons.check_circle_outline_rounded,
+                : link.type == 'journal'
+                    ? Icons.menu_book_outlined
+                    : Icons.check_circle_outline_rounded,
             label: link.title,
             accent: link.type == 'note'
                 ? const Color(0xFF10B981)
-                : palette.accent,
+                : link.type == 'journal'
+                    ? const Color(0xFF8B5CF6)
+                    : palette.accent,
             compact: compact,
             onTap: () {
               if (onTapLink != null) {
@@ -181,6 +187,24 @@ Future<void> openEntityLink(BuildContext context, EntityLink link) async {
     return;
   }
 
+  if (link.type == 'journal') {
+    final journalsController = context.read<JournalsController>();
+    final tasksController = context.read<TasksController>();
+    await journalsController.initializeIfNeeded(
+      userId: tasksController.currentUserId,
+    );
+    if (!context.mounted) return;
+    final entry = journalsController.getEntryById(link.id);
+    if (entry == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Journal "${link.title}" tidak ditemukan.')),
+      );
+      return;
+    }
+    await JournalEditorScreen.open(context, existingEntry: entry);
+    return;
+  }
+
   // link.type == 'task'
   final tasksController = context.read<TasksController>();
   final match = tasksController.allTasks
@@ -222,8 +246,12 @@ Future<EntityLink?> showEntityLinkPicker(
   String? excludeTaskId,
 }) async {
   final notesController = context.read<NotesController>();
+  final journalsController = context.read<JournalsController>();
   final tasksController = context.read<TasksController>();
   await notesController.initializeIfNeeded(
+    userId: tasksController.currentUserId,
+  );
+  await journalsController.initializeIfNeeded(
     userId: tasksController.currentUserId,
   );
   if (!context.mounted) return null;
@@ -236,6 +264,12 @@ Future<EntityLink?> showEntityLinkPicker(
           id: note.id,
           title: note.displayTitle,
         ),
+    for (final entry in journalsController.unlockedEntries)
+      EntityLink(
+        type: 'journal',
+        id: entry.id,
+        title: entry.displayTitle,
+      ),
     for (final task in tasksController.allTasks)
       if (task.id != excludeTaskId)
         EntityLink(

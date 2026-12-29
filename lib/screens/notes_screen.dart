@@ -3,14 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
+import '../providers/journals_controller.dart';
 import '../providers/notes_controller.dart';
 import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_skeleton.dart';
+import '../widgets/dashboard/weekly_calendar_strip.dart';
+import '../widgets/journal/journal_entry_card.dart';
+import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_lock_dialog.dart';
+import 'journal_editor_screen.dart';
+import 'journal_templates_screen.dart';
 import 'note_editor_screen.dart';
 
 /// Complete offline-first Notes workspace supporting search, tags, pinning,
@@ -26,9 +32,15 @@ class _NotesScreenState extends State<NotesScreen>
     with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   bool _searching = false;
+  bool _showingJournalChip = false;
+  bool _showWeekCalendarFilter = false;
+  DateTime? _selectedDateFilter;
   bool _pinLockEnabled = false;
   bool _biometricEnabled = false;
   bool _lockChecked = false;
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   void initState() {
@@ -405,14 +417,32 @@ class _NotesScreenState extends State<NotesScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = context.watch<NotesController>();
+    final journalsController = context.watch<JournalsController>();
     final palette = context.palette;
     final theme = Theme.of(context);
 
-    final filtered = controller.filteredNotes;
-    final pinned = controller.pinnedNotes;
-    final others = controller.otherNotes;
+    final dateFilter = _selectedDateFilter;
+    final filtered = dateFilter == null
+        ? controller.filteredNotes
+        : controller.filteredNotes
+            .where((n) => _isSameDay(n.updatedAt, dateFilter))
+            .toList();
+    final pinned = dateFilter == null
+        ? controller.pinnedNotes
+        : controller.pinnedNotes
+            .where((n) => _isSameDay(n.updatedAt, dateFilter))
+            .toList();
+    final others = dateFilter == null
+        ? controller.otherNotes
+        : controller.otherNotes
+            .where((n) => _isSameDay(n.updatedAt, dateFilter))
+            .toList();
+    final journalEntries = dateFilter == null
+        ? journalsController.filteredEntries
+        : journalsController.entriesForDate(dateFilter);
     final tags = controller.allTags;
-    final showSectionHeaders = controller.viewFilter == NoteViewFilter.all &&
+    final showSectionHeaders = !_showingJournalChip &&
+        controller.viewFilter == NoteViewFilter.all &&
         pinned.isNotEmpty &&
         others.isNotEmpty;
 
@@ -478,6 +508,28 @@ class _NotesScreenState extends State<NotesScreen>
               onPressed: NoteLockService.lockSession,
             ),
           IconButton(
+            tooltip: _showWeekCalendarFilter
+                ? 'Tutup filter kalender'
+                : 'Filter kalender mingguan',
+            icon: Icon(
+              _showWeekCalendarFilter
+                  ? Icons.calendar_today_rounded
+                  : Icons.calendar_today_outlined,
+              color: _showWeekCalendarFilter || _selectedDateFilter != null
+                  ? palette.accent
+                  : palette.textSecondary,
+              size: 20,
+            ),
+            onPressed: () {
+              setState(() {
+                _showWeekCalendarFilter = !_showWeekCalendarFilter;
+                if (!_showWeekCalendarFilter) {
+                  _selectedDateFilter = null;
+                }
+              });
+            },
+          ),
+          IconButton(
             tooltip: _searching
                 ? l10n.homeCloseSearchTooltip
                 : l10n.notesSearchTooltip,
@@ -532,21 +584,72 @@ class _NotesScreenState extends State<NotesScreen>
       ),
       body: Column(
         children: [
-          // View filter strip
+          // Weekly calendar filter right below header (toggled by calendar button)
+          if (_showWeekCalendarFilter)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Column(
+                children: [
+                  WeeklyCalendarStrip(
+                    selectedDate: _selectedDateFilter ?? DateTime.now(),
+                    hasMarkerForDate: (date) {
+                      final hasNote = controller.allNotes.any(
+                        (n) => !n.isTrashed && _isSameDay(n.updatedAt, date),
+                      );
+                      final hasJournal =
+                          journalsController.hasEntryOnDate(date);
+                      return hasNote || hasJournal;
+                    },
+                    onSelectDate: (date) {
+                      setState(() {
+                        _selectedDateFilter =
+                            DateTime(date.year, date.month, date.day);
+                      });
+                    },
+                  ),
+                  if (_selectedDateFilter != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () =>
+                            setState(() => _selectedDateFilter = null),
+                        icon: const Icon(Icons.close_rounded, size: 15),
+                        label: const Text(
+                          'Semua tanggal',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+          // View filter strip (includes Journal chip)
           SizedBox(
             height: 40,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
+                _FilterPill(
+                  label: 'Journal',
+                  count: journalsController.activeCount,
+                  selected: _showingJournalChip,
+                  onTap: () => setState(() => _showingJournalChip = true),
+                ),
+                const SizedBox(width: 8),
                 for (final filter in NoteViewFilter.values) ...[
                   _FilterPill(
                     label: filter == NoteViewFilter.locked
                         ? l10n.notesFilterLocked
                         : filter.label,
                     count: _countForFilter(controller, filter),
-                    selected: controller.viewFilter == filter,
-                    onTap: () => controller.setViewFilter(filter),
+                    selected:
+                        !_showingJournalChip && controller.viewFilter == filter,
+                    onTap: () {
+                      setState(() => _showingJournalChip = false);
+                      controller.setViewFilter(filter);
+                    },
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -554,8 +657,36 @@ class _NotesScreenState extends State<NotesScreen>
             ),
           ),
 
-          // Tag filter strip (hidden in Trash and Locked vault)
-          if (tags.isNotEmpty &&
+          // Journal template shortcut row when Journal chip is active
+          if (_showingJournalChip)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Journal & Refleksi',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => JournalTemplatesScreen.open(context),
+                    icon: const Icon(
+                      Icons.dashboard_customize_outlined,
+                      size: 16,
+                    ),
+                    label: const Text('Template'),
+                  ),
+                ],
+              ),
+            ),
+
+          // Tag filter strip (hidden in Trash, Locked vault, and Journal view)
+          if (!_showingJournalChip &&
+              tags.isNotEmpty &&
               controller.viewFilter != NoteViewFilter.trashed &&
               !viewingLockedVault)
             Padding(
@@ -617,9 +748,62 @@ class _NotesScreenState extends State<NotesScreen>
 
           const SizedBox(height: 8),
 
-          // Main notes content
+          // Main notes / journal content
           Expanded(
-            child: lockedVaultGateActive
+            child: _showingJournalChip
+                ? (journalEntries.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.menu_book_outlined,
+                                size: 42,
+                                color: palette.textMuted,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Belum ada journal',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Tekan tombol + untuk memilih template dan menulis.',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          4,
+                          16,
+                          MediaQuery.paddingOf(context).bottom + 96,
+                        ),
+                        itemCount: journalEntries.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, index) {
+                          final entry = journalEntries[index];
+                          return JournalEntryCard(
+                            entry: entry,
+                            onTap: () => JournalEditorScreen.open(
+                              context,
+                              existingEntry: entry,
+                            ),
+                          );
+                        },
+                      ))
+                : lockedVaultGateActive
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -728,18 +912,33 @@ class _NotesScreenState extends State<NotesScreen>
           ),
         ],
       ),
-      floatingActionButton: (controller.viewFilter == NoteViewFilter.trashed ||
-              lockedVaultGateActive)
-          ? null
-          : GestureDetector(
-              onLongPress: () => _showCreateMenu(context),
-              child: FloatingActionButton(
-                heroTag: 'notes_fab',
-                tooltip: l10n.notesFabTooltip,
-                onPressed: () => NoteEditorScreen.open(context),
-                child: const Icon(Icons.add_rounded, size: 26),
-              ),
-            ),
+      floatingActionButton: _showingJournalChip
+          ? FloatingActionButton.extended(
+              heroTag: 'notes_journal_fab',
+              onPressed: () async {
+                final tpl = await JournalTemplatePickerSheet.show(context);
+                if (tpl == null || !context.mounted) return;
+                await JournalEditorScreen.open(
+                  context,
+                  template: tpl,
+                  initialDate: _selectedDateFilter,
+                );
+              },
+              icon: const Icon(Icons.edit_rounded, size: 20),
+              label: const Text('Tulis Journal'),
+            )
+          : (controller.viewFilter == NoteViewFilter.trashed ||
+                  lockedVaultGateActive)
+              ? null
+              : GestureDetector(
+                  onLongPress: () => _showCreateMenu(context),
+                  child: FloatingActionButton(
+                    heroTag: 'notes_fab',
+                    tooltip: l10n.notesFabTooltip,
+                    onPressed: () => NoteEditorScreen.open(context),
+                    child: const Icon(Icons.add_rounded, size: 26),
+                  ),
+                ),
     );
   }
 

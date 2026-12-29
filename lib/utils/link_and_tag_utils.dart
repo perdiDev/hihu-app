@@ -8,7 +8,7 @@ class EntityLink {
     required this.title,
   });
 
-  /// Either `'task'` or `'note'`.
+  /// One of `'task'`, `'note'`, or `'journal'`.
   final String type;
   final String id;
   final String title;
@@ -24,7 +24,7 @@ class LinkAndTagUtils {
 
   static final RegExp _tagRegex = RegExp(r'(?:^|\s)#([a-zA-Z0-9_-]{1,32})');
   static final RegExp _linkRegex =
-      RegExp(r'\[\[(task|note):([^\]|]+)\|([^\]]+)\]\]');
+      RegExp(r'\[\[(task|note|journal):([^\]|]+)\|([^\]]+)\]\]');
   static final RegExp _urlRegex = RegExp(
     r'https?://[^\s<>()\[\]{}"]+',
     caseSensitive: false,

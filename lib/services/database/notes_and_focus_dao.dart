@@ -56,18 +56,22 @@ extension AppDatabaseNotesAndFocusDao on AppDatabase {
     );
   }
 
-  /// Atomically imports backup notes, focus sessions, and habits in a single transaction.
+  /// Atomically imports backup notes, focus sessions, habits, and journals in a single transaction.
   Future<void> importBackupData(
     String userId, {
     required List<NoteModel> notes,
     required List<FocusSessionModel> focusSessions,
     List<HabitModel> habits = const [],
     List<HabitLogModel> habitLogs = const [],
+    List<JournalTemplateModel> journalTemplates = const [],
+    List<JournalEntryModel> journals = const [],
   }) async {
     if (notes.isEmpty &&
         focusSessions.isEmpty &&
         habits.isEmpty &&
-        habitLogs.isEmpty) {
+        habitLogs.isEmpty &&
+        journalTemplates.isEmpty &&
+        journals.isEmpty) {
       return;
     }
     final db = await database;
@@ -98,6 +102,20 @@ extension AppDatabaseNotesAndFocusDao on AppDatabase {
         batch.insert(
           'habit_logs',
           log.toMap(overrideUserId: userId),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final tpl in journalTemplates) {
+        batch.insert(
+          'journal_templates',
+          tpl.toMap(userId),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final entry in journals) {
+        batch.insert(
+          'journals',
+          entry.toMap(userId),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }

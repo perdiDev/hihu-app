@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
 import '../providers/habits_controller.dart';
+import '../providers/journals_controller.dart';
 import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -14,13 +15,16 @@ import '../widgets/app_feedback.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/dashboard/dashboard_events_section.dart';
 import '../widgets/dashboard/dashboard_habits_section.dart';
+import '../widgets/dashboard/dashboard_journal_section.dart';
 import '../widgets/dashboard/dashboard_todos_section.dart';
 import '../widgets/dashboard/focus_quick_card.dart';
 import '../widgets/dashboard/recent_notes_section.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/habit_editor_sheet.dart';
+import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'global_search_screen.dart';
+import 'journal_editor_screen.dart';
 import 'note_editor_screen.dart';
 import 'settings_screen.dart';
 
@@ -55,6 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context.read<NotesController>().initializeIfNeeded(userId: uid);
       context.read<FocusController>().initializeIfNeeded(userId: uid);
       context.read<HabitsController>().initializeIfNeeded(userId: uid);
+      context.read<JournalsController>().initializeIfNeeded(userId: uid);
     });
   }
 
@@ -131,6 +136,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await NoteEditorScreen.open(context);
   }
 
+  Future<void> _openCreateJournal() async {
+    _closeDial();
+    final tpl = await JournalTemplatePickerSheet.show(context);
+    if (tpl == null || !mounted) return;
+    await JournalEditorScreen.open(
+      context,
+      template: tpl,
+      initialDate: _selectedDate,
+    );
+  }
+
   Future<void> _openCreateEvent(CalendarController calController) async {
     _closeDial();
     final l10n = AppLocalizations.of(context);
@@ -183,6 +199,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return true;
     }
     if (calendar.eventsForDay(date).isNotEmpty) {
+      return true;
+    }
+    if (context.read<JournalsController>().hasEntryOnDate(date)) {
       return true;
     }
     return false;
@@ -274,6 +293,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
+              label: 'Journal',
+              icon: Icons.menu_book_outlined,
+              onTap: _openCreateJournal,
+            ),
+            const SizedBox(height: 10),
+            _SpeedDialItem(
               label: l10n.dashboardSpeedDialHabit,
               icon: Icons.repeat_rounded,
               onTap: () => _openCreateHabit(habits),
@@ -325,6 +350,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 DashboardTodosSection(selectedDate: _selectedDate),
                 const SizedBox(height: 20),
                 DashboardHabitsSection(selectedDate: _selectedDate),
+                const SizedBox(height: 20),
+                DashboardJournalSection(selectedDate: _selectedDate),
                 const SizedBox(height: 20),
                 const RecentNotesSection(),
               ],

@@ -179,6 +179,44 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
     )
   ''');
 
+  batch.execute('''
+    CREATE TABLE journal_templates (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      icon_key TEXT NOT NULL DEFAULT 'book',
+      color_hex TEXT NOT NULL DEFAULT '#4F7CAC',
+      sections_json TEXT NOT NULL DEFAULT '[]',
+      default_tags_json TEXT NOT NULL DEFAULT '[]',
+      is_default INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE journals (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      date_key TEXT NOT NULL,
+      template_id TEXT,
+      template_name TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL DEFAULT '',
+      content TEXT NOT NULL DEFAULT '',
+      sections_json TEXT NOT NULL DEFAULT '[]',
+      mood TEXT NOT NULL DEFAULT 'none',
+      tags_json TEXT NOT NULL DEFAULT '[]',
+      color TEXT NOT NULL DEFAULT 'none',
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      is_locked INTEGER NOT NULL DEFAULT 0,
+      is_trashed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
   // Indexes tuned for startup reads, list switches, and month calendar queries.
   batch.execute(
     'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
@@ -212,6 +250,12 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
   );
   batch.execute(
     'CREATE UNIQUE INDEX idx_habit_logs_habit_date ON habit_logs(habit_id, date_key)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_journal_templates_user_order ON journal_templates(user_id, sort_order, created_at)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_journals_user_date ON journals(user_id, date_key, is_trashed, updated_at)',
   );
   batch.execute(
     'CREATE INDEX idx_habit_logs_user_date ON habit_logs(user_id, date_key)',
@@ -363,6 +407,50 @@ Future<void> _upgradeAppDatabaseSchema(
     );
     await db.execute(
       'ALTER TABLE habits ADD COLUMN focus_duration_minutes INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (oldVersion < 11) {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journal_templates (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        icon_key TEXT NOT NULL DEFAULT 'book',
+        color_hex TEXT NOT NULL DEFAULT '#4F7CAC',
+        sections_json TEXT NOT NULL DEFAULT '[]',
+        default_tags_json TEXT NOT NULL DEFAULT '[]',
+        is_default INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS journals (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        date_key TEXT NOT NULL,
+        template_id TEXT,
+        template_name TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL DEFAULT '',
+        sections_json TEXT NOT NULL DEFAULT '[]',
+        mood TEXT NOT NULL DEFAULT 'none',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        color TEXT NOT NULL DEFAULT 'none',
+        is_pinned INTEGER NOT NULL DEFAULT 0,
+        is_locked INTEGER NOT NULL DEFAULT 0,
+        is_trashed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_journal_templates_user_order ON journal_templates(user_id, sort_order, created_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_journals_user_date ON journals(user_id, date_key, is_trashed, updated_at)',
     );
   }
 }

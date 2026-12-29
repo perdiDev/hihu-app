@@ -16,6 +16,7 @@ class NavbarSettingsScreen extends StatelessWidget {
         AppNavTab.habits => Icons.repeat_rounded,
         AppNavTab.calendar => Icons.calendar_today_outlined,
         AppNavTab.notes => Icons.sticky_note_2_outlined,
+        AppNavTab.journal => Icons.menu_book_outlined,
         AppNavTab.focus => Icons.timer_outlined,
       };
 
@@ -25,6 +26,7 @@ class NavbarSettingsScreen extends StatelessWidget {
         AppNavTab.habits => l10n.navHabits,
         AppNavTab.calendar => l10n.navCalendar,
         AppNavTab.notes => l10n.navNotes,
+        AppNavTab.journal => 'Journal',
         AppNavTab.focus => l10n.navFocus,
       };
 
@@ -134,6 +136,33 @@ class NavbarSettingsScreen extends StatelessWidget {
                 ),
                 value: nav.showFocusInNavbar,
                 onChanged: (value) => nav.setShowFocusInNavbar(value),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                title: Text(
+                  'Tampilkan Journal di navbar',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  'Default tersembunyi. Tetap bisa diakses lewat Notes, Kalender, & Beranda.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textMuted,
+                  ),
+                ),
+                value: nav.showJournalInNavbar,
+                onChanged: (value) => nav.setShowJournalInNavbar(value),
               ),
             ),
           ),
