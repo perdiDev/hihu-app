@@ -76,6 +76,11 @@ extension AppDatabaseSessionDao on AppDatabase {
           where: 'user_id = ?',
           whereArgs: [userId],
         );
+        await txn.delete(
+          'pending_mutations',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
         await txn.delete('sessions', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete(
           'sync_meta',
@@ -89,6 +94,7 @@ extension AppDatabaseSessionDao on AppDatabase {
         await txn.delete('calendars');
         await txn.delete('notes');
         await txn.delete('focus_sessions');
+        await txn.delete('pending_mutations');
         await txn.delete('sessions');
         await txn.delete('sync_meta');
       }
