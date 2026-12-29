@@ -201,7 +201,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        email,
+                        tasks.isLocalGuest ? l10n.settingsLocalModeBadge : email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -211,6 +211,18 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (tasks.isLocalGuest)
+                  FilledButton.tonal(
+                    onPressed: tasks.isLoading ? null : () => tasks.signIn(),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: Text(l10n.settingsConnectGoogle),
+                  ),
               ],
             ),
           ),
@@ -899,16 +911,8 @@ class SettingsScreen extends StatelessWidget {
                       size: 20,
                       color: palette.textSecondary,
                     ),
-                    title: Text(
-                      Localizations.localeOf(context).languageCode == 'id'
-                          ? 'Backup & Pulihkan'
-                          : 'Backup & Restore',
-                    ),
-                    subtitle: Text(
-                      Localizations.localeOf(context).languageCode == 'id'
-                          ? 'Backup cloud, export & import file JSON'
-                          : 'Cloud backup, export & import JSON files',
-                    ),
+                    title: Text(l10n.backupRestoreTitle),
+                    subtitle: Text(l10n.backupRestoreSubtitle),
                     trailing: Icon(
                       Icons.chevron_right_rounded,
                       color: palette.textMuted,

@@ -36,19 +36,23 @@ extension TasksControllerAuthAndSync on TasksController {
     try {
       final cachedSession = _session;
       if (cachedSession != null) {
-        // Seed the session identity so cold-start/background requests can
-        // obtain OAuth2 tokens silently without triggering Credential Manager.
-        _authService.setSessionHint(
-          userId: cachedSession.userId,
-          email: cachedSession.email,
-        );
+        if (!cachedSession.isLocalGuest) {
+          // Seed the session identity so cold-start/background requests can
+          // obtain OAuth2 tokens silently without triggering Credential Manager.
+          _authService.setSessionHint(
+            userId: cachedSession.userId,
+            email: cachedSession.email,
+          );
+        }
         // Fast path: hydrate cached workspace from SQLite and show UI immediately.
         await _hydrateFromDatabase(cachedSession);
         _isInitializing = false;
         _notify();
 
-        // Re-verify Google session and sync in the background (stale-while-revalidate).
-        unawaited(_verifySessionAndSyncInBackground());
+        if (!cachedSession.isLocalGuest) {
+          // Re-verify Google session and sync in the background (stale-while-revalidate).
+          unawaited(_verifySessionAndSyncInBackground());
+        }
         return;
       }
 
@@ -136,7 +140,7 @@ extension TasksControllerAuthAndSync on TasksController {
       }
 
       final cachedSession = _session;
-      if (cachedSession == null) return;
+      if (cachedSession == null || cachedSession.isLocalGuest) return;
       final authorized = await _authService.hasSilentAuthorization(
         const [GoogleAuthService.tasksScope],
       );
@@ -163,6 +167,35 @@ extension TasksControllerAuthAndSync on TasksController {
       );
     } catch (_) {
       // Non-fatal session write failure.
+    }
+  }
+
+  Future<void> continueAsGuest() async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      final session = await _sessionService.saveLocalGuest();
+      _user = null;
+      _needsReauth = false;
+      _session = session;
+      await _hydrateFromDatabase(session);
+      if (_taskLists.isEmpty) {
+        final defaultList = TaskListModel(
+          id: 'local_default',
+          title: 'My Tasks',
+          updated: DateTime.now(),
+        );
+        _taskLists = [defaultList];
+        _activeListId = defaultList.id;
+        await _db.replaceTaskLists(
+          session.userId,
+          _taskLists,
+          syncedAt: DateTime.now(),
+        );
+      }
+      _notify();
+    } finally {
+      _setLoading(false);
     }
   }
 
@@ -214,7 +247,10 @@ extension TasksControllerAuthAndSync on TasksController {
     _setLoading(true);
     try {
       final previousUserId = currentUserId;
-      await _authService.signOut(allDevices: allDevices);
+      final wasGuest = isLocalGuest;
+      if (!wasGuest) {
+        await _authService.signOut(allDevices: allDevices);
+      }
       await _sessionService.clearSession(userId: previousUserId);
       NoteLockService.lockSession();
       _user = null;

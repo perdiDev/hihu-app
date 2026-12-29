@@ -37,6 +37,12 @@ class SessionService {
     return session;
   }
 
+  Future<UserSession> saveLocalGuest({String? lastActiveListId}) async {
+    final session = UserSession.localGuest(lastActiveListId: lastActiveListId);
+    await _db.saveSession(session);
+    return session;
+  }
+
   Future<void> setLastActiveList(String userId, String listId) {
     return _db.updateSessionLastActiveList(userId, listId);
   }

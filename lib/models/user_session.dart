@@ -32,12 +32,31 @@ class UserSession {
   final bool hasCalendarAccess;
   final bool isActive;
 
+  static const String localGuestUserId = 'local_guest';
+
+  bool get isLocalGuest => userId == localGuestUserId;
+
   String get effectiveDisplayName {
+    if (isLocalGuest) return 'Local Mode';
     final trimmed = displayName?.trim();
     if (trimmed != null && trimmed.isNotEmpty) return trimmed;
     final atIndex = email.indexOf('@');
     if (atIndex > 0) return email.substring(0, atIndex);
     return 'Google Account';
+  }
+
+  factory UserSession.localGuest({String? lastActiveListId}) {
+    final now = DateTime.now();
+    return UserSession(
+      userId: localGuestUserId,
+      email: 'local@device',
+      displayName: 'Local Mode',
+      lastActiveListId: lastActiveListId,
+      lastSignedInAt: now,
+      lastVerifiedAt: now,
+      hasCalendarAccess: false,
+      isActive: true,
+    );
   }
 
   factory UserSession.fromGoogleAccount(

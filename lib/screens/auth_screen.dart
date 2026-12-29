@@ -105,6 +105,18 @@ class AuthScreen extends StatelessWidget {
                             ),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: controller.isLoading
+                          ? null
+                          : () => controller.continueAsGuest(),
+                      icon: const Icon(Icons.offline_pin_outlined, size: 18),
+                      label: Text(l10n.authContinueLocal),
+                    ),
+                  ),
                   const SizedBox(height: 14),
                   Center(
                     child: Text(
