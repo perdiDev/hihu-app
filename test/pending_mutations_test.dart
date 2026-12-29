@@ -97,5 +97,23 @@ void main() {
       expect(mutation.lastError, 'SocketException');
       expect(mutation.decodePayload(), {'completed': true});
     });
+
+    test('remaps only structured entity ID fields without touching text', () {
+      const oldId = 'local_42';
+      const newId = 'remote_999';
+      const rawPayload =
+          '{"id":"local_42","parent":"local_42","title":"Ref local_42 note","notes":"Keep local_42_extra","task":{"id":"local_42","parent":"local_42","title":"local_42"}}';
+
+      final remapped = PendingMutation.remapPayloadEntityId(
+        rawPayload,
+        oldId,
+        newId,
+      );
+
+      expect(
+        remapped,
+        '{"id":"remote_999","parent":"remote_999","title":"Ref local_42 note","notes":"Keep local_42_extra","task":{"id":"remote_999","parent":"remote_999","title":"local_42"}}',
+      );
+    });
   });
 }

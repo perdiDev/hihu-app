@@ -35,6 +35,55 @@ class PendingMutation {
     return const <String, Object?>{};
   }
 
+  /// Replaces exact occurrences of [oldEntityId] in structured task reference
+  /// fields (`id`, `parent`, and nested `task.id` / `task.parent`) without
+  /// touching user text fields like `title` or `notes`.
+  static String remapPayloadEntityId(
+    String payloadJson,
+    String oldEntityId,
+    String newEntityId,
+  ) {
+    if (oldEntityId == newEntityId || !payloadJson.contains(oldEntityId)) {
+      return payloadJson;
+    }
+    try {
+      final decoded = jsonDecode(payloadJson);
+      if (decoded is! Map) return payloadJson;
+      final map = decoded.map((k, v) => MapEntry(k.toString(), v));
+      var changed = false;
+
+      if (map['id'] == oldEntityId) {
+        map['id'] = newEntityId;
+        changed = true;
+      }
+      if (map['parent'] == oldEntityId) {
+        map['parent'] = newEntityId;
+        changed = true;
+      }
+      final nestedTask = map['task'];
+      if (nestedTask is Map) {
+        final taskMap = nestedTask.map((k, v) => MapEntry(k.toString(), v));
+        var nestedChanged = false;
+        if (taskMap['id'] == oldEntityId) {
+          taskMap['id'] = newEntityId;
+          nestedChanged = true;
+        }
+        if (taskMap['parent'] == oldEntityId) {
+          taskMap['parent'] = newEntityId;
+          nestedChanged = true;
+        }
+        if (nestedChanged) {
+          map['task'] = taskMap;
+          changed = true;
+        }
+      }
+
+      return changed ? jsonEncode(map) : payloadJson;
+    } catch (_) {
+      return payloadJson;
+    }
+  }
+
   factory PendingMutation.fromMap(Map<String, Object?> map) {
     return PendingMutation(
       id: (map['id'] as num).toInt(),
@@ -137,7 +186,8 @@ extension AppDatabasePendingMutationsDao on AppDatabase {
   }
 
   /// Replaces a temporary local task ID with the confirmed remote task ID
-  /// across all remaining queued mutations (both `entity_id` and `parentId`).
+  /// across all remaining queued mutations (both `entity_id` and JSON
+  /// reference fields).
   Future<void> remapPendingMutationEntityId(
     String userId,
     String oldEntityId,
@@ -156,10 +206,11 @@ extension AppDatabasePendingMutationsDao on AppDatabase {
       final entityId = row['entity_id'] as String? ?? '';
       final payloadJson = row['payload_json'] as String? ?? '{}';
       final nextEntityId = entityId == oldEntityId ? newEntityId : entityId;
-      var nextPayloadJson = payloadJson;
-      if (payloadJson.contains(oldEntityId)) {
-        nextPayloadJson = payloadJson.replaceAll(oldEntityId, newEntityId);
-      }
+      final nextPayloadJson = PendingMutation.remapPayloadEntityId(
+        payloadJson,
+        oldEntityId,
+        newEntityId,
+      );
       if (nextEntityId != entityId || nextPayloadJson != payloadJson) {
         batch.update(
           'pending_mutations',
