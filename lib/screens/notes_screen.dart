@@ -120,12 +120,6 @@ class _NotesScreenState extends State<NotesScreen>
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(context.shape.sheetRadius),
-        ),
-      ),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -357,12 +351,6 @@ class _NotesScreenState extends State<NotesScreen>
     final palette = context.palette;
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: palette.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(context.shape.sheetRadius),
-        ),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),

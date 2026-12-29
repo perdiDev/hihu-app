@@ -69,10 +69,6 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
     final picked = await showModalBottomSheet<_DropdownSelection<T>>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (sheetContext) {
         final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.6;
         return SafeArea(

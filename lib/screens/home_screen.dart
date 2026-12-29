@@ -248,10 +248,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: palette.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       isScrollControlled: true,
       builder: (ctx) {
         return SafeArea(
