@@ -4,6 +4,8 @@ import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../theme/app_theme.dart';
+import '../utils/link_and_tag_utils.dart';
+import 'entity_links_bar.dart';
 import 'theme_shape_art.dart';
 import 'themed_checkmark.dart';
 
@@ -184,15 +186,28 @@ class _TaskTileState extends State<TaskTile> {
                                 ],
                               ),
                               if (!widget.compact && task.notes.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                Text(
-                                  task.notes,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: palette.textSecondary,
+                                if (LinkAndTagUtils.stripLinks(task.notes)
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    LinkAndTagUtils.stripLinks(task.notes),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: palette.textSecondary,
+                                    ),
                                   ),
-                                ),
+                                ],
+                                if (LinkAndTagUtils.extractLinks(task.notes)
+                                        .isNotEmpty ||
+                                    LinkAndTagUtils.extractUrls(task.notes)
+                                        .isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  EntityLinksBar(
+                                    text: task.notes,
+                                    compact: true,
+                                  ),
+                                ],
                               ],
                               if (task.due != null ||
                                   task.hasRepeat ||

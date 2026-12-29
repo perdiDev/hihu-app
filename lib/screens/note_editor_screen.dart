@@ -8,6 +8,8 @@ import '../providers/tasks_controller.dart';
 import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/link_and_tag_utils.dart';
+import '../widgets/entity_links_bar.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_lock_dialog.dart';
 
@@ -754,6 +756,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
 
+                  // Linked notes/tasks and clickable URLs
+                  if (LinkAndTagUtils.extractLinks(_contentController.text)
+                          .isNotEmpty ||
+                      LinkAndTagUtils.extractUrls(_contentController.text)
+                          .isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    EntityLinksBar(
+                      text: _contentController.text,
+                      onRemoveLink: _isTrashed
+                          ? null
+                          : (link) {
+                              _contentController.text =
+                                  LinkAndTagUtils.removeLink(
+                                _contentController.text,
+                                link,
+                              );
+                              _markDirty();
+                            },
+                    ),
+                  ],
+
                   // Checklist section
                   if (_checklist.isNotEmpty) ...[
                     const SizedBox(height: 16),
@@ -925,6 +948,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           color: palette.textSecondary,
                         ),
                         onPressed: _showAddTagDialog,
+                      ),
+                      IconButton(
+                        tooltip: 'Tautkan Task / Note',
+                        icon: Icon(
+                          Icons.link_rounded,
+                          size: 20,
+                          color: palette.textSecondary,
+                        ),
+                        onPressed: () async {
+                          final picked = await showEntityLinkPicker(
+                            context,
+                            excludeNoteId: _noteId,
+                          );
+                          if (picked == null || !mounted) return;
+                          _contentController.text = LinkAndTagUtils.appendLink(
+                            _contentController.text,
+                            picked,
+                          );
+                          _markDirty();
+                        },
                       ),
                       IconButton(
                         tooltip: 'Note color',
