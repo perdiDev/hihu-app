@@ -1,0 +1,1039 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Indonesian (`id`).
+class AppLocalizationsId extends AppLocalizations {
+  AppLocalizationsId([String locale = 'id']) : super(locale);
+
+  @override
+  String get appTitle => 'hihuu';
+
+  @override
+  String get settingsTitle => 'Pengaturan';
+
+  @override
+  String get settingsAppearanceSection => 'TAMPILAN';
+
+  @override
+  String get languageTitle => 'Bahasa';
+
+  @override
+  String get languagePickerTitle => 'Pilih bahasa';
+
+  @override
+  String get languageSystem => 'Ikuti sistem';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageIndonesian => 'Bahasa Indonesia';
+
+  @override
+  String get commonCancel => 'Batal';
+
+  @override
+  String get commonSave => 'Simpan';
+
+  @override
+  String get commonDelete => 'Hapus';
+
+  @override
+  String get commonClose => 'Tutup';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get commonCreate => 'Buat';
+
+  @override
+  String get commonDone => 'Selesai';
+
+  @override
+  String get commonUndo => 'Urungkan';
+
+  @override
+  String get commonDismiss => 'Tutup';
+
+  @override
+  String get commonSearch => 'Cari';
+
+  @override
+  String get navTodo => 'Todo';
+
+  @override
+  String get navCalendar => 'Kalender';
+
+  @override
+  String get navFocus => 'Fokus';
+
+  @override
+  String get navNotes => 'Catatan';
+
+  @override
+  String get navSettings => 'Setelan';
+
+  @override
+  String get syncSyncing => 'Menyinkronkan...';
+
+  @override
+  String syncPending(int count) {
+    return '$count menunggu sync';
+  }
+
+  @override
+  String get syncOffline => 'Offline';
+
+  @override
+  String get syncError => 'Gagal sync';
+
+  @override
+  String syncSyncedAt(String time) {
+    return 'Tersinkron $time';
+  }
+
+  @override
+  String get syncLocal => 'Lokal';
+
+  @override
+  String get homeTasksFallback => 'Tugas';
+
+  @override
+  String get homeSearchTasksHint => 'Cari tugas...';
+
+  @override
+  String get homeSmartViewsTooltip => 'Tampilan pintar';
+
+  @override
+  String get homeCloseSearchTooltip => 'Tutup pencarian';
+
+  @override
+  String get homeSyncNowTooltip => 'Sinkronkan sekarang';
+
+  @override
+  String get homeNewList => 'Daftar baru';
+
+  @override
+  String get homeRenameList => 'Ubah nama daftar';
+
+  @override
+  String get homeReorderLists => 'Urutkan daftar';
+
+  @override
+  String get homeDeleteList => 'Hapus daftar';
+
+  @override
+  String get homeDeleteListTitle => 'Hapus daftar?';
+
+  @override
+  String homeDeleteListMessage(String listTitle) {
+    return 'Tugas di dalam \"$listTitle\" akan dihapus permanen.';
+  }
+
+  @override
+  String get homeListHint => 'Kerja, Pribadi, Belanja';
+
+  @override
+  String homeMovedToList(String listTitle) {
+    return 'Dipindahkan ke \"$listTitle\"';
+  }
+
+  @override
+  String homeSkippedDate(String date) {
+    return 'Dilewati $date';
+  }
+
+  @override
+  String get homeStoppedRepeating => 'Pengulangan dihentikan mulai tanggal ini';
+
+  @override
+  String get homeCompletedSection => 'SELESAI';
+
+  @override
+  String get homeUpcomingSection => 'MENDATANG';
+
+  @override
+  String get homeEmptySearchTitle => 'Tidak ada tugas yang cocok';
+
+  @override
+  String get homeEmptySearchSubtitle => 'Coba kata kunci lain.';
+
+  @override
+  String get homeEmptyTasksTitle => 'Semua beres';
+
+  @override
+  String get homeEmptyTasksSubtitle =>
+      'Tambahkan tugas di bawah agar tampil di widget.';
+
+  @override
+  String homeDoneNext(String date) {
+    return 'Selesai · Berikutnya: $date';
+  }
+
+  @override
+  String homeDeletedTask(String title) {
+    return '\"$title\" dihapus';
+  }
+
+  @override
+  String get homeStarredChip => 'Berbintang';
+
+  @override
+  String get homeQuickAddHint => 'Tambah tugas (besok 14:00 !p1 #kerja)';
+
+  @override
+  String get homeAddWithDetailsTooltip => 'Tambah dengan detail';
+
+  @override
+  String get homeAddTaskTooltip => 'Tambah tugas';
+
+  @override
+  String get searchHint => 'Cari task, note, atau event...';
+
+  @override
+  String get searchClearTooltip => 'Hapus pencarian';
+
+  @override
+  String get searchFilterToday => 'Hari Ini';
+
+  @override
+  String get searchFilterStarred => 'Berbintang';
+
+  @override
+  String get searchFilterAll => 'Semua Tugas';
+
+  @override
+  String get searchFilterNotes => 'Catatan';
+
+  @override
+  String get searchEmptyView => 'Belum ada item pada tampilan ini.';
+
+  @override
+  String searchEmptyQuery(String query) {
+    return 'Tidak ada hasil untuk \"$query\".';
+  }
+
+  @override
+  String get searchSectionTasks => 'TUGAS';
+
+  @override
+  String get searchSectionNotes => 'CATATAN';
+
+  @override
+  String get searchSectionCalendar => 'KALENDER';
+
+  @override
+  String get searchListFallback => 'Daftar';
+
+  @override
+  String get commonRefresh => 'Segarkan';
+
+  @override
+  String get commonRetry => 'Coba lagi';
+
+  @override
+  String get commonUnlock => 'Buka';
+
+  @override
+  String get settingsGoogleAccount => 'Akun Google';
+
+  @override
+  String get settingsNotSignedIn => 'Belum masuk';
+
+  @override
+  String get settingsConnected => 'Terhubung';
+
+  @override
+  String get settingsPermissionNeeded => 'Perlu izin';
+
+  @override
+  String settingsCalendarCount(int count) {
+    return '$count kalender';
+  }
+
+  @override
+  String settingsCalendarsCount(int count) {
+    return '$count kalender';
+  }
+
+  @override
+  String get settingsThemeModeSystem => 'Sistem';
+
+  @override
+  String get settingsThemeModeLight => 'Terang';
+
+  @override
+  String get settingsThemeModeDark => 'Gelap';
+
+  @override
+  String get settingsThemeTitle => 'Tema';
+
+  @override
+  String get settingsThemeCustomColors => 'Warna kustom';
+
+  @override
+  String get settingsAppIconTitle => 'Ikon aplikasi';
+
+  @override
+  String get settingsAppIconSubtitle => 'Pilih 9 variasi ikon dino';
+
+  @override
+  String get settingsWidgetTitle => 'Widget';
+
+  @override
+  String get settingsWidgetSubtitle =>
+      'Atur tampilan dan ukuran widget layar utama';
+
+  @override
+  String get settingsConnectedServicesSection => 'LAYANAN TERHUBUNG';
+
+  @override
+  String get settingsSessionExpired =>
+      'Sesi Google berakhir. Hubungkan ulang untuk melanjutkan sinkronisasi.';
+
+  @override
+  String get settingsReconnect => 'Hubungkan ulang';
+
+  @override
+  String get settingsConnect => 'Hubungkan';
+
+  @override
+  String get settingsSyncTasksTooltip => 'Sinkronkan tugas';
+
+  @override
+  String get settingsSyncCalendarTooltip => 'Sinkronkan kalender';
+
+  @override
+  String get settingsActiveDevicesTitle => 'Perangkat aktif';
+
+  @override
+  String get settingsActiveDevicesSubtitle =>
+      'Kelola & cabut sesi login perangkat lain';
+
+  @override
+  String get settingsRemindersSection => 'PENGINGAT & ALARM';
+
+  @override
+  String get settingsAlarmsTitle => 'Alarm & pengingat';
+
+  @override
+  String settingsAlarmsOnCount(int count) {
+    return 'Aktif · $count mendatang';
+  }
+
+  @override
+  String get settingsAlarmsOff => 'Nonaktif';
+
+  @override
+  String get settingsSyncSection => 'SINKRONISASI & PREFERENSI';
+
+  @override
+  String get settingsBackgroundSyncTitle =>
+      'Sinkronisasi widget latar belakang';
+
+  @override
+  String settingsEveryMinutes(int minutes) {
+    return 'Setiap $minutes mnt';
+  }
+
+  @override
+  String get settingsTaskListsTitle => 'Daftar tugas';
+
+  @override
+  String get settingsSyncedCalendarsTitle => 'Kalender tersinkron';
+
+  @override
+  String get settingsOfflineQueueTitle => 'Antrean sync offline';
+
+  @override
+  String settingsPendingChanges(int count) {
+    return '$count perubahan';
+  }
+
+  @override
+  String get settingsDataBackupSection => 'DATA & BACKUP';
+
+  @override
+  String get settingsExportBackupTitle => 'Export backup (JSON)';
+
+  @override
+  String get settingsExportBackupSubtitle => 'Salin backup notes & sesi fokus';
+
+  @override
+  String get settingsExportBackupCopied => 'Backup JSON disalin ke clipboard.';
+
+  @override
+  String get settingsImportBackupTitle => 'Import backup (JSON)';
+
+  @override
+  String get settingsImportBackupSubtitle => 'Pulihkan dari teks JSON';
+
+  @override
+  String get settingsImportDialogTitle => 'Import Backup JSON';
+
+  @override
+  String get settingsImportDialogHint => 'Tempel JSON backup di sini...';
+
+  @override
+  String get settingsImportAction => 'Import';
+
+  @override
+  String settingsImportSuccess(int notes, int sessions) {
+    return 'Berhasil import $notes note & $sessions sesi fokus.';
+  }
+
+  @override
+  String settingsImportFailed(String error) {
+    return 'Gagal import backup: $error';
+  }
+
+  @override
+  String get settingsViewOnboardingTitle => 'Lihat Onboarding';
+
+  @override
+  String get settingsViewOnboardingSubtitle => 'Panduan singkat fitur aplikasi';
+
+  @override
+  String get settingsSignOut => 'Keluar';
+
+  @override
+  String get settingsSignOutTitle => 'Keluar akun?';
+
+  @override
+  String get settingsSignOutMessage =>
+      'Sinkronisasi Google Tasks dan Calendar akan berhenti hingga Anda masuk kembali.';
+
+  @override
+  String get noteLockTitle => 'PIN Lock Notes';
+
+  @override
+  String get noteLockChecking => 'Memeriksa status...';
+
+  @override
+  String get noteLockActiveBio => 'Aktif · PIN & Biometrik';
+
+  @override
+  String get noteLockActivePin => 'Aktif · Catatan pribadi terlindungi PIN';
+
+  @override
+  String get noteLockInactive => 'Nonaktif · Kunci catatan pribadi dengan PIN';
+
+  @override
+  String get noteLockDisabledMsg => 'PIN Lock Notes dinonaktifkan.';
+
+  @override
+  String get noteLockEnabledMsg => 'PIN Lock Notes berhasil diaktifkan.';
+
+  @override
+  String get noteLockBioTitle => 'Buka dengan Biometrik';
+
+  @override
+  String get noteLockBioSubtitle =>
+      'Sidik jari / wajah (PIN tetap sebagai cadangan)';
+
+  @override
+  String get noteLockBioReason =>
+      'Verifikasi biometrik untuk mengaktifkan fitur ini';
+
+  @override
+  String get noteLockBioFailed => 'Verifikasi biometrik dibatalkan atau gagal.';
+
+  @override
+  String get noteLockBioEnabled => 'Buka Notes dengan biometrik diaktifkan.';
+
+  @override
+  String get noteLockBioDisabled =>
+      'Buka Notes dengan biometrik dinonaktifkan.';
+
+  @override
+  String get cloudBackupTitle => 'Backup Cloud (Cloudflare)';
+
+  @override
+  String get cloudBackupNotConfigured =>
+      'Backend Cloudflare belum dikonfigurasi';
+
+  @override
+  String get cloudBackupChecking => 'Memeriksa backup cloud...';
+
+  @override
+  String cloudBackupLastMeta(String time, int notes, String size) {
+    return 'Terakhir: $time · $notes note · $size';
+  }
+
+  @override
+  String get cloudBackupEmpty => 'Belum ada backup terenkripsi di Cloudflare';
+
+  @override
+  String get cloudBackupRefreshTooltip => 'Segarkan status backup';
+
+  @override
+  String get cloudBackupActionBackup => 'Backup';
+
+  @override
+  String get cloudBackupActionRestore => 'Pulihkan';
+
+  @override
+  String cloudBackupUploadSuccess(int notes, String size) {
+    return 'Backup terenkripsi tersimpan di Cloudflare ($notes note, $size).';
+  }
+
+  @override
+  String cloudBackupUploadFailed(String error) {
+    return 'Gagal upload backup cloud: $error';
+  }
+
+  @override
+  String get cloudBackupRestoreTitle => 'Pulihkan dari Cloudflare?';
+
+  @override
+  String get cloudBackupRestoreMessage =>
+      'Notes dan sesi fokus dari backup cloud akan digabungkan ke perangkat ini.';
+
+  @override
+  String cloudBackupRestoreSuccess(int notes, int sessions) {
+    return 'Berhasil pulihkan $notes note & $sessions sesi fokus.';
+  }
+
+  @override
+  String cloudBackupRestoreFailed(String error) {
+    return 'Gagal memulihkan backup cloud: $error';
+  }
+
+  @override
+  String get cloudBackupDeleteTitle => 'Hapus backup cloud?';
+
+  @override
+  String get cloudBackupDeleteMessage =>
+      'Salinan backup di Cloudflare Worker akan dihapus permanen. Data lokal tetap aman.';
+
+  @override
+  String get cloudBackupDeleteSuccess => 'Backup cloud dihapus.';
+
+  @override
+  String cloudBackupDeleteFailed(String error) {
+    return 'Gagal menghapus backup cloud: $error';
+  }
+
+  @override
+  String get pinSetTitle => 'Atur PIN Notes';
+
+  @override
+  String get pinNewHint => 'Minimal 4 digit angka';
+
+  @override
+  String get pinNewLabel => 'PIN baru';
+
+  @override
+  String get pinConfirmHint => 'Ulangi PIN';
+
+  @override
+  String get pinConfirmLabel => 'Konfirmasi PIN';
+
+  @override
+  String get pinMinDigitsError => 'PIN minimal 4 digit angka.';
+
+  @override
+  String get pinMismatchError => 'Konfirmasi PIN tidak cocok.';
+
+  @override
+  String get pinVerifyTitle => 'Masukkan PIN Notes';
+
+  @override
+  String get pinEnterHint => 'Masukkan PIN';
+
+  @override
+  String pinLockedOutError(int seconds) {
+    return 'Terlalu banyak percobaan. Coba lagi dalam $seconds detik.';
+  }
+
+  @override
+  String pinWrongRemainingError(int remaining) {
+    return 'PIN salah. Sisa percobaan: $remaining.';
+  }
+
+  @override
+  String get pinWrongError => 'PIN salah. Coba lagi.';
+
+  @override
+  String get pinUseBiometricsTooltip => 'Gunakan biometrik';
+
+  @override
+  String get onboardingSkip => 'Lewati';
+
+  @override
+  String get onboardingStart => 'Mulai Sekarang';
+
+  @override
+  String get onboardingNext => 'Lanjut';
+
+  @override
+  String get onboardingSlide1Title => 'Todo & Home Widget';
+
+  @override
+  String get onboardingSlide1Desc =>
+      'Kelola task, subtask, prioritas, dan tag lintas list dengan sinkronisasi Google Tasks serta widget interaktif di layar utama.';
+
+  @override
+  String get onboardingSlide2Title => 'Notes, Checklist & Link';
+
+  @override
+  String get onboardingSlide2Desc =>
+      'Catat ide lengkap dengan checklist, format teks rapi, dan tautkan catatan langsung ke task terkait.';
+
+  @override
+  String get onboardingSlide3Title => 'Focus & Streak Produktivitas';
+
+  @override
+  String get onboardingSlide3Desc =>
+      'Jalankan Pomodoro timer untuk setiap task, pantau menit fokus harian, dan jaga streak produktivitasmu.';
+
+  @override
+  String get sessionsTitle => 'Perangkat Aktif';
+
+  @override
+  String sessionsLoadFailed(String error) {
+    return 'Gagal memuat daftar perangkat: $error';
+  }
+
+  @override
+  String get sessionsRevokeTitle => 'Cabut sesi perangkat?';
+
+  @override
+  String sessionsRevokeMessage(String label) {
+    return 'Perangkat \"$label\" akan otomatis keluar dan perlu login ulang.';
+  }
+
+  @override
+  String get sessionsRevokeAction => 'Cabut';
+
+  @override
+  String sessionsRevokedMsg(String label) {
+    return 'Sesi \"$label\" dicabut.';
+  }
+
+  @override
+  String sessionsRevokeFailed(String error) {
+    return 'Gagal mencabut sesi: $error';
+  }
+
+  @override
+  String get sessionsSignOutAllTitle => 'Keluar dari semua perangkat?';
+
+  @override
+  String get sessionsSignOutAllMessage =>
+      'Semua sesi aktif (termasuk perangkat ini) akan dicabut dan Anda perlu login ulang.';
+
+  @override
+  String get sessionsSignOutAllAction => 'Keluar Semua';
+
+  @override
+  String get sessionsSignOutAllButton => 'Keluar dari semua perangkat';
+
+  @override
+  String get sessionsEmpty => 'Tidak ada sesi aktif ditemukan.';
+
+  @override
+  String sessionsLastActive(String time) {
+    return 'Terakhir aktif $time';
+  }
+
+  @override
+  String get sessionsThisDevice => 'Perangkat ini';
+
+  @override
+  String get notesEmptyTrashTitle => 'Kosongkan Sampah?';
+
+  @override
+  String notesEmptyTrashMessage(int count) {
+    return 'Semua $count catatan di sampah akan dihapus permanen.';
+  }
+
+  @override
+  String get notesEmptyTrashAction => 'Kosongkan';
+
+  @override
+  String get notesUnpin => 'Lepas sematan';
+
+  @override
+  String get notesPinToTop => 'Sematkan di atas';
+
+  @override
+  String get notesCopyText => 'Salin teks';
+
+  @override
+  String get notesCopiedClipboard => 'Catatan disalin ke clipboard';
+
+  @override
+  String get notesExportGoogleDocs => 'Export ke Google Docs';
+
+  @override
+  String get notesExportingGoogleDocs => 'Mengexport ke Google Docs...';
+
+  @override
+  String notesExportedGoogleDocs(String name) {
+    return '\"$name\" diekspor ke Google Docs';
+  }
+
+  @override
+  String get notesCopyLink => 'Salin tautan';
+
+  @override
+  String get notesDuplicate => 'Duplikat';
+
+  @override
+  String get notesUnarchive => 'Keluarkan dari arsip';
+
+  @override
+  String get notesArchive => 'Arsipkan';
+
+  @override
+  String get notesArchived => 'Catatan diarsipkan';
+
+  @override
+  String get notesRestored => 'Catatan dipulihkan';
+
+  @override
+  String get notesMoveToTrash => 'Pindahkan ke Sampah';
+
+  @override
+  String get notesMovedToTrash => 'Dipindahkan ke Sampah';
+
+  @override
+  String get notesRestore => 'Pulihkan catatan';
+
+  @override
+  String get notesDeleteForever => 'Hapus permanen';
+
+  @override
+  String get notesNewTextNote => 'Catatan teks baru';
+
+  @override
+  String get notesNewChecklist => 'Checklist baru';
+
+  @override
+  String get notesLockedTitle => 'Notes Terkunci';
+
+  @override
+  String get notesLockedSubtitle =>
+      'Masukkan PIN untuk melihat catatan pribadi Anda.';
+
+  @override
+  String get notesUnlockButton => 'Buka Notes';
+
+  @override
+  String get notesUnlockWithPinButton => 'Buka dengan PIN';
+
+  @override
+  String get notesLockTooltip => 'Kunci Notes';
+
+  @override
+  String get notesSearchHint => 'Cari catatan, tag, item...';
+
+  @override
+  String get notesSearchTooltip => 'Cari catatan';
+
+  @override
+  String get notesListViewTooltip => 'Tampilan daftar';
+
+  @override
+  String get notesGridViewTooltip => 'Tampilan grid';
+
+  @override
+  String get notesSortTooltip => 'Urutkan catatan';
+
+  @override
+  String notesTrashBanner(int count) {
+    return '$count item di Sampah';
+  }
+
+  @override
+  String get notesPinnedSection => 'DISEMATKAN';
+
+  @override
+  String get notesOthersSection => 'LAINNYA';
+
+  @override
+  String get notesFabTooltip => 'Catatan baru (tahan untuk checklist)';
+
+  @override
+  String get notesEmptyMatchTitle => 'Tidak ada catatan yang cocok';
+
+  @override
+  String get notesEmptyMatchSubtitle =>
+      'Coba kata kunci lain atau hapus filter aktif.';
+
+  @override
+  String get notesEmptyAllTitle => 'Belum ada catatan';
+
+  @override
+  String get notesEmptyAllSubtitle =>
+      'Simpan ide cepat, rangkuman rapat, atau checklist secara offline.';
+
+  @override
+  String get notesEmptyPinnedTitle => 'Belum ada catatan disematkan';
+
+  @override
+  String get notesEmptyPinnedSubtitle =>
+      'Sematkan catatan penting agar tetap di paling atas.';
+
+  @override
+  String get notesEmptyChecklistTitle => 'Belum ada checklist';
+
+  @override
+  String get notesEmptyChecklistSubtitle =>
+      'Tambahkan item checklist di dalam catatan untuk melacak langkah.';
+
+  @override
+  String get notesEmptyArchiveTitle => 'Arsip kosong';
+
+  @override
+  String get notesEmptyArchiveSubtitle =>
+      'Catatan yang diarsipkan tersimpan rapi hingga Anda membutuhkannya.';
+
+  @override
+  String get notesEmptyTrashStateTitle => 'Sampah kosong';
+
+  @override
+  String get notesEmptyTrashStateSubtitle =>
+      'Catatan yang dihapus muncul di sini agar bisa dipulihkan kapan saja.';
+
+  @override
+  String get notesClearFilters => 'Hapus filter';
+
+  @override
+  String get notesCreateNote => 'Buat catatan';
+
+  @override
+  String get noteEditorAddTagTitle => 'Tambah tag';
+
+  @override
+  String get noteEditorTagHint => 'kerja, ide, bacaan';
+
+  @override
+  String get noteEditorAddAction => 'Tambah';
+
+  @override
+  String get noteEditorOpenListFirst =>
+      'Buka daftar tugas terlebih dahulu untuk membuat tugas.';
+
+  @override
+  String get noteEditorAddedToTodo => 'Ditambahkan ke daftar Todo';
+
+  @override
+  String get noteEditorAddContentFirst => 'Tambahkan isi sebelum mengekspor.';
+
+  @override
+  String get noteEditorDuplicated => 'Catatan diduplikat';
+
+  @override
+  String get noteEditorDeleteForeverTitle => 'Hapus permanen?';
+
+  @override
+  String get noteEditorDeleteForeverMessage =>
+      'Catatan ini tidak dapat dipulihkan setelah dihapus.';
+
+  @override
+  String get noteEditorBackTooltip => 'Kembali';
+
+  @override
+  String get noteEditorPinTooltip => 'Sematkan catatan';
+
+  @override
+  String get noteEditorMoreTooltip => 'Opsi lainnya';
+
+  @override
+  String get noteEditorSendToTodo => 'Kirim ke Todo';
+
+  @override
+  String get noteEditorTitleHint => 'Judul';
+
+  @override
+  String get noteEditorChecklistHint => 'Tambah item checklist';
+
+  @override
+  String get noteEditorLinkTooltip => 'Tautkan Task / Note';
+
+  @override
+  String get noteEditorColorTooltip => 'Warna catatan';
+
+  @override
+  String get noteEditorListItemHint => 'Item daftar';
+
+  @override
+  String get noteEditorRemoveItemTooltip => 'Hapus item';
+
+  @override
+  String get calendarNoWritable =>
+      'Tidak ada Google Calendar yang dapat diedit.';
+
+  @override
+  String get calendarTitle => 'Kalender';
+
+  @override
+  String get calendarNoSynced => 'Belum ada kalender tersinkron.';
+
+  @override
+  String calendarEventSingular(int count) {
+    return '$count acara';
+  }
+
+  @override
+  String calendarEventPlural(int count) {
+    return '$count acara';
+  }
+
+  @override
+  String calendarTaskSingular(int count) {
+    return '$count tugas';
+  }
+
+  @override
+  String calendarTaskPlural(int count) {
+    return '$count tugas';
+  }
+
+  @override
+  String get calendarFilterTooltip => 'Filter kalender';
+
+  @override
+  String get calendarSyncTooltip => 'Sinkronkan kalender';
+
+  @override
+  String get calendarNewEventTooltip => 'Acara baru';
+
+  @override
+  String get calendarToday => 'Hari Ini';
+
+  @override
+  String get calendarTodayBadge => 'HARI INI';
+
+  @override
+  String get calendarPrevMonthTooltip => 'Bulan sebelumnya';
+
+  @override
+  String get calendarNextMonthTooltip => 'Bulan berikutnya';
+
+  @override
+  String get calendarConnectTitle => 'Hubungkan Google Calendar';
+
+  @override
+  String get calendarConnectSubtitle =>
+      'Berikan akses kalender untuk melihat, membuat, dan menyinkronkan acara dengan akun Google Anda.';
+
+  @override
+  String get calendarGrantAccess => 'Berikan akses Kalender';
+
+  @override
+  String get calendarEmptyTitle => 'Tidak ada jadwal';
+
+  @override
+  String get calendarEmptySubtitle =>
+      'Tidak ada acara atau tugas pada tanggal ini.';
+
+  @override
+  String get calendarAddEvent => 'Tambah acara';
+
+  @override
+  String get calendarTasksDueSection => 'TUGAS JATUH TEMPO';
+
+  @override
+  String get focusPickTaskTitle => 'Pilih Task untuk Fokus';
+
+  @override
+  String get focusNoActiveTasks => 'Tidak ada task aktif saat ini.';
+
+  @override
+  String get focusDurationDialogTitle => 'Durasi Timer';
+
+  @override
+  String get focusModeFocus => 'Fokus';
+
+  @override
+  String get focusModeShortBreak => 'Istirahat Pendek';
+
+  @override
+  String get focusModeLongBreak => 'Istirahat Panjang';
+
+  @override
+  String get focusTitle => 'Focus & Statistik';
+
+  @override
+  String get focusDurationTooltip => 'Atur durasi';
+
+  @override
+  String get focusLinkTask => 'Tautkan task';
+
+  @override
+  String get focusResetTooltip => 'Reset';
+
+  @override
+  String get focusPause => 'Jeda';
+
+  @override
+  String get focusStart => 'Mulai';
+
+  @override
+  String get focusSkipTooltip => 'Lewati sesi';
+
+  @override
+  String get focusStatsHeader => 'Statistik & Streak';
+
+  @override
+  String focusDaysValue(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String get focusCurrentStreak => 'Streak Saat Ini';
+
+  @override
+  String get focusBestStreak => 'Streak Terbaik';
+
+  @override
+  String focusMinutesShort(int count) {
+    return '$count mnt';
+  }
+
+  @override
+  String get focusTodayMinutes => 'Fokus Hari Ini';
+
+  @override
+  String focusTasksShort(int count) {
+    return '$count task';
+  }
+
+  @override
+  String get focusCompletedToday => 'Selesai Hari Ini';
+
+  @override
+  String get focusLast7Days => '7 Hari Terakhir';
+
+  @override
+  String get focusChartFocus => 'Fokus';
+
+  @override
+  String get focusChartTask => 'Task';
+
+  @override
+  String focusWeekMinutesTotal(int minutes) {
+    return 'Total minggu ini: $minutes menit';
+  }
+
+  @override
+  String focusWeekTasksTotal(int count) {
+    return 'Total minggu ini: $count task selesai';
+  }
+
+  @override
+  String get focusRecentSessions => 'Sesi Fokus Terakhir';
+
+  @override
+  String get focusFreeSession => 'Sesi fokus bebas';
+
+  @override
+  String get focusNoWeekData => 'Belum ada data minggu ini.';
+}

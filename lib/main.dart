@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:workmanager/workmanager.dart';
+import 'l10n/app_localizations.dart';
 import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
 import 'providers/focus_controller.dart';
+import 'providers/locale_controller.dart';
 import 'providers/notes_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
@@ -44,6 +46,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final CalendarController _calendarController;
   late final NotesController _notesController;
   late final FocusController _focusController;
+  late final LocaleController _localeController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
@@ -67,6 +70,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _calendarController = CalendarController(authService: _authService);
     _notesController = NotesController();
     _focusController = FocusController();
+    _localeController = LocaleController()..load();
     _themeController = ThemeController()..load();
     _controller.addListener(_syncNotesSession);
     _controller.initialize().then((_) async {
@@ -352,6 +356,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _calendarController.dispose();
     _notesController.dispose();
     _focusController.dispose();
+    _localeController.dispose();
     _themeController.dispose();
     super.dispose();
   }
@@ -370,17 +375,24 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ChangeNotifierProvider<FocusController>.value(
           value: _focusController,
         ),
+        ChangeNotifierProvider<LocaleController>.value(
+          value: _localeController,
+        ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,
         ),
       ],
-      child: Consumer2<TasksController, ThemeController>(
-        builder: (context, controller, themeController, _) {
+      child: Consumer3<TasksController, ThemeController, LocaleController>(
+        builder: (context, controller, themeController, localeController, _) {
           final themeConfig = themeController.config;
           return MaterialApp(
             navigatorKey: _navKey,
             title: 'hihuu',
+            onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
             debugShowCheckedModeBanner: false,
+            locale: localeController.locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             themeMode: themeConfig.themeMode,
             theme: AppTheme.fromConfig(
               themeConfig,

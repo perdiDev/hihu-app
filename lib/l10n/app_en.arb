@@ -1,0 +1,514 @@
+{
+  "@@locale": "en",
+  "appTitle": "hihuu",
+  "@appTitle": {
+    "description": "The application title"
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings screen"
+  },
+  "settingsAppearanceSection": "APPEARANCE",
+  "@settingsAppearanceSection": {
+    "description": "Section header for appearance settings"
+  },
+  "languageTitle": "Language",
+  "@languageTitle": {
+    "description": "Title for the language picker setting"
+  },
+  "languagePickerTitle": "Choose language",
+  "@languagePickerTitle": {
+    "description": "Title of the language picker dialog"
+  },
+  "languageSystem": "System default",
+  "@languageSystem": {
+    "description": "Option to follow the device system language"
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "English language option"
+  },
+  "languageIndonesian": "Bahasa Indonesia",
+  "@languageIndonesian": {
+    "description": "Indonesian language option"
+  },
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonDelete": "Delete",
+  "commonClose": "Close",
+  "commonOk": "OK",
+  "commonCreate": "Create",
+  "commonDone": "Done",
+  "commonUndo": "Undo",
+  "commonDismiss": "Dismiss",
+  "commonSearch": "Search",
+
+  "navTodo": "Todo",
+  "navCalendar": "Calendar",
+  "navFocus": "Focus",
+  "navNotes": "Notes",
+  "navSettings": "Settings",
+
+  "syncSyncing": "Syncing...",
+  "syncPending": "{count} pending sync",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "Offline",
+  "syncError": "Sync error",
+  "syncSyncedAt": "Synced {time}",
+  "@syncSyncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLocal": "Local",
+
+  "homeTasksFallback": "Tasks",
+  "homeSearchTasksHint": "Search tasks...",
+  "homeSmartViewsTooltip": "Smart views",
+  "homeCloseSearchTooltip": "Close search",
+  "homeSyncNowTooltip": "Sync now",
+  "homeNewList": "New list",
+  "homeRenameList": "Rename list",
+  "homeReorderLists": "Reorder lists",
+  "homeDeleteList": "Delete list",
+  "homeDeleteListTitle": "Delete list?",
+  "homeDeleteListMessage": "Tasks inside \"{listTitle}\" will be permanently removed.",
+  "@homeDeleteListMessage": {
+    "placeholders": {
+      "listTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "homeListHint": "Work, Personal, Errands",
+  "homeMovedToList": "Moved to \"{listTitle}\"",
+  "@homeMovedToList": {
+    "placeholders": {
+      "listTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSkippedDate": "Skipped {date}",
+  "@homeSkippedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStoppedRepeating": "Stopped repeating from this date",
+  "homeCompletedSection": "COMPLETED",
+  "homeUpcomingSection": "UPCOMING",
+  "homeEmptySearchTitle": "No matching tasks",
+  "homeEmptySearchSubtitle": "Try a different keyword.",
+  "homeEmptyTasksTitle": "Nothing left to do",
+  "homeEmptyTasksSubtitle": "Capture a task below to keep it on your widget.",
+  "homeDoneNext": "Done · Next: {date}",
+  "@homeDoneNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeletedTask": "Deleted \"{title}\"",
+  "@homeDeletedTask": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStarredChip": "Starred",
+  "homeQuickAddHint": "Add task (tomorrow 14:00 !p1 #work)",
+  "homeAddWithDetailsTooltip": "Add with details",
+  "homeAddTaskTooltip": "Add task",
+
+  "searchHint": "Search tasks, notes, or events...",
+  "searchClearTooltip": "Clear search",
+  "searchFilterToday": "Today",
+  "searchFilterStarred": "Starred",
+  "searchFilterAll": "All Tasks",
+  "searchFilterNotes": "Notes",
+  "searchEmptyView": "No items in this view yet.",
+  "searchEmptyQuery": "No results for \"{query}\".",
+  "@searchEmptyQuery": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSectionTasks": "TASKS",
+  "searchSectionNotes": "NOTES",
+  "searchSectionCalendar": "CALENDAR",
+  "searchListFallback": "List",
+
+  "commonRefresh": "Refresh",
+  "commonRetry": "Try again",
+  "commonUnlock": "Unlock",
+
+  "settingsGoogleAccount": "Google Account",
+  "settingsNotSignedIn": "Not signed in",
+  "settingsConnected": "Connected",
+  "settingsPermissionNeeded": "Permission needed",
+  "settingsCalendarCount": "{count} calendar",
+  "@settingsCalendarCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "settingsCalendarsCount": "{count} calendars",
+  "@settingsCalendarsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "settingsThemeModeSystem": "System",
+  "settingsThemeModeLight": "Light",
+  "settingsThemeModeDark": "Dark",
+  "settingsThemeTitle": "Theme",
+  "settingsThemeCustomColors": "Custom colors",
+  "settingsAppIconTitle": "App icon",
+  "settingsAppIconSubtitle": "Choose from 9 dino icon variations",
+  "settingsWidgetTitle": "Widget",
+  "settingsWidgetSubtitle": "Customize home screen widget look and size",
+  "settingsConnectedServicesSection": "CONNECTED SERVICES",
+  "settingsSessionExpired": "Google session expired. Reconnect to resume sync.",
+  "settingsReconnect": "Reconnect",
+  "settingsConnect": "Connect",
+  "settingsSyncTasksTooltip": "Sync tasks",
+  "settingsSyncCalendarTooltip": "Sync calendar",
+  "settingsActiveDevicesTitle": "Active devices",
+  "settingsActiveDevicesSubtitle": "Manage & revoke sessions on other devices",
+  "settingsRemindersSection": "REMINDERS & ALARMS",
+  "settingsAlarmsTitle": "Alarms & reminders",
+  "settingsAlarmsOnCount": "On · {count} upcoming",
+  "@settingsAlarmsOnCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "settingsAlarmsOff": "Off",
+  "settingsSyncSection": "SYNC & PREFERENCES",
+  "settingsBackgroundSyncTitle": "Background widget sync",
+  "settingsEveryMinutes": "Every {minutes} min",
+  "@settingsEveryMinutes": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "settingsTaskListsTitle": "Task lists",
+  "settingsSyncedCalendarsTitle": "Synced calendars",
+  "settingsOfflineQueueTitle": "Offline sync queue",
+  "settingsPendingChanges": "{count} changes",
+  "@settingsPendingChanges": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "settingsDataBackupSection": "DATA & BACKUP",
+  "settingsExportBackupTitle": "Export backup (JSON)",
+  "settingsExportBackupSubtitle": "Copy notes & focus sessions backup",
+  "settingsExportBackupCopied": "Backup JSON copied to clipboard.",
+  "settingsImportBackupTitle": "Import backup (JSON)",
+  "settingsImportBackupSubtitle": "Restore from JSON text",
+  "settingsImportDialogTitle": "Import Backup JSON",
+  "settingsImportDialogHint": "Paste backup JSON here...",
+  "settingsImportAction": "Import",
+  "settingsImportSuccess": "Imported {notes} notes & {sessions} focus sessions.",
+  "@settingsImportSuccess": {
+    "placeholders": {
+      "notes": { "type": "int" },
+      "sessions": { "type": "int" }
+    }
+  },
+  "settingsImportFailed": "Failed to import backup: {error}",
+  "@settingsImportFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "settingsViewOnboardingTitle": "View Onboarding",
+  "settingsViewOnboardingSubtitle": "Quick guide to app features",
+  "settingsSignOut": "Sign out",
+  "settingsSignOutTitle": "Sign out?",
+  "settingsSignOutMessage": "Your Google Tasks and Calendar data will stop syncing until you sign in again.",
+
+  "noteLockTitle": "Notes PIN Lock",
+  "noteLockChecking": "Checking status...",
+  "noteLockActiveBio": "On · PIN & Biometrics",
+  "noteLockActivePin": "On · Personal notes protected by PIN",
+  "noteLockInactive": "Off · Lock personal notes with a PIN",
+  "noteLockDisabledMsg": "Notes PIN Lock disabled.",
+  "noteLockEnabledMsg": "Notes PIN Lock enabled.",
+  "noteLockBioTitle": "Unlock with Biometrics",
+  "noteLockBioSubtitle": "Fingerprint / face (PIN stays as fallback)",
+  "noteLockBioReason": "Verify biometrics to enable this feature",
+  "noteLockBioFailed": "Biometric verification canceled or failed.",
+  "noteLockBioEnabled": "Unlock Notes with biometrics enabled.",
+  "noteLockBioDisabled": "Unlock Notes with biometrics disabled.",
+
+  "cloudBackupTitle": "Cloud Backup (Cloudflare)",
+  "cloudBackupNotConfigured": "Cloudflare backend is not configured",
+  "cloudBackupChecking": "Checking cloud backup...",
+  "cloudBackupLastMeta": "Last: {time} · {notes} notes · {size}",
+  "@cloudBackupLastMeta": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "notes": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "cloudBackupEmpty": "No encrypted backup on Cloudflare yet",
+  "cloudBackupRefreshTooltip": "Refresh backup status",
+  "cloudBackupActionBackup": "Backup",
+  "cloudBackupActionRestore": "Restore",
+  "cloudBackupUploadSuccess": "Encrypted backup saved to Cloudflare ({notes} notes, {size}).",
+  "@cloudBackupUploadSuccess": {
+    "placeholders": {
+      "notes": { "type": "int" },
+      "size": { "type": "String" }
+    }
+  },
+  "cloudBackupUploadFailed": "Failed to upload cloud backup: {error}",
+  "@cloudBackupUploadFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "cloudBackupRestoreTitle": "Restore from Cloudflare?",
+  "cloudBackupRestoreMessage": "Notes and focus sessions from your cloud backup will be merged into this device.",
+  "cloudBackupRestoreSuccess": "Restored {notes} notes & {sessions} focus sessions.",
+  "@cloudBackupRestoreSuccess": {
+    "placeholders": {
+      "notes": { "type": "int" },
+      "sessions": { "type": "int" }
+    }
+  },
+  "cloudBackupRestoreFailed": "Failed to restore cloud backup: {error}",
+  "@cloudBackupRestoreFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "cloudBackupDeleteTitle": "Delete cloud backup?",
+  "cloudBackupDeleteMessage": "Your backup copy on Cloudflare Worker will be permanently deleted. Local data remains safe.",
+  "cloudBackupDeleteSuccess": "Cloud backup deleted.",
+  "cloudBackupDeleteFailed": "Failed to delete cloud backup: {error}",
+  "@cloudBackupDeleteFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "pinSetTitle": "Set Notes PIN",
+  "pinNewHint": "At least 4 digits",
+  "pinNewLabel": "New PIN",
+  "pinConfirmHint": "Repeat PIN",
+  "pinConfirmLabel": "Confirm PIN",
+  "pinMinDigitsError": "PIN must be at least 4 digits.",
+  "pinMismatchError": "PIN confirmation does not match.",
+  "pinVerifyTitle": "Enter Notes PIN",
+  "pinEnterHint": "Enter PIN",
+  "pinLockedOutError": "Too many attempts. Try again in {seconds} seconds.",
+  "@pinLockedOutError": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "pinWrongRemainingError": "Wrong PIN. Attempts remaining: {remaining}.",
+  "@pinWrongRemainingError": {
+    "placeholders": { "remaining": { "type": "int" } }
+  },
+  "pinWrongError": "Wrong PIN. Try again.",
+  "pinUseBiometricsTooltip": "Use biometrics",
+
+  "onboardingSkip": "Skip",
+  "onboardingStart": "Get Started",
+  "onboardingNext": "Next",
+  "onboardingSlide1Title": "Todo & Home Widget",
+  "onboardingSlide1Desc": "Manage tasks, subtasks, priorities, and tags across lists with Google Tasks sync and an interactive home screen widget.",
+  "onboardingSlide2Title": "Notes, Checklist & Links",
+  "onboardingSlide2Desc": "Capture ideas with checklists, rich text formatting, and link notes directly to related tasks.",
+  "onboardingSlide3Title": "Focus & Productivity Streak",
+  "onboardingSlide3Desc": "Run a Pomodoro timer for any task, track daily focus minutes, and keep your productivity streak alive.",
+
+  "sessionsTitle": "Active Devices",
+  "sessionsLoadFailed": "Failed to load devices: {error}",
+  "@sessionsLoadFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "sessionsRevokeTitle": "Revoke device session?",
+  "sessionsRevokeMessage": "Device \"{label}\" will be signed out and will need to sign in again.",
+  "@sessionsRevokeMessage": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "sessionsRevokeAction": "Revoke",
+  "sessionsRevokedMsg": "Session \"{label}\" revoked.",
+  "@sessionsRevokedMsg": {
+    "placeholders": { "label": { "type": "String" } }
+  },
+  "sessionsRevokeFailed": "Failed to revoke session: {error}",
+  "@sessionsRevokeFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "sessionsSignOutAllTitle": "Sign out from all devices?",
+  "sessionsSignOutAllMessage": "All active sessions (including this device) will be revoked and you will need to sign in again.",
+  "sessionsSignOutAllAction": "Sign Out All",
+  "sessionsSignOutAllButton": "Sign out from all devices",
+  "sessionsEmpty": "No active sessions found.",
+  "sessionsLastActive": "Last active {time}",
+  "@sessionsLastActive": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "sessionsThisDevice": "This device",
+
+  "notesEmptyTrashTitle": "Empty Trash?",
+  "notesEmptyTrashMessage": "All {count} trashed note(s) will be permanently deleted.",
+  "@notesEmptyTrashMessage": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "notesEmptyTrashAction": "Empty",
+  "notesUnpin": "Unpin",
+  "notesPinToTop": "Pin to top",
+  "notesCopyText": "Copy text",
+  "notesCopiedClipboard": "Note copied to clipboard",
+  "notesExportGoogleDocs": "Export to Google Docs",
+  "notesExportingGoogleDocs": "Exporting to Google Docs...",
+  "notesExportedGoogleDocs": "Exported \"{name}\" to Google Docs",
+  "@notesExportedGoogleDocs": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "notesCopyLink": "Copy link",
+  "notesDuplicate": "Duplicate",
+  "notesUnarchive": "Unarchive",
+  "notesArchive": "Archive",
+  "notesArchived": "Note archived",
+  "notesRestored": "Note restored",
+  "notesMoveToTrash": "Move to Trash",
+  "notesMovedToTrash": "Moved to Trash",
+  "notesRestore": "Restore note",
+  "notesDeleteForever": "Delete forever",
+  "notesNewTextNote": "New text note",
+  "notesNewChecklist": "New checklist",
+  "notesLockedTitle": "Notes Locked",
+  "notesLockedSubtitle": "Enter your PIN to view your private notes.",
+  "notesUnlockButton": "Unlock Notes",
+  "notesUnlockWithPinButton": "Unlock with PIN",
+  "notesLockTooltip": "Lock Notes",
+  "notesSearchHint": "Search notes, tags, items...",
+  "notesSearchTooltip": "Search notes",
+  "notesListViewTooltip": "List view",
+  "notesGridViewTooltip": "Grid view",
+  "notesSortTooltip": "Sort notes",
+  "notesTrashBanner": "{count} item(s) in Trash",
+  "@notesTrashBanner": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "notesPinnedSection": "PINNED",
+  "notesOthersSection": "OTHERS",
+  "notesFabTooltip": "New note (long-press for checklist)",
+  "notesEmptyMatchTitle": "No matching notes",
+  "notesEmptyMatchSubtitle": "Try a different keyword or clear your active filters.",
+  "notesEmptyAllTitle": "No notes yet",
+  "notesEmptyAllSubtitle": "Capture quick thoughts, meeting summaries, or checklists offline.",
+  "notesEmptyPinnedTitle": "No pinned notes",
+  "notesEmptyPinnedSubtitle": "Pin important notes to keep them right at the top.",
+  "notesEmptyChecklistTitle": "No checklists yet",
+  "notesEmptyChecklistSubtitle": "Add checklist items inside any note to track steps.",
+  "notesEmptyArchiveTitle": "Archive is empty",
+  "notesEmptyArchiveSubtitle": "Archived notes stay out of your way until you need them.",
+  "notesEmptyTrashStateTitle": "Trash is empty",
+  "notesEmptyTrashStateSubtitle": "Notes you delete appear here so you can restore them anytime.",
+  "notesClearFilters": "Clear filters",
+  "notesCreateNote": "Create note",
+
+  "noteEditorAddTagTitle": "Add tag",
+  "noteEditorTagHint": "work, ideas, reading",
+  "noteEditorAddAction": "Add",
+  "noteEditorOpenListFirst": "Open a task list first to create a task.",
+  "noteEditorAddedToTodo": "Added to your Todo list",
+  "noteEditorAddContentFirst": "Add content before exporting.",
+  "noteEditorDuplicated": "Note duplicated",
+  "noteEditorDeleteForeverTitle": "Delete forever?",
+  "noteEditorDeleteForeverMessage": "This note cannot be recovered after deletion.",
+  "noteEditorBackTooltip": "Back",
+  "noteEditorPinTooltip": "Pin note",
+  "noteEditorMoreTooltip": "More options",
+  "noteEditorSendToTodo": "Send to Todo",
+  "noteEditorTitleHint": "Title",
+  "noteEditorChecklistHint": "Add checklist item",
+  "noteEditorLinkTooltip": "Link Task / Note",
+  "noteEditorColorTooltip": "Note color",
+  "noteEditorListItemHint": "List item",
+  "noteEditorRemoveItemTooltip": "Remove item",
+
+  "calendarNoWritable": "No writable Google Calendar available.",
+  "calendarTitle": "Calendars",
+  "calendarNoSynced": "No calendars synced yet.",
+  "calendarEventSingular": "{count} event",
+  "@calendarEventSingular": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "calendarEventPlural": "{count} events",
+  "@calendarEventPlural": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "calendarTaskSingular": "{count} task",
+  "@calendarTaskSingular": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "calendarTaskPlural": "{count} tasks",
+  "@calendarTaskPlural": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "calendarFilterTooltip": "Filter calendars",
+  "calendarSyncTooltip": "Sync calendar",
+  "calendarNewEventTooltip": "New event",
+  "calendarToday": "Today",
+  "calendarTodayBadge": "TODAY",
+  "calendarPrevMonthTooltip": "Previous month",
+  "calendarNextMonthTooltip": "Next month",
+  "calendarConnectTitle": "Connect Google Calendar",
+  "calendarConnectSubtitle": "Grant calendar access to view, create, and sync events with your Google account.",
+  "calendarGrantAccess": "Grant Calendar access",
+  "calendarEmptyTitle": "Nothing scheduled",
+  "calendarEmptySubtitle": "No events or due tasks on this date.",
+  "calendarAddEvent": "Add event",
+  "calendarTasksDueSection": "TASKS DUE",
+
+  "focusPickTaskTitle": "Choose Task to Focus",
+  "focusNoActiveTasks": "No active tasks right now.",
+  "focusDurationDialogTitle": "Timer Duration",
+  "focusModeFocus": "Focus",
+  "focusModeShortBreak": "Short Break",
+  "focusModeLongBreak": "Long Break",
+  "focusTitle": "Focus & Stats",
+  "focusDurationTooltip": "Set durations",
+  "focusLinkTask": "Link a task",
+  "focusResetTooltip": "Reset",
+  "focusPause": "Pause",
+  "focusStart": "Start",
+  "focusSkipTooltip": "Skip session",
+  "focusStatsHeader": "Stats & Streak",
+  "focusDaysValue": "{count} days",
+  "@focusDaysValue": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusCurrentStreak": "Current Streak",
+  "focusBestStreak": "Best Streak",
+  "focusMinutesShort": "{count} min",
+  "@focusMinutesShort": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusTodayMinutes": "Focus Today",
+  "focusTasksShort": "{count} tasks",
+  "@focusTasksShort": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusCompletedToday": "Done Today",
+  "focusLast7Days": "Last 7 Days",
+  "focusChartFocus": "Focus",
+  "focusChartTask": "Tasks",
+  "focusWeekMinutesTotal": "This week: {minutes} min",
+  "@focusWeekMinutesTotal": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "focusWeekTasksTotal": "This week: {count} tasks completed",
+  "@focusWeekTasksTotal": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusRecentSessions": "Recent Focus Sessions",
+  "focusFreeSession": "Free focus session",
+  "focusNoWeekData": "No data for this week yet."
+}
