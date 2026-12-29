@@ -186,7 +186,7 @@ class OfflineSyncQueue {
     switch (mutation.operation) {
       case 'create':
         final task = deserializeTask(payload);
-        final created = await tasksService.createTask(
+        var created = await tasksService.createTask(
           taskListId: mutation.taskListId,
           title: task.title,
           notes: task.notes,
@@ -199,6 +199,13 @@ class OfflineSyncQueue {
           remindBeforeMinutes: task.remindBeforeMinutes,
           parentId: task.parent,
         );
+        if (task.isCompleted) {
+          created = await tasksService.toggleTaskCompletion(
+            taskListId: mutation.taskListId,
+            taskId: created.id,
+            completed: true,
+          );
+        }
         await db.deleteTaskById(userId, mutation.entityId);
         await db.upsertTask(userId, created);
         await db.remapPendingMutationEntityId(
