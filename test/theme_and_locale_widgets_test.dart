@@ -115,14 +115,21 @@ void main() {
       await tester.tap(find.text('Buka dengan PIN'));
       await tester.pumpAndSettle();
 
+      Future<void> enterPin(String pin) async {
+        for (final ch in pin.split('')) {
+          await tester.tap(find.byKey(ValueKey('pin_key_$ch')));
+          await tester.pump();
+        }
+      }
+
       // Wrong PIN shows Indonesian error message.
-      await tester.enterText(find.byType(TextField), '0000');
+      await enterPin('0000');
       await tester.tap(find.text('Buka'));
       await tester.pumpAndSettle();
       expect(find.textContaining('PIN salah.'), findsOneWidget);
 
       // Correct PIN unlocks.
-      await tester.enterText(find.byType(TextField), '1357');
+      await enterPin('1357');
       await tester.tap(find.text('Buka'));
       await tester.pumpAndSettle();
       expect(NoteLockService.isSessionUnlocked, isTrue);

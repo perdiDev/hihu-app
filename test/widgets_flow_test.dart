@@ -184,17 +184,29 @@ void main() {
         ),
       );
 
+      Future<void> enterPin(String pin) async {
+        for (final ch in pin.split('')) {
+          await tester.tap(find.byKey(ValueKey('pin_key_$ch')));
+          await tester.pump();
+        }
+      }
+
       await tester.tap(find.text('Set'));
       await tester.pumpAndSettle();
 
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), '1234');
-      await tester.enterText(fields.at(1), '4321');
+      // Step 1: Enter new PIN
+      await enterPin('1234');
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Step 2: Enter mismatched confirmation PIN
+      await enterPin('4321');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('PIN confirmation does not match.'), findsOneWidget);
 
-      await tester.enterText(fields.at(1), '1234');
+      // Confirmation is cleared on mismatch; enter matching PIN
+      await enterPin('1234');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(setResult, isTrue);
@@ -220,10 +232,13 @@ void main() {
       expect(find.text('Notes Locked'), findsOneWidget);
       expect(find.text('Unlock with PIN'), findsOneWidget);
 
-      // Unlock via dialog.
+      // Unlock via custom PIN pad sheet.
       await tester.tap(find.text('Unlock with PIN'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '2468');
+      for (final ch in '2468'.split('')) {
+        await tester.tap(find.byKey(ValueKey('pin_key_$ch')));
+        await tester.pump();
+      }
       await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
@@ -260,7 +275,10 @@ void main() {
       expect(find.text('Enter Notes PIN'), findsOneWidget);
       expect(find.byTooltip('Use biometrics'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), '7890');
+      for (final ch in '7890'.split('')) {
+        await tester.tap(find.byKey(ValueKey('pin_key_$ch')));
+        await tester.pump();
+      }
       await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
