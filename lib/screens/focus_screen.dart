@@ -6,10 +6,15 @@ import '../l10n/app_localizations.dart';
 import '../models/focus_session_model.dart';
 import '../providers/focus_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/break_game_score_service.dart';
 import '../services/focus_shield_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/dino_character_art.dart';
 import '../widgets/focus_shield_sheet.dart';
+import 'dino_jump_game_screen.dart';
+import 'game_2048_screen.dart';
+import 'whack_meteor_game_screen.dart';
 
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key});
@@ -50,16 +55,47 @@ class FocusScreen extends StatefulWidget {
 class _FocusScreenState extends State<FocusScreen>
     with WidgetsBindingObserver {
   bool _showFocusMinutesChart = true;
+  int _dinoJumpBest = 0;
+  int _whackMeteorBest = 0;
+  int _game2048Best = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadBreakGameBests();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final uid = context.read<TasksController>().currentUserId;
       context.read<FocusController>().initializeIfNeeded(userId: uid);
     });
+  }
+
+  Future<void> _loadBreakGameBests() async {
+    final dino = await BreakGameScoreService.getDinoJumpBest();
+    final meteor = await BreakGameScoreService.getWhackMeteorBest();
+    final best2048 = await BreakGameScoreService.get2048Best();
+    if (!mounted) return;
+    setState(() {
+      _dinoJumpBest = dino;
+      _whackMeteorBest = meteor;
+      _game2048Best = best2048;
+    });
+  }
+
+  Future<void> _openDinoJump() async {
+    await DinoJumpGameScreen.open(context);
+    await _loadBreakGameBests();
+  }
+
+  Future<void> _openWhackMeteor() async {
+    await WhackMeteorGameScreen.open(context);
+    await _loadBreakGameBests();
+  }
+
+  Future<void> _openGame2048() async {
+    await Game2048Screen.open(context);
+    await _loadBreakGameBests();
   }
 
   @override
@@ -505,6 +541,19 @@ class _FocusScreenState extends State<FocusScreen>
                 ),
 
                 const SizedBox(height: 14),
+
+                if (focus.mode != FocusTimerMode.focus) ...[
+                  _BreakMiniGamesCard(
+                    isLongBreak: focus.mode == FocusTimerMode.longBreak,
+                    dinoJumpBest: _dinoJumpBest,
+                    whackMeteorBest: _whackMeteorBest,
+                    game2048Best: _game2048Best,
+                    onOpenDinoJump: _openDinoJump,
+                    onOpenWhackMeteor: _openWhackMeteor,
+                    onOpenGame2048: _openGame2048,
+                  ),
+                  const SizedBox(height: 14),
+                ],
 
                 // Focus Shield status card
                 _FocusShieldCard(
@@ -1137,6 +1186,347 @@ class _FocusShieldCard extends StatelessWidget {
                 Icons.chevron_right_rounded,
                 color: palette.textMuted,
                 size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakMiniGamesCard extends StatelessWidget {
+  const _BreakMiniGamesCard({
+    required this.isLongBreak,
+    required this.dinoJumpBest,
+    required this.whackMeteorBest,
+    required this.game2048Best,
+    required this.onOpenDinoJump,
+    required this.onOpenWhackMeteor,
+    required this.onOpenGame2048,
+  });
+
+  final bool isLongBreak;
+  final int dinoJumpBest;
+  final int whackMeteorBest;
+  final int game2048Best;
+  final VoidCallback onOpenDinoJump;
+  final VoidCallback onOpenWhackMeteor;
+  final VoidCallback onOpenGame2048;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: shape.cardDecoration(palette),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.sports_esports_rounded,
+                  size: 19,
+                  color: Color(0xFF10B981),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.breakGamesSectionTitle,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      l10n.breakGamesSectionSubtitle,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isLongBreak) ...[
+            _FeaturedGameTile(
+              title: l10n.breakGame2048Title,
+              subtitle: l10n.breakGame2048Subtitle,
+              bestScore: game2048Best,
+              accentColor: const Color(0xFF6366F1),
+              onTap: onOpenGame2048,
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: _MiniGameTile(
+                  title: l10n.breakGameDinoJumpTitle,
+                  subtitle: l10n.breakGameDinoJumpSubtitle,
+                  bestScore: dinoJumpBest,
+                  accentColor: const Color(0xFF10B981),
+                  leading: const DinoCharacterArt(
+                    size: 36,
+                    expression: DinoExpression.playful,
+                  ),
+                  onTap: onOpenDinoJump,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _MiniGameTile(
+                  title: l10n.breakGameWhackMeteorTitle,
+                  subtitle: l10n.breakGameWhackMeteorSubtitle,
+                  bestScore: whackMeteorBest,
+                  accentColor: const Color(0xFFF97316),
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF97316).withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 20,
+                      color: Color(0xFFF97316),
+                    ),
+                  ),
+                  onTap: onOpenWhackMeteor,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeaturedGameTile extends StatelessWidget {
+  const _FeaturedGameTile({
+    required this.title,
+    required this.subtitle,
+    required this.bestScore,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final int bestScore;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+
+    return Material(
+      color: accentColor.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accentColor.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: accentColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  '2048',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: palette.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            l10n.breakGameBestBadge(bestScore),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: accentColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.play_circle_fill_rounded,
+                color: accentColor,
+                size: 28,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniGameTile extends StatelessWidget {
+  const _MiniGameTile({
+    required this.title,
+    required this.subtitle,
+    required this.bestScore,
+    required this.accentColor,
+    required this.leading,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final int bestScore;
+  final Color accentColor;
+  final Widget leading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+
+    return Material(
+      color: palette.surfaceSubtle,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  leading,
+                  const Spacer(),
+                  Icon(
+                    Icons.play_circle_fill_rounded,
+                    color: accentColor,
+                    size: 24,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: palette.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: palette.textMuted,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  l10n.breakGameBestBadge(bestScore),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ],
           ),
