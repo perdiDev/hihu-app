@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/calendar_event_model.dart';
 import '../../models/task_item_model.dart';
 import '../../theme/app_theme.dart';
@@ -398,14 +399,18 @@ class CalendarDueTaskRow extends StatelessWidget {
     required this.completedOnDay,
     required this.showOverdueBadge,
     required this.onToggle,
-    this.onLongPress,
+    this.onEdit,
+    this.onDelete,
+    this.confirmDelete,
   });
 
   final TaskItemModel task;
   final bool completedOnDay;
   final bool showOverdueBadge;
   final VoidCallback onToggle;
-  final VoidCallback? onLongPress;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final Future<bool> Function()? confirmDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -413,82 +418,445 @@ class CalendarDueTaskRow extends StatelessWidget {
     final palette = context.palette;
     final shape = context.shape;
 
-    return InkWell(
-      onTap: onToggle,
-      onLongPress: onLongPress,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: Row(
-          children: [
-            ThemedCheckmark(
-              checked: completedOnDay,
-              checkShape: shape.checkShape,
-              ringColor: showOverdueBadge ? palette.danger : palette.textMuted,
-              fillColor: palette.accent,
-              size: 19,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      task.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: completedOnDay
-                            ? palette.textMuted
-                            : palette.textPrimary,
-                        decoration:
-                            completedOnDay ? TextDecoration.lineThrough : null,
-                      ),
+    final rowContent = Material(
+      color: palette.surface,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Split tap target: comfortable hit area for checkbox toggle.
+              InkWell(
+                onTap: onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 11, 11, 11),
+                  child: Center(
+                    child: ThemedCheckmark(
+                      checked: completedOnDay,
+                      checkShape: shape.checkShape,
+                      ringColor:
+                          showOverdueBadge ? palette.danger : palette.textMuted,
+                      fillColor: palette.accent,
+                      size: 19,
                     ),
                   ),
-                  if (task.hasRepeat) ...[
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.repeat_rounded,
-                      size: 13,
-                      color: palette.textMuted,
-                    ),
-                  ],
-                  if (showOverdueBadge) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      'Overdue',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
-                        color: palette.danger,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (completedOnDay &&
-                task.isRecurringCompletedToday() &&
-                task.due != null) ...[
-              const SizedBox(width: 10),
-              Text(
-                'Next: ${DateFormat('d MMM').format(task.due!)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  color: palette.textMuted,
                 ),
               ),
-            ] else if (task.dueTime != null) ...[
-              const SizedBox(width: 10),
-              Text(
-                task.dueTime!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                  color: showOverdueBadge ? palette.danger : palette.textMuted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              // Remaining area opens the task editor when provided.
+              Expanded(
+                child: InkWell(
+                  onTap: onEdit ?? onToggle,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 11, 14, 11),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  task.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: completedOnDay
+                                        ? palette.textMuted
+                                        : palette.textPrimary,
+                                    decoration: completedOnDay
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              if (task.hasRepeat) ...[
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.repeat_rounded,
+                                  size: 13,
+                                  color: palette.textMuted,
+                                ),
+                              ],
+                              if (showOverdueBadge) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Overdue',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 10,
+                                    color: palette.danger,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (completedOnDay &&
+                            task.isRecurringCompletedToday() &&
+                            task.due != null) ...[
+                          const SizedBox(width: 10),
+                          Text(
+                            'Next: ${DateFormat('d MMM').format(task.due!)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11,
+                              color: palette.textMuted,
+                            ),
+                          ),
+                        ] else if (task.dueTime != null) ...[
+                          const SizedBox(width: 10),
+                          Text(
+                            task.dueTime!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: showOverdueBadge
+                                  ? palette.danger
+                                  : palette.textMuted,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
-          ],
+          ),
+        ),
+      ),
+    );
+
+    if (onDelete == null) return rowContent;
+
+    return Dismissible(
+      key: ValueKey('calendar_task_${task.id}'),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: palette.success.withValues(alpha: 0.14),
+        child: Icon(
+          completedOnDay
+              ? Icons.replay_rounded
+              : Icons.check_circle_outline_rounded,
+          size: 20,
+          color: palette.success,
+        ),
+      ),
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        color: palette.dangerSurface,
+        child: Icon(
+          Icons.delete_outline_rounded,
+          size: 20,
+          color: palette.danger,
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          onToggle();
+          return false;
+        }
+        if (confirmDelete != null) {
+          return confirmDelete!();
+        }
+        return true;
+      },
+      onDismissed: (_) => onDelete!(),
+      child: rowContent,
+    );
+  }
+}
+
+class CalendarLayerFilterSheet extends StatelessWidget {
+  const CalendarLayerFilterSheet({
+    super.key,
+    required this.calendars,
+    required this.visibleCalendarIds,
+    required this.onToggleCalendar,
+    required this.onSetAllVisible,
+  });
+
+  final List<CalendarInfoModel> calendars;
+  final Set<String> visibleCalendarIds;
+  final ValueChanged<String> onToggleCalendar;
+  final ValueChanged<bool> onSetAllVisible;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final total = calendars.length;
+    final visibleCount =
+        calendars.where((c) => visibleCalendarIds.contains(c.id)).length;
+    final allVisible = total > 0 && visibleCount == total;
+    final noneVisible = total > 0 && visibleCount == 0;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.78;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: palette.hairline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.calendarTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (total > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.calendarLayersVisibleCount(visibleCount, total),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette.textMuted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _LayerBulkActionButton(
+                          icon: Icons.done_all_rounded,
+                          label: l10n.calendarLayersSelectAll,
+                          enabled: !allVisible,
+                          accent: true,
+                          onTap: () => onSetAllVisible(true),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _LayerBulkActionButton(
+                          icon: Icons.remove_done_rounded,
+                          label: l10n.calendarLayersClearAll,
+                          enabled: !noneVisible,
+                          accent: false,
+                          onTap: () => onSetAllVisible(false),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: palette.hairline),
+          if (calendars.isEmpty)
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 28, 20, bottomPadding + 32),
+              child: Text(
+                l10n.calendarNoSynced,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textMuted,
+                ),
+              ),
+            )
+          else
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: EdgeInsets.fromLTRB(12, 8, 12, bottomPadding + 24),
+                itemCount: calendars.length,
+                separatorBuilder: (_, __) => Divider(
+                  height: 1,
+                  indent: 48,
+                  endIndent: 12,
+                  color: palette.hairline.withValues(alpha: 0.7),
+                ),
+                itemBuilder: (context, index) {
+                  final info = calendars[index];
+                  final isVisible = visibleCalendarIds.contains(info.id);
+                  return _CalendarLayerRow(
+                    calendar: info,
+                    isVisible: isVisible,
+                    onTap: () => onToggleCalendar(info.id),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LayerBulkActionButton extends StatelessWidget {
+  const _LayerBulkActionButton({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final bool accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.chipRadius.clamp(8.0, 14.0);
+
+    final bgColor = !enabled
+        ? palette.surfaceSubtle.withValues(alpha: 0.55)
+        : accent
+            ? palette.accent.withValues(alpha: 0.12)
+            : palette.surfaceSubtle;
+    final fgColor = !enabled
+        ? palette.textMuted.withValues(alpha: 0.5)
+        : accent
+            ? palette.accent
+            : palette.textSecondary;
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(radius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: enabled ? onTap : null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: fgColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: fgColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CalendarLayerRow extends StatelessWidget {
+  const _CalendarLayerRow({
+    required this.calendar,
+    required this.isVisible,
+    required this.onTap,
+  });
+
+  final CalendarInfoModel calendar;
+  final bool isVisible;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.inputRadius.clamp(8.0, 14.0);
+    final checkColor = calendar.color;
+    final checkIconColor =
+        ThemeData.estimateBrightnessForColor(checkColor) == Brightness.dark
+            ? Colors.white
+            : Colors.black87;
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(radius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: isVisible ? checkColor : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: isVisible
+                          ? checkColor
+                          : checkColor.withValues(alpha: 0.75),
+                      width: 2,
+                    ),
+                  ),
+                  child: isVisible
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: checkIconColor,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    calendar.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      height: 1.3,
+                      fontWeight:
+                          isVisible ? FontWeight.w500 : FontWeight.w400,
+                      color: isVisible
+                          ? palette.textPrimary
+                          : palette.textMuted,
+                    ),
+                  ),
+                ),
+                if (!calendar.isWritable) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 15,
+                    color: palette.textMuted.withValues(
+                      alpha: isVisible ? 0.8 : 0.45,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

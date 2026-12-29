@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
+import '../models/nav_tab.dart';
 import '../models/note_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
@@ -386,7 +387,10 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                                 onTap: () {
                                   calendarController.selectDate(event.start);
                                   Navigator.of(context).pop();
-                                  MainShell.switchToTab(context, 1);
+                                  MainShell.switchToTab(
+                                    context,
+                                    AppNavTab.calendar,
+                                  );
                                 },
                               ),
                           ],

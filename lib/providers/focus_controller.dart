@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/focus_session_model.dart';
 import '../services/app_database.dart';
 import '../services/focus_timer_notification_service.dart';
+import '../services/widget_bridge_service.dart';
 
 /// Storage abstraction for focus session history and completed task counts.
 abstract class FocusSessionStore {
@@ -47,16 +48,19 @@ class FocusController extends ChangeNotifier {
     AppDatabase? database,
     FocusSessionStore? sessionStore,
     FocusTimerNotificationService? notificationService,
+    WidgetBridgeService? widgetBridge,
     DateTime Function()? clock,
   })  : _db = sessionStore ??
             _AppDatabaseFocusSessionStore(database ?? AppDatabase.instance),
         _notifications = notificationService ?? FocusTimerNotificationService(),
+        _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _clock = clock ?? DateTime.now;
 
   static const String _prefsKeyState = 'focus_timer_state_v1';
 
   final FocusSessionStore _db;
   final FocusTimerNotificationService _notifications;
+  final WidgetBridgeService _widgetBridge;
   final DateTime Function() _clock;
 
   String? _userId;
@@ -151,7 +155,33 @@ class FocusController extends ChangeNotifier {
     _stats = ProductivityStats.empty;
     unawaited(_notifications.cancel());
     unawaited(_clearPersistedState());
+    unawaited(syncFocusWidget(signedIn: false));
     notifyListeners();
+  }
+
+  /// Syncs the Pomodoro timer state and today's focus stats to native Android
+  /// Focus Timer and Daily Brief widgets.
+  Future<void> syncFocusWidget({bool signedIn = true}) async {
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final todaySessions = _stats.recentSessions.where((s) {
+      final d = s.completedAt;
+      return d.year == today.year &&
+          d.month == today.month &&
+          d.day == today.day;
+    }).length;
+    await _widgetBridge.pushFocusTimerSnapshot(
+      mode: _mode,
+      remainingSeconds: _remainingSeconds,
+      totalSeconds: totalSeconds,
+      isRunning: _isRunning,
+      targetEndAtMillis: _targetEndTime?.millisecondsSinceEpoch,
+      activeTaskTitle: _activeTaskTitle,
+      todayFocusMinutes: _stats.todayFocusMinutes,
+      todaySessions: todaySessions,
+      streakDays: _stats.currentStreakDays,
+      isSignedIn: signedIn,
+    );
   }
 
   void attachTask({required String id, required String title}) {
@@ -349,6 +379,7 @@ class FocusController extends ChangeNotifier {
         },
       };
       await prefs.setString(_prefsKeyState, jsonEncode(payload));
+      unawaited(syncFocusWidget(signedIn: _userId != null));
     } catch (_) {
       // Keep in-memory timer working even if persistence fails.
     }
@@ -471,6 +502,7 @@ class FocusController extends ChangeNotifier {
       last7Days: last7Days,
       recentSessions: sessions.where((s) => s.mode == FocusTimerMode.focus).take(10).toList(),
     );
+    unawaited(syncFocusWidget(signedIn: true));
     notifyListeners();
   }
 

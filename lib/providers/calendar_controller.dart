@@ -61,6 +61,14 @@ class CalendarController extends ChangeNotifier {
   bool isCalendarVisible(String calendarId) =>
       !_hiddenCalendarIds.contains(calendarId);
 
+  bool get areAllCalendarsVisible =>
+      _calendars.isNotEmpty &&
+      _calendars.every((c) => !_hiddenCalendarIds.contains(c.id));
+
+  bool get areNoCalendarsVisible =>
+      _calendars.isNotEmpty &&
+      _calendars.every((c) => _hiddenCalendarIds.contains(c.id));
+
   List<CalendarEventModel> eventsForDay(DateTime day) {
     final visible = visibleCalendarIds;
     final list = _events
@@ -284,6 +292,27 @@ class CalendarController extends ChangeNotifier {
     } else {
       _hiddenCalendarIds.add(calendarId);
     }
+    notifyListeners();
+    await _saveHiddenCalendars();
+  }
+
+  Future<void> setAllCalendarsVisible(bool visible) async {
+    if (_calendars.isEmpty) return;
+    var changed = false;
+    if (visible) {
+      for (final cal in _calendars) {
+        if (_hiddenCalendarIds.remove(cal.id)) {
+          changed = true;
+        }
+      }
+    } else {
+      for (final cal in _calendars) {
+        if (_hiddenCalendarIds.add(cal.id)) {
+          changed = true;
+        }
+      }
+    }
+    if (!changed) return;
     notifyListeners();
     await _saveHiddenCalendars();
   }

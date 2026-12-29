@@ -87,6 +87,7 @@ class GoogleAuthService {
   static GoogleSignInAccount? _cachedUser;
   static String? _sessionUserId;
   static String? _sessionEmail;
+  static String? _cachedSessionToken;
   static String? _cachedBackendAccessToken;
   static DateTime? _cachedBackendTokenExpiresAt;
   static Set<String> _cachedGrantedScopes = <String>{};
@@ -131,12 +132,35 @@ class GoogleAuthService {
     _inFlightBackendTokens.clear();
   }
 
+  Future<String?> _readSessionToken() async {
+    final cached = _cachedSessionToken;
+    if (cached != null && cached.isNotEmpty) return cached;
+    final stored = await _tokenStore.readSessionToken();
+    if (stored != null && stored.isNotEmpty) {
+      _cachedSessionToken = stored;
+      return stored;
+    }
+    return null;
+  }
+
+  Future<void> _writeSessionToken(String token) async {
+    final trimmed = token.trim();
+    _cachedSessionToken = trimmed.isNotEmpty ? trimmed : null;
+    await _tokenStore.writeSessionToken(trimmed);
+  }
+
+  Future<void> _deleteSessionToken() async {
+    _cachedSessionToken = null;
+    await _tokenStore.deleteSessionToken();
+  }
+
   @visibleForTesting
   static void resetStaticStateForTesting() {
     _initFuture = null;
     _cachedUser = null;
     _sessionUserId = null;
     _sessionEmail = null;
+    _cachedSessionToken = null;
     _clearBackendTokenCache();
     _needsReauth = false;
     _authEventsSub?.cancel();
@@ -359,7 +383,7 @@ class GoogleAuthService {
         };
       }
 
-      final sessionToken = await _tokenStore.readSessionToken();
+      final sessionToken = await _readSessionToken();
       if (sessionToken != null && sessionToken.isNotEmpty) {
         try {
           final result = await _fetchBackendTokenDeduplicated(
@@ -384,7 +408,7 @@ class GoogleAuthService {
             return null;
           }
           if (e.isReauthRequired) {
-            await _tokenStore.deleteSessionToken();
+            await _deleteSessionToken();
             _clearBackendTokenCache();
             _setNeedsReauth(true);
             return null;
@@ -531,7 +555,7 @@ class GoogleAuthService {
           deviceName: _detectDeviceName(),
         );
 
-        await _tokenStore.writeSessionToken(authResult.sessionToken);
+        await _writeSessionToken(authResult.sessionToken);
         _updateBackendTokenCache(
           accessToken: authResult.googleAccessToken,
           expiresAt: authResult.googleAccessTokenExpiresAt,
@@ -575,7 +599,7 @@ class GoogleAuthService {
         message: 'Backend session management is not configured.',
       );
     }
-    final sessionToken = await _tokenStore.readSessionToken();
+    final sessionToken = await _readSessionToken();
     if (sessionToken == null || sessionToken.isEmpty) {
       throw const BackendAuthException(
         code: 'UNAUTHORIZED',
@@ -593,7 +617,7 @@ class GoogleAuthService {
         message: 'Backend session management is not configured.',
       );
     }
-    final sessionToken = await _tokenStore.readSessionToken();
+    final sessionToken = await _readSessionToken();
     if (sessionToken == null || sessionToken.isEmpty) {
       throw const BackendAuthException(
         code: 'UNAUTHORIZED',
@@ -611,10 +635,10 @@ class GoogleAuthService {
     if (backend == null) {
       throw const BackendAuthException(
         code: 'BACKEND_DISABLED',
-        message: 'Backend Cloudflare belum dikonfigurasi.',
+        message: 'Backend cloud belum dikonfigurasi.',
       );
     }
-    final sessionToken = await _tokenStore.readSessionToken();
+    final sessionToken = await _readSessionToken();
     if (sessionToken == null || sessionToken.isEmpty) {
       throw const BackendAuthException(
         code: 'UNAUTHORIZED',
@@ -660,7 +684,7 @@ class GoogleAuthService {
     bool allDevices = false,
   }) async {
     final backend = _backendClient;
-    final sessionToken = await _tokenStore.readSessionToken();
+    final sessionToken = await _readSessionToken();
     if (backend != null && sessionToken != null && sessionToken.isNotEmpty) {
       try {
         await backend.logout(
@@ -672,7 +696,7 @@ class GoogleAuthService {
         // Best-effort backend revocation so offline sign-out always succeeds.
       }
     }
-    await _tokenStore.deleteSessionToken();
+    await _deleteSessionToken();
     _clearBackendTokenCache();
     _setNeedsReauth(false);
   }

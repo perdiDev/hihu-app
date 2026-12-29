@@ -4,10 +4,13 @@ import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:workmanager/workmanager.dart';
 import 'l10n/app_localizations.dart';
+import 'models/nav_tab.dart';
 import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
 import 'providers/focus_controller.dart';
+import 'providers/habits_controller.dart';
 import 'providers/locale_controller.dart';
+import 'providers/navigation_controller.dart';
 import 'providers/notes_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
@@ -20,6 +23,7 @@ import 'services/background_sync.dart';
 import 'services/google_auth_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/calendar_event_sheet.dart';
+import 'widgets/habit_editor_sheet.dart';
 import 'widgets/task_editor_sheet.dart';
 
 Future<void> main() async {
@@ -46,6 +50,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final CalendarController _calendarController;
   late final NotesController _notesController;
   late final FocusController _focusController;
+  late final HabitsController _habitsController;
+  late final NavigationController _navigationController;
   late final LocaleController _localeController;
   late final ThemeController _themeController;
   StreamSubscription<Uri?>? _widgetClickSub;
@@ -70,6 +76,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _calendarController = CalendarController(authService: _authService);
     _notesController = NotesController();
     _focusController = FocusController();
+    _habitsController = HabitsController();
+    _navigationController = NavigationController()..load();
     _localeController = LocaleController()..load();
     _themeController = ThemeController()..load();
     _controller.addListener(_syncNotesSession);
@@ -85,6 +93,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           userId: _controller.currentUserId,
         );
         _focusController.initializeIfNeeded(
+          userId: _controller.currentUserId,
+        );
+        _habitsController.initializeIfNeeded(
           userId: _controller.currentUserId,
         );
       }
@@ -208,6 +219,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         _calendarController.selectDate(parsedDate);
       }
       await _calendarController.initializeIfNeeded();
+      if (ctx.mounted) {
+        MainShell.switchToTab(ctx, AppNavTab.calendar);
+      }
       return;
     }
 
@@ -248,7 +262,53 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         userId: _controller.currentUserId,
       );
       if (!ctx.mounted) return;
-      MainShell.switchToTab(ctx, 3);
+      MainShell.switchToTab(ctx, AppNavTab.notes);
+      return;
+    }
+
+    if (uri.host == 'habits') {
+      await _habitsController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted) return;
+      MainShell.switchToTab(ctx, AppNavTab.habits);
+      return;
+    }
+
+    if (uri.host == 'new-habit') {
+      await _habitsController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (!ctx.mounted || _isDeepLinkSheetOpen) return;
+      _isDeepLinkSheetOpen = true;
+      try {
+        final result = await HabitEditorSheet.show(ctx);
+        if (result != null) {
+          await _habitsController.createHabit(
+            title: result.title,
+            description: result.description,
+            iconKey: result.iconKey,
+            colorHex: result.colorHex,
+            frequency: result.frequency,
+            targetDays: result.targetDays,
+            targetCount: result.targetCount,
+          );
+        }
+      } finally {
+        _isDeepLinkSheetOpen = false;
+      }
+      return;
+    }
+
+    if (uri.host == 'focus' || uri.host == 'focus-start') {
+      await _focusController.initializeIfNeeded(
+        userId: _controller.currentUserId,
+      );
+      if (uri.host == 'focus-start') {
+        _focusController.startOrPause();
+      }
+      if (!ctx.mounted) return;
+      MainShell.switchToTab(ctx, AppNavTab.focus);
       return;
     }
 
@@ -275,7 +335,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       if (!ctx.mounted || _isDeepLinkSheetOpen) return;
       final note = _notesController.getNoteById(noteId);
       if (note == null) {
-        MainShell.switchToTab(ctx, 3);
+        MainShell.switchToTab(ctx, AppNavTab.notes);
         return;
       }
       _isDeepLinkSheetOpen = true;
@@ -336,6 +396,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       if (_focusController.isInitialized) {
         _focusController.clear();
       }
+      if (_habitsController.isInitialized) {
+        _habitsController.clear();
+      }
       return;
     }
     final uid = _controller.currentUserId;
@@ -344,6 +407,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     }
     if (uid != null && uid != _focusController.userId) {
       _focusController.initializeIfNeeded(userId: uid);
+    }
+    if (uid != null && uid != _habitsController.userId) {
+      _habitsController.initializeIfNeeded(userId: uid);
     }
   }
 
@@ -356,6 +422,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _calendarController.dispose();
     _notesController.dispose();
     _focusController.dispose();
+    _habitsController.dispose();
+    _navigationController.dispose();
     _localeController.dispose();
     _themeController.dispose();
     super.dispose();
@@ -374,6 +442,12 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<FocusController>.value(
           value: _focusController,
+        ),
+        ChangeNotifierProvider<HabitsController>.value(
+          value: _habitsController,
+        ),
+        ChangeNotifierProvider<NavigationController>.value(
+          value: _navigationController,
         ),
         ChangeNotifierProvider<LocaleController>.value(
           value: _localeController,

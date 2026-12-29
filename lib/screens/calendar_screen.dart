@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/recurring_delete_dialog.dart';
+import '../widgets/task_editor_sheet.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -122,119 +123,113 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Future<void> _showCalendarFilterSheet(CalendarController controller) async {
     await showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) {
-        final theme = Theme.of(ctx);
-        final palette = ctx.palette;
-        return Consumer<CalendarController>(
-          builder: (_, cal, __) => SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: palette.hairline,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(ctx).calendarTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 10),
-                  if (cal.calendars.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(
-                        AppLocalizations.of(ctx).calendarNoSynced,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    )
-                  else
-                    for (final info in cal.calendars)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => cal.toggleCalendarVisibility(info.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: info.color,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  info.summary,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ),
-                              Icon(
-                                cal.isCalendarVisible(info.id)
-                                    ? Icons.check_circle_rounded
-                                    : Icons.circle_outlined,
-                                size: 20,
-                                color: cal.isCalendarVisible(info.id)
-                                    ? palette.accent
-                                    : palette.textMuted,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => Consumer<CalendarController>(
+        builder: (_, cal, __) => CalendarLayerFilterSheet(
+          calendars: cal.calendars,
+          visibleCalendarIds: cal.visibleCalendarIds,
+          onToggleCalendar: cal.toggleCalendarVisibility,
+          onSetAllVisible: cal.setAllCalendarsVisible,
+        ),
+      ),
     );
   }
 
-  Future<void> _handleDeleteCalendarTask(
+  Future<void> _openTaskEditor(
+    TasksController tasksController,
+    TaskItemModel task,
+  ) async {
+    final result = await TaskEditorSheet.show(
+      context,
+      taskLists: tasksController.taskLists,
+      initialListId: task.taskListId,
+      existingTask: task,
+    );
+    if (result == null) return;
+
+    final updated = task.copyWith(
+      title: result.title,
+      notes: result.notes,
+      priority: result.priority,
+      due: result.due,
+      clearDue: result.due == null,
+      dueTime: result.dueTime,
+      clearDueTime: result.due == null || result.dueTime == null,
+      repeatDays: result.repeatDays,
+      recurrence: result.recurrence,
+      clearRecurrence: result.recurrence == null,
+      isStarred: result.isStarred,
+      remindBeforeMinutes: result.remindBeforeMinutes,
+    );
+    if (result.taskListId != task.taskListId) {
+      final targetList = tasksController.taskLists
+          .where((l) => l.id == result.taskListId)
+          .firstOrNull;
+      final moved = await tasksController.moveTaskToList(
+        task,
+        targetListId: result.taskListId,
+        updatedValues: updated,
+      );
+      if (mounted && moved != null && targetList != null) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.homeMovedToList(targetList.title))),
+        );
+      }
+    } else {
+      await tasksController.updateTask(updated);
+    }
+  }
+
+  Future<bool> _confirmOrHandleCalendarTaskDelete(
     TasksController tasksController,
     TaskItemModel task,
     DateTime selectedDate,
   ) async {
-    if (!task.hasRepeat) {
-      await tasksController.deleteTask(task);
-      return;
-    }
+    if (!task.hasRepeat) return true;
     final scope = await showRecurringDeleteDialog(
       context,
       taskTitle: task.title,
       anchorDate: selectedDate,
     );
-    if (scope == null || !mounted) return;
-    final mode = switch (scope) {
-      RecurringDeleteScope.thisOnly => 'thisOnly',
-      RecurringDeleteScope.thisAndFollowing => 'thisAndFollowing',
-      RecurringDeleteScope.allIncludingPrevious => 'all',
-    };
-    await tasksController.deleteRecurringTask(
-      task,
-      anchorDate: selectedDate,
-      mode: mode,
-    );
+    if (scope == null || !mounted) return false;
+    switch (scope) {
+      case RecurringDeleteScope.thisOnly:
+        await tasksController.deleteRecurringTask(
+          task,
+          anchorDate: selectedDate,
+          mode: 'thisOnly',
+        );
+        if (mounted) {
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.homeSkippedDate(
+                  DateFormat('EEE, d MMM').format(selectedDate),
+                ),
+              ),
+            ),
+          );
+        }
+        return false;
+      case RecurringDeleteScope.thisAndFollowing:
+        await tasksController.deleteRecurringTask(
+          task,
+          anchorDate: selectedDate,
+          mode: 'thisAndFollowing',
+        );
+        if (mounted) {
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.homeStoppedRepeating)),
+          );
+        }
+        return false;
+      case RecurringDeleteScope.allIncludingPrevious:
+        return true;
+    }
   }
 
   String _agendaCountLabel(
@@ -589,7 +584,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
               onRefresh: calController.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.paddingOf(context).bottom + 96,
+                ),
                 children: [
                   // Selected date header
                   Padding(
@@ -789,11 +789,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   dayTasks[i].isOverdue,
                               onToggle: () => tasksController
                                   .toggleTaskCompletion(dayTasks[i]),
-                              onLongPress: () => _handleDeleteCalendarTask(
+                              onEdit: () => _openTaskEditor(
                                 tasksController,
                                 dayTasks[i],
-                                selectedDate,
                               ),
+                              confirmDelete: dayTasks[i].hasRepeat
+                                  ? () => _confirmOrHandleCalendarTaskDelete(
+                                        tasksController,
+                                        dayTasks[i],
+                                        selectedDate,
+                                      )
+                                  : null,
+                              onDelete: () =>
+                                  tasksController.deleteTask(dayTasks[i]),
                             ),
                             if (i < dayTasks.length - 1)
                               Divider(

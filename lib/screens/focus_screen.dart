@@ -247,7 +247,12 @@ class _FocusScreenState extends State<FocusScreen> {
           body: RefreshIndicator(
             onRefresh: focus.refreshStats,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                MediaQuery.paddingOf(context).bottom + 32,
+              ),
               children: [
                 // Mode switcher
                 Container(

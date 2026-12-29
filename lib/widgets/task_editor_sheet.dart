@@ -43,12 +43,14 @@ class TaskEditorSheet extends StatefulWidget {
     required this.initialListId,
     this.existingTask,
     this.initialPriority,
+    this.initialDue,
   });
 
   final List<TaskListModel> taskLists;
   final String initialListId;
   final TaskItemModel? existingTask;
   final TaskPriority? initialPriority;
+  final DateTime? initialDue;
 
   static Future<TaskEditorResult?> show(
     BuildContext context, {
@@ -56,6 +58,7 @@ class TaskEditorSheet extends StatefulWidget {
     required String initialListId,
     TaskItemModel? existingTask,
     TaskPriority? initialPriority,
+    DateTime? initialDue,
   }) {
     return showModalBottomSheet<TaskEditorResult>(
       context: context,
@@ -66,6 +69,7 @@ class TaskEditorSheet extends StatefulWidget {
         initialListId: initialListId,
         existingTask: existingTask,
         initialPriority: initialPriority,
+        initialDue: initialDue,
       ),
     );
   }
@@ -121,7 +125,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     _notesController = TextEditingController(text: task?.notes ?? '');
     _priority = task?.priority ?? widget.initialPriority ?? TaskPriority.none;
     _selectedListId = task?.taskListId ?? widget.initialListId;
-    _dueDate = task?.due;
+    _dueDate = task?.due ?? widget.initialDue;
     _dueTime = _parseTimeOfDay(task?.dueTime);
     final existingRec = task?.effectiveRecurrence;
     if (existingRec != null) {

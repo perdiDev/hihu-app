@@ -64,6 +64,16 @@ class NotesController extends ChangeNotifier {
 
   List<NoteModel> get allNotes => List.unmodifiable(_notes);
 
+  /// Most recently updated active (non-archived, non-trashed) notes.
+  List<NoteModel> recentActiveNotes({int limit = 3}) {
+    if (limit <= 0) return const [];
+    final active = _notes
+        .where((n) => !n.isTrashed && !n.isArchived)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(active.take(limit));
+  }
+
   int get activeCount =>
       _notes.where((n) => !n.isTrashed && !n.isArchived).length;
 

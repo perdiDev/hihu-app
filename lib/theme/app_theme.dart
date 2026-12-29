@@ -670,6 +670,15 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
   final double labelLetterSpacing;
   final String? headingFontFamily;
 
+  /// Extra vertical space above the floating bottom navigation bar occupied by
+  /// overflowing decorative art (e.g. Neko's peeking cat or Bloom's flower).
+  double get navTopOverhang {
+    if (navStyle != AppNavStyle.floatingPill) return 0;
+    if (preset.hasCat) return 32;
+    if (preset.hasFlower) return 16;
+    return 0;
+  }
+
   static AppShapeTokens forPreset(AppThemePreset preset) {
     switch (preset) {
       case AppThemePreset.minimal:

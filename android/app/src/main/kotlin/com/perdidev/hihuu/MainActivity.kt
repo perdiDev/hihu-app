@@ -1,6 +1,7 @@
 package com.perdidev.hihuu
 
 import android.Manifest
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -18,8 +19,12 @@ class MainActivity : FlutterFragmentActivity() {
         private const val FOCUS_TIMER_CHANNEL = "com.perdidev.hihuu/focus_timer"
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
         private const val URL_CHANNEL = "com.perdidev.hihuu/url"
+        private const val BACKUP_FILE_CHANNEL = "com.perdidev.hihuu/backup_file"
         private val ALLOWED_URL_SCHEMES = setOf("http", "https", "mailto", "tel")
         private const val REQ_POST_NOTIFICATIONS = 4091
+        private const val REQ_CREATE_BACKUP_FILE = 4092
+        private const val REQ_OPEN_BACKUP_FILE = 4093
+        private const val MAX_BACKUP_FILE_BYTES = 20L * 1024L * 1024L
         private const val DEFAULT_ICON = "kedip_hitam"
         private val ICON_KEYS = listOf(
             "kedip_hitam",
@@ -35,6 +40,9 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private var pendingNotificationPermissionResult: MethodChannel.Result? = null
+    private var pendingSaveBackupResult: MethodChannel.Result? = null
+    private var pendingSaveBackupContent: String? = null
+    private var pendingOpenBackupResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -212,6 +220,121 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_FILE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "saveBackupFile" -> {
+                        val fileName = call.argument<String>("fileName")?.trim()
+                            ?.takeIf { it.isNotEmpty() } ?: "hihuu-backup.json"
+                        val content = call.argument<String>("content")
+                        if (content == null) {
+                            result.error("INVALID_ARGS", "Backup content is required.", null)
+                            return@setMethodCallHandler
+                        }
+                        if (pendingSaveBackupResult != null) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        pendingSaveBackupResult = result
+                        pendingSaveBackupContent = content
+                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_TITLE, fileName)
+                        }
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_CREATE_BACKUP_FILE)
+                        } catch (e: ActivityNotFoundException) {
+                            pendingSaveBackupResult = null
+                            pendingSaveBackupContent = null
+                            result.error("NO_FILE_MANAGER", "No file manager available.", e.message)
+                        }
+                    }
+
+                    "pickBackupFile" -> {
+                        if (pendingOpenBackupResult != null) {
+                            result.success(null)
+                            return@setMethodCallHandler
+                        }
+                        pendingOpenBackupResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf("application/json", "text/plain"),
+                            )
+                        }
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_OPEN_BACKUP_FILE)
+                        } catch (e: ActivityNotFoundException) {
+                            pendingOpenBackupResult = null
+                            result.error("NO_FILE_MANAGER", "No file manager available.", e.message)
+                        }
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_CREATE_BACKUP_FILE -> {
+                val callback = pendingSaveBackupResult
+                val content = pendingSaveBackupContent
+                pendingSaveBackupResult = null
+                pendingSaveBackupContent = null
+                if (callback == null) return
+                val uri = data?.data
+                if (resultCode != Activity.RESULT_OK || uri == null || content == null) {
+                    callback.success(false)
+                    return
+                }
+                try {
+                    contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } ?: run {
+                        callback.error("WRITE_FAILED", "Could not open output stream.", null)
+                        return
+                    }
+                    callback.success(true)
+                } catch (e: Exception) {
+                    callback.error("WRITE_FAILED", e.message ?: "Failed to save backup file.", null)
+                }
+            }
+
+            REQ_OPEN_BACKUP_FILE -> {
+                val callback = pendingOpenBackupResult
+                pendingOpenBackupResult = null
+                if (callback == null) return
+                val uri = data?.data
+                if (resultCode != Activity.RESULT_OK || uri == null) {
+                    callback.success(null)
+                    return
+                }
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readBytes()
+                        if (bytes.size.toLong() > MAX_BACKUP_FILE_BYTES) {
+                            callback.error("FILE_TOO_LARGE", "Backup file exceeds 20 MB limit.", null)
+                            return
+                        }
+                        callback.success(String(bytes, Charsets.UTF_8))
+                    } ?: run {
+                        callback.error("READ_FAILED", "Could not open input stream.", null)
+                    }
+                } catch (e: Exception) {
+                    callback.error("READ_FAILED", e.message ?: "Failed to read backup file.", null)
+                }
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(

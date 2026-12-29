@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../models/nav_tab.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../screens/main_shell.dart';
@@ -197,7 +198,7 @@ Future<void> openEntityLink(BuildContext context, EntityLink link) async {
     );
     return;
   }
-  MainShell.switchToTab(context, 0);
+  MainShell.switchToTab(context, AppNavTab.todo);
   final result = await TaskEditorSheet.show(
     context,
     taskLists: tasksController.taskLists,

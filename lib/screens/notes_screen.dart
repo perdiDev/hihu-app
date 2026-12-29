@@ -659,7 +659,12 @@ class _NotesScreenState extends State<NotesScreen>
                         onCreateNote: () => NoteEditorScreen.open(context),
                       )
                     : ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          4,
+                          16,
+                          MediaQuery.paddingOf(context).bottom + 96,
+                        ),
                         children: [
                           if (showSectionHeaders) ...[
                             _SectionLabel(label: l10n.notesPinnedSection),

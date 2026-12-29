@@ -1,16 +1,11 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
-import '../providers/focus_controller.dart';
 import '../providers/locale_controller.dart';
-import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
-import '../services/backend_auth_client.dart';
-import '../services/backup_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/note_lock_dialog.dart';
@@ -18,6 +13,8 @@ import '../widgets/theme_preview_card.dart';
 import 'active_sessions_screen.dart';
 import 'alarm_settings_screen.dart';
 import 'app_icon_settings_screen.dart';
+import 'backup_screen.dart';
+import 'navbar_settings_screen.dart';
 import 'onboarding_screen.dart';
 import 'theme_settings_screen.dart';
 import 'widget_settings_screen.dart';
@@ -152,7 +149,7 @@ class SettingsScreen extends StatelessWidget {
           16,
           8,
           16,
-          shape.navHeight + 36,
+          MediaQuery.paddingOf(context).bottom + 32,
         ),
         children: [
           // Profile Card
@@ -329,6 +326,80 @@ class SettingsScreen extends StatelessWidget {
                           palette: palette,
                           shape: shape,
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NavbarSettingsScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: shape.cardDecoration(
+                          palette,
+                          radiusOverride: shape.chipRadius.clamp(3, 12),
+                          colorOverride: palette.accent.withValues(alpha: 0.14),
+                          borderColorOverride:
+                              palette.accent.withValues(alpha: 0.3),
+                          showShadow: false,
+                        ),
+                        child: Icon(
+                          Icons.view_week_outlined,
+                          size: 18,
+                          color: palette.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.navbarSettingsTitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.navbarSettingsSubtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.textMuted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
                       ),
                     ],
                   ),
@@ -598,72 +669,77 @@ class SettingsScreen extends StatelessWidget {
           ],
           Container(
             decoration: shape.cardDecoration(palette),
-            child: Column(
-              children: [
-                _ServiceRow(
-                  icon: Icons.check_circle_outline_rounded,
-                  title: 'Google Tasks',
-                  subtitle: tasksSynced,
-                  statusColor: palette.success,
-                  trailing: IconButton(
-                    tooltip: l10n.settingsSyncTasksTooltip,
-                    icon: Icon(
-                      Icons.sync_rounded,
-                      size: 19,
-                      color: palette.textSecondary,
+            child: Material(
+              type: MaterialType.transparency,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _ServiceRow(
+                    icon: Icons.check_circle_outline_rounded,
+                    title: 'Google Tasks',
+                    subtitle: tasksSynced,
+                    statusColor: palette.success,
+                    trailing: IconButton(
+                      tooltip: l10n.settingsSyncTasksTooltip,
+                      icon: Icon(
+                        Icons.sync_rounded,
+                        size: 19,
+                        color: palette.textSecondary,
+                      ),
+                      onPressed: tasks.isSyncing ? null : tasks.refreshAll,
                     ),
-                    onPressed: tasks.isSyncing ? null : tasks.refreshAll,
                   ),
-                ),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                _ServiceRow(
-                  icon: Icons.calendar_today_outlined,
-                  title: 'Google Calendar',
-                  subtitle: calendarStatus,
-                  statusColor: calendar.needsPermission
-                      ? palette.warning
-                      : palette.success,
-                  trailing: calendar.needsPermission
-                      ? TextButton(
-                          onPressed: calendar.isLoading
-                              ? null
-                              : calendar.grantCalendarAccess,
-                          child: Text(l10n.settingsConnect),
-                        )
-                      : IconButton(
-                          tooltip: l10n.settingsSyncCalendarTooltip,
-                          icon: Icon(
-                            Icons.sync_rounded,
-                            size: 19,
-                            color: palette.textSecondary,
-                          ),
-                          onPressed:
-                              calendar.isSyncing ? null : calendar.refresh,
-                        ),
-                ),
-                if (tasks.isBackendAuthEnabled) ...[
                   Divider(height: 1, color: palette.hairline, indent: 54),
-                  ListTile(
-                    leading: Icon(
-                      Icons.devices_rounded,
-                      size: 20,
-                      color: palette.textSecondary,
-                    ),
-                    title: Text(l10n.settingsActiveDevicesTitle),
-                    subtitle: Text(l10n.settingsActiveDevicesSubtitle),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: palette.textMuted,
-                      size: 20,
-                    ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ActiveSessionsScreen(),
+                  _ServiceRow(
+                    icon: Icons.calendar_today_outlined,
+                    title: 'Google Calendar',
+                    subtitle: calendarStatus,
+                    statusColor: calendar.needsPermission
+                        ? palette.warning
+                        : palette.success,
+                    trailing: calendar.needsPermission
+                        ? TextButton(
+                            onPressed: calendar.isLoading
+                                ? null
+                                : calendar.grantCalendarAccess,
+                            child: Text(l10n.settingsConnect),
+                          )
+                        : IconButton(
+                            tooltip: l10n.settingsSyncCalendarTooltip,
+                            icon: Icon(
+                              Icons.sync_rounded,
+                              size: 19,
+                              color: palette.textSecondary,
+                            ),
+                            onPressed:
+                                calendar.isSyncing ? null : calendar.refresh,
+                          ),
+                  ),
+                  if (tasks.isBackendAuthEnabled) ...[
+                    Divider(height: 1, color: palette.hairline, indent: 54),
+                    ListTile(
+                      leading: Icon(
+                        Icons.devices_rounded,
+                        size: 20,
+                        color: palette.textSecondary,
+                      ),
+                      title: Text(l10n.settingsActiveDevicesTitle),
+                      subtitle: Text(l10n.settingsActiveDevicesSubtitle),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                        size: 20,
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ActiveSessionsScreen(),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
 
@@ -811,130 +887,61 @@ class SettingsScreen extends StatelessWidget {
           ),
           Container(
             decoration: shape.cardDecoration(palette),
-            child: Column(
-              children: [
-                const _CloudBackupSettingsTile(),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                ListTile(
-                  leading: Icon(
-                    Icons.upload_file_rounded,
-                    size: 20,
-                    color: palette.textSecondary,
-                  ),
-                  title: Text(l10n.settingsExportBackupTitle),
-                  subtitle: Text(l10n.settingsExportBackupSubtitle),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.textMuted,
-                    size: 20,
-                  ),
-                  onTap: () async {
-                    final uid = tasks.currentUserId;
-                    if (uid == null) return;
-                    final jsonStr =
-                        await BackupService().exportBackupJson(uid);
-                    await Clipboard.setData(ClipboardData(text: jsonStr));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.settingsExportBackupCopied),
-                      ),
-                    );
-                  },
-                ),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                ListTile(
-                  leading: Icon(
-                    Icons.download_rounded,
-                    size: 20,
-                    color: palette.textSecondary,
-                  ),
-                  title: Text(l10n.settingsImportBackupTitle),
-                  subtitle: Text(l10n.settingsImportBackupSubtitle),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.textMuted,
-                    size: 20,
-                  ),
-                  onTap: () async {
-                    final uid = tasks.currentUserId;
-                    if (uid == null) return;
-                    final ctrl = TextEditingController();
-                    final raw = await showDialog<String>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(l10n.settingsImportDialogTitle),
-                        content: TextField(
-                          controller: ctrl,
-                          maxLines: 6,
-                          decoration: InputDecoration(
-                            hintText: l10n.settingsImportDialogHint,
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: Text(l10n.commonCancel),
-                          ),
-                          FilledButton(
-                            onPressed: () =>
-                                Navigator.of(ctx).pop(ctrl.text.trim()),
-                            child: Text(l10n.settingsImportAction),
-                          ),
-                        ],
-                      ),
-                    );
-                    ctrl.dispose();
-                    if (raw == null || raw.isEmpty) return;
-                    try {
-                      final result =
-                          await BackupService().importBackupJson(uid, raw);
-                      if (!context.mounted) return;
-                      await context
-                          .read<NotesController>()
-                          .initializeIfNeeded(userId: uid);
-                      if (!context.mounted) return;
-                      await context.read<FocusController>().refreshStats();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n.settingsImportSuccess(
-                              result.notesCount,
-                              result.focusSessionsCount,
-                            ),
-                          ),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.cloud_done_outlined,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    title: Text(
+                      Localizations.localeOf(context).languageCode == 'id'
+                          ? 'Backup & Pulihkan'
+                          : 'Backup & Restore',
+                    ),
+                    subtitle: Text(
+                      Localizations.localeOf(context).languageCode == 'id'
+                          ? 'Backup cloud, export & import file JSON'
+                          : 'Cloud backup, export & import JSON files',
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: palette.textMuted,
+                      size: 20,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupScreen(),
                         ),
                       );
-                    } catch (e) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(l10n.settingsImportFailed('$e')),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                const _NoteLockSettingsTile(),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                ListTile(
-                  leading: Icon(
-                    Icons.auto_stories_outlined,
-                    size: 20,
-                    color: palette.textSecondary,
+                    },
                   ),
-                  title: Text(l10n.settingsViewOnboardingTitle),
-                  subtitle: Text(l10n.settingsViewOnboardingSubtitle),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.textMuted,
-                    size: 20,
+                  Divider(height: 1, color: palette.hairline, indent: 54),
+                  const _NoteLockSettingsTile(),
+                  Divider(height: 1, color: palette.hairline, indent: 54),
+                  ListTile(
+                    leading: Icon(
+                      Icons.auto_stories_outlined,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    title: Text(l10n.settingsViewOnboardingTitle),
+                    subtitle: Text(l10n.settingsViewOnboardingSubtitle),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: palette.textMuted,
+                      size: 20,
+                    ),
+                    onTap: () => OnboardingScreen.open(context),
                   ),
-                  onTap: () => OnboardingScreen.open(context),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
@@ -1259,282 +1266,3 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
   }
 }
 
-class _CloudBackupSettingsTile extends StatefulWidget {
-  const _CloudBackupSettingsTile();
-
-  @override
-  State<_CloudBackupSettingsTile> createState() =>
-      _CloudBackupSettingsTileState();
-}
-
-class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
-  CloudBackupMetadata? _meta;
-  bool _loadingMeta = false;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadMetadata();
-    });
-  }
-
-  Future<void> _loadMetadata() async {
-    final tasks = context.read<TasksController>();
-    if (!tasks.isBackendAuthEnabled || !tasks.isSignedIn) return;
-    setState(() {
-      _loadingMeta = true;
-      _error = null;
-    });
-    try {
-      final meta = await tasks.getCloudBackupMetadata();
-      if (!mounted) return;
-      setState(() {
-        _meta = meta;
-        _loadingMeta = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e is BackendAuthException ? e.message : e.toString();
-        _loadingMeta = false;
-      });
-    }
-  }
-
-  Future<void> _upload() async {
-    final l10n = AppLocalizations.of(context);
-    final tasks = context.read<TasksController>();
-    final uid = tasks.currentUserId;
-    if (uid == null || _busy) return;
-    setState(() => _busy = true);
-    try {
-      final payloadJson = await BackupService().exportBackupJson(uid);
-      final parsed = BackupService.parseAndValidateBackupJson(uid, payloadJson);
-      final meta = await tasks.uploadCloudBackup(
-        payloadJson: payloadJson,
-        version: BackupService.formatVersion,
-        notesCount: parsed.notes.length,
-        focusSessionsCount: parsed.focusSessions.length,
-      );
-      if (!mounted) return;
-      setState(() {
-        _meta = meta;
-        _error = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.cloudBackupUploadSuccess(meta.notesCount, meta.formattedSize),
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.cloudBackupUploadFailed('$e'))),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _restore() async {
-    final l10n = AppLocalizations.of(context);
-    final tasks = context.read<TasksController>();
-    final uid = tasks.currentUserId;
-    if (uid == null || _busy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.cloudBackupRestoreTitle),
-        content: Text(l10n.cloudBackupRestoreMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.cloudBackupActionRestore),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _busy = true);
-    try {
-      final data = await tasks.downloadCloudBackup();
-      final result = await BackupService().importBackupJson(uid, data.payload);
-      if (!mounted) return;
-      setState(() => _meta = data.metadata);
-      await context.read<NotesController>().initializeIfNeeded(userId: uid);
-      if (!mounted) return;
-      await context.read<FocusController>().refreshStats();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.cloudBackupRestoreSuccess(
-              result.notesCount,
-              result.focusSessionsCount,
-            ),
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.cloudBackupRestoreFailed('$e'))),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context);
-    final tasks = context.read<TasksController>();
-    if (_busy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.cloudBackupDeleteTitle),
-        content: Text(l10n.cloudBackupDeleteMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.palette.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _busy = true);
-    try {
-      await tasks.deleteCloudBackup();
-      if (!mounted) return;
-      setState(() => _meta = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.cloudBackupDeleteSuccess)),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.cloudBackupDeleteFailed('$e'))),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final tasks = context.watch<TasksController>();
-    final palette = context.palette;
-
-    if (!tasks.isBackendAuthEnabled) {
-      return ListTile(
-        leading: Icon(
-          Icons.cloud_off_rounded,
-          size: 20,
-          color: palette.textMuted,
-        ),
-        title: Text(l10n.cloudBackupTitle),
-        subtitle: Text(l10n.cloudBackupNotConfigured),
-      );
-    }
-
-    final meta = _meta;
-    final String subtitle;
-    if (_loadingMeta) {
-      subtitle = l10n.cloudBackupChecking;
-    } else if (_error != null) {
-      subtitle = _error!;
-    } else if (meta != null) {
-      final localTime = DateFormat('d MMM, HH:mm').format(meta.updatedAt.toLocal());
-      subtitle = l10n.cloudBackupLastMeta(
-        localTime,
-        meta.notesCount,
-        meta.formattedSize,
-      );
-    } else {
-      subtitle = l10n.cloudBackupEmpty;
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          leading: Icon(
-            Icons.cloud_done_outlined,
-            size: 20,
-            color: meta != null ? palette.accent : palette.textSecondary,
-          ),
-          title: Text(l10n.cloudBackupTitle),
-          subtitle: Text(subtitle),
-          trailing: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : IconButton(
-                  tooltip: l10n.cloudBackupRefreshTooltip,
-                  icon: Icon(
-                    Icons.refresh_rounded,
-                    size: 18,
-                    color: palette.textSecondary,
-                  ),
-                  onPressed: _loadingMeta ? null : _loadMetadata,
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(54, 0, 14, 12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              FilledButton.tonalIcon(
-                onPressed: _busy ? null : _upload,
-                icon: const Icon(Icons.cloud_upload_outlined, size: 16),
-                label: Text(l10n.cloudBackupActionBackup),
-              ),
-              OutlinedButton.icon(
-                onPressed: (_busy || meta == null) ? null : _restore,
-                icon: const Icon(Icons.cloud_download_outlined, size: 16),
-                label: Text(l10n.cloudBackupActionRestore),
-              ),
-              if (meta != null)
-                TextButton.icon(
-                  onPressed: _busy ? null : _delete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 16,
-                    color: palette.danger,
-                  ),
-                  label: Text(
-                    l10n.commonDelete,
-                    style: TextStyle(color: palette.danger),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
