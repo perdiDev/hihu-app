@@ -9,6 +9,7 @@ import '../models/task_priority.dart';
 import '../providers/tasks_controller.dart';
 import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 import '../utils/smart_quick_add_parser.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/recurring_delete_dialog.dart';
@@ -216,29 +217,14 @@ class _HomeScreenState extends State<HomeScreen> {
     TaskListModel list,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final palette = context.palette;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.homeDeleteListTitle),
-        content: Text(l10n.homeDeleteListMessage(list.title)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
+    final confirmed = await AppFeedback.confirm(
+      context,
+      title: l10n.homeDeleteListTitle,
+      message: l10n.homeDeleteListMessage(list.title),
+      confirmLabel: l10n.commonDelete,
+      isDestructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await controller.deleteTaskList(list.id);
     }
   }

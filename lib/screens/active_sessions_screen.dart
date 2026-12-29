@@ -6,6 +6,7 @@ import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/backend_auth_client.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 
 /// Displays active backend sessions across devices and allows revoking
 /// individual sessions or signing out from all devices.
@@ -73,24 +74,13 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   Future<void> _revokeSession(BackendSessionInfo session) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.sessionsRevokeTitle),
-        content: Text(l10n.sessionsRevokeMessage(session.displayLabel)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.sessionsRevokeAction),
-          ),
-        ],
-      ),
+    final confirmed = await AppFeedback.confirm(
+      context,
+      title: l10n.sessionsRevokeTitle,
+      message: l10n.sessionsRevokeMessage(session.displayLabel),
+      confirmLabel: l10n.sessionsRevokeAction,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _isMutating = true);
     try {
@@ -99,13 +89,15 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
       setState(() {
         _sessions = _sessions.where((s) => s.id != session.id).toList();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.sessionsRevokedMsg(session.displayLabel))),
+      AppFeedback.showSuccess(
+        context,
+        l10n.sessionsRevokedMsg(session.displayLabel),
       );
     } on BackendAuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.sessionsRevokeFailed(e.message))),
+      AppFeedback.showError(
+        context,
+        l10n.sessionsRevokeFailed(e.message),
       );
     } finally {
       if (mounted) setState(() => _isMutating = false);
@@ -114,29 +106,14 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
 
   Future<void> _signOutAllDevices() async {
     final l10n = AppLocalizations.of(context);
-    final palette = context.palette;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.sessionsSignOutAllTitle),
-        content: Text(l10n.sessionsSignOutAllMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: palette.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.sessionsSignOutAllAction),
-          ),
-        ],
-      ),
+    final confirmed = await AppFeedback.confirm(
+      context,
+      title: l10n.sessionsSignOutAllTitle,
+      message: l10n.sessionsSignOutAllMessage,
+      confirmLabel: l10n.sessionsSignOutAllAction,
+      isDestructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _isMutating = true);
     final calendar = context.read<CalendarController>();

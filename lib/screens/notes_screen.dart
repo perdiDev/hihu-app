@@ -7,6 +7,7 @@ import '../providers/notes_controller.dart';
 import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_lock_dialog.dart';
 import 'note_editor_screen.dart';
@@ -84,28 +85,14 @@ class _NotesScreenState extends State<NotesScreen>
 
   Future<void> _confirmEmptyTrash(NotesController controller) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.notesEmptyTrashTitle),
-        content: Text(l10n.notesEmptyTrashMessage(controller.trashedCount)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.palette.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.notesEmptyTrashAction),
-          ),
-        ],
-      ),
+    final confirmed = await AppFeedback.confirm(
+      context,
+      title: l10n.notesEmptyTrashTitle,
+      message: l10n.notesEmptyTrashMessage(controller.trashedCount),
+      confirmLabel: l10n.notesEmptyTrashAction,
+      isDestructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await controller.emptyTrash();
     }
   }

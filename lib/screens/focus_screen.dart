@@ -7,6 +7,7 @@ import '../models/focus_session_model.dart';
 import '../providers/focus_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key});
@@ -225,9 +226,7 @@ class _FocusScreenState extends State<FocusScreen> {
           focus.consumeCompletedMessage();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(msg)),
-            );
+            AppFeedback.showSuccess(context, msg);
           });
         }
 
