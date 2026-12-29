@@ -606,6 +606,55 @@ class GoogleAuthService {
     );
   }
 
+  Future<({BackendAuthClient backend, String token})> _requireBackendAuth() async {
+    final backend = _backendClient;
+    if (backend == null) {
+      throw const BackendAuthException(
+        code: 'BACKEND_DISABLED',
+        message: 'Backend Cloudflare belum dikonfigurasi.',
+      );
+    }
+    final sessionToken = await _tokenStore.readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) {
+      throw const BackendAuthException(
+        code: 'UNAUTHORIZED',
+        message: 'Sesi backend tidak aktif. Silakan login ulang.',
+      );
+    }
+    return (backend: backend, token: sessionToken);
+  }
+
+  Future<CloudBackupMetadata?> getCloudBackupMetadata() async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.getBackupMetadata(sessionToken: auth.token);
+  }
+
+  Future<CloudBackupMetadata> uploadCloudBackup({
+    required String payloadJson,
+    int version = 1,
+    int? notesCount,
+    int? focusSessionsCount,
+  }) async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.uploadBackup(
+      sessionToken: auth.token,
+      payloadJson: payloadJson,
+      version: version,
+      notesCount: notesCount,
+      focusSessionsCount: focusSessionsCount,
+    );
+  }
+
+  Future<CloudBackupData> downloadCloudBackup() async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.downloadBackup(sessionToken: auth.token);
+  }
+
+  Future<bool> deleteCloudBackup() async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.deleteBackup(sessionToken: auth.token);
+  }
+
   Future<void> _signOutBackend({
     required bool revokeGoogle,
     bool allDevices = false,

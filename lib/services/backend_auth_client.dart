@@ -202,6 +202,66 @@ class BackendGoogleTokenResult {
   }
 }
 
+@immutable
+class CloudBackupMetadata {
+  const CloudBackupMetadata({
+    required this.version,
+    required this.notesCount,
+    required this.focusSessionsCount,
+    required this.sizeBytes,
+    required this.sha256,
+    required this.updatedAt,
+  });
+
+  final int version;
+  final int notesCount;
+  final int focusSessionsCount;
+  final int sizeBytes;
+  final String sha256;
+  final DateTime updatedAt;
+
+  String get formattedSize {
+    if (sizeBytes < 1024) return '$sizeBytes B';
+    if (sizeBytes < 1024 * 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
+
+  factory CloudBackupMetadata.fromJson(Map<String, Object?> json) {
+    final epochSeconds = (json['updatedAt'] as num?)?.toInt() ?? 0;
+    return CloudBackupMetadata(
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      notesCount: (json['notesCount'] as num?)?.toInt() ?? 0,
+      focusSessionsCount: (json['focusSessionsCount'] as num?)?.toInt() ?? 0,
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      sha256: json['sha256'] as String? ?? '',
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        epochSeconds * 1000,
+        isUtc: true,
+      ),
+    );
+  }
+}
+
+@immutable
+class CloudBackupData {
+  const CloudBackupData({
+    required this.metadata,
+    required this.payload,
+  });
+
+  final CloudBackupMetadata metadata;
+  final String payload;
+
+  factory CloudBackupData.fromJson(Map<String, Object?> json) {
+    return CloudBackupData(
+      metadata: CloudBackupMetadata.fromJson(json),
+      payload: json['payload'] as String? ?? '',
+    );
+  }
+}
+
 Map<String, Object?>? _asStringKeyMap(Object? value) {
   if (value is Map<String, Object?>) return value;
   if (value is Map) {
@@ -389,6 +449,73 @@ class BackendAuthClient {
     );
   }
 
+  Future<CloudBackupMetadata?> getBackupMetadata({
+    required String sessionToken,
+  }) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/backups/meta',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    final backupMap = _asStringKeyMap(json['backup']);
+    if (backupMap == null) return null;
+    return CloudBackupMetadata.fromJson(backupMap);
+  }
+
+  Future<CloudBackupMetadata> uploadBackup({
+    required String sessionToken,
+    required String payloadJson,
+    int version = 1,
+    int? notesCount,
+    int? focusSessionsCount,
+  }) async {
+    final json = await _sendJson(
+      method: 'PUT',
+      path: '/v1/backups',
+      sessionToken: sessionToken,
+      body: <String, Object?>{
+        'version': version,
+        if (notesCount != null) 'notesCount': notesCount,
+        if (focusSessionsCount != null) 'focusSessionsCount': focusSessionsCount,
+        'payload': payloadJson,
+      },
+      retryable: true,
+    );
+    final backupMap = _asStringKeyMap(json['backup']);
+    if (backupMap == null) {
+      throw const BackendAuthException(
+        code: 'INVALID_RESPONSE',
+        message: 'Server did not return backup metadata.',
+      );
+    }
+    return CloudBackupMetadata.fromJson(backupMap);
+  }
+
+  Future<CloudBackupData> downloadBackup({
+    required String sessionToken,
+  }) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/backups',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    return CloudBackupData.fromJson(json);
+  }
+
+  Future<bool> deleteBackup({
+    required String sessionToken,
+  }) async {
+    final json = await _sendJson(
+      method: 'DELETE',
+      path: '/v1/backups',
+      sessionToken: sessionToken,
+      retryable: false,
+    );
+    return json['deleted'] as bool? ?? false;
+  }
+
   void close() {
     if (_ownsClient) {
       _httpClient.close();
@@ -452,6 +579,7 @@ class BackendAuthClient {
       final uri = _uri(path);
       final Future<http.Response> future = switch (method) {
         'GET' => _httpClient.get(uri, headers: headers),
+        'PUT' => _httpClient.put(uri, headers: headers, body: encodedBody),
         'DELETE' => _httpClient.delete(uri, headers: headers),
         _ => _httpClient.post(uri, headers: headers, body: encodedBody),
       };

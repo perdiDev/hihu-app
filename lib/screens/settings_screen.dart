@@ -7,6 +7,7 @@ import '../providers/focus_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
+import '../services/backend_auth_client.dart';
 import '../services/backup_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
@@ -626,6 +627,14 @@ class SettingsScreen extends StatelessWidget {
                   title: 'Synced calendars',
                   value: '${calendar.calendars.length}',
                 ),
+                if (tasks.pendingSyncCount > 0) ...[
+                  Divider(height: 1, color: palette.hairline, indent: 54),
+                  _InfoRow(
+                    icon: Icons.cloud_upload_outlined,
+                    title: 'Antrean sync offline',
+                    value: '${tasks.pendingSyncCount} perubahan',
+                  ),
+                ],
               ],
             ),
           ),
@@ -639,6 +648,8 @@ class SettingsScreen extends StatelessWidget {
             decoration: shape.cardDecoration(palette),
             child: Column(
               children: [
+                const _CloudBackupSettingsTile(),
+                Divider(height: 1, color: palette.hairline, indent: 54),
                 ListTile(
                   leading: Icon(
                     Icons.upload_file_rounded,
@@ -1081,6 +1092,276 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
             onChanged: _toggleBiometric,
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _CloudBackupSettingsTile extends StatefulWidget {
+  const _CloudBackupSettingsTile();
+
+  @override
+  State<_CloudBackupSettingsTile> createState() =>
+      _CloudBackupSettingsTileState();
+}
+
+class _CloudBackupSettingsTileState extends State<_CloudBackupSettingsTile> {
+  CloudBackupMetadata? _meta;
+  bool _loadingMeta = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadMetadata();
+    });
+  }
+
+  Future<void> _loadMetadata() async {
+    final tasks = context.read<TasksController>();
+    if (!tasks.isBackendAuthEnabled || !tasks.isSignedIn) return;
+    setState(() {
+      _loadingMeta = true;
+      _error = null;
+    });
+    try {
+      final meta = await tasks.getCloudBackupMetadata();
+      if (!mounted) return;
+      setState(() {
+        _meta = meta;
+        _loadingMeta = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is BackendAuthException ? e.message : e.toString();
+        _loadingMeta = false;
+      });
+    }
+  }
+
+  Future<void> _upload() async {
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
+    if (uid == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final payloadJson = await BackupService().exportBackupJson(uid);
+      final parsed = BackupService.parseAndValidateBackupJson(uid, payloadJson);
+      final meta = await tasks.uploadCloudBackup(
+        payloadJson: payloadJson,
+        version: BackupService.formatVersion,
+        notesCount: parsed.notes.length,
+        focusSessionsCount: parsed.focusSessions.length,
+      );
+      if (!mounted) return;
+      setState(() {
+        _meta = meta;
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Backup terenkripsi tersimpan di Cloudflare (${meta.notesCount} note, ${meta.formattedSize}).',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal upload backup cloud: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
+    if (uid == null || _busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Pulihkan dari Cloudflare?'),
+        content: const Text(
+          'Notes dan sesi fokus dari backup cloud akan digabungkan ke perangkat ini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Pulihkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final data = await tasks.downloadCloudBackup();
+      final result = await BackupService().importBackupJson(uid, data.payload);
+      if (!mounted) return;
+      setState(() => _meta = data.metadata);
+      await context.read<NotesController>().initializeIfNeeded(userId: uid);
+      if (!mounted) return;
+      await context.read<FocusController>().refreshStats();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Berhasil pulihkan ${result.notesCount} note & ${result.focusSessionsCount} sesi fokus.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memulihkan backup cloud: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final tasks = context.read<TasksController>();
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus backup cloud?'),
+        content: const Text(
+          'Salinan backup di Cloudflare Worker akan dihapus permanen. Data lokal tetap aman.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await tasks.deleteCloudBackup();
+      if (!mounted) return;
+      setState(() => _meta = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Backup cloud dihapus.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menghapus backup cloud: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = context.watch<TasksController>();
+    final palette = context.palette;
+
+    if (!tasks.isBackendAuthEnabled) {
+      return ListTile(
+        leading: Icon(
+          Icons.cloud_off_rounded,
+          size: 20,
+          color: palette.textMuted,
+        ),
+        title: const Text('Backup Cloud (Cloudflare)'),
+        subtitle: const Text('Backend Cloudflare belum dikonfigurasi'),
+      );
+    }
+
+    final meta = _meta;
+    final String subtitle;
+    if (_loadingMeta) {
+      subtitle = 'Memeriksa backup cloud...';
+    } else if (_error != null) {
+      subtitle = _error!;
+    } else if (meta != null) {
+      final localTime = DateFormat('d MMM, HH:mm').format(meta.updatedAt.toLocal());
+      subtitle =
+          'Terakhir: $localTime · ${meta.notesCount} note · ${meta.formattedSize}';
+    } else {
+      subtitle = 'Belum ada backup terenkripsi di Cloudflare';
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: Icon(
+            Icons.cloud_done_outlined,
+            size: 20,
+            color: meta != null ? palette.accent : palette.textSecondary,
+          ),
+          title: const Text('Backup Cloud (Cloudflare)'),
+          subtitle: Text(subtitle),
+          trailing: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : IconButton(
+                  tooltip: 'Segarkan status backup',
+                  icon: Icon(
+                    Icons.refresh_rounded,
+                    size: 18,
+                    color: palette.textSecondary,
+                  ),
+                  onPressed: _loadingMeta ? null : _loadMetadata,
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(54, 0, 14, 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: _busy ? null : _upload,
+                icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                label: const Text('Backup'),
+              ),
+              OutlinedButton.icon(
+                onPressed: (_busy || meta == null) ? null : _restore,
+                icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                label: const Text('Pulihkan'),
+              ),
+              if (meta != null)
+                TextButton.icon(
+                  onPressed: _busy ? null : _delete,
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 16,
+                    color: palette.danger,
+                  ),
+                  label: Text(
+                    'Hapus',
+                    style: TextStyle(color: palette.danger),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
