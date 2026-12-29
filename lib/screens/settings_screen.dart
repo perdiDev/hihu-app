@@ -12,6 +12,7 @@ import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/note_lock_dialog.dart';
 import '../widgets/theme_preview_card.dart';
+import 'active_sessions_screen.dart';
 import 'alarm_settings_screen.dart';
 import 'app_icon_settings_screen.dart';
 import 'onboarding_screen.dart';
@@ -487,6 +488,28 @@ class SettingsScreen extends StatelessWidget {
                               calendar.isSyncing ? null : calendar.refresh,
                         ),
                 ),
+                if (tasks.isBackendAuthEnabled) ...[
+                  Divider(height: 1, color: palette.hairline, indent: 54),
+                  ListTile(
+                    leading: Icon(
+                      Icons.devices_rounded,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    title: const Text('Perangkat aktif'),
+                    subtitle: const Text('Kelola & cabut sesi login perangkat lain'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: palette.textMuted,
+                      size: 20,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ActiveSessionsScreen(),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -713,44 +736,7 @@ class SettingsScreen extends StatelessWidget {
                   },
                 ),
                 Divider(height: 1, color: palette.hairline, indent: 54),
-                ListTile(
-                  leading: Icon(
-                    Icons.lock_outline_rounded,
-                    size: 20,
-                    color: palette.textSecondary,
-                  ),
-                  title: const Text('PIN Lock Notes'),
-                  subtitle: const Text('Kunci catatan pribadi dengan PIN'),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: palette.textMuted,
-                    size: 20,
-                  ),
-                  onTap: () async {
-                    final enabled = await NoteLockService.isEnabled();
-                    if (!context.mounted) return;
-                    if (enabled) {
-                      final verified =
-                          await NoteLockDialog.promptVerifyPin(context);
-                      if (!verified || !context.mounted) return;
-                      await NoteLockService.disable();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('PIN Lock Notes dinonaktifkan.'),
-                        ),
-                      );
-                    } else {
-                      final saved = await NoteLockDialog.promptSetPin(context);
-                      if (!saved || !context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('PIN Lock Notes berhasil diaktifkan.'),
-                        ),
-                      );
-                    }
-                  },
-                ),
+                const _NoteLockSettingsTile(),
                 Divider(height: 1, color: palette.hairline, indent: 54),
                 ListTile(
                   leading: Icon(
@@ -957,6 +943,86 @@ class _InfoRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NoteLockSettingsTile extends StatefulWidget {
+  const _NoteLockSettingsTile();
+
+  @override
+  State<_NoteLockSettingsTile> createState() => _NoteLockSettingsTileState();
+}
+
+class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    NoteLockService.stateVersion.addListener(_loadStatus);
+    _loadStatus();
+  }
+
+  Future<void> _loadStatus() async {
+    final enabled = await NoteLockService.isEnabled();
+    if (!mounted) return;
+    setState(() => _enabled = enabled);
+  }
+
+  @override
+  void dispose() {
+    NoteLockService.stateVersion.removeListener(_loadStatus);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final enabled = _enabled == true;
+
+    return ListTile(
+      leading: Icon(
+        enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
+        size: 20,
+        color: enabled ? palette.accent : palette.textSecondary,
+      ),
+      title: const Text('PIN Lock Notes'),
+      subtitle: Text(
+        _enabled == null
+            ? 'Memeriksa status...'
+            : enabled
+                ? 'Aktif · Catatan pribadi terlindungi PIN'
+                : 'Nonaktif · Kunci catatan pribadi dengan PIN',
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        color: palette.textMuted,
+        size: 20,
+      ),
+      onTap: () async {
+        final isEnabled = await NoteLockService.isEnabled();
+        if (!context.mounted) return;
+        if (isEnabled) {
+          final verified = await NoteLockDialog.promptVerifyPin(context);
+          if (!verified || !context.mounted) return;
+          await NoteLockService.disable();
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('PIN Lock Notes dinonaktifkan.'),
+            ),
+          );
+        } else {
+          final saved = await NoteLockDialog.promptSetPin(context);
+          if (!saved || !context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('PIN Lock Notes berhasil diaktifkan.'),
+            ),
+          );
+        }
+      },
     );
   }
 }
