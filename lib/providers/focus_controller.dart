@@ -1,20 +1,72 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/focus_session_model.dart';
 import '../services/app_database.dart';
+import '../services/focus_timer_notification_service.dart';
+
+/// Storage abstraction for focus session history and completed task counts.
+abstract class FocusSessionStore {
+  Future<void> insertFocusSession(FocusSessionModel session);
+  Future<List<FocusSessionModel>> getFocusSessionsSince(
+    String userId,
+    DateTime since,
+  );
+  Future<List<DateTime>> getCompletedTaskTimestampsSince(
+    String userId,
+    DateTime since,
+  );
+}
+
+class _AppDatabaseFocusSessionStore implements FocusSessionStore {
+  _AppDatabaseFocusSessionStore(this._db);
+  final AppDatabase _db;
+
+  @override
+  Future<void> insertFocusSession(FocusSessionModel session) =>
+      _db.insertFocusSession(session);
+
+  @override
+  Future<List<FocusSessionModel>> getFocusSessionsSince(
+    String userId,
+    DateTime since,
+  ) =>
+      _db.getFocusSessionsSince(userId, since);
+
+  @override
+  Future<List<DateTime>> getCompletedTaskTimestampsSince(
+    String userId,
+    DateTime since,
+  ) =>
+      _db.getCompletedTaskTimestampsSince(userId, since);
+}
 
 class FocusController extends ChangeNotifier {
-  FocusController({AppDatabase? database})
-      : _db = database ?? AppDatabase.instance;
+  FocusController({
+    AppDatabase? database,
+    FocusSessionStore? sessionStore,
+    FocusTimerNotificationService? notificationService,
+    DateTime Function()? clock,
+  })  : _db = sessionStore ??
+            _AppDatabaseFocusSessionStore(database ?? AppDatabase.instance),
+        _notifications = notificationService ?? FocusTimerNotificationService(),
+        _clock = clock ?? DateTime.now;
 
-  final AppDatabase _db;
+  static const String _prefsKeyState = 'focus_timer_state_v1';
+
+  final FocusSessionStore _db;
+  final FocusTimerNotificationService _notifications;
+  final DateTime Function() _clock;
 
   String? _userId;
   bool _isInitialized = false;
+  bool _isCompleting = false;
 
   Timer? _timer;
   FocusTimerMode _mode = FocusTimerMode.focus;
   int _remainingSeconds = FocusTimerMode.focus.defaultMinutes * 60;
+  DateTime? _targetEndTime;
   bool _isRunning = false;
   int _completedPomodorosInCycle = 0;
 
@@ -34,6 +86,7 @@ class FocusController extends ChangeNotifier {
   bool get isInitialized => _isInitialized;
   FocusTimerMode get mode => _mode;
   int get remainingSeconds => _remainingSeconds;
+  DateTime? get targetEndTime => _targetEndTime;
   int get totalSeconds => (_durationsMinutes[_mode] ?? 25) * 60;
   double get progress {
     final total = totalSeconds;
@@ -53,35 +106,85 @@ class FocusController extends ChangeNotifier {
   Future<void> initializeIfNeeded({required String? userId}) async {
     if (userId == null) return;
     if (_isInitialized && _userId == userId) {
+      await syncWithClock();
       await refreshStats();
       return;
     }
     _userId = userId;
     _isInitialized = true;
+    await _restorePersistedState(userId);
+    await syncWithClock();
     await refreshStats();
   }
 
+  Future<void> syncWithClock() async {
+    if (!_isRunning || _targetEndTime == null) return;
+
+    final remainingMs = _targetEndTime!.difference(_clock()).inMilliseconds;
+    if (remainingMs <= 0) {
+      final completedAt = _targetEndTime!;
+      _remainingSeconds = 0;
+      _stopTicker();
+      _isRunning = false;
+      _targetEndTime = null;
+      await _handleSessionCompleted(completedAt: completedAt);
+      return;
+    }
+
+    final nextRemaining = (remainingMs / 1000).ceil().clamp(1, totalSeconds);
+    final changed = nextRemaining != _remainingSeconds;
+    _remainingSeconds = nextRemaining;
+    _ensureTickerRunning();
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
   void clear() {
-    _timer?.cancel();
-    _timer = null;
+    _stopTicker();
     _isRunning = false;
+    _targetEndTime = null;
     _userId = null;
     _isInitialized = false;
     _activeTaskId = null;
     _activeTaskTitle = null;
     _stats = ProductivityStats.empty;
+    unawaited(_notifications.cancel());
+    unawaited(_clearPersistedState());
     notifyListeners();
   }
 
   void attachTask({required String id, required String title}) {
     _activeTaskId = id;
     _activeTaskTitle = title;
+    unawaited(_persistState());
+    if (_isRunning && _targetEndTime != null) {
+      unawaited(
+        _notifications.schedule(
+          endAt: _targetEndTime!,
+          mode: _mode,
+          durationMinutes: durationFor(_mode),
+          taskTitle: _activeTaskTitle,
+        ),
+      );
+    }
     notifyListeners();
   }
 
   void detachTask() {
     _activeTaskId = null;
     _activeTaskTitle = null;
+    unawaited(_persistState());
+    if (_isRunning && _targetEndTime != null) {
+      unawaited(
+        _notifications.schedule(
+          endAt: _targetEndTime!,
+          mode: _mode,
+          durationMinutes: durationFor(_mode),
+          taskTitle: null,
+        ),
+      );
+    }
     notifyListeners();
   }
 
@@ -91,11 +194,13 @@ class FocusController extends ChangeNotifier {
 
   void setMode(FocusTimerMode newMode) {
     if (_mode == newMode) return;
-    _timer?.cancel();
-    _timer = null;
+    _stopTicker();
     _isRunning = false;
+    _targetEndTime = null;
     _mode = newMode;
     _remainingSeconds = durationFor(newMode) * 60;
+    unawaited(_notifications.cancel());
+    unawaited(_persistState());
     notifyListeners();
   }
 
@@ -105,14 +210,23 @@ class FocusController extends ChangeNotifier {
     if (_mode == targetMode && !_isRunning) {
       _remainingSeconds = clamped * 60;
     }
+    unawaited(_persistState());
     notifyListeners();
   }
 
   void startOrPause() {
     if (_isRunning) {
-      _timer?.cancel();
-      _timer = null;
+      if (_targetEndTime != null) {
+        final remainingMs = _targetEndTime!.difference(_clock()).inMilliseconds;
+        _remainingSeconds = remainingMs <= 0
+            ? 0
+            : (remainingMs / 1000).ceil().clamp(1, totalSeconds);
+      }
+      _stopTicker();
       _isRunning = false;
+      _targetEndTime = null;
+      unawaited(_notifications.cancel());
+      unawaited(_persistState());
       notifyListeners();
       return;
     }
@@ -121,64 +235,88 @@ class FocusController extends ChangeNotifier {
       _remainingSeconds = totalSeconds;
     }
 
+    final endAt = _clock().add(Duration(seconds: _remainingSeconds));
+    _targetEndTime = endAt;
     _isRunning = true;
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+    _ensureTickerRunning();
+    unawaited(
+      _notifications.schedule(
+        endAt: endAt,
+        mode: _mode,
+        durationMinutes: durationFor(_mode),
+        taskTitle: _activeTaskTitle,
+      ),
+    );
+    unawaited(_persistState());
     notifyListeners();
   }
 
   void reset() {
-    _timer?.cancel();
-    _timer = null;
+    _stopTicker();
     _isRunning = false;
+    _targetEndTime = null;
     _remainingSeconds = totalSeconds;
+    unawaited(_notifications.cancel());
+    unawaited(_persistState());
     notifyListeners();
   }
 
   Future<void> skip() async {
-    _timer?.cancel();
-    _timer = null;
+    _stopTicker();
     _isRunning = false;
+    _targetEndTime = null;
+    await _notifications.cancel();
     _advanceModeAfterComplete();
+    await _persistState();
     notifyListeners();
   }
 
-  void _onTick() {
-    if (_remainingSeconds > 1) {
-      _remainingSeconds--;
-      notifyListeners();
-      return;
-    }
-    _remainingSeconds = 0;
-    _timer?.cancel();
-    _timer = null;
-    _isRunning = false;
-    unawaited(_handleSessionCompleted());
+  void _ensureTickerRunning() {
+    if (_timer != null) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(syncWithClock());
+    });
   }
 
-  Future<void> _handleSessionCompleted() async {
-    final completedMode = _mode;
-    final uid = _userId;
-    final duration = durationFor(completedMode);
+  void _stopTicker() {
+    _timer?.cancel();
+    _timer = null;
+  }
 
-    if (uid != null && completedMode == FocusTimerMode.focus) {
-      final session = FocusSessionModel(
-        id: 'focus_${DateTime.now().microsecondsSinceEpoch}',
-        userId: uid,
-        taskId: _activeTaskId,
-        taskTitle: _activeTaskTitle,
-        durationMinutes: duration,
-        mode: completedMode,
-        completedAt: DateTime.now(),
-      );
-      await _db.insertFocusSession(session);
-      _lastCompletedMessage =
-          'Sesi fokus $duration menit selesai! Waktunya istirahat.';
-    } else if (completedMode != FocusTimerMode.focus) {
-      _lastCompletedMessage = 'Istirahat selesai! Siap fokus lagi?';
+  Future<void> _handleSessionCompleted({DateTime? completedAt}) async {
+    if (_isCompleting) return;
+    _isCompleting = true;
+    try {
+      final completedMode = _mode;
+      final uid = _userId;
+      final duration = durationFor(completedMode);
+      final finishedAt = completedAt ?? _clock();
+
+      await _notifications.cancel();
+
+      if (uid != null && completedMode == FocusTimerMode.focus) {
+        final session = FocusSessionModel(
+          id: 'focus_${finishedAt.microsecondsSinceEpoch}',
+          userId: uid,
+          taskId: _activeTaskId,
+          taskTitle: _activeTaskTitle,
+          durationMinutes: duration,
+          mode: completedMode,
+          completedAt: finishedAt,
+        );
+        await _db.insertFocusSession(session);
+        _lastCompletedMessage =
+            'Sesi fokus $duration menit selesai! Waktunya istirahat.';
+      } else if (completedMode != FocusTimerMode.focus) {
+        _lastCompletedMessage = 'Istirahat selesai! Siap fokus lagi?';
+      }
+
+      _advanceModeAfterComplete();
+      await _persistState();
+      await refreshStats();
+    } finally {
+      _isCompleting = false;
     }
-
-    _advanceModeAfterComplete();
-    await refreshStats();
   }
 
   void _advanceModeAfterComplete() {
@@ -193,11 +331,94 @@ class FocusController extends ChangeNotifier {
     _remainingSeconds = durationFor(_mode) * 60;
   }
 
+  Future<void> _persistState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = <String, Object?>{
+        'userId': _userId,
+        'mode': _mode.name,
+        'remainingSeconds': _remainingSeconds,
+        'isRunning': _isRunning,
+        'targetEndAtMillis': _targetEndTime?.millisecondsSinceEpoch,
+        'completedPomodorosInCycle': _completedPomodorosInCycle,
+        'activeTaskId': _activeTaskId,
+        'activeTaskTitle': _activeTaskTitle,
+        'durations': {
+          for (final entry in _durationsMinutes.entries)
+            entry.key.name: entry.value,
+        },
+      };
+      await prefs.setString(_prefsKeyState, jsonEncode(payload));
+    } catch (_) {
+      // Keep in-memory timer working even if persistence fails.
+    }
+  }
+
+  Future<void> _restorePersistedState(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKeyState);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return;
+
+      final savedUserId = decoded['userId'] as String?;
+      if (savedUserId != null && savedUserId != userId) return;
+
+      final durationsRaw = decoded['durations'];
+      if (durationsRaw is Map) {
+        for (final mode in FocusTimerMode.values) {
+          final v = durationsRaw[mode.name];
+          if (v is int && v >= 1 && v <= 120) {
+            _durationsMinutes[mode] = v;
+          }
+        }
+      }
+
+      final modeName = decoded['mode'] as String?;
+      _mode = FocusTimerMode.values.firstWhere(
+        (m) => m.name == modeName,
+        orElse: () => FocusTimerMode.focus,
+      );
+
+      _completedPomodorosInCycle =
+          ((decoded['completedPomodorosInCycle'] as int?) ?? 0).clamp(0, 3);
+      _activeTaskId = decoded['activeTaskId'] as String?;
+      _activeTaskTitle = decoded['activeTaskTitle'] as String?;
+
+      final savedRemaining = decoded['remainingSeconds'] as int?;
+      _remainingSeconds = (savedRemaining != null && savedRemaining >= 0)
+          ? savedRemaining
+          : durationFor(_mode) * 60;
+
+      final isRunning = decoded['isRunning'] as bool? ?? false;
+      final endAtMillis = decoded['targetEndAtMillis'] as int?;
+      if (isRunning && endAtMillis != null && endAtMillis > 0) {
+        _targetEndTime = DateTime.fromMillisecondsSinceEpoch(endAtMillis);
+        _isRunning = true;
+      } else {
+        _targetEndTime = null;
+        _isRunning = false;
+      }
+    } catch (_) {
+      // Ignore corrupt persisted state and fall back to defaults.
+    }
+  }
+
+  Future<void> _clearPersistedState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsKeyState);
+    } catch (_) {
+      // Ignore transient storage errors.
+    }
+  }
+
   Future<void> refreshStats() async {
     final uid = _userId;
     if (uid == null) return;
 
-    final now = DateTime.now();
+    final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
     final since = today.subtract(const Duration(days: 89));
 
@@ -284,7 +505,7 @@ class FocusController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _stopTicker();
     super.dispose();
   }
 }

@@ -90,6 +90,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     if (state == AppLifecycleState.resumed) {
       _controller.refreshAlarmPermissions();
       _controller.drainPendingAlarmActions();
+      unawaited(_focusController.syncWithClock());
     }
   }
 
