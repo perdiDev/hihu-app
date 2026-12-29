@@ -6,8 +6,10 @@ import '../l10n/app_localizations.dart';
 import '../models/focus_session_model.dart';
 import '../providers/focus_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/focus_shield_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/focus_shield_sheet.dart';
 
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key});
@@ -36,17 +38,34 @@ class FocusScreen extends StatefulWidget {
   State<FocusScreen> createState() => _FocusScreenState();
 }
 
-class _FocusScreenState extends State<FocusScreen> {
+class _FocusScreenState extends State<FocusScreen>
+    with WidgetsBindingObserver {
   bool _showFocusMinutesChart = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final uid = context.read<TasksController>().currentUserId;
       context.read<FocusController>().initializeIfNeeded(userId: uid);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final focus = context.read<FocusController>();
+      focus.refreshShieldState();
+      focus.syncWithClock();
+    }
   }
 
   String _formatClock(int totalSeconds) {
@@ -355,7 +374,16 @@ class _FocusScreenState extends State<FocusScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 14),
+
+                // Focus Shield status card
+                _FocusShieldCard(
+                  focus: focus,
+                  l10n: l10n,
+                  onTap: () => FocusShieldSheet.show(context),
+                ),
+
+                const SizedBox(height: 24),
 
                       // Circular timer ring
                       SizedBox(
@@ -474,6 +502,15 @@ class _FocusScreenState extends State<FocusScreen> {
                       ),
                     ],
                   ),
+                ),
+
+                const SizedBox(height: 14),
+
+                // Focus Shield status card
+                _FocusShieldCard(
+                  focus: focus,
+                  l10n: l10n,
+                  onTap: () => FocusShieldSheet.show(context),
                 ),
 
                 const SizedBox(height: 24),
@@ -943,6 +980,111 @@ class _DurationSliderRow extends StatelessWidget {
           onChanged: (v) => onChanged(v.round()),
         ),
       ],
+    );
+  }
+}
+
+class _FocusShieldCard extends StatelessWidget {
+  const _FocusShieldCard({
+    required this.focus,
+    required this.l10n,
+    required this.onTap,
+  });
+
+  final FocusController focus;
+  final AppLocalizations l10n;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final config = focus.shieldConfig;
+    final perms = focus.shieldPermissions;
+    final isEnforced = focus.isShieldEnforcedNow;
+
+    final String subtitle;
+    final Color iconColor;
+    if (!config.enabled) {
+      subtitle = l10n.focusShieldSubtitleOff;
+      iconColor = palette.textMuted;
+    } else if (!perms.allGranted) {
+      subtitle = l10n.focusShieldSubtitleNeedsPermission;
+      iconColor = const Color(0xFFF59E0B);
+    } else if (isEnforced) {
+      subtitle = l10n.focusShieldSubtitleActive;
+      iconColor = const Color(0xFF10B981);
+    } else if (config.mode == FocusShieldMode.whitelist) {
+      subtitle = l10n.focusShieldSubtitleReadyWhitelist(config.packages.length);
+      iconColor = palette.accent;
+    } else {
+      subtitle = l10n.focusShieldSubtitleReadyBlacklist(config.packages.length);
+      iconColor = palette.accent;
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: shape.borderRadiusOf(shape.cardRadius),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: shape.cardDecoration(palette),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.14),
+                  borderRadius: shape.borderRadiusOf(
+                    shape.chipRadius.clamp(4, 12),
+                  ),
+                ),
+                child: Icon(
+                  isEnforced
+                      ? Icons.gpp_good_rounded
+                      : Icons.shield_outlined,
+                  size: 20,
+                  color: iconColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.focusShieldTitle,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: palette.textMuted,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
