@@ -520,6 +520,39 @@
   "focusRecentSessions": "Recent Focus Sessions",
   "focusFreeSession": "Free focus session",
   "focusNoWeekData": "No data for this week yet.",
+  "focusShieldTitle": "Focus Shield",
+  "focusShieldSubtitleOff": "Off · Tap to configure app blocking",
+  "focusShieldSubtitleNeedsPermission": "Permissions required to activate",
+  "focusShieldSubtitleActive": "Active · Protecting your focus now",
+  "focusShieldSubtitleReadyBlacklist": "Ready · {count} apps blocked",
+  "@focusShieldSubtitleReadyBlacklist": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusShieldSubtitleReadyWhitelist": "Ready · {count} apps allowed",
+  "@focusShieldSubtitleReadyWhitelist": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusShieldSheetSubtitle": "Prevent opening distracting apps while a focus session is running.",
+  "focusShieldEnableLabel": "Enable Focus Shield",
+  "focusShieldPermissionsHeader": "Required Permissions",
+  "focusShieldUsageStatsTitle": "Usage Access",
+  "focusShieldUsageStatsDesc": "Detects which app is opened during focus mode.",
+  "focusShieldOverlayTitle": "Display Over Other Apps",
+  "focusShieldOverlayDesc": "Shows the focus blocker screen and countdown.",
+  "focusShieldGrant": "Allow",
+  "focusShieldGranted": "Granted",
+  "focusShieldModeHeader": "Block Mode",
+  "focusShieldModeBlacklist": "Block Selected",
+  "focusShieldModeWhitelist": "Block All",
+  "focusShieldModeBlacklistHint": "Only checked apps are blocked during focus sessions.",
+  "focusShieldModeWhitelistHint": "All apps are blocked except essential system apps and checked ones.",
+  "focusShieldSearchAppsHint": "Search apps...",
+  "focusShieldNoAppsFound": "No apps found.",
+  "focusShieldSelectedCount": "{count} selected",
+  "@focusShieldSelectedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "focusShieldEmergencyNote": "On the blocker screen, hold the exit button for 3 seconds for an emergency exit.",
 
   "recurringDeleteTitle": "Delete recurring task",
   "recurringDeleteOnlyThis": "Only this occurrence",

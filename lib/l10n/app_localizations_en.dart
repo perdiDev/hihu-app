@@ -1044,6 +1044,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusNoWeekData => 'No data for this week yet.';
 
   @override
+  String get focusShieldTitle => 'Focus Shield';
+
+  @override
+  String get focusShieldSubtitleOff => 'Off · Tap to configure app blocking';
+
+  @override
+  String get focusShieldSubtitleNeedsPermission =>
+      'Permissions required to activate';
+
+  @override
+  String get focusShieldSubtitleActive => 'Active · Protecting your focus now';
+
+  @override
+  String focusShieldSubtitleReadyBlacklist(int count) {
+    return 'Ready · $count apps blocked';
+  }
+
+  @override
+  String focusShieldSubtitleReadyWhitelist(int count) {
+    return 'Ready · $count apps allowed';
+  }
+
+  @override
+  String get focusShieldSheetSubtitle =>
+      'Prevent opening distracting apps while a focus session is running.';
+
+  @override
+  String get focusShieldEnableLabel => 'Enable Focus Shield';
+
+  @override
+  String get focusShieldPermissionsHeader => 'Required Permissions';
+
+  @override
+  String get focusShieldUsageStatsTitle => 'Usage Access';
+
+  @override
+  String get focusShieldUsageStatsDesc =>
+      'Detects which app is opened during focus mode.';
+
+  @override
+  String get focusShieldOverlayTitle => 'Display Over Other Apps';
+
+  @override
+  String get focusShieldOverlayDesc =>
+      'Shows the focus blocker screen and countdown.';
+
+  @override
+  String get focusShieldGrant => 'Allow';
+
+  @override
+  String get focusShieldGranted => 'Granted';
+
+  @override
+  String get focusShieldModeHeader => 'Block Mode';
+
+  @override
+  String get focusShieldModeBlacklist => 'Block Selected';
+
+  @override
+  String get focusShieldModeWhitelist => 'Block All';
+
+  @override
+  String get focusShieldModeBlacklistHint =>
+      'Only checked apps are blocked during focus sessions.';
+
+  @override
+  String get focusShieldModeWhitelistHint =>
+      'All apps are blocked except essential system apps and checked ones.';
+
+  @override
+  String get focusShieldSearchAppsHint => 'Search apps...';
+
+  @override
+  String get focusShieldNoAppsFound => 'No apps found.';
+
+  @override
+  String focusShieldSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get focusShieldEmergencyNote =>
+      'On the blocker screen, hold the exit button for 3 seconds for an emergency exit.';
+
+  @override
   String get recurringDeleteTitle => 'Delete recurring task';
 
   @override

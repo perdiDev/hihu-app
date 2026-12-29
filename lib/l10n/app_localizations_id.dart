@@ -1048,6 +1048,92 @@ class AppLocalizationsId extends AppLocalizations {
   String get focusNoWeekData => 'Belum ada data minggu ini.';
 
   @override
+  String get focusShieldTitle => 'Focus Shield';
+
+  @override
+  String get focusShieldSubtitleOff =>
+      'Nonaktif · Ketuk untuk atur blokir aplikasi';
+
+  @override
+  String get focusShieldSubtitleNeedsPermission =>
+      'Perlu izin akses & overlay untuk aktif';
+
+  @override
+  String get focusShieldSubtitleActive => 'Aktif · Menjaga fokusmu sekarang';
+
+  @override
+  String focusShieldSubtitleReadyBlacklist(int count) {
+    return 'Siap · $count aplikasi diblokir';
+  }
+
+  @override
+  String focusShieldSubtitleReadyWhitelist(int count) {
+    return 'Siap · $count aplikasi diizinkan';
+  }
+
+  @override
+  String get focusShieldSheetSubtitle =>
+      'Cegah membuka aplikasi lain selama sesi fokus berjalan.';
+
+  @override
+  String get focusShieldEnableLabel => 'Aktifkan Focus Shield';
+
+  @override
+  String get focusShieldPermissionsHeader => 'Izin yang Diperlukan';
+
+  @override
+  String get focusShieldUsageStatsTitle => 'Akses Penggunaan Aplikasi';
+
+  @override
+  String get focusShieldUsageStatsDesc =>
+      'Untuk mendeteksi aplikasi yang dibuka saat fokus.';
+
+  @override
+  String get focusShieldOverlayTitle => 'Tampilkan di Atas Aplikasi Lain';
+
+  @override
+  String get focusShieldOverlayDesc =>
+      'Untuk menampilkan layar blokir & hitung mundur.';
+
+  @override
+  String get focusShieldGrant => 'Izinkan';
+
+  @override
+  String get focusShieldGranted => 'Aktif';
+
+  @override
+  String get focusShieldModeHeader => 'Mode Blokir';
+
+  @override
+  String get focusShieldModeBlacklist => 'Blokir Pilihan';
+
+  @override
+  String get focusShieldModeWhitelist => 'Blokir Semua';
+
+  @override
+  String get focusShieldModeBlacklistHint =>
+      'Hanya aplikasi yang dicentang yang diblokir saat fokus.';
+
+  @override
+  String get focusShieldModeWhitelistHint =>
+      'Semua aplikasi diblokir kecuali sistem penting & yang dicentang.';
+
+  @override
+  String get focusShieldSearchAppsHint => 'Cari aplikasi...';
+
+  @override
+  String get focusShieldNoAppsFound => 'Tidak ada aplikasi ditemukan.';
+
+  @override
+  String focusShieldSelectedCount(int count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String get focusShieldEmergencyNote =>
+      'Saat layar blokir muncul, tahan tombol keluar selama 3 detik untuk membuka sementara.';
+
+  @override
   String get recurringDeleteTitle => 'Hapus tugas berulang';
 
   @override

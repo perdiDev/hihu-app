@@ -1955,6 +1955,150 @@ abstract class AppLocalizations {
   /// **'No data for this week yet.'**
   String get focusNoWeekData;
 
+  /// No description provided for @focusShieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Shield'**
+  String get focusShieldTitle;
+
+  /// No description provided for @focusShieldSubtitleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · Tap to configure app blocking'**
+  String get focusShieldSubtitleOff;
+
+  /// No description provided for @focusShieldSubtitleNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions required to activate'**
+  String get focusShieldSubtitleNeedsPermission;
+
+  /// No description provided for @focusShieldSubtitleActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active · Protecting your focus now'**
+  String get focusShieldSubtitleActive;
+
+  /// No description provided for @focusShieldSubtitleReadyBlacklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · {count} apps blocked'**
+  String focusShieldSubtitleReadyBlacklist(int count);
+
+  /// No description provided for @focusShieldSubtitleReadyWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · {count} apps allowed'**
+  String focusShieldSubtitleReadyWhitelist(int count);
+
+  /// No description provided for @focusShieldSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prevent opening distracting apps while a focus session is running.'**
+  String get focusShieldSheetSubtitle;
+
+  /// No description provided for @focusShieldEnableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Focus Shield'**
+  String get focusShieldEnableLabel;
+
+  /// No description provided for @focusShieldPermissionsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Required Permissions'**
+  String get focusShieldPermissionsHeader;
+
+  /// No description provided for @focusShieldUsageStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage Access'**
+  String get focusShieldUsageStatsTitle;
+
+  /// No description provided for @focusShieldUsageStatsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Detects which app is opened during focus mode.'**
+  String get focusShieldUsageStatsDesc;
+
+  /// No description provided for @focusShieldOverlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Over Other Apps'**
+  String get focusShieldOverlayTitle;
+
+  /// No description provided for @focusShieldOverlayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the focus blocker screen and countdown.'**
+  String get focusShieldOverlayDesc;
+
+  /// No description provided for @focusShieldGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get focusShieldGrant;
+
+  /// No description provided for @focusShieldGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get focusShieldGranted;
+
+  /// No description provided for @focusShieldModeHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Block Mode'**
+  String get focusShieldModeHeader;
+
+  /// No description provided for @focusShieldModeBlacklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Block Selected'**
+  String get focusShieldModeBlacklist;
+
+  /// No description provided for @focusShieldModeWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Block All'**
+  String get focusShieldModeWhitelist;
+
+  /// No description provided for @focusShieldModeBlacklistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only checked apps are blocked during focus sessions.'**
+  String get focusShieldModeBlacklistHint;
+
+  /// No description provided for @focusShieldModeWhitelistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All apps are blocked except essential system apps and checked ones.'**
+  String get focusShieldModeWhitelistHint;
+
+  /// No description provided for @focusShieldSearchAppsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search apps...'**
+  String get focusShieldSearchAppsHint;
+
+  /// No description provided for @focusShieldNoAppsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps found.'**
+  String get focusShieldNoAppsFound;
+
+  /// No description provided for @focusShieldSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String focusShieldSelectedCount(int count);
+
+  /// No description provided for @focusShieldEmergencyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On the blocker screen, hold the exit button for 3 seconds for an emergency exit.'**
+  String get focusShieldEmergencyNote;
+
   /// No description provided for @recurringDeleteTitle.
   ///
   /// In en, this message translates to:
