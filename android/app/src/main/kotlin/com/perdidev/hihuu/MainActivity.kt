@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,6 +18,7 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
         private const val FOCUS_TIMER_CHANNEL = "com.perdidev.hihuu/focus_timer"
+        private const val FOCUS_SHIELD_CHANNEL = "com.perdidev.hihuu/focus_shield"
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
         private const val URL_CHANNEL = "com.perdidev.hihuu/url"
         private const val BACKUP_FILE_CHANNEL = "com.perdidev.hihuu/backup_file"
@@ -48,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         TaskAlarmScheduler.ensureNotificationChannel(this)
         FocusTimerScheduler.ensureChannels(this)
+        FocusShieldService.ensureChannel(this)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ICON_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -189,6 +192,112 @@ class MainActivity : FlutterFragmentActivity() {
                     "dismissFocusNotifications" -> {
                         FocusTimerScheduler.dismissAllNotifications(this)
                         result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOCUS_SHIELD_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getPermissionStatus" -> {
+                        result.success(
+                            mapOf(
+                                "usageStatsGranted" to FocusShieldPrefs.hasUsageStatsPermission(this),
+                                "overlayGranted" to FocusShieldPrefs.hasOverlayPermission(this),
+                            )
+                        )
+                    }
+
+                    "openUsageStatsSettings" -> {
+                        try {
+                            val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        }
+                    }
+
+                    "openOverlaySettings" -> {
+                        try {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName"),
+                                )
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                            }
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        }
+                    }
+
+                    "getInstalledApps" -> {
+                        Thread {
+                            val apps = FocusShieldPrefs.getInstalledLaunchableApps(this)
+                            runOnUiThread {
+                                result.success(apps)
+                            }
+                        }.start()
+                    }
+
+                    "getConfig" -> {
+                        result.success(
+                            mapOf(
+                                "enabled" to FocusShieldPrefs.isEnabled(this),
+                                "mode" to FocusShieldPrefs.getMode(this),
+                                "packages" to FocusShieldPrefs.getPackages(this).toList(),
+                            )
+                        )
+                    }
+
+                    "syncConfig" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val mode = call.argument<String>("mode") ?: FocusShieldPrefs.MODE_BLACKLIST
+                        val rawPackages = call.argument<List<*>>("packages") ?: emptyList<String>()
+                        val packages = rawPackages.mapNotNull { it as? String }.toSet()
+                        FocusShieldPrefs.saveConfig(this, enabled, mode, packages)
+                        if (!enabled) {
+                            FocusShieldPrefs.setSessionActive(this, false, 0L, null)
+                            FocusShieldService.stop(this)
+                        } else if (FocusShieldPrefs.isCurrentlyEnforced(this)) {
+                            FocusShieldService.startOrUpdate(this)
+                        }
+                        result.success(true)
+                    }
+
+                    "startShield" -> {
+                        val endAtMillis = call.argument<Number>("endAtMillis")?.toLong() ?: 0L
+                        val taskTitle = call.argument<String>("taskTitle")
+                        if (endAtMillis > System.currentTimeMillis() && FocusShieldPrefs.isEnabled(this)) {
+                            FocusShieldPrefs.setSessionActive(this, true, endAtMillis, taskTitle)
+                            FocusShieldService.startOrUpdate(this)
+                            result.success(true)
+                        } else {
+                            FocusShieldPrefs.setSessionActive(this, false, 0L, null)
+                            FocusShieldService.stop(this)
+                            result.success(false)
+                        }
+                    }
+
+                    "stopShield" -> {
+                        FocusShieldPrefs.setSessionActive(this, false, 0L, null)
+                        FocusShieldService.stop(this)
+                        result.success(true)
+                    }
+
+                    "consumeEmergencyExit" -> {
+                        result.success(FocusShieldPrefs.consumeEmergencyExit(this))
                     }
 
                     else -> result.notImplemented()
