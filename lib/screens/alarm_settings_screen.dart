@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/task_alarm_config.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
@@ -57,6 +58,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final config = controller.alarmConfig;
     final perms = controller.alarmPermissions;
@@ -64,7 +66,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alarms & reminders'),
+        title: Text(l10n.alarmSettingsTitle),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
@@ -112,7 +114,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Task alarms',
+                        l10n.alarmTaskAlarms,
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: palette.textPrimary,
                           fontWeight: FontWeight.w600,
@@ -121,8 +123,8 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         config.enabled
-                            ? '${upcoming.length} upcoming scheduled'
-                            : 'Paused',
+                            ? l10n.alarmUpcomingScheduled(upcoming.length)
+                            : l10n.alarmPaused,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textMuted,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -149,7 +151,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('SCHEDULE DEFAULTS', style: theme.textTheme.labelSmall),
+            child: Text(l10n.alarmScheduleDefaultsSection, style: theme.textTheme.labelSmall),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -162,7 +164,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Notify before deadline',
+                        l10n.alarmNotifyBeforeDeadline,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: palette.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -170,7 +172,14 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                       ),
                       const SizedBox(height: 10),
                       _SegmentedRow(
-                        options: _leadPresets,
+                        options: _leadPresets
+                            .map((p) => (
+                                  minutes: p.minutes,
+                                  label: p.minutes == 0
+                                      ? l10n.alarmLeadAtTime
+                                      : p.label,
+                                ))
+                            .toList(),
                         selectedValue: config.defaultRemindBeforeMinutes,
                         onSelected: (minutes) => controller.updateAlarmConfig(
                           config.copyWith(defaultRemindBeforeMinutes: minutes),
@@ -194,7 +203,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'All-day task alarm time',
+                                l10n.alarmAllDayTimeTitle,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: palette.textPrimary,
                                   fontWeight: FontWeight.w500,
@@ -202,7 +211,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Used for tasks with a due date and no time',
+                                l10n.alarmAllDayTimeSubtitle,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: palette.textMuted,
                                 ),
@@ -239,7 +248,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Only tasks with time',
+                              l10n.alarmOnlyTimedTitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: palette.textPrimary,
                                 fontWeight: FontWeight.w500,
@@ -247,7 +256,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Skip date-only tasks',
+                              l10n.alarmOnlyTimedSubtitle,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.textMuted,
                               ),
@@ -271,7 +280,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('BEHAVIOR', style: theme.textTheme.labelSmall),
+            child: Text(l10n.alarmBehaviorSection, style: theme.textTheme.labelSmall),
           ),
           Container(
             decoration: shape.cardDecoration(palette),
@@ -284,7 +293,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Snooze duration',
+                        l10n.alarmSnoozeDuration,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: palette.textPrimary,
                           fontWeight: FontWeight.w500,
@@ -311,7 +320,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Exact alarm clock mode',
+                              l10n.alarmExactModeTitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: palette.textPrimary,
                                 fontWeight: FontWeight.w500,
@@ -319,7 +328,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Wakes device reliably during Doze',
+                              l10n.alarmExactModeSubtitle,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.textMuted,
                               ),
@@ -342,9 +351,9 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                     await controller.sendTestAlarm();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Test alarm notification sent'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(l10n.alarmTestSent),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     }
@@ -363,7 +372,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Send test alarm',
+                          l10n.alarmSendTest,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: palette.accent,
                             fontWeight: FontWeight.w600,
@@ -382,7 +391,7 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 8),
               child: Text(
-                'UPCOMING (${upcoming.length})',
+                l10n.alarmUpcomingSection(upcoming.length),
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -422,6 +431,7 @@ class _PermissionBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
     final missingNotif = !permissions.notificationsGranted;
 
     return Container(
@@ -447,8 +457,8 @@ class _PermissionBanner extends StatelessWidget {
               children: [
                 Text(
                   missingNotif
-                      ? 'Notification permission required'
-                      : 'Exact alarm permission needed',
+                      ? l10n.alarmNotifPermTitle
+                      : l10n.alarmExactPermTitle,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: palette.textPrimary,
                     fontWeight: FontWeight.w600,
@@ -457,8 +467,8 @@ class _PermissionBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   missingNotif
-                      ? 'Allow notifications so task reminders can alert you.'
-                      : 'Allow exact alarms so reminders ring on time.',
+                      ? l10n.alarmNotifPermSubtitle
+                      : l10n.alarmExactPermSubtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.textSecondary,
                   ),
@@ -475,7 +485,11 @@ class _PermissionBanner extends StatelessWidget {
                   ),
                   onPressed:
                       missingNotif ? onRequestNotifications : onOpenExactAlarm,
-                  child: Text(missingNotif ? 'Allow' : 'Open settings'),
+                  child: Text(
+                    missingNotif
+                        ? l10n.alarmAllowAction
+                        : l10n.alarmOpenSettingsAction,
+                  ),
                 ),
               ],
             ),

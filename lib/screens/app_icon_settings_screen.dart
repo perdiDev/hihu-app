@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_icon_service.dart';
 import '../theme/app_theme.dart';
 
@@ -39,12 +40,13 @@ class _AppIconSettingsScreenState extends State<AppIconSettingsScreen> {
       _applying = false;
     });
 
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           ok
-              ? 'Icon aplikasi diganti ke "${option.label}". Launcher mungkin butuh beberapa detik untuk memperbarui.'
-              : 'Gagal mengganti icon aplikasi.',
+              ? l10n.appIconChanged(option.label)
+              : l10n.appIconChangeFailed,
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -56,10 +58,11 @@ class _AppIconSettingsScreenState extends State<AppIconSettingsScreen> {
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('App Icon'),
+        title: Text(l10n.appIconTitle),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -67,7 +70,7 @@ class _AppIconSettingsScreenState extends State<AppIconSettingsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  'Pilih icon aplikasi favoritmu. Perubahan akan diterapkan ke layar utama setelah launcher memperbarui icon.',
+                  l10n.appIconIntro,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.textMuted,
                     height: 1.4,
