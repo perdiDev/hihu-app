@@ -172,17 +172,19 @@ class CustomizerOpacityPresetButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.borderRadiusOf(shape.buttonRadius.clamp(2, 10));
     return Material(
       color: selected ? palette.textPrimary : palette.surfaceSubtle,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: radius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: radius,
         child: Container(
           height: 30,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: radius,
             border: Border.all(
               color: selected ? palette.textPrimary : palette.hairline,
             ),
@@ -217,21 +219,23 @@ class CustomizerTimeNowFontButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.borderRadiusOf(shape.buttonRadius.clamp(2, 12));
     final fgColor = selected ? palette.surface : palette.textPrimary;
     final labelColor = selected
         ? palette.surface.withValues(alpha: 0.85)
         : palette.textSecondary;
     return Material(
       color: selected ? palette.textPrimary : palette.surfaceSubtle,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: radius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         child: Container(
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: radius,
             border: Border.all(
               color: selected ? palette.textPrimary : palette.hairline,
             ),
@@ -339,11 +343,11 @@ class CustomizerSettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
     return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.hairline),
+      decoration: shape.cardDecoration(
+        palette,
+        radiusOverride: shape.cardRadius.clamp(4, 18),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

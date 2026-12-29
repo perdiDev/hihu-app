@@ -429,7 +429,9 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: context.shape.borderRadiusOf(
+                context.shape.inputRadius.clamp(4, 14),
+              ),
               border: Border.all(color: palette.hairline),
             ),
             child: Row(
@@ -444,7 +446,10 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
                         color: selected ? palette.surface : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: context.shape.borderRadiusOf(
+                          (context.shape.inputRadius.clamp(4.0, 14.0) - 3.0)
+                              .clamp(2.0, 11.0),
+                        ),
                         border: selected
                             ? Border.all(color: palette.hairline)
                             : null,
@@ -612,14 +617,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: _isStarred
-                    ? const Color(0xFFD97706).withValues(alpha: 0.55)
-                    : palette.hairline,
-              ),
+            decoration: context.shape.cardDecoration(
+              palette,
+              radiusOverride: context.shape.cardRadius.clamp(4, 16),
+              colorOverride: palette.surfaceSubtle,
+              borderColorOverride: _isStarred
+                  ? const Color(0xFFD97706).withValues(alpha: 0.55)
+                  : palette.hairline,
+              showShadow: false,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -841,10 +846,11 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.hairline),
+            decoration: context.shape.cardDecoration(
+              palette,
+              radiusOverride: context.shape.cardRadius.clamp(4, 16),
+              colorOverride: palette.surfaceSubtle,
+              showShadow: false,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -898,7 +904,9 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                                 color: selected
                                     ? palette.accent.withValues(alpha: 0.16)
                                     : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
+                                borderRadius: context.shape.borderRadiusOf(
+                                  context.shape.chipRadius.clamp(2, 12),
+                                ),
                                 border: Border.all(
                                   color: selected
                                       ? palette.accent
@@ -1117,7 +1125,9 @@ class _StepperPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: context.shape.borderRadiusOf(
+          context.shape.buttonRadius.clamp(2, 12),
+        ),
         border: Border.all(color: palette.hairline),
       ),
       child: Row(

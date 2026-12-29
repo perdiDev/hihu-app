@@ -84,10 +84,11 @@ class _CustomColorDialogState extends State<CustomColorDialog> {
           children: [
             Container(
               height: 60,
-              decoration: BoxDecoration(
-                color: preview,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: palette.hairline),
+              decoration: context.shape.cardDecoration(
+                palette,
+                radiusOverride: context.shape.cardRadius.clamp(4, 16),
+                colorOverride: preview,
+                showShadow: false,
               ),
               alignment: Alignment.center,
               child: Text(

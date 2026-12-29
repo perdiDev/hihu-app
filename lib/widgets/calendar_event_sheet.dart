@@ -289,10 +289,11 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
 
             // Date / Time group
             Container(
-              decoration: BoxDecoration(
-                color: palette.surfaceSubtle,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: palette.hairline),
+              decoration: context.shape.cardDecoration(
+                palette,
+                radiusOverride: context.shape.cardRadius.clamp(4, 16),
+                colorOverride: palette.surfaceSubtle,
+                showShadow: false,
               ),
               child: Column(
                 children: [
@@ -445,7 +446,9 @@ class _DateTimeRow extends StatelessWidget {
           ),
           Expanded(
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: context.shape.borderRadiusOf(
+                context.shape.chipRadius.clamp(2, 10),
+              ),
               onTap: onDateTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
@@ -461,14 +464,18 @@ class _DateTimeRow extends StatelessWidget {
           ),
           if (timeText != null)
             InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: context.shape.borderRadiusOf(
+                context.shape.chipRadius.clamp(2, 10),
+              ),
               onTap: onTimeTap,
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: palette.surface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: context.shape.borderRadiusOf(
+                    context.shape.chipRadius.clamp(2, 10),
+                  ),
                   border: Border.all(color: palette.hairline),
                 ),
                 child: Text(

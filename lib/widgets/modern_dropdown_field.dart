@@ -113,10 +113,13 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
                     itemBuilder: (context, index) {
                       final option = widget.options[index];
                       final isSelected = option.value == widget.value;
+                      final itemRadius = context.shape.borderRadiusOf(
+                        context.shape.cardRadius.clamp(4, 14),
+                      );
                       return Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: itemRadius,
                           onTap: () => Navigator.of(sheetContext).pop(
                             _DropdownSelection<T>(option.value),
                           ),
@@ -131,7 +134,7 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
                               color: isSelected
                                   ? palette.accent.withValues(alpha: 0.08)
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: itemRadius,
                             ),
                             child: Row(
                               children: [
@@ -216,6 +219,8 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final shape = context.shape;
+    final fieldRadius = shape.borderRadiusOf(shape.inputRadius.clamp(4, 20));
     final theme = Theme.of(context);
     final selected = _selectedOption;
     final borderColor = _isOpen
@@ -230,7 +235,7 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.enabled ? _openSheet : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: fieldRadius,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
@@ -238,7 +243,7 @@ class _ModernDropdownFieldState<T> extends State<ModernDropdownField<T>> {
             padding: widget.padding,
             decoration: BoxDecoration(
               color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: fieldRadius,
               border: Border.all(color: borderColor, width: 1),
             ),
             child: Row(
