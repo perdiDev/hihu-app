@@ -5,6 +5,8 @@ import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
 import '../theme/app_theme.dart';
+import '../utils/link_and_tag_utils.dart';
+import 'entity_links_bar.dart';
 import 'modern_dropdown_field.dart';
 
 class TaskEditorResult {
@@ -360,12 +362,46 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             maxLines: 3,
             minLines: 1,
             style: theme.textTheme.bodyMedium,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               hintText: 'Notes (optional)',
             ),
           ),
-          const SizedBox(height: 16),
-          if (!_isEditing && widget.taskLists.length > 1) ...[
+          const SizedBox(height: 8),
+          EntityLinksBar(
+            text: _notesController.text,
+            onRemoveLink: (link) {
+              setState(() {
+                _notesController.text =
+                    LinkAndTagUtils.removeLink(_notesController.text, link);
+              });
+            },
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final picked = await showEntityLinkPicker(
+                  context,
+                  excludeTaskId: widget.existingTask?.id,
+                );
+                if (picked == null || !mounted) return;
+                setState(() {
+                  _notesController.text =
+                      LinkAndTagUtils.appendLink(_notesController.text, picked);
+                });
+              },
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.link_rounded, size: 16),
+              label: const Text('Tautkan Note / Task'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (widget.taskLists.length > 1) ...[
             Text('LIST', style: theme.textTheme.labelSmall),
             const SizedBox(height: 8),
             ModernDropdownField<String>(

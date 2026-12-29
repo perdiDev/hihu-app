@@ -4,13 +4,16 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
+import '../models/task_priority.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/smart_quick_add_parser.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
+import 'global_search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -36,8 +39,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _submitQuickAdd(TasksController controller) async {
     final text = _quickAddController.text.trim();
     if (text.isEmpty) return;
+    final parsed = SmartQuickAddParser.parse(text);
     _quickAddController.clear();
-    await controller.addTask(title: text);
+    setState(() {});
+    await controller.addTask(
+      title: parsed.title,
+      notes: parsed.notes,
+      priority: parsed.priority,
+      due: parsed.due,
+      dueTime: parsed.dueTime,
+      isStarred: parsed.isStarred,
+    );
   }
 
   Future<void> _openEditor(
@@ -56,22 +68,37 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result == null) return;
 
     if (existing != null) {
-      await controller.updateTask(
-        existing.copyWith(
-          title: result.title,
-          notes: result.notes,
-          priority: result.priority,
-          due: result.due,
-          clearDue: result.due == null,
-          dueTime: result.dueTime,
-          clearDueTime: result.due == null || result.dueTime == null,
-          repeatDays: result.repeatDays,
-          recurrence: result.recurrence,
-          clearRecurrence: result.recurrence == null,
-          isStarred: result.isStarred,
-          remindBeforeMinutes: result.remindBeforeMinutes,
-        ),
+      final updated = existing.copyWith(
+        title: result.title,
+        notes: result.notes,
+        priority: result.priority,
+        due: result.due,
+        clearDue: result.due == null,
+        dueTime: result.dueTime,
+        clearDueTime: result.due == null || result.dueTime == null,
+        repeatDays: result.repeatDays,
+        recurrence: result.recurrence,
+        clearRecurrence: result.recurrence == null,
+        isStarred: result.isStarred,
+        remindBeforeMinutes: result.remindBeforeMinutes,
       );
+      if (result.taskListId != existing.taskListId) {
+        final targetList = controller.taskLists
+            .where((l) => l.id == result.taskListId)
+            .firstOrNull;
+        final moved = await controller.moveTaskToList(
+          existing,
+          targetListId: result.taskListId,
+          updatedValues: updated,
+        );
+        if (mounted && moved != null && targetList != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Dipindahkan ke "${targetList.title}"')),
+          );
+        }
+      } else {
+        await controller.updateTask(updated);
+      }
     } else {
       await controller.addTask(
         title: result.title,
@@ -628,13 +655,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   if (controller.lastSyncedAt != null ||
                       controller.isSyncing ||
-                      controller.errorMessage != null)
+                      controller.errorMessage != null ||
+                      controller.pendingSyncCount > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
                       child: SyncStatusBadge(
                         isSyncing: controller.isSyncing,
                         lastSyncedAt: controller.lastSyncedAt,
                         hasError: controller.errorMessage != null,
+                        pendingCount: controller.pendingSyncCount,
                         onTap: controller.isSyncing
                             ? null
                             : controller.refreshAll,
@@ -643,6 +672,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
         actions: [
+          IconButton(
+            tooltip: 'Smart views & global search',
+            icon: const Icon(Icons.travel_explore_rounded, size: 21),
+            onPressed: () => GlobalSearchScreen.open(
+              context,
+              initialFilter: SmartViewFilter.today,
+              autofocusSearch: false,
+            ),
+          ),
           IconButton(
             tooltip: _searching ? 'Close search' : 'Search',
             icon: Icon(
@@ -1092,76 +1130,175 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
             ),
           ),
-          // Quick-add composer bar
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              decoration: BoxDecoration(
-                color: palette.canvas,
-                border: Border(
-                  top: BorderSide(color: palette.hairline),
-                ),
-              ),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.hairline),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _quickAddController,
-                        style: theme.textTheme.bodyMedium,
-                        decoration: InputDecoration(
-                          hintText: 'Add a task...',
-                          filled: false,
-                          isDense: true,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 10),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintStyle: TextStyle(color: palette.textMuted),
-                        ),
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submitQuickAdd(controller),
-                      ),
+          // Quick-add composer bar (with live Smart Quick Add preview)
+          Builder(
+            builder: (context) {
+              final preview =
+                  SmartQuickAddParser.parse(_quickAddController.text);
+              return SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  decoration: BoxDecoration(
+                    color: palette.canvas,
+                    border: Border(
+                      top: BorderSide(color: palette.hairline),
                     ),
-                    IconButton(
-                      tooltip: 'Add with details',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.tune_rounded,
-                        size: 19,
-                        color: palette.textSecondary,
-                      ),
-                      onPressed: () => _openEditor(controller),
-                    ),
-                    const SizedBox(width: 2),
-                    SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: IconButton(
-                        tooltip: 'Add task',
-                        padding: EdgeInsets.zero,
-                        style: IconButton.styleFrom(
-                          backgroundColor: palette.accent,
-                          foregroundColor: palette.onAccent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (preview.hasMetadata) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (preview.due != null)
+                                _QuickAddChip(
+                                  icon: Icons.calendar_today_outlined,
+                                  label: DateFormat('EEE, d MMM')
+                                      .format(preview.due!),
+                                  color: palette.accent,
+                                ),
+                              if (preview.dueTime != null)
+                                _QuickAddChip(
+                                  icon: Icons.alarm_rounded,
+                                  label: preview.dueTime!,
+                                  color: palette.accent,
+                                ),
+                              if (preview.priority != TaskPriority.none)
+                                _QuickAddChip(
+                                  icon: Icons.flag_rounded,
+                                  label: preview.priority.label,
+                                  color: preview.priority.color,
+                                ),
+                              if (preview.isStarred)
+                                const _QuickAddChip(
+                                  icon: Icons.star_rounded,
+                                  label: 'Starred',
+                                  color: Color(0xFFF59E0B),
+                                ),
+                              for (final tag in preview.tags)
+                                _QuickAddChip(
+                                  icon: Icons.tag_rounded,
+                                  label: tag,
+                                  color: palette.textSecondary,
+                                ),
+                            ],
                           ),
                         ),
-                        icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                        onPressed: () => _submitQuickAdd(controller),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+                        decoration: BoxDecoration(
+                          color: palette.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: palette.hairline),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _quickAddController,
+                                style: theme.textTheme.bodyMedium,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText: 'Add task (besok 14:00 !p1 #kerja)',
+                                  filled: false,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  hintStyle:
+                                      TextStyle(color: palette.textMuted),
+                                ),
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _submitQuickAdd(controller),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Add with details',
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.tune_rounded,
+                                size: 19,
+                                color: palette.textSecondary,
+                              ),
+                              onPressed: () => _openEditor(controller),
+                            ),
+                            const SizedBox(width: 2),
+                            SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: IconButton(
+                                tooltip: 'Add task',
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: palette.accent,
+                                  foregroundColor: palette.onAccent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 18,
+                                ),
+                                onPressed: () => _submitQuickAdd(controller),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAddChip extends StatelessWidget {
+  const _QuickAddChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: palette.isDark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: palette.textPrimary,
             ),
           ),
         ],

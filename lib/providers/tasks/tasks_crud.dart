@@ -58,8 +58,46 @@ extension TasksControllerCrud on TasksController {
       unawaited(pushCurrentToWidget());
       unawaited(_syncAlarms());
     } catch (e) {
-      _errorMessage = 'Failed to add task: $e';
-      _notify();
+      final userId = currentUserId;
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final localTask = TaskItemModel(
+          id: OfflineSyncQueue.newLocalTaskId(),
+          taskListId: targetListId,
+          title: title.trim(),
+          notes: notes,
+          priority: priority,
+          due: due,
+          dueTime: dueTime,
+          repeatDays: repeatDays,
+          recurrence: recurrence,
+          isStarred: isStarred,
+          remindBeforeMinutes: remindBeforeMinutes,
+          parent: parentId,
+          updated: DateTime.now(),
+        );
+        await _db.upsertTask(userId, localTask);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'create',
+          entityId: localTask.id,
+          taskListId: targetListId,
+          payload: OfflineSyncQueue.serializeTask(localTask),
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        if (targetListId == _activeListId) {
+          _insertTaskInMemory(localTask);
+        } else {
+          _activeListId = targetListId;
+          _tasks = await _db.getTasksForList(userId, targetListId);
+          _insertTaskInMemory(localTask);
+        }
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+      } else {
+        _errorMessage = 'Failed to add task: $e';
+        _notify();
+      }
     } finally {
       _isAddingTask = false;
     }
@@ -83,9 +121,130 @@ extension TasksControllerCrud on TasksController {
       unawaited(pushCurrentToWidget());
       unawaited(_syncAlarms());
     } catch (e) {
-      _tasks = previousTasks;
-      _errorMessage = 'Failed to update task: $e';
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        await _db.upsertTask(userId, task);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'update',
+          entityId: task.id,
+          taskListId: task.taskListId,
+          payload: OfflineSyncQueue.serializeTask(task),
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+      } else {
+        _tasks = previousTasks;
+        _errorMessage = 'Failed to update task: $e';
+        _notify();
+      }
+    }
+  }
+
+  /// Moves [task] (and any subtasks) from its current list to [targetListId].
+  ///
+  /// Google Tasks API does not support moving tasks across lists directly, so
+  /// this creates the task in [targetListId], copies subtasks, and deletes the
+  /// original task from [task.taskListId].
+  Future<TaskItemModel?> moveTaskToList(
+    TaskItemModel task, {
+    required String targetListId,
+    TaskItemModel? updatedValues,
+  }) async {
+    final source = updatedValues ?? task;
+    if (targetListId == task.taskListId) {
+      await updateTask(source);
+      return source;
+    }
+
+    final previousTasks = _tasks;
+    if (task.taskListId == _activeListId) {
+      _removeTaskFromMemory(task);
       _notify();
+    }
+
+    final userId = currentUserId;
+    try {
+      var created = await _tasksService.createTask(
+        taskListId: targetListId,
+        title: source.title,
+        notes: source.notes,
+        priority: source.priority,
+        due: source.due,
+        dueTime: source.dueTime,
+        repeatDays: source.repeatDays,
+        recurrence: source.effectiveRecurrence,
+        isStarred: source.isStarred,
+        remindBeforeMinutes: source.remindBeforeMinutes,
+      );
+
+      if (source.isCompleted) {
+        created = await _tasksService.toggleTaskCompletion(
+          taskListId: targetListId,
+          taskId: created.id,
+          completed: true,
+        );
+      }
+
+      final copiedSubtasks = <TaskItemModel>[];
+      for (final sub in task.subtasks) {
+        var createdSub = await _tasksService.createTask(
+          taskListId: targetListId,
+          title: sub.title,
+          notes: sub.notes,
+          priority: sub.priority,
+          due: sub.due,
+          dueTime: sub.dueTime,
+          repeatDays: sub.repeatDays,
+          recurrence: sub.effectiveRecurrence,
+          isStarred: sub.isStarred,
+          remindBeforeMinutes: sub.remindBeforeMinutes,
+          parentId: created.id,
+        );
+        if (sub.isCompleted) {
+          createdSub = await _tasksService.toggleTaskCompletion(
+            taskListId: targetListId,
+            taskId: createdSub.id,
+            completed: true,
+          );
+        }
+        copiedSubtasks.add(createdSub);
+      }
+
+      final movedTask = created.copyWith(subtasks: copiedSubtasks);
+
+      await _tasksService.deleteTask(
+        taskListId: task.taskListId,
+        taskId: task.id,
+      );
+
+      if (userId != null) {
+        unawaited(_db.deleteTaskById(userId, task.id));
+        unawaited(_db.upsertTask(userId, movedTask));
+        for (final sub in copiedSubtasks) {
+          unawaited(_db.upsertTask(userId, sub));
+        }
+      }
+
+      if (targetListId == _activeListId) {
+        _insertTaskInMemory(movedTask);
+      }
+      if (_widgetConfig.focusTaskId == task.id) {
+        _widgetConfig = _widgetConfig.copyWith(focusTaskId: movedTask.id);
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
+      _lastSyncedAt = DateTime.now();
+      _notify();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return movedTask;
+    } catch (e) {
+      _tasks = previousTasks;
+      _errorMessage = 'Failed to move task: $e';
+      _notify();
+      return null;
     }
   }
 
@@ -135,12 +294,29 @@ extension TasksControllerCrud on TasksController {
         unawaited(_syncAlarms());
         return null;
       } catch (e) {
-        _replaceTaskInMemory(task);
-        if (userId != null) {
-          unawaited(_db.upsertTask(userId, task));
+        if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'revert_repeat',
+            entityId: task.id,
+            taskListId: task.taskListId,
+            payload: <String, Object?>{
+              'task': OfflineSyncQueue.serializeTask(task),
+              'restoreDue': today.toIso8601String(),
+            },
+          );
+          _pendingSyncCount = await _db.getPendingMutationCount(userId);
+          _notify();
+          unawaited(pushCurrentToWidget());
+          unawaited(_syncAlarms());
+        } else {
+          _replaceTaskInMemory(task);
+          if (userId != null) {
+            unawaited(_db.upsertTask(userId, task));
+          }
+          _errorMessage = 'Failed to undo repeating task: $e';
+          _notify();
         }
-        _errorMessage = 'Failed to undo repeating task: $e';
-        _notify();
         return null;
       } finally {
         _inFlightToggleIds.remove(task.id);
@@ -188,6 +364,24 @@ extension TasksControllerCrud on TasksController {
         unawaited(_syncAlarms());
         return nextDue;
       } catch (e) {
+        if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'advance_repeat',
+            entityId: task.id,
+            taskListId: task.taskListId,
+            payload: <String, Object?>{
+              'task': OfflineSyncQueue.serializeTask(task),
+              'nextDue': nextDue?.toIso8601String(),
+              'completedDate': now.toIso8601String(),
+            },
+          );
+          _pendingSyncCount = await _db.getPendingMutationCount(userId);
+          _notify();
+          unawaited(pushCurrentToWidget());
+          unawaited(_syncAlarms());
+          return nextDue;
+        }
         _replaceTaskInMemory(task);
         if (userId != null) {
           unawaited(_db.upsertTask(userId, task));
@@ -224,6 +418,20 @@ extension TasksControllerCrud on TasksController {
       unawaited(_syncAlarms());
       return null;
     } catch (e) {
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'toggle',
+          entityId: task.id,
+          taskListId: task.taskListId,
+          payload: <String, Object?>{'completed': nextCompleted},
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return null;
+      }
       // Revert on failure
       _replaceTaskInMemory(task);
       if (userId != null) {
@@ -260,6 +468,29 @@ extension TasksControllerCrud on TasksController {
       unawaited(_syncAlarms());
       return task;
     } catch (e) {
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        await _db.deleteTaskById(userId, task.id);
+        if (OfflineSyncQueue.isLocalId(task.id)) {
+          await _db.clearPendingMutationsForEntity(userId, task.id);
+        } else {
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'delete',
+            entityId: task.id,
+            taskListId: task.taskListId,
+            payload: const <String, Object?>{},
+          );
+        }
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        if (_widgetConfig.focusTaskId == task.id) {
+          _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
+          await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return task;
+      }
       _tasks = previousTasks;
       _errorMessage = 'Failed to delete task: $e';
       _notify();

@@ -71,6 +71,7 @@ extension TasksControllerAuthAndSync on TasksController {
       final userId = session.userId;
       _taskListOrder =
           await _db.getIdOrder(TasksController._listOrderKey(userId));
+      _pendingSyncCount = await _db.getPendingMutationCount(userId);
       final lists = TasksController.applyTaskListOrder(
         await _db.getTaskLists(userId),
         _taskListOrder,
@@ -227,6 +228,7 @@ extension TasksControllerAuthAndSync on TasksController {
       _taskListOrder = const [];
       _taskOrderByListId.clear();
       _lastSyncedAt = null;
+      _pendingSyncCount = 0;
       _errorMessage = null;
       await _widgetBridge.clearWidgetOnSignOut(_widgetConfig);
       await _alarmService.cancelAll();
@@ -275,6 +277,25 @@ extension TasksControllerAuthAndSync on TasksController {
   // Sync & Task Lists CRUD
   // ---------------------------------------------------------------------------
 
+  /// Replays any offline-queued task mutations for the active user.
+  Future<OfflineSyncReplayResult> flushPendingMutations({
+    bool silent = true,
+  }) async {
+    final userId = currentUserId;
+    if (!isSignedIn || userId == null) {
+      return const OfflineSyncReplayResult(replayedCount: 0, remainingCount: 0);
+    }
+    final service = silent ? _silentTasksService : _tasksService;
+    final result = await OfflineSyncQueue.replay(
+      db: _db,
+      userId: userId,
+      tasksService: service,
+    );
+    _pendingSyncCount = result.remainingCount;
+    _notify();
+    return result;
+  }
+
   Future<void> refreshAll({bool silent = false}) async {
     if (!isSignedIn) return;
     _isSyncing = true;
@@ -286,6 +307,14 @@ extension TasksControllerAuthAndSync on TasksController {
     try {
       final service = silent ? _silentTasksService : _tasksService;
       final userId = currentUserId;
+      if (userId != null) {
+        final replayResult = await OfflineSyncQueue.replay(
+          db: _db,
+          userId: userId,
+          tasksService: service,
+        );
+        _pendingSyncCount = replayResult.remainingCount;
+      }
       final fetchedLists = await service.fetchTaskLists();
       if (userId != null && _taskListOrder.isEmpty) {
         _taskListOrder =

@@ -12,6 +12,7 @@ import 'providers/theme_controller.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/note_editor_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
 import 'services/google_auth_service.dart';
@@ -47,11 +48,20 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
   bool _isWidgetSettingsOpen = false;
+  bool _onboardingChecked = false;
+  bool _hasSeenOnboarding = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    OnboardingScreen.hasSeen().then((seen) {
+      if (!mounted) return;
+      setState(() {
+        _onboardingChecked = true;
+        _hasSeenOnboarding = seen;
+      });
+    });
     _authService = GoogleAuthService();
     _controller = TasksController(authService: _authService);
     _calendarController = CalendarController(authService: _authService);
@@ -128,23 +138,29 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           existingTask: match,
         );
         if (result != null) {
-          await _controller.updateTask(
-            match.copyWith(
-              title: result.title,
-              notes: result.notes,
-              priority: result.priority,
-              taskListId: result.taskListId,
-              due: result.due,
-              clearDue: result.due == null,
-              dueTime: result.dueTime,
-              clearDueTime: result.dueTime == null,
-              repeatDays: result.repeatDays,
-              recurrence: result.recurrence,
-              clearRecurrence: result.recurrence == null,
-              isStarred: result.isStarred,
-              remindBeforeMinutes: result.remindBeforeMinutes,
-            ),
+          final updated = match.copyWith(
+            title: result.title,
+            notes: result.notes,
+            priority: result.priority,
+            due: result.due,
+            clearDue: result.due == null,
+            dueTime: result.dueTime,
+            clearDueTime: result.due == null || result.dueTime == null,
+            repeatDays: result.repeatDays,
+            recurrence: result.recurrence,
+            clearRecurrence: result.recurrence == null,
+            isStarred: result.isStarred,
+            remindBeforeMinutes: result.remindBeforeMinutes,
           );
+          if (result.taskListId != match.taskListId) {
+            await _controller.moveTaskToList(
+              match,
+              targetListId: result.taskListId,
+              updatedValues: updated,
+            );
+          } else {
+            await _controller.updateTask(updated);
+          }
         }
       } finally {
         _isDeepLinkSheetOpen = false;
@@ -374,13 +390,20 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
               themeConfig,
               brightness: Brightness.dark,
             ),
-            home: controller.isInitializing
+            home: controller.isInitializing || !_onboardingChecked
                 ? const Scaffold(
                     body: Center(child: CircularProgressIndicator()),
                   )
-                : controller.isSignedIn
-                    ? const MainShell()
-                    : const AuthScreen(),
+                : !_hasSeenOnboarding
+                    ? OnboardingScreen(
+                        onFinish: () {
+                          if (!mounted) return;
+                          setState(() => _hasSeenOnboarding = true);
+                        },
+                      )
+                    : controller.isSignedIn
+                        ? const MainShell()
+                        : const AuthScreen(),
           );
         },
       ),

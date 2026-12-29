@@ -15,6 +15,7 @@ import '../services/background_sync.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_tasks_service.dart';
 import '../services/note_lock_service.dart';
+import '../services/offline_sync_queue.dart';
 import '../services/session_service.dart';
 import '../services/task_alarm_service.dart';
 import '../services/widget_bridge_service.dart';
@@ -79,6 +80,7 @@ class TasksController extends ChangeNotifier {
   String? _errorMessage;
   String _searchQuery = '';
   DateTime? _lastSyncedAt;
+  int _pendingSyncCount = 0;
   List<String> _taskListOrder = const [];
   final Map<String, List<String>> _taskOrderByListId = {};
 
@@ -146,6 +148,7 @@ class TasksController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
   DateTime? get lastSyncedAt => _lastSyncedAt;
+  int get pendingSyncCount => _pendingSyncCount;
   WidgetConfig get widgetConfig => _widgetConfig;
   TaskAlarmConfig get alarmConfig => _alarmConfig;
   AlarmPermissionStatus get alarmPermissions => _alarmPermissions;
@@ -266,6 +269,32 @@ class TasksController extends ChangeNotifier {
 
   Future<void> revokeActiveSession(String sessionId) {
     return _authService.revokeSession(sessionId);
+  }
+
+  Future<CloudBackupMetadata?> getCloudBackupMetadata() {
+    return _authService.getCloudBackupMetadata();
+  }
+
+  Future<CloudBackupMetadata> uploadCloudBackup({
+    required String payloadJson,
+    int version = 1,
+    int? notesCount,
+    int? focusSessionsCount,
+  }) {
+    return _authService.uploadCloudBackup(
+      payloadJson: payloadJson,
+      version: version,
+      notesCount: notesCount,
+      focusSessionsCount: focusSessionsCount,
+    );
+  }
+
+  Future<CloudBackupData> downloadCloudBackup() {
+    return _authService.downloadCloudBackup();
+  }
+
+  Future<bool> deleteCloudBackup() {
+    return _authService.deleteCloudBackup();
   }
 
   void _notify() => notifyListeners();
