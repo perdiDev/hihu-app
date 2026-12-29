@@ -1036,4 +1036,625 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get focusNoWeekData => 'Belum ada data minggu ini.';
+
+  @override
+  String get recurringDeleteTitle => 'Hapus tugas berulang';
+
+  @override
+  String get recurringDeleteOnlyThis => 'Hanya kejadian ini';
+
+  @override
+  String recurringDeleteOnlyThisSubtitle(String date) {
+    return 'Lewati $date dan pertahankan sisa jadwal.';
+  }
+
+  @override
+  String get recurringDeleteThisAndFollowing => 'Ini dan seterusnya';
+
+  @override
+  String recurringDeleteThisAndFollowingSubtitle(String date) {
+    return 'Berhenti mengulang mulai $date. Riwayat sebelumnya tetap disimpan.';
+  }
+
+  @override
+  String get recurringDeleteAll => 'Semua (termasuk sebelumnya & mendatang)';
+
+  @override
+  String get recurringDeleteAllSubtitle =>
+      'Hapus permanen seluruh tugas berulang ini.';
+
+  @override
+  String get linksCannotOpenUrl => 'Tidak dapat membuka tautan.';
+
+  @override
+  String linksNoteNotFound(String title) {
+    return 'Catatan \"$title\" tidak ditemukan.';
+  }
+
+  @override
+  String linksTaskNotFound(String title) {
+    return 'Task \"$title\" tidak ditemukan di list aktif.';
+  }
+
+  @override
+  String get linksPickerTitle => 'Tautkan Note atau Task';
+
+  @override
+  String get linksPickerSearchHint => 'Cari note atau task...';
+
+  @override
+  String get linksPickerEmpty => 'Belum ada item untuk ditautkan.';
+
+  @override
+  String get linksTypeNote => 'Note';
+
+  @override
+  String get linksTypeTask => 'Task';
+
+  @override
+  String noteCardMoreChecklist(int count) {
+    return '+$count lainnya';
+  }
+
+  @override
+  String get noteCardUntitledItem => 'Item tanpa judul';
+
+  @override
+  String get timeJustNow => 'Baru saja';
+
+  @override
+  String timeMinutesAgo(int count) {
+    return '$count mnt lalu';
+  }
+
+  @override
+  String get timeYesterday => 'Kemarin';
+
+  @override
+  String taskTileNextDue(String due) {
+    return 'Berikutnya: $due';
+  }
+
+  @override
+  String get taskTileCollapseSubtasks => 'Tutup subtasks';
+
+  @override
+  String get taskTileSubtasksTooltip => 'Subtasks';
+
+  @override
+  String get taskTileAddSubtaskHint => 'Tambah subtask...';
+
+  @override
+  String get taskTileAddSubtaskButton => 'Tambah subtask';
+
+  @override
+  String get dateToday => 'Hari Ini';
+
+  @override
+  String get dateTomorrow => 'Besok';
+
+  @override
+  String get authHeadline => 'Tugas yang hidup\ndi layar utama Anda.';
+
+  @override
+  String get authSubtitle =>
+      'Sinkronisasi dua arah cepat dengan Google Tasks dan widget Android yang tenang & dapat dikustomisasi.';
+
+  @override
+  String get authContinueWithGoogle => 'Lanjutkan dengan Google';
+
+  @override
+  String get authPrivacyNote =>
+      'Hanya menggunakan akses Google Tasks. Tanpa server pihak ketiga.';
+
+  @override
+  String get authTeaserTask1 => 'Kirim catatan roadmap Q4';
+
+  @override
+  String get authTeaserTask2 => 'Jadwalkan dokter gigi';
+
+  @override
+  String get authTeaserTask3 => 'Pesan filter pour-over';
+
+  @override
+  String get authTeaserDayThu => 'Kam';
+
+  @override
+  String get calendarEventDetailsTitle => 'Detail acara';
+
+  @override
+  String get calendarEventEditTitle => 'Edit acara';
+
+  @override
+  String get calendarEventNewTitle => 'Acara baru';
+
+  @override
+  String get calendarEventDeleteTooltip => 'Hapus acara';
+
+  @override
+  String get calendarEventTitleHint => 'Judul acara';
+
+  @override
+  String get calendarEventAllDay => 'Seharian';
+
+  @override
+  String get calendarEventStarts => 'Mulai';
+
+  @override
+  String get calendarEventEnds => 'Selesai';
+
+  @override
+  String get calendarEventCalendarSection => 'KALENDER';
+
+  @override
+  String get calendarEventCalendarLabel => 'Kalender';
+
+  @override
+  String get calendarEventLocationHint => 'Lokasi (opsional)';
+
+  @override
+  String get calendarEventNotesHint => 'Catatan (opsional)';
+
+  @override
+  String get calendarEventSaveChanges => 'Simpan perubahan';
+
+  @override
+  String get calendarEventCreate => 'Buat acara';
+
+  @override
+  String get taskEditorEditTitle => 'Edit tugas';
+
+  @override
+  String get taskEditorNewTitle => 'Tugas baru';
+
+  @override
+  String get taskEditorTitleHint => 'Apa yang perlu dikerjakan?';
+
+  @override
+  String get taskEditorNotesHint => 'Catatan (opsional)';
+
+  @override
+  String get taskEditorLinkAction => 'Tautkan Note / Task';
+
+  @override
+  String get taskEditorListSection => 'LIST';
+
+  @override
+  String get taskEditorListLabel => 'List';
+
+  @override
+  String get taskEditorPrioritySection => 'PRIORITAS';
+
+  @override
+  String get taskEditorDateTimeSection => 'TANGGAL & WAKTU';
+
+  @override
+  String get taskEditorNoDate => 'Tanpa tanggal';
+
+  @override
+  String get taskEditorTime => 'Waktu';
+
+  @override
+  String get taskEditorClearTimeTooltip => 'Hapus waktu';
+
+  @override
+  String get taskEditorClearDateTooltip => 'Hapus tanggal';
+
+  @override
+  String taskEditorReminderSet(String time) {
+    return 'Pengingat diatur pukul $time';
+  }
+
+  @override
+  String get taskEditorReminderDefault =>
+      'Menggunakan waktu alarm default (Pengaturan)';
+
+  @override
+  String get taskEditorStarredTitle => 'Tugas berbintang';
+
+  @override
+  String get taskEditorStarredSubtitle =>
+      'Sorot & tampilkan timer di Focus Pin';
+
+  @override
+  String get taskEditorCountdownLabel =>
+      'Tampilkan hitung mundur sebelum tenggat';
+
+  @override
+  String get taskEditorWindowAlways => 'Selalu';
+
+  @override
+  String get taskEditorSaveChanges => 'Simpan perubahan';
+
+  @override
+  String get taskEditorAddTask => 'Tambah tugas';
+
+  @override
+  String get taskEditorRepeatSection => 'ULANGI';
+
+  @override
+  String get taskEditorRepeatDaily => 'Harian';
+
+  @override
+  String get taskEditorRepeatMonFri => 'Sen–Jum';
+
+  @override
+  String get taskEditorRepeatOff => 'Mati';
+
+  @override
+  String get taskEditorRepeatFreqDay => 'Hari';
+
+  @override
+  String get taskEditorRepeatFreqWeek => 'Minggu';
+
+  @override
+  String get taskEditorRepeatFreqMonth => 'Bulan';
+
+  @override
+  String get taskEditorRepeatFreqYear => 'Tahun';
+
+  @override
+  String get taskEditorRepeatEvery => 'Setiap';
+
+  @override
+  String get taskEditorRepeatOnDay => 'Pada tanggal';
+
+  @override
+  String get taskEditorRepeatOfMonth => 'setiap bulan';
+
+  @override
+  String get taskEditorRepeatStart => 'Mulai';
+
+  @override
+  String get taskEditorRepeatSetStart => 'Atur mulai';
+
+  @override
+  String get taskEditorRepeatEnds => 'Berakhir';
+
+  @override
+  String get taskEditorRepeatNever => 'Tidak pernah';
+
+  @override
+  String get taskEditorRepeatOnDate => 'Pada tanggal';
+
+  @override
+  String get taskEditorRepeatAfter => 'Setelah';
+
+  @override
+  String get taskEditorRepeatPickEndDate => 'Pilih tanggal akhir';
+
+  @override
+  String get taskEditorRepeatOccurrenceOne => 'kejadian';
+
+  @override
+  String get taskEditorRepeatOccurrenceMany => 'kejadian';
+
+  @override
+  String get alarmSettingsTitle => 'Alarm & pengingat';
+
+  @override
+  String get alarmTaskAlarms => 'Alarm tugas';
+
+  @override
+  String alarmUpcomingScheduled(int count) {
+    return '$count terjadwal mendatang';
+  }
+
+  @override
+  String get alarmPaused => 'Dijeda';
+
+  @override
+  String get alarmScheduleDefaultsSection => 'DEFAULT JADWAL';
+
+  @override
+  String get alarmNotifyBeforeDeadline => 'Ingatkan sebelum tenggat';
+
+  @override
+  String get alarmLeadAtTime => 'Tepat waktu';
+
+  @override
+  String get alarmAllDayTimeTitle => 'Jam alarm tugas seharian';
+
+  @override
+  String get alarmAllDayTimeSubtitle =>
+      'Digunakan untuk tugas bertanggal tanpa jam';
+
+  @override
+  String get alarmOnlyTimedTitle => 'Hanya tugas berwaktu';
+
+  @override
+  String get alarmOnlyTimedSubtitle => 'Lewati tugas tanpa jam';
+
+  @override
+  String get alarmBehaviorSection => 'PERILAKU';
+
+  @override
+  String get alarmSnoozeDuration => 'Durasi tunda (snooze)';
+
+  @override
+  String get alarmExactModeTitle => 'Mode jam alarm tepat waktu';
+
+  @override
+  String get alarmExactModeSubtitle =>
+      'Membangunkan perangkat dengan akurat saat Doze';
+
+  @override
+  String get alarmTestSent => 'Notifikasi uji alarm dikirim';
+
+  @override
+  String get alarmSendTest => 'Kirim alarm uji';
+
+  @override
+  String alarmUpcomingSection(int count) {
+    return 'MENDATANG ($count)';
+  }
+
+  @override
+  String get alarmNotifPermTitle => 'Izin notifikasi diperlukan';
+
+  @override
+  String get alarmExactPermTitle => 'Izin alarm tepat waktu diperlukan';
+
+  @override
+  String get alarmNotifPermSubtitle =>
+      'Izinkan notifikasi agar pengingat tugas dapat berbunyi.';
+
+  @override
+  String get alarmExactPermSubtitle =>
+      'Izinkan alarm tepat waktu agar pengingat berbunyi tepat waktu.';
+
+  @override
+  String get alarmAllowAction => 'Izinkan';
+
+  @override
+  String get alarmOpenSettingsAction => 'Buka pengaturan';
+
+  @override
+  String get appIconTitle => 'Icon Aplikasi';
+
+  @override
+  String get appIconIntro =>
+      'Pilih icon aplikasi favoritmu. Perubahan akan diterapkan ke layar utama setelah launcher memperbarui icon.';
+
+  @override
+  String appIconChanged(String label) {
+    return 'Icon aplikasi diganti ke \"$label\". Launcher mungkin butuh beberapa detik untuk memperbarui.';
+  }
+
+  @override
+  String get appIconChangeFailed => 'Gagal mengganti icon aplikasi.';
+
+  @override
+  String get themeTitle => 'Tema';
+
+  @override
+  String get themePreviewSection => 'PRATINJAU';
+
+  @override
+  String get themeCustomizeColorsCustomized =>
+      'Kustomisasi warna (Dikustomisasi)';
+
+  @override
+  String get themeCustomizeColors => 'Kustomisasi warna';
+
+  @override
+  String get themeAppearanceModeSection => 'MODE TAMPILAN';
+
+  @override
+  String get themeModeSystem => 'Sistem';
+
+  @override
+  String get themeModeLight => 'Terang';
+
+  @override
+  String get themeModeDark => 'Gelap';
+
+  @override
+  String themeShapesSection(int count) {
+    return '$count BENTUK TEMA';
+  }
+
+  @override
+  String get themeTapToPreview => 'Ketuk untuk pratinjau';
+
+  @override
+  String themeCustomizerTitle(String name) {
+    return 'Kustomisasi $name';
+  }
+
+  @override
+  String get themeCustomizerReset => 'Reset';
+
+  @override
+  String get themeCustomizerLivePreviewSection => 'PRATINJAU LANGSUNG';
+
+  @override
+  String get themeCustomizerAccentSection => 'WARNA AKSEN';
+
+  @override
+  String get themeCustomizerAccentLabel => 'Warna aksen';
+
+  @override
+  String get themeCustomizerCurrentAccent => 'Aksen saat ini';
+
+  @override
+  String get themeCustomizerSurfacesSection => 'PERMUKAAN & BORDER';
+
+  @override
+  String get themeCustomizerCanvasBg => 'Latar belakang kanvas';
+
+  @override
+  String get themeCustomizerCardSurface => 'Permukaan kartu';
+
+  @override
+  String get themeCustomizerBorderColor => 'Warna border';
+
+  @override
+  String get themeCustomizerThemeDefault => 'Default tema';
+
+  @override
+  String get themeCustomizerQuickCanvas => 'Nada kanvas cepat';
+
+  @override
+  String get themeCustomizerResetAll => 'Reset warna tema ke default';
+
+  @override
+  String get themeCustomizerDefault => 'Default';
+
+  @override
+  String get themeCustomizerResetTooltip => 'Reset ke default tema';
+
+  @override
+  String get themeCustomizerHexLabel => 'Warna hex';
+
+  @override
+  String get themeCustomizerApply => 'Terapkan';
+
+  @override
+  String get widgetGalleryTitle => 'Galeri Widget';
+
+  @override
+  String get widgetGallerySyncTooltip => 'Sinkronkan semua widget sekarang';
+
+  @override
+  String get widgetGallerySynced => 'Semua widget tersinkron';
+
+  @override
+  String get widgetGalleryIntro =>
+      'Ketuk widget untuk mengatur latar belakang, opasitas, dan tampilan.';
+
+  @override
+  String get widgetDefaultListTitle => 'Tugas Saya';
+
+  @override
+  String get widgetCustomSyncTooltip => 'Sinkronkan widget sekarang';
+
+  @override
+  String get widgetCustomSynced => 'Widget tersinkron';
+
+  @override
+  String widgetCustomPinPrompt(String title) {
+    return 'Ikuti petunjuk untuk menyematkan $title.';
+  }
+
+  @override
+  String widgetCustomPinFallback(String title) {
+    return 'Tambahkan \"hihuu $title\" dari widget launcher Anda.';
+  }
+
+  @override
+  String widgetCustomPinButton(String title) {
+    return 'Sematkan $title ke layar utama';
+  }
+
+  @override
+  String get widgetCustomBgSection => 'LATAR BELAKANG';
+
+  @override
+  String get widgetCustomBgColor => 'Warna latar belakang';
+
+  @override
+  String get widgetCustomBgAuto => 'OTOMATIS';
+
+  @override
+  String get widgetCustomHexTooltip => 'Warna hex kustom';
+
+  @override
+  String get widgetCustomOpacity => 'Opasitas';
+
+  @override
+  String get widgetCustomAppearanceSection => 'TAMPILAN';
+
+  @override
+  String get widgetCustomBaseTheme => 'Tema dasar';
+
+  @override
+  String get widgetCustomAutoContrast => 'Kontras otomatis aktif';
+
+  @override
+  String get widgetCustomAccentColor => 'Warna aksen';
+
+  @override
+  String get widgetCustomQuietFocusSection => 'QUIET FOCUS';
+
+  @override
+  String get widgetCustomCategory => 'Kategori';
+
+  @override
+  String get widgetCustomAllCategories => 'Semua Kategori';
+
+  @override
+  String get widgetCustomCountdownTrigger => 'Pemicu hitung mundur';
+
+  @override
+  String get widgetCustomCountdownFormat => 'Format hitung mundur';
+
+  @override
+  String get widgetCustomQuietDisplaySection => 'TAMPILAN QUIET';
+
+  @override
+  String get widgetCustomAlignment => 'Perataan';
+
+  @override
+  String get widgetCustomTypography => 'Tipografi';
+
+  @override
+  String get widgetCustomShowCategoryTitle => 'Tampilkan label kategori';
+
+  @override
+  String get widgetCustomShowCategorySubtitle =>
+      'Tampilkan nama list di samping hitung mundur';
+
+  @override
+  String get widgetCustomFocusPinSection => 'FOCUS PIN (ANTREAN OTOMATIS)';
+
+  @override
+  String get widgetCustomListToMonitor => 'List yang dipantau';
+
+  @override
+  String get widgetCustomPinnedTaskLabel =>
+      'Tugas disematkan (merah saat terlambat)';
+
+  @override
+  String get widgetCustomPinnedTaskSheet => 'Tugas disematkan';
+
+  @override
+  String get widgetCustomNoneSelected => 'Tidak ada';
+
+  @override
+  String get widgetCustomTypographySection => 'TIPOGRAFI';
+
+  @override
+  String get widgetCustomClockFont => 'Font jam';
+
+  @override
+  String get widgetCustomSourceListSection => 'LIST SUMBER';
+
+  @override
+  String get widgetCustomSourceListSheet => 'List sumber';
+
+  @override
+  String get widgetCustomFollowActiveList => 'Ikuti list aktif';
+
+  @override
+  String get widgetCustomDisplaySection => 'TAMPILAN';
+
+  @override
+  String get widgetCustomCompactTitle => 'Mode ringkas';
+
+  @override
+  String get widgetCustomCompactSubtitle =>
+      'Tampilkan lebih banyak tugas di ruang lebih kecil';
+
+  @override
+  String get widgetCustomDueDates => 'Tanggal jatuh tempo';
+
+  @override
+  String get widgetCustomPriorityRings => 'Cincin prioritas';
+
+  @override
+  String get widgetCustomCompletedTasks => 'Tugas selesai';
+
+  @override
+  String get widgetCustomSyncIntervalSection => 'INTERVAL SINKRONISASI';
 }

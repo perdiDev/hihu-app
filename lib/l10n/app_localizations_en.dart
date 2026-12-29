@@ -1031,4 +1031,620 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get focusNoWeekData => 'No data for this week yet.';
+
+  @override
+  String get recurringDeleteTitle => 'Delete recurring task';
+
+  @override
+  String get recurringDeleteOnlyThis => 'Only this occurrence';
+
+  @override
+  String recurringDeleteOnlyThisSubtitle(String date) {
+    return 'Skip $date and keep the rest of the series.';
+  }
+
+  @override
+  String get recurringDeleteThisAndFollowing => 'This and following';
+
+  @override
+  String recurringDeleteThisAndFollowingSubtitle(String date) {
+    return 'Stop repeating from $date onward. Keep past history.';
+  }
+
+  @override
+  String get recurringDeleteAll => 'All (including previous & future)';
+
+  @override
+  String get recurringDeleteAllSubtitle =>
+      'Permanently delete the entire recurring task.';
+
+  @override
+  String get linksCannotOpenUrl => 'Unable to open link.';
+
+  @override
+  String linksNoteNotFound(String title) {
+    return 'Note \"$title\" was not found.';
+  }
+
+  @override
+  String linksTaskNotFound(String title) {
+    return 'Task \"$title\" was not found in active lists.';
+  }
+
+  @override
+  String get linksPickerTitle => 'Link Note or Task';
+
+  @override
+  String get linksPickerSearchHint => 'Search notes or tasks...';
+
+  @override
+  String get linksPickerEmpty => 'No items available to link.';
+
+  @override
+  String get linksTypeNote => 'Note';
+
+  @override
+  String get linksTypeTask => 'Task';
+
+  @override
+  String noteCardMoreChecklist(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get noteCardUntitledItem => 'Untitled item';
+
+  @override
+  String get timeJustNow => 'Just now';
+
+  @override
+  String timeMinutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String get timeYesterday => 'Yesterday';
+
+  @override
+  String taskTileNextDue(String due) {
+    return 'Next: $due';
+  }
+
+  @override
+  String get taskTileCollapseSubtasks => 'Collapse subtasks';
+
+  @override
+  String get taskTileSubtasksTooltip => 'Subtasks';
+
+  @override
+  String get taskTileAddSubtaskHint => 'Add a subtask...';
+
+  @override
+  String get taskTileAddSubtaskButton => 'Add subtask';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateTomorrow => 'Tomorrow';
+
+  @override
+  String get authHeadline => 'Tasks that live\non your home screen.';
+
+  @override
+  String get authSubtitle =>
+      'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authPrivacyNote =>
+      'Uses Google Tasks access only. No third-party servers.';
+
+  @override
+  String get authTeaserTask1 => 'Send Q4 roadmap notes';
+
+  @override
+  String get authTeaserTask2 => 'Book dentist appointment';
+
+  @override
+  String get authTeaserTask3 => 'Order pour-over filters';
+
+  @override
+  String get authTeaserDayThu => 'Thu';
+
+  @override
+  String get calendarEventDetailsTitle => 'Event details';
+
+  @override
+  String get calendarEventEditTitle => 'Edit event';
+
+  @override
+  String get calendarEventNewTitle => 'New event';
+
+  @override
+  String get calendarEventDeleteTooltip => 'Delete event';
+
+  @override
+  String get calendarEventTitleHint => 'Event title';
+
+  @override
+  String get calendarEventAllDay => 'All day';
+
+  @override
+  String get calendarEventStarts => 'Starts';
+
+  @override
+  String get calendarEventEnds => 'Ends';
+
+  @override
+  String get calendarEventCalendarSection => 'CALENDAR';
+
+  @override
+  String get calendarEventCalendarLabel => 'Calendar';
+
+  @override
+  String get calendarEventLocationHint => 'Location (optional)';
+
+  @override
+  String get calendarEventNotesHint => 'Notes (optional)';
+
+  @override
+  String get calendarEventSaveChanges => 'Save changes';
+
+  @override
+  String get calendarEventCreate => 'Create event';
+
+  @override
+  String get taskEditorEditTitle => 'Edit task';
+
+  @override
+  String get taskEditorNewTitle => 'New task';
+
+  @override
+  String get taskEditorTitleHint => 'What needs to be done?';
+
+  @override
+  String get taskEditorNotesHint => 'Notes (optional)';
+
+  @override
+  String get taskEditorLinkAction => 'Link Note / Task';
+
+  @override
+  String get taskEditorListSection => 'LIST';
+
+  @override
+  String get taskEditorListLabel => 'List';
+
+  @override
+  String get taskEditorPrioritySection => 'PRIORITY';
+
+  @override
+  String get taskEditorDateTimeSection => 'DATE & TIME';
+
+  @override
+  String get taskEditorNoDate => 'No date';
+
+  @override
+  String get taskEditorTime => 'Time';
+
+  @override
+  String get taskEditorClearTimeTooltip => 'Clear time';
+
+  @override
+  String get taskEditorClearDateTooltip => 'Clear date';
+
+  @override
+  String taskEditorReminderSet(String time) {
+    return 'Reminder set for $time';
+  }
+
+  @override
+  String get taskEditorReminderDefault =>
+      'Uses your default alarm time (Settings)';
+
+  @override
+  String get taskEditorStarredTitle => 'Starred task';
+
+  @override
+  String get taskEditorStarredSubtitle => 'Highlight & show timer on Focus Pin';
+
+  @override
+  String get taskEditorCountdownLabel => 'Show countdown before deadline';
+
+  @override
+  String get taskEditorWindowAlways => 'Always';
+
+  @override
+  String get taskEditorSaveChanges => 'Save changes';
+
+  @override
+  String get taskEditorAddTask => 'Add task';
+
+  @override
+  String get taskEditorRepeatSection => 'REPEAT';
+
+  @override
+  String get taskEditorRepeatDaily => 'Daily';
+
+  @override
+  String get taskEditorRepeatMonFri => 'Mon–Fri';
+
+  @override
+  String get taskEditorRepeatOff => 'Off';
+
+  @override
+  String get taskEditorRepeatFreqDay => 'Day';
+
+  @override
+  String get taskEditorRepeatFreqWeek => 'Week';
+
+  @override
+  String get taskEditorRepeatFreqMonth => 'Month';
+
+  @override
+  String get taskEditorRepeatFreqYear => 'Year';
+
+  @override
+  String get taskEditorRepeatEvery => 'Every';
+
+  @override
+  String get taskEditorRepeatOnDay => 'On day';
+
+  @override
+  String get taskEditorRepeatOfMonth => 'of the month';
+
+  @override
+  String get taskEditorRepeatStart => 'Start';
+
+  @override
+  String get taskEditorRepeatSetStart => 'Set start';
+
+  @override
+  String get taskEditorRepeatEnds => 'Ends';
+
+  @override
+  String get taskEditorRepeatNever => 'Never';
+
+  @override
+  String get taskEditorRepeatOnDate => 'On date';
+
+  @override
+  String get taskEditorRepeatAfter => 'After';
+
+  @override
+  String get taskEditorRepeatPickEndDate => 'Pick end date';
+
+  @override
+  String get taskEditorRepeatOccurrenceOne => 'occurrence';
+
+  @override
+  String get taskEditorRepeatOccurrenceMany => 'occurrences';
+
+  @override
+  String get alarmSettingsTitle => 'Alarms & reminders';
+
+  @override
+  String get alarmTaskAlarms => 'Task alarms';
+
+  @override
+  String alarmUpcomingScheduled(int count) {
+    return '$count upcoming scheduled';
+  }
+
+  @override
+  String get alarmPaused => 'Paused';
+
+  @override
+  String get alarmScheduleDefaultsSection => 'SCHEDULE DEFAULTS';
+
+  @override
+  String get alarmNotifyBeforeDeadline => 'Notify before deadline';
+
+  @override
+  String get alarmLeadAtTime => 'At time';
+
+  @override
+  String get alarmAllDayTimeTitle => 'All-day task alarm time';
+
+  @override
+  String get alarmAllDayTimeSubtitle =>
+      'Used for tasks with a due date and no time';
+
+  @override
+  String get alarmOnlyTimedTitle => 'Only tasks with time';
+
+  @override
+  String get alarmOnlyTimedSubtitle => 'Skip date-only tasks';
+
+  @override
+  String get alarmBehaviorSection => 'BEHAVIOR';
+
+  @override
+  String get alarmSnoozeDuration => 'Snooze duration';
+
+  @override
+  String get alarmExactModeTitle => 'Exact alarm clock mode';
+
+  @override
+  String get alarmExactModeSubtitle => 'Wakes device reliably during Doze';
+
+  @override
+  String get alarmTestSent => 'Test alarm notification sent';
+
+  @override
+  String get alarmSendTest => 'Send test alarm';
+
+  @override
+  String alarmUpcomingSection(int count) {
+    return 'UPCOMING ($count)';
+  }
+
+  @override
+  String get alarmNotifPermTitle => 'Notification permission required';
+
+  @override
+  String get alarmExactPermTitle => 'Exact alarm permission needed';
+
+  @override
+  String get alarmNotifPermSubtitle =>
+      'Allow notifications so task reminders can alert you.';
+
+  @override
+  String get alarmExactPermSubtitle =>
+      'Allow exact alarms so reminders ring on time.';
+
+  @override
+  String get alarmAllowAction => 'Allow';
+
+  @override
+  String get alarmOpenSettingsAction => 'Open settings';
+
+  @override
+  String get appIconTitle => 'App Icon';
+
+  @override
+  String get appIconIntro =>
+      'Choose your favorite app icon. The change will apply to your home screen once the launcher refreshes.';
+
+  @override
+  String appIconChanged(String label) {
+    return 'App icon changed to \"$label\". Your launcher may take a few seconds to refresh.';
+  }
+
+  @override
+  String get appIconChangeFailed => 'Failed to change app icon.';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get themePreviewSection => 'PREVIEW';
+
+  @override
+  String get themeCustomizeColorsCustomized => 'Customize colors (Customized)';
+
+  @override
+  String get themeCustomizeColors => 'Customize colors';
+
+  @override
+  String get themeAppearanceModeSection => 'APPEARANCE MODE';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
+  String themeShapesSection(int count) {
+    return '$count THEME SHAPES';
+  }
+
+  @override
+  String get themeTapToPreview => 'Tap to preview';
+
+  @override
+  String themeCustomizerTitle(String name) {
+    return 'Customize $name';
+  }
+
+  @override
+  String get themeCustomizerReset => 'Reset';
+
+  @override
+  String get themeCustomizerLivePreviewSection => 'LIVE PREVIEW';
+
+  @override
+  String get themeCustomizerAccentSection => 'ACCENT COLOR';
+
+  @override
+  String get themeCustomizerAccentLabel => 'Accent color';
+
+  @override
+  String get themeCustomizerCurrentAccent => 'Current accent';
+
+  @override
+  String get themeCustomizerSurfacesSection => 'SURFACES & BORDERS';
+
+  @override
+  String get themeCustomizerCanvasBg => 'Canvas background';
+
+  @override
+  String get themeCustomizerCardSurface => 'Card surface';
+
+  @override
+  String get themeCustomizerBorderColor => 'Border color';
+
+  @override
+  String get themeCustomizerThemeDefault => 'Theme default';
+
+  @override
+  String get themeCustomizerQuickCanvas => 'Quick canvas tones';
+
+  @override
+  String get themeCustomizerResetAll => 'Reset theme colors to default';
+
+  @override
+  String get themeCustomizerDefault => 'Default';
+
+  @override
+  String get themeCustomizerResetTooltip => 'Reset to theme default';
+
+  @override
+  String get themeCustomizerHexLabel => 'Hex color';
+
+  @override
+  String get themeCustomizerApply => 'Apply';
+
+  @override
+  String get widgetGalleryTitle => 'Widget Gallery';
+
+  @override
+  String get widgetGallerySyncTooltip => 'Sync all widgets now';
+
+  @override
+  String get widgetGallerySynced => 'All widgets synced';
+
+  @override
+  String get widgetGalleryIntro =>
+      'Tap a widget to customize background, opacity, and display.';
+
+  @override
+  String get widgetDefaultListTitle => 'My Tasks';
+
+  @override
+  String get widgetCustomSyncTooltip => 'Sync widget now';
+
+  @override
+  String get widgetCustomSynced => 'Widget synced';
+
+  @override
+  String widgetCustomPinPrompt(String title) {
+    return 'Follow the prompt to pin $title.';
+  }
+
+  @override
+  String widgetCustomPinFallback(String title) {
+    return 'Add \"hihuu $title\" from your launcher widgets.';
+  }
+
+  @override
+  String widgetCustomPinButton(String title) {
+    return 'Pin $title to home screen';
+  }
+
+  @override
+  String get widgetCustomBgSection => 'BACKGROUND';
+
+  @override
+  String get widgetCustomBgColor => 'Background color';
+
+  @override
+  String get widgetCustomBgAuto => 'AUTO';
+
+  @override
+  String get widgetCustomHexTooltip => 'Custom hex color';
+
+  @override
+  String get widgetCustomOpacity => 'Opacity';
+
+  @override
+  String get widgetCustomAppearanceSection => 'APPEARANCE';
+
+  @override
+  String get widgetCustomBaseTheme => 'Base theme';
+
+  @override
+  String get widgetCustomAutoContrast => 'Auto contrast active';
+
+  @override
+  String get widgetCustomAccentColor => 'Accent color';
+
+  @override
+  String get widgetCustomQuietFocusSection => 'QUIET FOCUS';
+
+  @override
+  String get widgetCustomCategory => 'Category';
+
+  @override
+  String get widgetCustomAllCategories => 'All Categories';
+
+  @override
+  String get widgetCustomCountdownTrigger => 'Countdown trigger';
+
+  @override
+  String get widgetCustomCountdownFormat => 'Countdown format';
+
+  @override
+  String get widgetCustomQuietDisplaySection => 'QUIET DISPLAY';
+
+  @override
+  String get widgetCustomAlignment => 'Alignment';
+
+  @override
+  String get widgetCustomTypography => 'Typography';
+
+  @override
+  String get widgetCustomShowCategoryTitle => 'Show category label';
+
+  @override
+  String get widgetCustomShowCategorySubtitle =>
+      'Display list name next to the countdown';
+
+  @override
+  String get widgetCustomFocusPinSection => 'FOCUS PIN (AUTO-ADVANCE QUEUE)';
+
+  @override
+  String get widgetCustomListToMonitor => 'List to monitor';
+
+  @override
+  String get widgetCustomPinnedTaskLabel =>
+      'Pinned task (shows urgent red when overdue)';
+
+  @override
+  String get widgetCustomPinnedTaskSheet => 'Pinned task';
+
+  @override
+  String get widgetCustomNoneSelected => 'None selected';
+
+  @override
+  String get widgetCustomTypographySection => 'TYPOGRAPHY';
+
+  @override
+  String get widgetCustomClockFont => 'Clock font';
+
+  @override
+  String get widgetCustomSourceListSection => 'SOURCE LIST';
+
+  @override
+  String get widgetCustomSourceListSheet => 'Source list';
+
+  @override
+  String get widgetCustomFollowActiveList => 'Follow active list';
+
+  @override
+  String get widgetCustomDisplaySection => 'DISPLAY';
+
+  @override
+  String get widgetCustomCompactTitle => 'Compact density';
+
+  @override
+  String get widgetCustomCompactSubtitle => 'Show more tasks in less space';
+
+  @override
+  String get widgetCustomDueDates => 'Due dates';
+
+  @override
+  String get widgetCustomPriorityRings => 'Priority rings';
+
+  @override
+  String get widgetCustomCompletedTasks => 'Completed tasks';
+
+  @override
+  String get widgetCustomSyncIntervalSection => 'SYNC INTERVAL';
 }

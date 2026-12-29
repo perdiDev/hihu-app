@@ -1936,6 +1936,1152 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No data for this week yet.'**
   String get focusNoWeekData;
+
+  /// No description provided for @recurringDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete recurring task'**
+  String get recurringDeleteTitle;
+
+  /// No description provided for @recurringDeleteOnlyThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this occurrence'**
+  String get recurringDeleteOnlyThis;
+
+  /// No description provided for @recurringDeleteOnlyThisSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip {date} and keep the rest of the series.'**
+  String recurringDeleteOnlyThisSubtitle(String date);
+
+  /// No description provided for @recurringDeleteThisAndFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'This and following'**
+  String get recurringDeleteThisAndFollowing;
+
+  /// No description provided for @recurringDeleteThisAndFollowingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop repeating from {date} onward. Keep past history.'**
+  String recurringDeleteThisAndFollowingSubtitle(String date);
+
+  /// No description provided for @recurringDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All (including previous & future)'**
+  String get recurringDeleteAll;
+
+  /// No description provided for @recurringDeleteAllSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete the entire recurring task.'**
+  String get recurringDeleteAllSubtitle;
+
+  /// No description provided for @linksCannotOpenUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open link.'**
+  String get linksCannotOpenUrl;
+
+  /// No description provided for @linksNoteNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Note \"{title}\" was not found.'**
+  String linksNoteNotFound(String title);
+
+  /// No description provided for @linksTaskNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Task \"{title}\" was not found in active lists.'**
+  String linksTaskNotFound(String title);
+
+  /// No description provided for @linksPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Note or Task'**
+  String get linksPickerTitle;
+
+  /// No description provided for @linksPickerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notes or tasks...'**
+  String get linksPickerSearchHint;
+
+  /// No description provided for @linksPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items available to link.'**
+  String get linksPickerEmpty;
+
+  /// No description provided for @linksTypeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get linksTypeNote;
+
+  /// No description provided for @linksTypeTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get linksTypeTask;
+
+  /// No description provided for @noteCardMoreChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String noteCardMoreChecklist(int count);
+
+  /// No description provided for @noteCardUntitledItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled item'**
+  String get noteCardUntitledItem;
+
+  /// No description provided for @timeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get timeJustNow;
+
+  /// No description provided for @timeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String timeMinutesAgo(int count);
+
+  /// No description provided for @timeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get timeYesterday;
+
+  /// No description provided for @taskTileNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {due}'**
+  String taskTileNextDue(String due);
+
+  /// No description provided for @taskTileCollapseSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse subtasks'**
+  String get taskTileCollapseSubtasks;
+
+  /// No description provided for @taskTileSubtasksTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks'**
+  String get taskTileSubtasksTooltip;
+
+  /// No description provided for @taskTileAddSubtaskHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subtask...'**
+  String get taskTileAddSubtaskHint;
+
+  /// No description provided for @taskTileAddSubtaskButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subtask'**
+  String get taskTileAddSubtaskButton;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get dateTomorrow;
+
+  /// No description provided for @authHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks that live\non your home screen.'**
+  String get authHeadline;
+
+  /// No description provided for @authSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.'**
+  String get authSubtitle;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses Google Tasks access only. No third-party servers.'**
+  String get authPrivacyNote;
+
+  /// No description provided for @authTeaserTask1.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Q4 roadmap notes'**
+  String get authTeaserTask1;
+
+  /// No description provided for @authTeaserTask2.
+  ///
+  /// In en, this message translates to:
+  /// **'Book dentist appointment'**
+  String get authTeaserTask2;
+
+  /// No description provided for @authTeaserTask3.
+  ///
+  /// In en, this message translates to:
+  /// **'Order pour-over filters'**
+  String get authTeaserTask3;
+
+  /// No description provided for @authTeaserDayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get authTeaserDayThu;
+
+  /// No description provided for @calendarEventDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Event details'**
+  String get calendarEventDetailsTitle;
+
+  /// No description provided for @calendarEventEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit event'**
+  String get calendarEventEditTitle;
+
+  /// No description provided for @calendarEventNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New event'**
+  String get calendarEventNewTitle;
+
+  /// No description provided for @calendarEventDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete event'**
+  String get calendarEventDeleteTooltip;
+
+  /// No description provided for @calendarEventTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Event title'**
+  String get calendarEventTitleHint;
+
+  /// No description provided for @calendarEventAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get calendarEventAllDay;
+
+  /// No description provided for @calendarEventStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get calendarEventStarts;
+
+  /// No description provided for @calendarEventEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get calendarEventEnds;
+
+  /// No description provided for @calendarEventCalendarSection.
+  ///
+  /// In en, this message translates to:
+  /// **'CALENDAR'**
+  String get calendarEventCalendarSection;
+
+  /// No description provided for @calendarEventCalendarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarEventCalendarLabel;
+
+  /// No description provided for @calendarEventLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (optional)'**
+  String get calendarEventLocationHint;
+
+  /// No description provided for @calendarEventNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get calendarEventNotesHint;
+
+  /// No description provided for @calendarEventSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get calendarEventSaveChanges;
+
+  /// No description provided for @calendarEventCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create event'**
+  String get calendarEventCreate;
+
+  /// No description provided for @taskEditorEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get taskEditorEditTitle;
+
+  /// No description provided for @taskEditorNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get taskEditorNewTitle;
+
+  /// No description provided for @taskEditorTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs to be done?'**
+  String get taskEditorTitleHint;
+
+  /// No description provided for @taskEditorNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get taskEditorNotesHint;
+
+  /// No description provided for @taskEditorLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Note / Task'**
+  String get taskEditorLinkAction;
+
+  /// No description provided for @taskEditorListSection.
+  ///
+  /// In en, this message translates to:
+  /// **'LIST'**
+  String get taskEditorListSection;
+
+  /// No description provided for @taskEditorListLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get taskEditorListLabel;
+
+  /// No description provided for @taskEditorPrioritySection.
+  ///
+  /// In en, this message translates to:
+  /// **'PRIORITY'**
+  String get taskEditorPrioritySection;
+
+  /// No description provided for @taskEditorDateTimeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'DATE & TIME'**
+  String get taskEditorDateTimeSection;
+
+  /// No description provided for @taskEditorNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get taskEditorNoDate;
+
+  /// No description provided for @taskEditorTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get taskEditorTime;
+
+  /// No description provided for @taskEditorClearTimeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear time'**
+  String get taskEditorClearTimeTooltip;
+
+  /// No description provided for @taskEditorClearDateTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get taskEditorClearDateTooltip;
+
+  /// No description provided for @taskEditorReminderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder set for {time}'**
+  String taskEditorReminderSet(String time);
+
+  /// No description provided for @taskEditorReminderDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your default alarm time (Settings)'**
+  String get taskEditorReminderDefault;
+
+  /// No description provided for @taskEditorStarredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred task'**
+  String get taskEditorStarredTitle;
+
+  /// No description provided for @taskEditorStarredSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight & show timer on Focus Pin'**
+  String get taskEditorStarredSubtitle;
+
+  /// No description provided for @taskEditorCountdownLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show countdown before deadline'**
+  String get taskEditorCountdownLabel;
+
+  /// No description provided for @taskEditorWindowAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get taskEditorWindowAlways;
+
+  /// No description provided for @taskEditorSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get taskEditorSaveChanges;
+
+  /// No description provided for @taskEditorAddTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task'**
+  String get taskEditorAddTask;
+
+  /// No description provided for @taskEditorRepeatSection.
+  ///
+  /// In en, this message translates to:
+  /// **'REPEAT'**
+  String get taskEditorRepeatSection;
+
+  /// No description provided for @taskEditorRepeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get taskEditorRepeatDaily;
+
+  /// No description provided for @taskEditorRepeatMonFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon–Fri'**
+  String get taskEditorRepeatMonFri;
+
+  /// No description provided for @taskEditorRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get taskEditorRepeatOff;
+
+  /// No description provided for @taskEditorRepeatFreqDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get taskEditorRepeatFreqDay;
+
+  /// No description provided for @taskEditorRepeatFreqWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get taskEditorRepeatFreqWeek;
+
+  /// No description provided for @taskEditorRepeatFreqMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get taskEditorRepeatFreqMonth;
+
+  /// No description provided for @taskEditorRepeatFreqYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get taskEditorRepeatFreqYear;
+
+  /// No description provided for @taskEditorRepeatEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get taskEditorRepeatEvery;
+
+  /// No description provided for @taskEditorRepeatOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On day'**
+  String get taskEditorRepeatOnDay;
+
+  /// No description provided for @taskEditorRepeatOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'of the month'**
+  String get taskEditorRepeatOfMonth;
+
+  /// No description provided for @taskEditorRepeatStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get taskEditorRepeatStart;
+
+  /// No description provided for @taskEditorRepeatSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start'**
+  String get taskEditorRepeatSetStart;
+
+  /// No description provided for @taskEditorRepeatEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get taskEditorRepeatEnds;
+
+  /// No description provided for @taskEditorRepeatNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get taskEditorRepeatNever;
+
+  /// No description provided for @taskEditorRepeatOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'On date'**
+  String get taskEditorRepeatOnDate;
+
+  /// No description provided for @taskEditorRepeatAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get taskEditorRepeatAfter;
+
+  /// No description provided for @taskEditorRepeatPickEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick end date'**
+  String get taskEditorRepeatPickEndDate;
+
+  /// No description provided for @taskEditorRepeatOccurrenceOne.
+  ///
+  /// In en, this message translates to:
+  /// **'occurrence'**
+  String get taskEditorRepeatOccurrenceOne;
+
+  /// No description provided for @taskEditorRepeatOccurrenceMany.
+  ///
+  /// In en, this message translates to:
+  /// **'occurrences'**
+  String get taskEditorRepeatOccurrenceMany;
+
+  /// No description provided for @alarmSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms & reminders'**
+  String get alarmSettingsTitle;
+
+  /// No description provided for @alarmTaskAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Task alarms'**
+  String get alarmTaskAlarms;
+
+  /// No description provided for @alarmUpcomingScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} upcoming scheduled'**
+  String alarmUpcomingScheduled(int count);
+
+  /// No description provided for @alarmPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get alarmPaused;
+
+  /// No description provided for @alarmScheduleDefaultsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'SCHEDULE DEFAULTS'**
+  String get alarmScheduleDefaultsSection;
+
+  /// No description provided for @alarmNotifyBeforeDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify before deadline'**
+  String get alarmNotifyBeforeDeadline;
+
+  /// No description provided for @alarmLeadAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At time'**
+  String get alarmLeadAtTime;
+
+  /// No description provided for @alarmAllDayTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All-day task alarm time'**
+  String get alarmAllDayTimeTitle;
+
+  /// No description provided for @alarmAllDayTimeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for tasks with a due date and no time'**
+  String get alarmAllDayTimeSubtitle;
+
+  /// No description provided for @alarmOnlyTimedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only tasks with time'**
+  String get alarmOnlyTimedTitle;
+
+  /// No description provided for @alarmOnlyTimedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip date-only tasks'**
+  String get alarmOnlyTimedSubtitle;
+
+  /// No description provided for @alarmBehaviorSection.
+  ///
+  /// In en, this message translates to:
+  /// **'BEHAVIOR'**
+  String get alarmBehaviorSection;
+
+  /// No description provided for @alarmSnoozeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze duration'**
+  String get alarmSnoozeDuration;
+
+  /// No description provided for @alarmExactModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarm clock mode'**
+  String get alarmExactModeTitle;
+
+  /// No description provided for @alarmExactModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wakes device reliably during Doze'**
+  String get alarmExactModeSubtitle;
+
+  /// No description provided for @alarmTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test alarm notification sent'**
+  String get alarmTestSent;
+
+  /// No description provided for @alarmSendTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test alarm'**
+  String get alarmSendTest;
+
+  /// No description provided for @alarmUpcomingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'UPCOMING ({count})'**
+  String alarmUpcomingSection(int count);
+
+  /// No description provided for @alarmNotifPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification permission required'**
+  String get alarmNotifPermTitle;
+
+  /// No description provided for @alarmExactPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarm permission needed'**
+  String get alarmExactPermTitle;
+
+  /// No description provided for @alarmNotifPermSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications so task reminders can alert you.'**
+  String get alarmNotifPermSubtitle;
+
+  /// No description provided for @alarmExactPermSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow exact alarms so reminders ring on time.'**
+  String get alarmExactPermSubtitle;
+
+  /// No description provided for @alarmAllowAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get alarmAllowAction;
+
+  /// No description provided for @alarmOpenSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get alarmOpenSettingsAction;
+
+  /// No description provided for @appIconTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Icon'**
+  String get appIconTitle;
+
+  /// No description provided for @appIconIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your favorite app icon. The change will apply to your home screen once the launcher refreshes.'**
+  String get appIconIntro;
+
+  /// No description provided for @appIconChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon changed to \"{label}\". Your launcher may take a few seconds to refresh.'**
+  String appIconChanged(String label);
+
+  /// No description provided for @appIconChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to change app icon.'**
+  String get appIconChangeFailed;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeTitle;
+
+  /// No description provided for @themePreviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIEW'**
+  String get themePreviewSection;
+
+  /// No description provided for @themeCustomizeColorsCustomized.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize colors (Customized)'**
+  String get themeCustomizeColorsCustomized;
+
+  /// No description provided for @themeCustomizeColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize colors'**
+  String get themeCustomizeColors;
+
+  /// No description provided for @themeAppearanceModeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'APPEARANCE MODE'**
+  String get themeAppearanceModeSection;
+
+  /// No description provided for @themeModeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeModeSystem;
+
+  /// No description provided for @themeModeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeModeLight;
+
+  /// No description provided for @themeModeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeModeDark;
+
+  /// No description provided for @themeShapesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} THEME SHAPES'**
+  String themeShapesSection(int count);
+
+  /// No description provided for @themeTapToPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to preview'**
+  String get themeTapToPreview;
+
+  /// No description provided for @themeCustomizerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize {name}'**
+  String themeCustomizerTitle(String name);
+
+  /// No description provided for @themeCustomizerReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get themeCustomizerReset;
+
+  /// No description provided for @themeCustomizerLivePreviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE PREVIEW'**
+  String get themeCustomizerLivePreviewSection;
+
+  /// No description provided for @themeCustomizerAccentSection.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCENT COLOR'**
+  String get themeCustomizerAccentSection;
+
+  /// No description provided for @themeCustomizerAccentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get themeCustomizerAccentLabel;
+
+  /// No description provided for @themeCustomizerCurrentAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current accent'**
+  String get themeCustomizerCurrentAccent;
+
+  /// No description provided for @themeCustomizerSurfacesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'SURFACES & BORDERS'**
+  String get themeCustomizerSurfacesSection;
+
+  /// No description provided for @themeCustomizerCanvasBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas background'**
+  String get themeCustomizerCanvasBg;
+
+  /// No description provided for @themeCustomizerCardSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Card surface'**
+  String get themeCustomizerCardSurface;
+
+  /// No description provided for @themeCustomizerBorderColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Border color'**
+  String get themeCustomizerBorderColor;
+
+  /// No description provided for @themeCustomizerThemeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme default'**
+  String get themeCustomizerThemeDefault;
+
+  /// No description provided for @themeCustomizerQuickCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick canvas tones'**
+  String get themeCustomizerQuickCanvas;
+
+  /// No description provided for @themeCustomizerResetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset theme colors to default'**
+  String get themeCustomizerResetAll;
+
+  /// No description provided for @themeCustomizerDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get themeCustomizerDefault;
+
+  /// No description provided for @themeCustomizerResetTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to theme default'**
+  String get themeCustomizerResetTooltip;
+
+  /// No description provided for @themeCustomizerHexLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex color'**
+  String get themeCustomizerHexLabel;
+
+  /// No description provided for @themeCustomizerApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get themeCustomizerApply;
+
+  /// No description provided for @widgetGalleryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget Gallery'**
+  String get widgetGalleryTitle;
+
+  /// No description provided for @widgetGallerySyncTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync all widgets now'**
+  String get widgetGallerySyncTooltip;
+
+  /// No description provided for @widgetGallerySynced.
+  ///
+  /// In en, this message translates to:
+  /// **'All widgets synced'**
+  String get widgetGallerySynced;
+
+  /// No description provided for @widgetGalleryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a widget to customize background, opacity, and display.'**
+  String get widgetGalleryIntro;
+
+  /// No description provided for @widgetDefaultListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Tasks'**
+  String get widgetDefaultListTitle;
+
+  /// No description provided for @widgetCustomSyncTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync widget now'**
+  String get widgetCustomSyncTooltip;
+
+  /// No description provided for @widgetCustomSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget synced'**
+  String get widgetCustomSynced;
+
+  /// No description provided for @widgetCustomPinPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the prompt to pin {title}.'**
+  String widgetCustomPinPrompt(String title);
+
+  /// No description provided for @widgetCustomPinFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Add \"hihuu {title}\" from your launcher widgets.'**
+  String widgetCustomPinFallback(String title);
+
+  /// No description provided for @widgetCustomPinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin {title} to home screen'**
+  String widgetCustomPinButton(String title);
+
+  /// No description provided for @widgetCustomBgSection.
+  ///
+  /// In en, this message translates to:
+  /// **'BACKGROUND'**
+  String get widgetCustomBgSection;
+
+  /// No description provided for @widgetCustomBgColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get widgetCustomBgColor;
+
+  /// No description provided for @widgetCustomBgAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO'**
+  String get widgetCustomBgAuto;
+
+  /// No description provided for @widgetCustomHexTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom hex color'**
+  String get widgetCustomHexTooltip;
+
+  /// No description provided for @widgetCustomOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get widgetCustomOpacity;
+
+  /// No description provided for @widgetCustomAppearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'APPEARANCE'**
+  String get widgetCustomAppearanceSection;
+
+  /// No description provided for @widgetCustomBaseTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Base theme'**
+  String get widgetCustomBaseTheme;
+
+  /// No description provided for @widgetCustomAutoContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto contrast active'**
+  String get widgetCustomAutoContrast;
+
+  /// No description provided for @widgetCustomAccentColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get widgetCustomAccentColor;
+
+  /// No description provided for @widgetCustomQuietFocusSection.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIET FOCUS'**
+  String get widgetCustomQuietFocusSection;
+
+  /// No description provided for @widgetCustomCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get widgetCustomCategory;
+
+  /// No description provided for @widgetCustomAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All Categories'**
+  String get widgetCustomAllCategories;
+
+  /// No description provided for @widgetCustomCountdownTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown trigger'**
+  String get widgetCustomCountdownTrigger;
+
+  /// No description provided for @widgetCustomCountdownFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown format'**
+  String get widgetCustomCountdownFormat;
+
+  /// No description provided for @widgetCustomQuietDisplaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIET DISPLAY'**
+  String get widgetCustomQuietDisplaySection;
+
+  /// No description provided for @widgetCustomAlignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment'**
+  String get widgetCustomAlignment;
+
+  /// No description provided for @widgetCustomTypography.
+  ///
+  /// In en, this message translates to:
+  /// **'Typography'**
+  String get widgetCustomTypography;
+
+  /// No description provided for @widgetCustomShowCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show category label'**
+  String get widgetCustomShowCategoryTitle;
+
+  /// No description provided for @widgetCustomShowCategorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display list name next to the countdown'**
+  String get widgetCustomShowCategorySubtitle;
+
+  /// No description provided for @widgetCustomFocusPinSection.
+  ///
+  /// In en, this message translates to:
+  /// **'FOCUS PIN (AUTO-ADVANCE QUEUE)'**
+  String get widgetCustomFocusPinSection;
+
+  /// No description provided for @widgetCustomListToMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'List to monitor'**
+  String get widgetCustomListToMonitor;
+
+  /// No description provided for @widgetCustomPinnedTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned task (shows urgent red when overdue)'**
+  String get widgetCustomPinnedTaskLabel;
+
+  /// No description provided for @widgetCustomPinnedTaskSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned task'**
+  String get widgetCustomPinnedTaskSheet;
+
+  /// No description provided for @widgetCustomNoneSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get widgetCustomNoneSelected;
+
+  /// No description provided for @widgetCustomTypographySection.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPOGRAPHY'**
+  String get widgetCustomTypographySection;
+
+  /// No description provided for @widgetCustomClockFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock font'**
+  String get widgetCustomClockFont;
+
+  /// No description provided for @widgetCustomSourceListSection.
+  ///
+  /// In en, this message translates to:
+  /// **'SOURCE LIST'**
+  String get widgetCustomSourceListSection;
+
+  /// No description provided for @widgetCustomSourceListSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Source list'**
+  String get widgetCustomSourceListSheet;
+
+  /// No description provided for @widgetCustomFollowActiveList.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow active list'**
+  String get widgetCustomFollowActiveList;
+
+  /// No description provided for @widgetCustomDisplaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'DISPLAY'**
+  String get widgetCustomDisplaySection;
+
+  /// No description provided for @widgetCustomCompactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact density'**
+  String get widgetCustomCompactTitle;
+
+  /// No description provided for @widgetCustomCompactSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more tasks in less space'**
+  String get widgetCustomCompactSubtitle;
+
+  /// No description provided for @widgetCustomDueDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Due dates'**
+  String get widgetCustomDueDates;
+
+  /// No description provided for @widgetCustomPriorityRings.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority rings'**
+  String get widgetCustomPriorityRings;
+
+  /// No description provided for @widgetCustomCompletedTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks'**
+  String get widgetCustomCompletedTasks;
+
+  /// No description provided for @widgetCustomSyncIntervalSection.
+  ///
+  /// In en, this message translates to:
+  /// **'SYNC INTERVAL'**
+  String get widgetCustomSyncIntervalSection;
 }
 
 class _AppLocalizationsDelegate
