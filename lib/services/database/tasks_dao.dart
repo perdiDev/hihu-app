@@ -115,6 +115,28 @@ extension AppDatabaseTasksDao on AppDatabase {
     return GoogleTasksService.buildHierarchy(flat);
   }
 
+  /// Returns cached tasks across all lists for [userId], grouped into
+  /// parent/subtask hierarchies per list.
+  Future<List<TaskItemModel>> getAllTasks(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      'tasks',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
+    if (rows.isEmpty) return const [];
+    final byList = <String, List<TaskItemModel>>{};
+    for (final row in rows) {
+      final task = _taskFromRow(row);
+      byList.putIfAbsent(task.taskListId, () => <TaskItemModel>[]).add(task);
+    }
+    final result = <TaskItemModel>[];
+    for (final flat in byList.values) {
+      result.addAll(GoogleTasksService.buildHierarchy(flat));
+    }
+    return result;
+  }
+
   /// Replaces all cached tasks for a single [taskListId] atomically.
   /// Accepts hierarchical tasks (with nested `subtasks`) or a flat list.
   Future<void> replaceTasksForList(
