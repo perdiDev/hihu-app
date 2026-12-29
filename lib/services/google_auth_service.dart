@@ -60,11 +60,15 @@ class GoogleAuthService {
   /// on Android (Credential Manager). Pass via:
   /// `--dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_ID.apps.googleusercontent.com`
   /// or `--dart-define-from-file=dart_defines.json`.
-  static const String _serverClientId = String.fromEnvironment(
+  static const String _configuredServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue:
-        '1024974905280-6bhk9b91v1k16kbn3u7kai84nv3mhk46.apps.googleusercontent.com',
+    defaultValue: '',
   );
+  static const String _defaultDevServerClientId =
+      '1024974905280-6bhk9b91v1k16kbn3u7kai84nv3mhk46.apps.googleusercontent.com';
+  static const String _serverClientId = _configuredServerClientId != ''
+      ? _configuredServerClientId
+      : _defaultDevServerClientId;
 
   static const Duration _tokenRefreshBuffer = Duration(seconds: 90);
 
@@ -154,6 +158,12 @@ class GoogleAuthService {
   }
 
   Future<void> _initializeOnce() async {
+    if (_configuredServerClientId.isEmpty) {
+      debugPrint(
+        'WARNING: GOOGLE_SERVER_CLIENT_ID is not set via --dart-define; '
+        'falling back to the default development client ID.',
+      );
+    }
     await _googleSignIn.initialize(
       serverClientId: _serverClientId.isEmpty ? null : _serverClientId,
     );
@@ -557,13 +567,56 @@ class GoogleAuthService {
     }
   }
 
-  Future<void> _signOutBackend({required bool revokeGoogle}) async {
+  Future<List<BackendSessionInfo>> listSessions() async {
+    final backend = _backendClient;
+    if (backend == null) {
+      throw const BackendAuthException(
+        code: 'BACKEND_DISABLED',
+        message: 'Backend session management is not configured.',
+      );
+    }
+    final sessionToken = await _tokenStore.readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) {
+      throw const BackendAuthException(
+        code: 'UNAUTHORIZED',
+        message: 'No active backend session token.',
+      );
+    }
+    return backend.listSessions(sessionToken: sessionToken);
+  }
+
+  Future<void> revokeSession(String sessionId) async {
+    final backend = _backendClient;
+    if (backend == null) {
+      throw const BackendAuthException(
+        code: 'BACKEND_DISABLED',
+        message: 'Backend session management is not configured.',
+      );
+    }
+    final sessionToken = await _tokenStore.readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) {
+      throw const BackendAuthException(
+        code: 'UNAUTHORIZED',
+        message: 'No active backend session token.',
+      );
+    }
+    await backend.revokeSession(
+      sessionToken: sessionToken,
+      sessionId: sessionId,
+    );
+  }
+
+  Future<void> _signOutBackend({
+    required bool revokeGoogle,
+    bool allDevices = false,
+  }) async {
     final backend = _backendClient;
     final sessionToken = await _tokenStore.readSessionToken();
     if (backend != null && sessionToken != null && sessionToken.isNotEmpty) {
       try {
         await backend.logout(
           sessionToken: sessionToken,
+          allDevices: allDevices,
           revokeGoogle: revokeGoogle,
         );
       } catch (_) {
@@ -575,9 +628,9 @@ class GoogleAuthService {
     _setNeedsReauth(false);
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut({bool allDevices = false}) async {
     await ensureInitialized();
-    await _signOutBackend(revokeGoogle: false);
+    await _signOutBackend(revokeGoogle: false, allDevices: allDevices);
     await _googleSignIn.signOut();
     _cachedUser = null;
     _sessionUserId = null;

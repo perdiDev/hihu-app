@@ -28,6 +28,84 @@ class BackendUserProfile {
 }
 
 @immutable
+class BackendSessionInfo {
+  const BackendSessionInfo({
+    required this.id,
+    required this.clientType,
+    required this.createdAt,
+    required this.lastUsedAt,
+    required this.expiresAt,
+    required this.isCurrent,
+    this.deviceName,
+  });
+
+  final String id;
+  final String clientType;
+  final String? deviceName;
+  final DateTime createdAt;
+  final DateTime lastUsedAt;
+  final DateTime expiresAt;
+  final bool isCurrent;
+
+  String get displayLabel {
+    final name = deviceName?.trim();
+    if (name != null && name.isNotEmpty) return name;
+    return switch (clientType) {
+      'android' => 'Android Device',
+      'ios' => 'iOS Device',
+      'cli' => 'CLI Client',
+      'web' => 'Web Client',
+      _ => clientType.isEmpty ? 'Unknown Device' : clientType,
+    };
+  }
+
+  factory BackendSessionInfo.fromJson(Map<String, Object?> json) {
+    DateTime parseEpoch(String key) {
+      final secs = (json[key] as num?)?.toInt() ?? 0;
+      return DateTime.fromMillisecondsSinceEpoch(secs * 1000, isUtc: true);
+    }
+
+    return BackendSessionInfo(
+      id: json['id'] as String? ?? '',
+      clientType: json['clientType'] as String? ?? 'unknown',
+      deviceName: json['deviceName'] as String?,
+      createdAt: parseEpoch('createdAt'),
+      lastUsedAt: parseEpoch('lastUsedAt'),
+      expiresAt: parseEpoch('expiresAt'),
+      isCurrent: json['isCurrent'] as bool? ?? false,
+    );
+  }
+}
+
+@immutable
+class BackendMeResult {
+  const BackendMeResult({
+    required this.user,
+    required this.session,
+    required this.grantedScopes,
+    required this.hasGoogleConnection,
+  });
+
+  final BackendUserProfile user;
+  final BackendSessionInfo session;
+  final List<String> grantedScopes;
+  final bool hasGoogleConnection;
+
+  factory BackendMeResult.fromJson(Map<String, Object?> json) {
+    final userMap = _asStringKeyMap(json['user']) ?? const {};
+    final sessionMap = _asStringKeyMap(json['session']) ?? const {};
+    final scopesRaw = json['grantedScopes'] as List<Object?>? ?? const [];
+
+    return BackendMeResult(
+      user: BackendUserProfile.fromJson(userMap),
+      session: BackendSessionInfo.fromJson(sessionMap),
+      grantedScopes: scopesRaw.whereType<String>().toList(growable: false),
+      hasGoogleConnection: json['hasGoogleConnection'] as bool? ?? false,
+    );
+  }
+}
+
+@immutable
 class BackendAuthResult {
   const BackendAuthResult({
     required this.sessionToken,
@@ -46,10 +124,9 @@ class BackendAuthResult {
   final DateTime googleAccessTokenExpiresAt;
 
   factory BackendAuthResult.fromJson(Map<String, Object?> json) {
-    final sessionMap = json['session'] as Map<String, Object?>? ?? const {};
-    final userMap = json['user'] as Map<String, Object?>? ?? const {};
-    final tokenMap =
-        json['googleAccessToken'] as Map<String, Object?>? ?? const {};
+    final sessionMap = _asStringKeyMap(json['session']) ?? const {};
+    final userMap = _asStringKeyMap(json['user']) ?? const {};
+    final tokenMap = _asStringKeyMap(json['googleAccessToken']) ?? const {};
     final scopesRaw = json['grantedScopes'] as List<Object?>? ?? const [];
     final expiresAtEpoch = (tokenMap['expiresAt'] as num?)?.toInt() ?? 0;
 
@@ -80,8 +157,7 @@ class BackendScopeUpgradeResult {
   final DateTime googleAccessTokenExpiresAt;
 
   factory BackendScopeUpgradeResult.fromJson(Map<String, Object?> json) {
-    final tokenMap =
-        json['googleAccessToken'] as Map<String, Object?>? ?? const {};
+    final tokenMap = _asStringKeyMap(json['googleAccessToken']) ?? const {};
     final scopesRaw = json['grantedScopes'] as List<Object?>? ?? const [];
     final expiresAtEpoch = (tokenMap['expiresAt'] as num?)?.toInt() ?? 0;
 
@@ -126,6 +202,14 @@ class BackendGoogleTokenResult {
   }
 }
 
+Map<String, Object?>? _asStringKeyMap(Object? value) {
+  if (value is Map<String, Object?>) return value;
+  if (value is Map) {
+    return value.map((k, v) => MapEntry(k.toString(), v));
+  }
+  return null;
+}
+
 class BackendAuthException implements Exception {
   const BackendAuthException({
     required this.code,
@@ -143,6 +227,12 @@ class BackendAuthException implements Exception {
       code == 'GOOGLE_REAUTH_REQUIRED' || code == 'UNAUTHORIZED';
 
   bool get isInsufficientScope => code == 'INSUFFICIENT_SCOPE';
+
+  bool get isRetryable =>
+      code == 'NETWORK_ERROR' ||
+      statusCode == 502 ||
+      statusCode == 503 ||
+      statusCode == 504;
 
   List<String> get missingScopes {
     final raw = details?['missingScopes'];
@@ -163,6 +253,8 @@ class BackendAuthClient {
     required String baseUrl,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: 15),
+    this.maxRetries = 2,
+    this.retryBaseDelay = const Duration(milliseconds: 250),
   })  : _baseUrl = _normalizeBaseUrl(baseUrl),
         _httpClient = httpClient ?? http.Client(),
         _ownsClient = httpClient == null;
@@ -171,6 +263,8 @@ class BackendAuthClient {
   final http.Client _httpClient;
   final bool _ownsClient;
   final Duration timeout;
+  final int maxRetries;
+  final Duration retryBaseDelay;
 
   static String _normalizeBaseUrl(String raw) {
     var normalized = raw.trim();
@@ -195,7 +289,12 @@ class BackendAuthClient {
       if (deviceName != null && deviceName.isNotEmpty) 'deviceName': deviceName,
     };
 
-    final json = await _postJson('/v1/auth/google', body: payload);
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/v1/auth/google',
+      body: payload,
+      retryable: false,
+    );
     return BackendAuthResult.fromJson(json);
   }
 
@@ -203,10 +302,12 @@ class BackendAuthClient {
     required String sessionToken,
     required String serverAuthCode,
   }) async {
-    final json = await _postJson(
-      '/v1/auth/google/scopes',
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/v1/auth/google/scopes',
       sessionToken: sessionToken,
       body: {'serverAuthCode': serverAuthCode},
+      retryable: false,
     );
     return BackendScopeUpgradeResult.fromJson(json);
   }
@@ -221,12 +322,54 @@ class BackendAuthClient {
       if (forceRefresh) 'forceRefresh': true,
     };
 
-    final json = await _postJson(
-      '/v1/auth/google/token',
+    final json = await _sendJson(
+      method: 'POST',
+      path: '/v1/auth/google/token',
       sessionToken: sessionToken,
       body: payload,
+      retryable: true,
     );
     return BackendGoogleTokenResult.fromJson(json);
+  }
+
+  Future<BackendMeResult> getMe({required String sessionToken}) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/auth/me',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    return BackendMeResult.fromJson(json);
+  }
+
+  Future<List<BackendSessionInfo>> listSessions({
+    required String sessionToken,
+  }) async {
+    final json = await _sendJson(
+      method: 'GET',
+      path: '/v1/auth/sessions',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+    final rawList = json['sessions'];
+    if (rawList is! List) return const [];
+    return rawList
+        .map(_asStringKeyMap)
+        .whereType<Map<String, Object?>>()
+        .map(BackendSessionInfo.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<void> revokeSession({
+    required String sessionToken,
+    required String sessionId,
+  }) async {
+    await _sendJson(
+      method: 'DELETE',
+      path: '/v1/auth/sessions/${Uri.encodeComponent(sessionId)}',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
   }
 
   Future<void> logout({
@@ -234,13 +377,15 @@ class BackendAuthClient {
     bool allDevices = false,
     bool revokeGoogle = false,
   }) async {
-    await _postJson(
-      '/v1/auth/logout',
+    await _sendJson(
+      method: 'POST',
+      path: '/v1/auth/logout',
       sessionToken: sessionToken,
       body: {
         if (allDevices) 'allDevices': true,
         if (revokeGoogle) 'revokeGoogle': true,
       },
+      retryable: false,
     );
   }
 
@@ -250,27 +395,67 @@ class BackendAuthClient {
     }
   }
 
-  Future<Map<String, Object?>> _postJson(
-    String path, {
+  Future<Map<String, Object?>> _sendJson({
+    required String method,
+    required String path,
+    required bool retryable,
     String? sessionToken,
-    required Map<String, Object?> body,
+    Map<String, Object?>? body,
   }) async {
     final headers = <String, String>{
-      'Content-Type': 'application/json',
       'Accept': 'application/json',
+      if (body != null) 'Content-Type': 'application/json',
       if (sessionToken != null && sessionToken.isNotEmpty)
         'Authorization': 'Bearer $sessionToken',
     };
 
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final totalAttempts = retryable ? (1 + maxRetries) : 1;
+
+    for (var attempt = 0; attempt < totalAttempts; attempt++) {
+      try {
+        return await _executeOnce(
+          method: method,
+          path: path,
+          headers: headers,
+          encodedBody: encodedBody,
+        );
+      } on BackendAuthException catch (e) {
+        final isLastAttempt = attempt >= totalAttempts - 1;
+        if (!retryable || !e.isRetryable || isLastAttempt) {
+          rethrow;
+        }
+        final multiplier = 1 << attempt;
+        final delay = Duration(
+          milliseconds: retryBaseDelay.inMilliseconds * multiplier,
+        );
+        if (delay > Duration.zero) {
+          await Future<void>.delayed(delay);
+        }
+      }
+    }
+
+    throw const BackendAuthException(
+      code: 'NETWORK_ERROR',
+      message: 'Authentication request failed after retries.',
+    );
+  }
+
+  Future<Map<String, Object?>> _executeOnce({
+    required String method,
+    required String path,
+    required Map<String, String> headers,
+    String? encodedBody,
+  }) async {
     http.Response response;
     try {
-      response = await _httpClient
-          .post(
-            _uri(path),
-            headers: headers,
-            body: jsonEncode(body),
-          )
-          .timeout(timeout);
+      final uri = _uri(path);
+      final Future<http.Response> future = switch (method) {
+        'GET' => _httpClient.get(uri, headers: headers),
+        'DELETE' => _httpClient.delete(uri, headers: headers),
+        _ => _httpClient.post(uri, headers: headers, body: encodedBody),
+      };
+      response = await future.timeout(timeout);
     } on TimeoutException catch (e) {
       throw BackendAuthException(
         code: 'NETWORK_ERROR',
@@ -291,25 +476,16 @@ class BackendAuthClient {
     Map<String, Object?>? decoded;
     if (response.body.isNotEmpty) {
       try {
-        final raw = jsonDecode(response.body);
-        if (raw is Map<String, Object?>) {
-          decoded = raw;
-        } else if (raw is Map) {
-          decoded = raw.map((k, v) => MapEntry(k.toString(), v));
-        }
+        decoded = _asStringKeyMap(jsonDecode(response.body));
       } catch (_) {
         decoded = null;
       }
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final errorObj = decoded?['error'];
-      if (errorObj is Map) {
-        final errorMap = errorObj.map((k, v) => MapEntry(k.toString(), v));
-        final detailsRaw = errorMap['details'];
-        final details = detailsRaw is Map
-            ? detailsRaw.map((k, v) => MapEntry(k.toString(), v))
-            : null;
+      final errorMap = _asStringKeyMap(decoded?['error']);
+      if (errorMap != null) {
+        final details = _asStringKeyMap(errorMap['details']);
         throw BackendAuthException(
           statusCode: response.statusCode,
           code: errorMap['code'] as String? ?? 'HTTP_${response.statusCode}',

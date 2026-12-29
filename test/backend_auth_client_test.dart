@@ -179,6 +179,7 @@ void main() {
 
     final failingClient = BackendAuthClient(
       baseUrl: 'https://api.example.com',
+      retryBaseDelay: Duration.zero,
       httpClient: MockClient((_) async => throw http.ClientException('offline')),
     );
     await expectLater(
@@ -187,5 +188,141 @@ void main() {
         isA<BackendAuthException>().having((e) => e.code, 'code', 'NETWORK_ERROR'),
       ),
     );
+  });
+
+  test('retries transient 503 on idempotent endpoints but succeeds on recovery',
+      () async {
+    var attempts = 0;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      maxRetries: 2,
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((req) async {
+        attempts++;
+        if (attempts == 1) {
+          return http.Response('Service Unavailable', 503);
+        }
+        return http.Response(
+          jsonEncode({
+            'accessToken': 'ya29.recovered',
+            'expiresAt': 1767007200,
+            'grantedScopes': ['https://www.googleapis.com/auth/tasks'],
+            'cached': false,
+          }),
+          200,
+        );
+      }),
+    );
+
+    final result = await client.fetchGoogleAccessToken(
+      sessionToken: 'hhu_session_retry',
+    );
+    expect(attempts, 2);
+    expect(result.accessToken, 'ya29.recovered');
+  });
+
+  test('does not retry non-idempotent authenticateWithGoogle on 503', () async {
+    var attempts = 0;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      maxRetries: 2,
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((_) async {
+        attempts++;
+        return http.Response('Service Unavailable', 503);
+      }),
+    );
+
+    await expectLater(
+      () => client.authenticateWithGoogle(serverAuthCode: 'code-once'),
+      throwsA(
+        isA<BackendAuthException>().having((e) => e.statusCode, 'statusCode', 503),
+      ),
+    );
+    expect(attempts, 1);
+  });
+
+  test('getMe, listSessions, and revokeSession interact with backend endpoints',
+      () async {
+    final requests = <http.Request>[];
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        if (req.method == 'GET' && req.url.path == '/v1/auth/me') {
+          return http.Response(
+            jsonEncode({
+              'user': {
+                'id': 'google-sub-1',
+                'email': 'alice@example.com',
+                'displayName': 'Alice',
+              },
+              'session': {
+                'id': 'sess-current',
+                'clientType': 'android',
+                'deviceName': 'Pixel 9',
+                'createdAt': 1767000000,
+                'lastUsedAt': 1767001000,
+                'expiresAt': 1774000000,
+                'isCurrent': true,
+              },
+              'grantedScopes': ['https://www.googleapis.com/auth/tasks'],
+              'hasGoogleConnection': true,
+            }),
+            200,
+          );
+        }
+        if (req.method == 'GET' && req.url.path == '/v1/auth/sessions') {
+          return http.Response(
+            jsonEncode({
+              'sessions': [
+                {
+                  'id': 'sess-current',
+                  'clientType': 'android',
+                  'deviceName': 'Pixel 9',
+                  'createdAt': 1767000000,
+                  'lastUsedAt': 1767001000,
+                  'expiresAt': 1774000000,
+                  'isCurrent': true,
+                },
+                {
+                  'id': 'sess-other',
+                  'clientType': 'cli',
+                  'deviceName': null,
+                  'createdAt': 1767000000,
+                  'lastUsedAt': 1767000500,
+                  'expiresAt': 1774000000,
+                  'isCurrent': false,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        if (req.method == 'DELETE' &&
+            req.url.path == '/v1/auth/sessions/sess-other') {
+          return http.Response(jsonEncode({'revoked': true}), 200);
+        }
+        return http.Response('not found', 404);
+      }),
+    );
+
+    final me = await client.getMe(sessionToken: 'hhu_abc');
+    expect(me.user.email, 'alice@example.com');
+    expect(me.session.isCurrent, isTrue);
+    expect(me.hasGoogleConnection, isTrue);
+
+    final sessions = await client.listSessions(sessionToken: 'hhu_abc');
+    expect(sessions, hasLength(2));
+    expect(sessions[0].displayLabel, 'Pixel 9');
+    expect(sessions[1].displayLabel, 'CLI Client');
+
+    await client.revokeSession(
+      sessionToken: 'hhu_abc',
+      sessionId: 'sess-other',
+    );
+    expect(requests.last.method, 'DELETE');
+    expect(requests.last.url.path, '/v1/auth/sessions/sess-other');
   });
 }
