@@ -1657,4 +1657,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get widgetCustomSyncIntervalSection => 'INTERVAL SINKRONISASI';
+
+  @override
+  String get widgetCustomBgTitle => 'Latar kustom';
+
+  @override
+  String get widgetCustomHexColorLabel => 'Warna hex';
+
+  @override
+  String get widgetCustomAutoFollowTheme => 'Otomatis (ikuti tema dasar)';
+
+  @override
+  String get widgetCustomUrgentBadge => 'MENDESAK';
+
+  @override
+  String get widgetCustomHoursBeforeDue => 'Jam sebelum tenggat';
+
+  @override
+  String get widgetCustomMinutesBeforeDue => 'Menit sebelum tenggat';
+
+  @override
+  String get widgetCustomUnitMin => 'mnt';
+
+  @override
+  String get widgetCustomUnitHr => 'jam';
 }

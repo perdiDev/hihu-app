@@ -3082,6 +3082,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SYNC INTERVAL'**
   String get widgetCustomSyncIntervalSection;
+
+  /// No description provided for @widgetCustomBgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom background'**
+  String get widgetCustomBgTitle;
+
+  /// No description provided for @widgetCustomHexColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex color'**
+  String get widgetCustomHexColorLabel;
+
+  /// No description provided for @widgetCustomAutoFollowTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (follow base theme)'**
+  String get widgetCustomAutoFollowTheme;
+
+  /// No description provided for @widgetCustomUrgentBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'URGENT'**
+  String get widgetCustomUrgentBadge;
+
+  /// No description provided for @widgetCustomHoursBeforeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours before due'**
+  String get widgetCustomHoursBeforeDue;
+
+  /// No description provided for @widgetCustomMinutesBeforeDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes before due'**
+  String get widgetCustomMinutesBeforeDue;
+
+  /// No description provided for @widgetCustomUnitMin.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get widgetCustomUnitMin;
+
+  /// No description provided for @widgetCustomUnitHr.
+  ///
+  /// In en, this message translates to:
+  /// **'hr'**
+  String get widgetCustomUnitHr;
 }
 
 class _AppLocalizationsDelegate

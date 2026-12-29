@@ -525,5 +525,13 @@
   "widgetCustomDueDates": "Tanggal jatuh tempo",
   "widgetCustomPriorityRings": "Cincin prioritas",
   "widgetCustomCompletedTasks": "Tugas selesai",
-  "widgetCustomSyncIntervalSection": "INTERVAL SINKRONISASI"
+  "widgetCustomSyncIntervalSection": "INTERVAL SINKRONISASI",
+  "widgetCustomBgTitle": "Latar kustom",
+  "widgetCustomHexColorLabel": "Warna hex",
+  "widgetCustomAutoFollowTheme": "Otomatis (ikuti tema dasar)",
+  "widgetCustomUrgentBadge": "MENDESAK",
+  "widgetCustomHoursBeforeDue": "Jam sebelum tenggat",
+  "widgetCustomMinutesBeforeDue": "Menit sebelum tenggat",
+  "widgetCustomUnitMin": "mnt",
+  "widgetCustomUnitHr": "jam"
 }

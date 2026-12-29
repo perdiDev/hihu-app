@@ -762,5 +762,13 @@
   "widgetCustomDueDates": "Due dates",
   "widgetCustomPriorityRings": "Priority rings",
   "widgetCustomCompletedTasks": "Completed tasks",
-  "widgetCustomSyncIntervalSection": "SYNC INTERVAL"
+  "widgetCustomSyncIntervalSection": "SYNC INTERVAL",
+  "widgetCustomBgTitle": "Custom background",
+  "widgetCustomHexColorLabel": "Hex color",
+  "widgetCustomAutoFollowTheme": "Auto (follow base theme)",
+  "widgetCustomUrgentBadge": "URGENT",
+  "widgetCustomHoursBeforeDue": "Hours before due",
+  "widgetCustomMinutesBeforeDue": "Minutes before due",
+  "widgetCustomUnitMin": "min",
+  "widgetCustomUnitHr": "hr"
 }

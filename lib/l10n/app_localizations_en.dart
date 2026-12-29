@@ -1647,4 +1647,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetCustomSyncIntervalSection => 'SYNC INTERVAL';
+
+  @override
+  String get widgetCustomBgTitle => 'Custom background';
+
+  @override
+  String get widgetCustomHexColorLabel => 'Hex color';
+
+  @override
+  String get widgetCustomAutoFollowTheme => 'Auto (follow base theme)';
+
+  @override
+  String get widgetCustomUrgentBadge => 'URGENT';
+
+  @override
+  String get widgetCustomHoursBeforeDue => 'Hours before due';
+
+  @override
+  String get widgetCustomMinutesBeforeDue => 'Minutes before due';
+
+  @override
+  String get widgetCustomUnitMin => 'min';
+
+  @override
+  String get widgetCustomUnitHr => 'hr';
 }
