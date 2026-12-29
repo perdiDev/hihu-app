@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hihuu/models/focus_session_model.dart';
 import 'package:hihuu/providers/focus_controller.dart';
+import 'package:hihuu/services/focus_shield_service.dart';
 import 'package:hihuu/services/focus_timer_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,6 +65,62 @@ class _FakeNotificationBackend implements FocusTimerNotificationBackend {
   @override
   Future<void> dismissAllNotifications() async {
     dismissCalls++;
+  }
+}
+
+class _FakeShieldBackend implements FocusShieldBackend {
+  FocusShieldConfig config = const FocusShieldConfig();
+  FocusShieldPermissionStatus permissions = const FocusShieldPermissionStatus(
+    usageStatsGranted: true,
+    overlayGranted: true,
+  );
+  int startCalls = 0;
+  int stopCalls = 0;
+  DateTime? lastEndAt;
+  String? lastTaskTitle;
+  bool emergencyExitPending = false;
+
+  @override
+  Future<bool> consumeEmergencyExit() async {
+    final v = emergencyExitPending;
+    emergencyExitPending = false;
+    return v;
+  }
+
+  @override
+  Future<FocusShieldConfig> getConfig() async => config;
+
+  @override
+  Future<List<InstalledAppInfo>> getInstalledApps() async => const [];
+
+  @override
+  Future<FocusShieldPermissionStatus> getPermissionStatus() async =>
+      permissions;
+
+  @override
+  Future<bool> openOverlaySettings() async => true;
+
+  @override
+  Future<bool> openUsageStatsSettings() async => true;
+
+  @override
+  Future<void> startShield({
+    required DateTime endAt,
+    String? taskTitle,
+  }) async {
+    startCalls++;
+    lastEndAt = endAt;
+    lastTaskTitle = taskTitle;
+  }
+
+  @override
+  Future<void> stopShield() async {
+    stopCalls++;
+  }
+
+  @override
+  Future<void> syncConfig(FocusShieldConfig next) async {
+    config = next;
   }
 }
 
@@ -228,6 +285,60 @@ void main() {
     expect(controller.isRunning, isFalse);
     expect(controller.remainingSeconds, 15 * 60);
     expect(backend.cancelCalls, 3);
+
+    controller.dispose();
+  });
+
+  test('focus shield starts on focus, stops on pause/break, and respects emergency exit',
+      () async {
+    var now = DateTime(2026, 12, 29, 10, 0, 0);
+    final store = _FakeFocusStore();
+    final notifications = _FakeNotificationBackend();
+    final shield = _FakeShieldBackend();
+    final controller = FocusController(
+      sessionStore: store,
+      notificationService: FocusTimerNotificationService(backend: notifications),
+      shieldService: FocusShieldService(backend: shield),
+      clock: () => now,
+    );
+
+    await controller.initializeIfNeeded(userId: 'u1');
+    await controller.updateShieldConfig(
+      const FocusShieldConfig(
+        enabled: true,
+        mode: FocusShieldMode.blacklist,
+        packages: {'com.instagram.android'},
+      ),
+    );
+    controller.attachTask(id: 't1', title: 'Deep work');
+    controller.startOrPause();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(shield.startCalls, 1);
+    expect(shield.lastTaskTitle, 'Deep work');
+    expect(shield.lastEndAt, DateTime(2026, 12, 29, 10, 25, 0));
+
+    // Pause stops shield.
+    final stopsBeforePause = shield.stopCalls;
+    controller.startOrPause();
+    await Future<void>.delayed(Duration.zero);
+    expect(shield.stopCalls, greaterThan(stopsBeforePause));
+
+    // Resume, then simulate emergency exit from overlay.
+    controller.startOrPause();
+    await Future<void>.delayed(Duration.zero);
+    now = now.add(const Duration(minutes: 5));
+    shield.emergencyExitPending = true;
+    await controller.checkEmergencyExit();
+    expect(controller.isRunning, isFalse);
+    expect(controller.remainingSeconds, 20 * 60);
+
+    // Shield does NOT activate during break mode.
+    controller.setMode(FocusTimerMode.shortBreak);
+    final startsBeforeBreak = shield.startCalls;
+    controller.startOrPause();
+    await Future<void>.delayed(Duration.zero);
+    expect(shield.startCalls, startsBeforeBreak);
 
     controller.dispose();
   });
