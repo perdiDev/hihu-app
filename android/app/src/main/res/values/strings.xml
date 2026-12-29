@@ -28,4 +28,14 @@
     <string name="widget_music_description">Now playing glass card with animated equalizer and playback controls.</string>
     <string name="widget_music_square_name">hihuu Music 2×2</string>
     <string name="widget_music_square_description">Compact 2×2 music tile with album art, animated equalizer, and controls.</string>
+    <string name="widget_habits_name">hihuu Habits</string>
+    <string name="widget_habits_description">Daily habits checklist with tap-to-complete and streak badges.</string>
+    <string name="widget_habit_streak_name">hihuu Habit Streak 2×2</string>
+    <string name="widget_habit_streak_description">Compact 2×2 habit progress, active streak, and 7-day consistency dots.</string>
+    <string name="widget_focus_timer_name">hihuu Focus Timer</string>
+    <string name="widget_focus_timer_description">Pomodoro countdown timer with today\'s focus stats and quick start.</string>
+    <string name="widget_daily_brief_name">hihuu Daily Brief</string>
+    <string name="widget_daily_brief_description">All-in-one daily overview of tasks, habits, and focus minutes.</string>
+    <string name="widget_quick_actions_name">hihuu Quick Actions</string>
+    <string name="widget_quick_actions_description">Fast 4-in-1 bar to add tasks, habits, notes, or start focus.</string>
 </resources>

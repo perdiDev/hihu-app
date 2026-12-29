@@ -467,6 +467,41 @@ data class WidgetSnapshot(
             if (musicSqIds.isNotEmpty()) {
                 GTaskMusicSquareWidgetProvider().onUpdate(context, manager, musicSqIds, prefs)
             }
+
+            val habitsIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskHabitsWidgetProvider::class.java)
+            )
+            if (habitsIds.isNotEmpty()) {
+                GTaskHabitsWidgetProvider().onUpdate(context, manager, habitsIds, prefs)
+            }
+
+            val habitStreakIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskHabitStreakWidgetProvider::class.java)
+            )
+            if (habitStreakIds.isNotEmpty()) {
+                GTaskHabitStreakWidgetProvider().onUpdate(context, manager, habitStreakIds, prefs)
+            }
+
+            val focusTimerIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskFocusTimerWidgetProvider::class.java)
+            )
+            if (focusTimerIds.isNotEmpty()) {
+                GTaskFocusTimerWidgetProvider().onUpdate(context, manager, focusTimerIds, prefs)
+            }
+
+            val dailyBriefIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskDailyBriefWidgetProvider::class.java)
+            )
+            if (dailyBriefIds.isNotEmpty()) {
+                GTaskDailyBriefWidgetProvider().onUpdate(context, manager, dailyBriefIds, prefs)
+            }
+
+            val quickActionsIds = manager.getAppWidgetIds(
+                ComponentName(context, GTaskQuickActionsWidgetProvider::class.java)
+            )
+            if (quickActionsIds.isNotEmpty()) {
+                GTaskQuickActionsWidgetProvider().onUpdate(context, manager, quickActionsIds, prefs)
+            }
         }
     }
 }
