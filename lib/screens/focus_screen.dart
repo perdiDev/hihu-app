@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/focus_session_model.dart';
 import '../providers/focus_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -53,7 +54,14 @@ class _FocusScreenState extends State<FocusScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  String _modeLabel(AppLocalizations l10n, FocusTimerMode mode) => switch (mode) {
+    FocusTimerMode.focus => l10n.focusModeFocus,
+    FocusTimerMode.shortBreak => l10n.focusModeShortBreak,
+    FocusTimerMode.longBreak => l10n.focusModeLongBreak,
+  };
+
   Future<void> _pickTask(FocusController focus) async {
+    final l10n = AppLocalizations.of(context);
     final tasks = context
         .read<TasksController>()
         .allTasks
@@ -75,7 +83,7 @@ class _FocusScreenState extends State<FocusScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pilih Task untuk Fokus',
+                l10n.focusPickTaskTitle,
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: palette.textPrimary,
@@ -87,7 +95,7 @@ class _FocusScreenState extends State<FocusScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
                     child: Text(
-                      'Tidak ada task aktif saat ini.',
+                      l10n.focusNoActiveTasks,
                       style: TextStyle(color: palette.textMuted),
                     ),
                   ),
@@ -140,6 +148,7 @@ class _FocusScreenState extends State<FocusScreen> {
   }
 
   Future<void> _showDurationDialog(FocusController focus) async {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     int focusMin = focus.durationFor(FocusTimerMode.focus);
     int shortMin = focus.durationFor(FocusTimerMode.shortBreak);
@@ -150,26 +159,26 @@ class _FocusScreenState extends State<FocusScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: palette.surface,
-          title: const Text('Durasi Timer'),
+          title: Text(l10n.focusDurationDialogTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               _DurationSliderRow(
-                label: 'Focus',
+                label: l10n.focusModeFocus,
                 value: focusMin,
                 min: 5,
                 max: 60,
                 onChanged: (v) => setDialogState(() => focusMin = v),
               ),
               _DurationSliderRow(
-                label: 'Short Break',
+                label: l10n.focusModeShortBreak,
                 value: shortMin,
                 min: 1,
                 max: 20,
                 onChanged: (v) => setDialogState(() => shortMin = v),
               ),
               _DurationSliderRow(
-                label: 'Long Break',
+                label: l10n.focusModeLongBreak,
                 value: longMin,
                 min: 5,
                 max: 45,
@@ -180,7 +189,7 @@ class _FocusScreenState extends State<FocusScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Batal'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () {
@@ -189,7 +198,7 @@ class _FocusScreenState extends State<FocusScreen> {
                 focus.setDurationMinutes(FocusTimerMode.longBreak, longMin);
                 Navigator.of(ctx).pop();
               },
-              child: const Text('Simpan'),
+              child: Text(l10n.commonSave),
             ),
           ],
         ),
@@ -199,6 +208,7 @@ class _FocusScreenState extends State<FocusScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final shape = context.shape;
 
@@ -220,10 +230,10 @@ class _FocusScreenState extends State<FocusScreen> {
         return Scaffold(
           backgroundColor: palette.canvas,
           appBar: AppBar(
-            title: const Text('Focus & Statistik'),
+            title: Text(l10n.focusTitle),
             actions: [
               IconButton(
-                tooltip: 'Atur durasi',
+                tooltip: l10n.focusDurationTooltip,
                 icon: const Icon(Icons.tune_rounded),
                 onPressed: () => _showDurationDialog(focus),
               ),
@@ -254,7 +264,7 @@ class _FocusScreenState extends State<FocusScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              m.label,
+                              _modeLabel(l10n, m),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -310,7 +320,7 @@ class _FocusScreenState extends State<FocusScreen> {
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
-                                  focus.activeTaskTitle ?? 'Tautkan task',
+                                  focus.activeTaskTitle ?? l10n.focusLinkTask,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -367,7 +377,7 @@ class _FocusScreenState extends State<FocusScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  focus.mode.label,
+                                  _modeLabel(l10n, focus.mode),
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
@@ -411,7 +421,7 @@ class _FocusScreenState extends State<FocusScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           IconButton.filledTonal(
-                            tooltip: 'Reset',
+                            tooltip: l10n.focusResetTooltip,
                             onPressed: focus.reset,
                             icon: const Icon(Icons.replay_rounded),
                           ),
@@ -434,7 +444,9 @@ class _FocusScreenState extends State<FocusScreen> {
                                 size: 26,
                               ),
                               label: Text(
-                                focus.isRunning ? 'Jeda' : 'Mulai',
+                                focus.isRunning
+                                    ? l10n.focusPause
+                                    : l10n.focusStart,
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -444,7 +456,7 @@ class _FocusScreenState extends State<FocusScreen> {
                           ),
                           const SizedBox(width: 16),
                           IconButton.filledTonal(
-                            tooltip: 'Lewati sesi',
+                            tooltip: l10n.focusSkipTooltip,
                             onPressed: focus.skip,
                             icon: const Icon(Icons.skip_next_rounded),
                           ),
@@ -458,7 +470,7 @@ class _FocusScreenState extends State<FocusScreen> {
 
                 // Stats & Streak header
                 Text(
-                  'Statistik & Streak',
+                  l10n.focusStatsHeader,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: palette.textPrimary,
@@ -473,8 +485,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       child: _StatCard(
                         icon: Icons.local_fire_department_rounded,
                         iconColor: const Color(0xFFF97316),
-                        value: '${stats.currentStreakDays} hari',
-                        label: 'Streak Saat Ini',
+                        value: l10n.focusDaysValue(stats.currentStreakDays),
+                        label: l10n.focusCurrentStreak,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -482,8 +494,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       child: _StatCard(
                         icon: Icons.emoji_events_rounded,
                         iconColor: const Color(0xFFEAB308),
-                        value: '${stats.bestStreakDays} hari',
-                        label: 'Streak Terbaik',
+                        value: l10n.focusDaysValue(stats.bestStreakDays),
+                        label: l10n.focusBestStreak,
                       ),
                     ),
                   ],
@@ -497,8 +509,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       child: _StatCard(
                         icon: Icons.timer_rounded,
                         iconColor: palette.accent,
-                        value: '${stats.todayFocusMinutes} mnt',
-                        label: 'Fokus Hari Ini',
+                        value: l10n.focusMinutesShort(stats.todayFocusMinutes),
+                        label: l10n.focusTodayMinutes,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -506,8 +518,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       child: _StatCard(
                         icon: Icons.task_alt_rounded,
                         iconColor: const Color(0xFF10B981),
-                        value: '${stats.todayCompletedTasks} task',
-                        label: 'Selesai Hari Ini',
+                        value: l10n.focusTasksShort(stats.todayCompletedTasks),
+                        label: l10n.focusCompletedToday,
                       ),
                     ),
                   ],
@@ -525,7 +537,7 @@ class _FocusScreenState extends State<FocusScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              '7 Hari Terakhir',
+                              l10n.focusLast7Days,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -534,14 +546,14 @@ class _FocusScreenState extends State<FocusScreen> {
                             ),
                           ),
                           _ChartToggleChip(
-                            label: 'Fokus',
+                            label: l10n.focusChartFocus,
                             selected: _showFocusMinutesChart,
                             onTap: () =>
                                 setState(() => _showFocusMinutesChart = true),
                           ),
                           const SizedBox(width: 6),
                           _ChartToggleChip(
-                            label: 'Task',
+                            label: l10n.focusChartTask,
                             selected: !_showFocusMinutesChart,
                             onTap: () =>
                                 setState(() => _showFocusMinutesChart = false),
@@ -551,8 +563,8 @@ class _FocusScreenState extends State<FocusScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _showFocusMinutesChart
-                            ? 'Total minggu ini: ${stats.weekFocusMinutes} menit'
-                            : 'Total minggu ini: ${stats.weekCompletedTasks} task selesai',
+                            ? l10n.focusWeekMinutesTotal(stats.weekFocusMinutes)
+                            : l10n.focusWeekTasksTotal(stats.weekCompletedTasks),
                         style: TextStyle(
                           fontSize: 12,
                           color: palette.textMuted,
@@ -571,7 +583,7 @@ class _FocusScreenState extends State<FocusScreen> {
                 if (stats.recentSessions.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   Text(
-                    'Sesi Fokus Terakhir',
+                    l10n.focusRecentSessions,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: palette.textPrimary,
@@ -602,7 +614,7 @@ class _FocusScreenState extends State<FocusScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  s.taskTitle ?? 'Sesi fokus bebas',
+                                  s.taskTitle ?? l10n.focusFreeSession,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -623,7 +635,7 @@ class _FocusScreenState extends State<FocusScreen> {
                             ),
                           ),
                           Text(
-                            '${s.durationMinutes} mnt',
+                            l10n.focusMinutesShort(s.durationMinutes),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -811,7 +823,7 @@ class _WeeklyBarChart extends StatelessWidget {
         height: 110,
         child: Center(
           child: Text(
-            'Belum ada data minggu ini.',
+            AppLocalizations.of(context).focusNoWeekData,
             style: TextStyle(color: palette.textMuted, fontSize: 12.5),
           ),
         ),
@@ -908,7 +920,7 @@ class _DurationSliderRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text('$value mnt'),
+            Text(AppLocalizations.of(context).focusMinutesShort(value)),
           ],
         ),
         Slider(

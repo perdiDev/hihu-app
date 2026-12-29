@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../providers/notes_controller.dart';
 import '../services/google_docs_export_service.dart';
@@ -82,17 +83,16 @@ class _NotesScreenState extends State<NotesScreen>
   }
 
   Future<void> _confirmEmptyTrash(NotesController controller) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Empty Trash?'),
-        content: Text(
-          'All ${controller.trashedCount} trashed note(s) will be permanently deleted.',
-        ),
+        title: Text(l10n.notesEmptyTrashTitle),
+        content: Text(l10n.notesEmptyTrashMessage(controller.trashedCount)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -100,7 +100,7 @@ class _NotesScreenState extends State<NotesScreen>
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Empty'),
+            child: Text(l10n.notesEmptyTrashAction),
           ),
         ],
       ),
@@ -114,6 +114,7 @@ class _NotesScreenState extends State<NotesScreen>
     NotesController controller,
     NoteModel note,
   ) async {
+    final l10n = AppLocalizations.of(context);
     HapticFeedback.mediumImpact();
     final palette = context.palette;
 
@@ -206,7 +207,7 @@ class _NotesScreenState extends State<NotesScreen>
                     icon: note.isPinned
                         ? Icons.push_pin_outlined
                         : Icons.push_pin_rounded,
-                    label: note.isPinned ? 'Unpin' : 'Pin to top',
+                    label: note.isPinned ? l10n.notesUnpin : l10n.notesPinToTop,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       controller.togglePin(note.id);
@@ -214,7 +215,7 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: Icons.copy_rounded,
-                    label: 'Copy text',
+                    label: l10n.notesCopyText,
                     onTap: () async {
                       Navigator.of(ctx).pop();
                       await Clipboard.setData(
@@ -222,23 +223,23 @@ class _NotesScreenState extends State<NotesScreen>
                       );
                       if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Note copied to clipboard'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(l10n.notesCopiedClipboard),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     },
                   ),
                   _SheetActionTile(
                     icon: Icons.description_outlined,
-                    label: 'Export to Google Docs',
+                    label: l10n.notesExportGoogleDocs,
                     onTap: () async {
                       Navigator.of(ctx).pop();
                       final messenger = ScaffoldMessenger.of(context);
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Exporting to Google Docs...'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(l10n.notesExportingGoogleDocs),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                       try {
@@ -249,11 +250,11 @@ class _NotesScreenState extends State<NotesScreen>
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Exported "${result.name}" to Google Docs',
+                              l10n.notesExportedGoogleDocs(result.name),
                             ),
                             action: link != null && link.isNotEmpty
                                 ? SnackBarAction(
-                                    label: 'Copy link',
+                                    label: l10n.notesCopyLink,
                                     onPressed: () {
                                       Clipboard.setData(
                                         ClipboardData(text: link),
@@ -273,7 +274,7 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: Icons.control_point_duplicate_rounded,
-                    label: 'Duplicate',
+                    label: l10n.notesDuplicate,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       controller.duplicateNote(note.id);
@@ -283,7 +284,9 @@ class _NotesScreenState extends State<NotesScreen>
                     icon: note.isArchived
                         ? Icons.unarchive_outlined
                         : Icons.archive_outlined,
-                    label: note.isArchived ? 'Unarchive' : 'Archive',
+                    label: note.isArchived
+                        ? l10n.notesUnarchive
+                        : l10n.notesArchive,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       final archiving = !note.isArchived;
@@ -291,10 +294,12 @@ class _NotesScreenState extends State<NotesScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            archiving ? 'Note archived' : 'Note restored',
+                            archiving
+                                ? l10n.notesArchived
+                                : l10n.notesRestored,
                           ),
                           action: SnackBarAction(
-                            label: 'Undo',
+                            label: l10n.commonUndo,
                             onPressed: () => controller.toggleArchive(note.id),
                           ),
                         ),
@@ -303,16 +308,16 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: Icons.delete_outline_rounded,
-                    label: 'Move to Trash',
+                    label: l10n.notesMoveToTrash,
                     color: palette.danger,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       controller.moveToTrash(note.id);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text('Moved to Trash'),
+                          content: Text(l10n.notesMovedToTrash),
                           action: SnackBarAction(
-                            label: 'Undo',
+                            label: l10n.commonUndo,
                             onPressed: () =>
                                 controller.restoreFromTrash(note.id),
                           ),
@@ -323,7 +328,7 @@ class _NotesScreenState extends State<NotesScreen>
                 ] else ...[
                   _SheetActionTile(
                     icon: Icons.restore_from_trash_rounded,
-                    label: 'Restore note',
+                    label: l10n.notesRestore,
                     onTap: () {
                       Navigator.of(ctx).pop();
                       controller.restoreFromTrash(note.id);
@@ -331,7 +336,7 @@ class _NotesScreenState extends State<NotesScreen>
                   ),
                   _SheetActionTile(
                     icon: Icons.delete_forever_outlined,
-                    label: 'Delete forever',
+                    label: l10n.notesDeleteForever,
                     color: palette.danger,
                     onTap: () async {
                       Navigator.of(ctx).pop();
@@ -348,6 +353,7 @@ class _NotesScreenState extends State<NotesScreen>
   }
 
   Future<void> _showCreateMenu(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     await showModalBottomSheet<void>(
       context: context,
@@ -374,7 +380,7 @@ class _NotesScreenState extends State<NotesScreen>
               ),
               _SheetActionTile(
                 icon: Icons.notes_rounded,
-                label: 'New text note',
+                label: l10n.notesNewTextNote,
                 onTap: () {
                   Navigator.of(ctx).pop();
                   NoteEditorScreen.open(context);
@@ -382,7 +388,7 @@ class _NotesScreenState extends State<NotesScreen>
               ),
               _SheetActionTile(
                 icon: Icons.check_box_outlined,
-                label: 'New checklist',
+                label: l10n.notesNewChecklist,
                 onTap: () {
                   Navigator.of(ctx).pop();
                   NoteEditorScreen.open(context, startWithChecklist: true);
@@ -397,6 +403,7 @@ class _NotesScreenState extends State<NotesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final controller = context.watch<NotesController>();
     final palette = context.palette;
     final theme = Theme.of(context);
@@ -417,7 +424,7 @@ class _NotesScreenState extends State<NotesScreen>
 
     if (_pinLockEnabled && !NoteLockService.isSessionUnlocked) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Notes')),
+        appBar: AppBar(title: Text(l10n.navNotes)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -440,14 +447,14 @@ class _NotesScreenState extends State<NotesScreen>
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Notes Terkunci',
+                  l10n.notesLockedTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Masukkan PIN untuk melihat catatan pribadi Anda.',
+                  l10n.notesLockedSubtitle,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.textMuted,
@@ -463,7 +470,9 @@ class _NotesScreenState extends State<NotesScreen>
                     size: 18,
                   ),
                   label: Text(
-                    _biometricEnabled ? 'Buka Notes' : 'Buka dengan PIN',
+                    _biometricEnabled
+                        ? l10n.notesUnlockButton
+                        : l10n.notesUnlockWithPinButton,
                   ),
                 ),
               ],
@@ -484,7 +493,7 @@ class _NotesScreenState extends State<NotesScreen>
                   color: palette.textPrimary,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Search notes, tags, items...',
+                  hintText: l10n.notesSearchHint,
                   hintStyle: theme.textTheme.bodyLarge?.copyWith(
                     color: palette.textMuted,
                   ),
@@ -497,7 +506,7 @@ class _NotesScreenState extends State<NotesScreen>
               )
             : Row(
                 children: [
-                  const Text('Notes'),
+                  Text(l10n.navNotes),
                   if (controller.activeCount > 0) ...[
                     const SizedBox(width: 8),
                     Text(
@@ -514,7 +523,7 @@ class _NotesScreenState extends State<NotesScreen>
         actions: [
           if (_pinLockEnabled)
             IconButton(
-              tooltip: 'Kunci Notes',
+              tooltip: l10n.notesLockTooltip,
               icon: Icon(
                 Icons.lock_outline_rounded,
                 color: palette.textSecondary,
@@ -523,7 +532,9 @@ class _NotesScreenState extends State<NotesScreen>
               onPressed: NoteLockService.lockSession,
             ),
           IconButton(
-            tooltip: _searching ? 'Close search' : 'Search notes',
+            tooltip: _searching
+                ? l10n.homeCloseSearchTooltip
+                : l10n.notesSearchTooltip,
             icon: Icon(
               _searching ? Icons.close_rounded : Icons.search_rounded,
               color: palette.textSecondary,
@@ -531,7 +542,9 @@ class _NotesScreenState extends State<NotesScreen>
             onPressed: () => _toggleSearch(controller),
           ),
           IconButton(
-            tooltip: controller.isGridView ? 'List view' : 'Grid view',
+            tooltip: controller.isGridView
+                ? l10n.notesListViewTooltip
+                : l10n.notesGridViewTooltip,
             icon: Icon(
               controller.isGridView
                   ? Icons.view_agenda_outlined
@@ -542,7 +555,7 @@ class _NotesScreenState extends State<NotesScreen>
             onPressed: controller.toggleGridView,
           ),
           PopupMenuButton<NoteSortOrder>(
-            tooltip: 'Sort notes',
+            tooltip: l10n.notesSortTooltip,
             icon: Icon(Icons.sort_rounded, color: palette.textSecondary),
             initialValue: controller.sortOrder,
             onSelected: controller.setSortOrder,
@@ -631,7 +644,7 @@ class _NotesScreenState extends State<NotesScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      '${controller.trashedCount} item(s) in Trash',
+                      l10n.notesTrashBanner(controller.trashedCount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.danger,
                         fontWeight: FontWeight.w500,
@@ -646,7 +659,7 @@ class _NotesScreenState extends State<NotesScreen>
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('Empty'),
+                    child: Text(l10n.notesEmptyTrashAction),
                   ),
                 ],
               ),
@@ -673,7 +686,7 @@ class _NotesScreenState extends State<NotesScreen>
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
                         children: [
                           if (showSectionHeaders) ...[
-                            const _SectionLabel(label: 'PINNED'),
+                            _SectionLabel(label: l10n.notesPinnedSection),
                             const SizedBox(height: 8),
                             _NotesLayout(
                               notes: pinned,
@@ -683,7 +696,7 @@ class _NotesScreenState extends State<NotesScreen>
                                   _showNoteActionsSheet(controller, note),
                             ),
                             const SizedBox(height: 18),
-                            const _SectionLabel(label: 'OTHERS'),
+                            _SectionLabel(label: l10n.notesOthersSection),
                             const SizedBox(height: 8),
                             _NotesLayout(
                               notes: others,
@@ -711,7 +724,7 @@ class _NotesScreenState extends State<NotesScreen>
               onLongPress: () => _showCreateMenu(context),
               child: FloatingActionButton(
                 heroTag: 'notes_fab',
-                tooltip: 'New note (long-press for checklist)',
+                tooltip: l10n.notesFabTooltip,
                 backgroundColor: palette.accent,
                 foregroundColor: palette.onAccent,
                 elevation: 2,
@@ -1009,40 +1022,41 @@ class _EmptyNotesState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final theme = Theme.of(context);
 
     final (IconData icon, String title, String subtitle) = hasFilters
         ? (
             Icons.search_off_rounded,
-            'No matching notes',
-            'Try a different keyword or clear your active filters.',
+            l10n.notesEmptyMatchTitle,
+            l10n.notesEmptyMatchSubtitle,
           )
         : switch (filter) {
             NoteViewFilter.all => (
                 Icons.sticky_note_2_outlined,
-                'No notes yet',
-                'Capture quick thoughts, meeting summaries, or checklists offline.',
+                l10n.notesEmptyAllTitle,
+                l10n.notesEmptyAllSubtitle,
               ),
             NoteViewFilter.pinned => (
                 Icons.push_pin_outlined,
-                'No pinned notes',
-                'Pin important notes to keep them right at the top.',
+                l10n.notesEmptyPinnedTitle,
+                l10n.notesEmptyPinnedSubtitle,
               ),
             NoteViewFilter.checklist => (
                 Icons.check_box_outlined,
-                'No checklists yet',
-                'Add checklist items inside any note to track steps.',
+                l10n.notesEmptyChecklistTitle,
+                l10n.notesEmptyChecklistSubtitle,
               ),
             NoteViewFilter.archived => (
                 Icons.archive_outlined,
-                'Archive is empty',
-                'Archived notes stay out of your way until you need them.',
+                l10n.notesEmptyArchiveTitle,
+                l10n.notesEmptyArchiveSubtitle,
               ),
             NoteViewFilter.trashed => (
                 Icons.delete_outline_rounded,
-                'Trash is empty',
-                'Notes you delete appear here so you can restore them anytime.',
+                l10n.notesEmptyTrashStateTitle,
+                l10n.notesEmptyTrashStateSubtitle,
               ),
           };
 
@@ -1083,13 +1097,13 @@ class _EmptyNotesState extends StatelessWidget {
             if (hasFilters)
               OutlinedButton(
                 onPressed: onClearFilters,
-                child: const Text('Clear filters'),
+                child: Text(l10n.notesClearFilters),
               )
             else if (filter == NoteViewFilter.all)
               FilledButton.icon(
                 onPressed: onCreateNote,
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Create note'),
+                label: Text(l10n.notesCreateNote),
               ),
           ],
         ),

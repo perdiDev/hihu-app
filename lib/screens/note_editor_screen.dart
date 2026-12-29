@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
@@ -248,10 +249,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         .where((t) => !_tags.any((e) => e.toLowerCase() == t.toLowerCase()))
         .toList();
 
+    final l10n = AppLocalizations.of(context);
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add tag'),
+        title: Text(l10n.noteEditorAddTagTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,8 +262,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               controller: tagController,
               autofocus: true,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                hintText: 'work, ideas, reading',
+              decoration: InputDecoration(
+                hintText: l10n.noteEditorTagHint,
               ),
               onSubmitted: (val) => Navigator.of(ctx).pop(val.trim()),
             ),
@@ -292,11 +294,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(tagController.text.trim()),
-            child: const Text('Add'),
+            child: Text(l10n.noteEditorAddAction),
           ),
         ],
       ),
@@ -316,21 +318,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (text.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Note copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.notesCopiedClipboard),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   Future<void> _convertToTask() async {
+    final l10n = AppLocalizations.of(context);
     final tasksController = context.read<TasksController>();
     final activeListId = tasksController.activeListId;
     if (activeListId == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Open a task list first to create a task.')),
+        SnackBar(content: Text(l10n.noteEditorOpenListFirst)),
       );
       return;
     }
@@ -344,21 +348,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Added to your Todo list'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.noteEditorAddedToTodo),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   Future<void> _exportToGoogleDocs() async {
+    final l10n = AppLocalizations.of(context);
     if (_isExporting) return;
     await _saveNow();
     final note = _buildNote();
     if (note.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add content before exporting.')),
+        SnackBar(content: Text(l10n.noteEditorAddContentFirst)),
       );
       return;
     }
@@ -370,10 +375,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       final link = result.webViewLink;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Exported "${result.name}" to Google Docs'),
+          content: Text(l10n.notesExportedGoogleDocs(result.name)),
           action: link != null && link.isNotEmpty
               ? SnackBarAction(
-                  label: 'Copy link',
+                  label: l10n.notesCopyLink,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: link));
                   },
@@ -394,18 +399,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _duplicate() async {
+    final l10n = AppLocalizations.of(context);
     await _saveNow();
     final copy = await _notesController.duplicateNote(_noteId);
     if (!mounted || copy == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Note duplicated'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.noteEditorDuplicated),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   Future<void> _moveToTrash() async {
+    final l10n = AppLocalizations.of(context);
     _isSavingOrExiting = true;
     _autoSaveTimer?.cancel();
     if (_dirty) {
@@ -418,9 +425,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text('Moved to Trash'),
+        content: Text(l10n.notesMovedToTrash),
         action: SnackBarAction(
-          label: 'Undo',
+          label: l10n.commonUndo,
           onPressed: () => _notesController.restoreFromTrash(_noteId),
         ),
       ),
@@ -428,24 +435,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _restoreFromTrash() async {
+    final l10n = AppLocalizations.of(context);
     await _notesController.restoreFromTrash(_noteId);
     if (!mounted) return;
     setState(() => _isTrashed = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Note restored')),
+      SnackBar(content: Text(l10n.notesRestored)),
     );
   }
 
   Future<void> _deletePermanently() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete forever?'),
-        content: const Text('This note cannot be recovered after deletion.'),
+        title: Text(l10n.noteEditorDeleteForeverTitle),
+        content: Text(l10n.noteEditorDeleteForeverMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -453,7 +462,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -466,6 +475,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final theme = Theme.of(context);
     final bgTint = _color.surfaceTint(isDark: palette.isDark);
@@ -492,14 +502,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           backgroundColor: scaffoldBg,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.noteEditorBackTooltip,
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: _saveAndClose,
           ),
           actions: [
             if (!_isTrashed) ...[
               IconButton(
-                tooltip: _isPinned ? 'Unpin' : 'Pin note',
+                tooltip: _isPinned ? l10n.notesUnpin : l10n.noteEditorPinTooltip,
                 icon: Icon(
                   _isPinned
                       ? Icons.push_pin_rounded
@@ -516,7 +526,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 },
               ),
               IconButton(
-                tooltip: _isArchived ? 'Unarchive' : 'Archive',
+                tooltip:
+                    _isArchived ? l10n.notesUnarchive : l10n.notesArchive,
                 icon: Icon(
                   _isArchived
                       ? Icons.unarchive_outlined
@@ -533,7 +544,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 },
               ),
               PopupMenuButton<_EditorMenuAction>(
-                tooltip: 'More options',
+                tooltip: l10n.noteEditorMoreTooltip,
                 icon: Icon(
                   Icons.more_horiz_rounded,
                   color: palette.textSecondary,
@@ -557,14 +568,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       break;
                   }
                 },
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
                   PopupMenuItem(
                     value: _EditorMenuAction.copy,
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.copy_rounded, size: 19),
-                      title: Text('Copy text'),
+                      leading: const Icon(Icons.copy_rounded, size: 19),
+                      title: Text(l10n.notesCopyText),
                     ),
                   ),
                   PopupMenuItem(
@@ -572,8 +583,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.control_point_duplicate_rounded, size: 19),
-                      title: Text('Duplicate'),
+                      leading: const Icon(Icons.control_point_duplicate_rounded, size: 19),
+                      title: Text(l10n.notesDuplicate),
                     ),
                   ),
                   PopupMenuItem(
@@ -581,8 +592,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.add_task_rounded, size: 19),
-                      title: Text('Send to Todo'),
+                      leading: const Icon(Icons.add_task_rounded, size: 19),
+                      title: Text(l10n.noteEditorSendToTodo),
                     ),
                   ),
                   PopupMenuItem(
@@ -590,18 +601,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.description_outlined, size: 19),
-                      title: Text('Export to Google Docs'),
+                      leading: const Icon(Icons.description_outlined, size: 19),
+                      title: Text(l10n.notesExportGoogleDocs),
                     ),
                   ),
-                  PopupMenuDivider(),
+                  const PopupMenuDivider(),
                   PopupMenuItem(
                     value: _EditorMenuAction.trash,
                     child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.delete_outline_rounded, size: 19),
-                      title: Text('Move to Trash'),
+                      leading: const Icon(Icons.delete_outline_rounded, size: 19),
+                      title: Text(l10n.notesMoveToTrash),
                     ),
                   ),
                 ],
@@ -610,10 +621,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               TextButton.icon(
                 onPressed: _restoreFromTrash,
                 icon: const Icon(Icons.restore_from_trash_rounded, size: 18),
-                label: const Text('Restore'),
+                label: Text(l10n.notesRestore),
               ),
               IconButton(
-                tooltip: 'Delete forever',
+                tooltip: l10n.notesDeleteForever,
                 icon: Icon(
                   Icons.delete_forever_outlined,
                   color: palette.danger,
@@ -663,7 +674,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       height: 1.25,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Title',
+                      hintText: l10n.noteEditorTitleHint,
                       hintStyle: theme.textTheme.headlineSmall?.copyWith(
                         color: palette.textMuted.withValues(alpha: 0.7),
                         fontWeight: FontWeight.w600,
@@ -859,7 +870,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   color: palette.textPrimary,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText: 'Add checklist item',
+                                  hintText: l10n.noteEditorChecklistHint,
                                   hintStyle: TextStyle(
                                     fontSize: 15,
                                     color: palette.textMuted,
@@ -927,7 +938,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   children: [
                     if (!_isTrashed) ...[
                       IconButton(
-                        tooltip: 'Add checklist item',
+                        tooltip: l10n.noteEditorChecklistHint,
                         icon: Icon(
                           Icons.check_box_outlined,
                           size: 20,
@@ -941,7 +952,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         },
                       ),
                       IconButton(
-                        tooltip: 'Add tag',
+                        tooltip: l10n.noteEditorAddTagTitle,
                         icon: Icon(
                           Icons.label_outline_rounded,
                           size: 20,
@@ -950,7 +961,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         onPressed: _showAddTagDialog,
                       ),
                       IconButton(
-                        tooltip: 'Tautkan Task / Note',
+                        tooltip: l10n.noteEditorLinkTooltip,
                         icon: Icon(
                           Icons.link_rounded,
                           size: 20,
@@ -970,7 +981,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         },
                       ),
                       IconButton(
-                        tooltip: 'Note color',
+                        tooltip: l10n.noteEditorColorTooltip,
                         icon: Icon(
                           Icons.palette_outlined,
                           size: 20,
@@ -1063,20 +1074,20 @@ class _EditableChecklistRow extends StatelessWidget {
                 decoration: item.isDone ? TextDecoration.lineThrough : null,
                 decorationColor: palette.textMuted,
               ),
-              decoration: const InputDecoration(
-                hintText: 'List item',
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context).noteEditorListItemHint,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 filled: false,
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(vertical: 8),
               ),
             ),
           ),
           if (!readOnly)
             IconButton(
-              tooltip: 'Remove item',
+              tooltip: AppLocalizations.of(context).noteEditorRemoveItemTooltip,
               icon: Icon(
                 Icons.close_rounded,
                 size: 17,

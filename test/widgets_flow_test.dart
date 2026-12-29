@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hihuu/l10n/app_localizations.dart';
 import 'package:hihuu/models/app_theme_preset.dart';
 import 'package:hihuu/models/note_model.dart';
 import 'package:hihuu/providers/notes_controller.dart';
@@ -46,6 +47,9 @@ class _FakeTasksController extends TasksController {
 
 Widget _wrapWithTheme(Widget child) {
   return MaterialApp(
+    locale: const Locale('en'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: AppTheme.fromConfig(
       const AppThemeConfig(),
       brightness: Brightness.light,
@@ -114,6 +118,19 @@ void main() {
 
       await tester.pumpWidget(
         _wrapWithTheme(
+          const Scaffold(
+            body: SyncStatusBadge(
+              isSyncing: false,
+              hasError: true,
+              isOffline: false,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Sync error'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrapWithTheme(
           Scaffold(
             body: SyncStatusBadge(
               isSyncing: false,
@@ -173,12 +190,12 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), '1234');
       await tester.enterText(fields.at(1), '4321');
-      await tester.tap(find.text('Simpan'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Konfirmasi PIN tidak cocok.'), findsOneWidget);
+      expect(find.text('PIN confirmation does not match.'), findsOneWidget);
 
       await tester.enterText(fields.at(1), '1234');
-      await tester.tap(find.text('Simpan'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(setResult, isTrue);
       expect(await NoteLockService.isEnabled(), isTrue);
@@ -200,18 +217,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Notes Terkunci'), findsOneWidget);
-      expect(find.text('Buka dengan PIN'), findsOneWidget);
+      expect(find.text('Notes Locked'), findsOneWidget);
+      expect(find.text('Unlock with PIN'), findsOneWidget);
 
       // Unlock via dialog.
-      await tester.tap(find.text('Buka dengan PIN'));
+      await tester.tap(find.text('Unlock with PIN'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '2468');
-      await tester.tap(find.text('Buka'));
+      await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Notes Terkunci'), findsNothing);
-      expect(find.byTooltip('Kunci Notes'), findsOneWidget);
+      expect(find.text('Notes Locked'), findsNothing);
+      expect(find.byTooltip('Lock Notes'), findsOneWidget);
     });
 
     testWidgets(
@@ -235,20 +252,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Buka Notes'), findsOneWidget);
-      await tester.tap(find.text('Buka Notes'));
+      expect(find.text('Unlock Notes'), findsOneWidget);
+      await tester.tap(find.text('Unlock Notes'));
       await tester.pumpAndSettle();
 
       // Biometric failed -> PIN fallback dialog appears with biometric retry icon.
-      expect(find.text('Masukkan PIN Notes'), findsOneWidget);
-      expect(find.byTooltip('Gunakan biometrik'), findsOneWidget);
+      expect(find.text('Enter Notes PIN'), findsOneWidget);
+      expect(find.byTooltip('Use biometrics'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '7890');
-      await tester.tap(find.text('Buka'));
+      await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
 
       expect(NoteLockService.isSessionUnlocked, isTrue);
-      expect(find.text('Notes Terkunci'), findsNothing);
+      expect(find.text('Notes Locked'), findsNothing);
     });
   });
 
@@ -287,15 +304,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pixel 9'), findsOneWidget);
-      expect(find.text('Perangkat ini'), findsOneWidget);
+      expect(find.text('This device'), findsOneWidget);
       expect(find.text('CLI Client'), findsOneWidget);
-      expect(find.text('Cabut'), findsOneWidget);
+      expect(find.text('Revoke'), findsOneWidget);
 
-      await tester.tap(find.text('Cabut'));
+      await tester.tap(find.text('Revoke'));
       await tester.pumpAndSettle();
-      expect(find.text('Cabut sesi perangkat?'), findsOneWidget);
+      expect(find.text('Revoke device session?'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Cabut'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
       await tester.pumpAndSettle();
 
       expect(fakeTasks.revokedIds, ['sess-cli']);

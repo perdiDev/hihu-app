@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
@@ -72,9 +73,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ? calController.calendars
         : writable;
     if (available.isEmpty) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No writable Google Calendar available.'),
+        SnackBar(
+          content: Text(l10n.calendarNoWritable),
         ),
       );
       return;
@@ -143,13 +145,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Calendars', style: theme.textTheme.titleMedium),
+                  Text(
+                    AppLocalizations.of(ctx).calendarTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 10),
                   if (cal.calendars.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        'No calendars synced yet.',
+                        AppLocalizations.of(ctx).calendarNoSynced,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textMuted,
                         ),
@@ -232,19 +237,32 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  String _agendaCountLabel(int eventsCount, int tasksCount) {
+  String _agendaCountLabel(
+    AppLocalizations l10n,
+    int eventsCount,
+    int tasksCount,
+  ) {
     final parts = <String>[];
     if (eventsCount > 0) {
-      parts.add('$eventsCount ${eventsCount == 1 ? 'event' : 'events'}');
+      parts.add(
+        eventsCount == 1
+            ? l10n.calendarEventSingular(eventsCount)
+            : l10n.calendarEventPlural(eventsCount),
+      );
     }
     if (tasksCount > 0) {
-      parts.add('$tasksCount ${tasksCount == 1 ? 'task' : 'tasks'}');
+      parts.add(
+        tasksCount == 1
+            ? l10n.calendarTaskSingular(tasksCount)
+            : l10n.calendarTaskPlural(tasksCount),
+      );
     }
     return parts.join(' · ');
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final palette = context.palette;
     final shape = context.shape;
@@ -309,7 +327,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             alignment: Alignment.center,
             children: [
               IconButton(
-                tooltip: 'Filter calendars',
+                tooltip: l10n.calendarFilterTooltip,
                 icon: Icon(
                   Icons.layers_outlined,
                   size: 20,
@@ -335,7 +353,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ],
           ),
           IconButton(
-            tooltip: 'Sync calendar',
+            tooltip: l10n.calendarSyncTooltip,
             icon: calController.isSyncing
                 ? SizedBox(
                     width: 16,
@@ -354,7 +372,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       floatingActionButton: calController.needsPermission
           ? null
           : FloatingActionButton(
-              tooltip: 'New event',
+              tooltip: l10n.calendarNewEventTooltip,
               backgroundColor: palette.accent,
               foregroundColor: palette.onAccent,
               elevation: 0,
@@ -395,7 +413,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               vertical: 5,
                             ),
                             child: Text(
-                              'Today',
+                              l10n.calendarToday,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 fontSize: 12,
                                 color: isViewingToday
@@ -409,14 +427,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     const Spacer(),
                     CalendarCompactIconButton(
-                      tooltip: 'Previous month',
+                      tooltip: l10n.calendarPrevMonthTooltip,
                       icon: Icons.chevron_left_rounded,
                       color: palette.textSecondary,
                       onPressed: () => _changeMonth(calController, -1),
                     ),
                     const SizedBox(width: 4),
                     CalendarCompactIconButton(
-                      tooltip: 'Next month',
+                      tooltip: l10n.calendarNextMonthTooltip,
                       icon: Icons.chevron_right_rounded,
                       color: palette.textSecondary,
                       onPressed: () => _changeMonth(calController, 1),
@@ -509,12 +527,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Connect Google Calendar',
+                      l10n.calendarConnectTitle,
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Grant calendar access to view, create, and sync events with your Google account.',
+                      l10n.calendarConnectSubtitle,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.textSecondary,
                       ),
@@ -524,7 +542,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       onPressed: calController.isLoading
                           ? null
                           : calController.grantCalendarAccess,
-                      child: const Text('Grant Calendar access'),
+                      child: Text(l10n.calendarGrantAccess),
                     ),
                   ],
                 ),
@@ -560,7 +578,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         foregroundColor: palette.danger,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text('Dismiss'),
+                      child: Text(l10n.commonDismiss),
                     ),
                   ],
                 ),
@@ -602,7 +620,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'TODAY',
+                              l10n.calendarTodayBadge,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontSize: 9.5,
                                 color: palette.accent,
@@ -614,7 +632,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         const Spacer(),
                         if (dayEvents.isNotEmpty || dayTasks.isNotEmpty)
                           Text(
-                            _agendaCountLabel(dayEvents.length, dayTasks.length),
+                            _agendaCountLabel(
+                              l10n,
+                              dayEvents.length,
+                              dayTasks.length,
+                            ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontSize: 11.5,
                               color: palette.textMuted,
@@ -642,14 +664,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Nothing scheduled',
+                            l10n.calendarEmptyTitle,
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: palette.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'No events or due tasks on this date.',
+                            l10n.calendarEmptySubtitle,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: palette.textMuted,
@@ -660,7 +682,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             TextButton.icon(
                               onPressed: () => _openEventSheet(calController),
                               icon: const Icon(Icons.add_rounded, size: 17),
-                              label: const Text('Add event'),
+                              label: Text(l10n.calendarAddEvent),
                               style: TextButton.styleFrom(
                                 foregroundColor: palette.accent,
                                 padding: const EdgeInsets.symmetric(
@@ -740,7 +762,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Row(
                         children: [
                           Text(
-                            'TASKS DUE',
+                            l10n.calendarTasksDueSection,
                             style: theme.textTheme.labelSmall,
                           ),
                           const SizedBox(width: 6),
