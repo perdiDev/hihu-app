@@ -391,6 +391,14 @@
         </receiver>
 
         <receiver
+            android:name=".FocusTimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.perdidev.hihuu.ACTION_FOCUS_TIMER_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".TaskAlarmActionReceiver"
             android:exported="false">
             <intent-filter>

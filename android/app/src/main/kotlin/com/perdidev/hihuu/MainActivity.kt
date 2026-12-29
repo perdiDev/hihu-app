@@ -12,6 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val ALARM_CHANNEL = "com.perdidev.hihuu/alarms"
+        private const val FOCUS_TIMER_CHANNEL = "com.perdidev.hihuu/focus_timer"
         private const val ICON_CHANNEL = "com.perdidev.hihuu/app_icon"
         private const val REQ_POST_NOTIFICATIONS = 4091
         private const val DEFAULT_ICON = "kedip_hitam"
@@ -33,6 +34,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TaskAlarmScheduler.ensureNotificationChannel(this)
+        FocusTimerScheduler.ensureChannels(this)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ICON_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -142,6 +144,38 @@ class MainActivity : FlutterFragmentActivity() {
                             )
                         }
                         result.success(actions)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOCUS_TIMER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "scheduleFocusTimer" -> {
+                        val endAtMillis = call.argument<Number>("endAtMillis")?.toLong() ?: 0L
+                        val mode = call.argument<String>("mode") ?: "focus"
+                        val durationMinutes = call.argument<Int>("durationMinutes") ?: 25
+                        val taskTitle = call.argument<String>("taskTitle")
+                        FocusTimerScheduler.schedule(
+                            context = this,
+                            endAtMillis = endAtMillis,
+                            mode = mode,
+                            durationMinutes = durationMinutes,
+                            taskTitle = taskTitle,
+                        )
+                        result.success(true)
+                    }
+
+                    "cancelFocusTimer" -> {
+                        FocusTimerScheduler.cancel(this)
+                        result.success(true)
+                    }
+
+                    "dismissFocusNotifications" -> {
+                        FocusTimerScheduler.dismissAllNotifications(this)
+                        result.success(true)
                     }
 
                     else -> result.notImplemented()
