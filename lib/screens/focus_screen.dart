@@ -374,16 +374,7 @@ class _FocusScreenState extends State<FocusScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-
-                // Focus Shield status card
-                _FocusShieldCard(
-                  focus: focus,
-                  l10n: l10n,
-                  onTap: () => FocusShieldSheet.show(context),
-                ),
-
-                const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
                       // Circular timer ring
                       SizedBox(
@@ -512,6 +503,63 @@ class _FocusScreenState extends State<FocusScreen>
                   l10n: l10n,
                   onTap: () => FocusShieldSheet.show(context),
                 ),
+
+                const SizedBox(height: 10),
+
+                // Auto-start break toggle
+                Container(
+                  decoration: shape.cardDecoration(palette),
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: shape.outlinedBorder(shape.cardRadius),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile.adaptive(
+                      value: focus.autoStartBreak,
+                      onChanged: focus.setAutoStartBreak,
+                      title: Text(
+                        l10n.focusAutoStartBreakTitle,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        l10n.focusAutoStartBreakSubtitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (focus.activeTaskId != null &&
+                    focus.mode != FocusTimerMode.focus) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () async {
+                        final tasksCtrl = context.read<TasksController>();
+                        final target = tasksCtrl.allTasks
+                            .where((t) => t.id == focus.activeTaskId)
+                            .firstOrNull;
+                        if (target != null && !target.isCompleted) {
+                          await tasksCtrl.toggleTaskCompletion(target);
+                        }
+                        focus.detachTask();
+                        if (!context.mounted) return;
+                        AppFeedback.showSuccess(
+                          context,
+                          l10n.focusTaskCompletedToast,
+                        );
+                      },
+                      icon: const Icon(Icons.task_alt_rounded, size: 18),
+                      label: Text(l10n.focusCompleteLinkedTask),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 24),
 

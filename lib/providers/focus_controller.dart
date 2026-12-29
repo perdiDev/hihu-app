@@ -84,6 +84,7 @@ class FocusController extends ChangeNotifier {
 
   String? _activeTaskId;
   String? _activeTaskTitle;
+  bool _autoStartBreak = false;
 
   final Map<FocusTimerMode, int> _durationsMinutes = {
     FocusTimerMode.focus: FocusTimerMode.focus.defaultMinutes,
@@ -110,6 +111,14 @@ class FocusController extends ChangeNotifier {
   int get completedPomodorosInCycle => _completedPomodorosInCycle;
   String? get activeTaskId => _activeTaskId;
   String? get activeTaskTitle => _activeTaskTitle;
+  bool get autoStartBreak => _autoStartBreak;
+
+  Future<void> setAutoStartBreak(bool value) async {
+    if (_autoStartBreak == value) return;
+    _autoStartBreak = value;
+    await _persistState();
+    notifyListeners();
+  }
   ProductivityStats get stats => _stats;
   String? get lastCompletedMessage => _lastCompletedMessage;
   FocusShieldConfig get shieldConfig => _shieldConfig;
@@ -420,7 +429,19 @@ class FocusController extends ChangeNotifier {
         _lastCompletedMessage = 'Istirahat selesai! Siap fokus lagi?';
       }
 
+      final wasFocus = completedMode == FocusTimerMode.focus;
       _advanceModeAfterComplete();
+      if (wasFocus && _autoStartBreak) {
+        _targetEndTime = finishedAt.add(Duration(seconds: _remainingSeconds));
+        _isRunning = true;
+        _ensureTickerRunning();
+        await _notifications.schedule(
+          endAt: _targetEndTime!,
+          mode: _mode,
+          durationMinutes: durationFor(_mode),
+          taskTitle: _activeTaskTitle,
+        );
+      }
       await _persistState();
       await refreshStats();
     } finally {
@@ -452,6 +473,7 @@ class FocusController extends ChangeNotifier {
         'completedPomodorosInCycle': _completedPomodorosInCycle,
         'activeTaskId': _activeTaskId,
         'activeTaskTitle': _activeTaskTitle,
+        'autoStartBreak': _autoStartBreak,
         'durations': {
           for (final entry in _durationsMinutes.entries)
             entry.key.name: entry.value,
@@ -495,6 +517,7 @@ class FocusController extends ChangeNotifier {
           ((decoded['completedPomodorosInCycle'] as int?) ?? 0).clamp(0, 3);
       _activeTaskId = decoded['activeTaskId'] as String?;
       _activeTaskTitle = decoded['activeTaskTitle'] as String?;
+      _autoStartBreak = decoded['autoStartBreak'] as bool? ?? false;
 
       final savedRemaining = decoded['remainingSeconds'] as int?;
       _remainingSeconds = (savedRemaining != null && savedRemaining >= 0)
