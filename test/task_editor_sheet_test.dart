@@ -210,4 +210,65 @@ void main() {
     expect(captured!.isDeleted, isTrue);
     expect(captured!.recurringDeleteScope, RecurringDeleteScope.thisOnly);
   });
+
+  testWidgets('new task prefills title, notes, due, time, priority, and star',
+      (tester) async {
+    TaskEditorResult? captured;
+    final due = DateTime(2026, 12, 30);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.fromConfig(
+          const AppThemeConfig(preset: AppThemePreset.minimal),
+          brightness: Brightness.light,
+        ),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('id'),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                onPressed: () async {
+                  captured = await TaskEditorSheet.show(
+                    context,
+                    taskLists: _lists,
+                    initialListId: 'list-1',
+                    initialTitle: 'Beli susu',
+                    initialNotes: '#rumah',
+                    initialPriority: TaskPriority.high,
+                    initialDue: due,
+                    initialDueTime: '14:30',
+                    initialIsStarred: true,
+                  );
+                },
+                child: const Text('Buka'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beli susu'), findsOneWidget);
+    expect(find.text('#rumah'), findsOneWidget);
+    expect(find.text('14:30'), findsOneWidget);
+
+    final submitButton = find.text('Tambah tugas');
+    await tester.ensureVisible(submitButton);
+    await tester.pumpAndSettle();
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(captured, isNotNull);
+    expect(captured!.title, 'Beli susu');
+    expect(captured!.notes, '#rumah');
+    expect(captured!.priority, TaskPriority.high);
+    expect(captured!.due, due);
+    expect(captured!.dueTime, '14:30');
+    expect(captured!.isStarred, isTrue);
+  });
 }

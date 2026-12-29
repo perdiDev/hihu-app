@@ -69,8 +69,12 @@ class TaskEditorSheet extends StatefulWidget {
     required this.taskLists,
     required this.initialListId,
     this.existingTask,
+    this.initialTitle,
+    this.initialNotes,
     this.initialPriority,
     this.initialDue,
+    this.initialDueTime,
+    this.initialIsStarred = false,
     this.startInEditMode = false,
     this.deleteAnchorDate,
   });
@@ -78,8 +82,12 @@ class TaskEditorSheet extends StatefulWidget {
   final List<TaskListModel> taskLists;
   final String initialListId;
   final TaskItemModel? existingTask;
+  final String? initialTitle;
+  final String? initialNotes;
   final TaskPriority? initialPriority;
   final DateTime? initialDue;
+  final String? initialDueTime;
+  final bool initialIsStarred;
   final bool startInEditMode;
   final DateTime? deleteAnchorDate;
 
@@ -88,8 +96,12 @@ class TaskEditorSheet extends StatefulWidget {
     required List<TaskListModel> taskLists,
     required String initialListId,
     TaskItemModel? existingTask,
+    String? initialTitle,
+    String? initialNotes,
     TaskPriority? initialPriority,
     DateTime? initialDue,
+    String? initialDueTime,
+    bool initialIsStarred = false,
     bool startInEditMode = false,
     DateTime? deleteAnchorDate,
   }) {
@@ -101,8 +113,12 @@ class TaskEditorSheet extends StatefulWidget {
         taskLists: taskLists,
         initialListId: initialListId,
         existingTask: existingTask,
+        initialTitle: initialTitle,
+        initialNotes: initialNotes,
         initialPriority: initialPriority,
         initialDue: initialDue,
+        initialDueTime: initialDueTime,
+        initialIsStarred: initialIsStarred,
         startInEditMode: startInEditMode,
         deleteAnchorDate: deleteAnchorDate,
       ),
@@ -259,12 +275,12 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
 
   void _initFieldsFromTask() {
     final task = widget.existingTask;
-    _titleController.text = task?.title ?? '';
-    _notesController.text = task?.notes ?? '';
+    _titleController.text = task?.title ?? widget.initialTitle ?? '';
+    _notesController.text = task?.notes ?? widget.initialNotes ?? '';
     _priority = task?.priority ?? widget.initialPriority ?? TaskPriority.none;
     _selectedListId = task?.taskListId ?? widget.initialListId;
     _dueDate = task?.due ?? widget.initialDue;
-    _dueTime = _parseTimeOfDay(task?.dueTime);
+    _dueTime = _parseTimeOfDay(task?.dueTime ?? widget.initialDueTime);
     final existingRec = task?.effectiveRecurrence;
     if (existingRec != null) {
       _repeatFrequency = existingRec.frequency;
@@ -280,14 +296,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     } else {
       _repeatFrequency = null;
       _repeatDays = const [];
-      _repeatDayOfMonth = (task?.due ?? DateTime.now()).day;
+      _repeatDayOfMonth = (task?.due ?? widget.initialDue ?? DateTime.now()).day;
       _repeatStartDate = null;
       _repeatEndType = RecurrenceEndType.never;
       _repeatEndDate = null;
       _repeatMaxOccurrences = 10;
       _repeatCompletedCount = 0;
     }
-    _isStarred = task?.isStarred ?? false;
+    _isStarred = task?.isStarred ?? widget.initialIsStarred;
     _remindBeforeMinutes = task?.remindBeforeMinutes ?? 60;
   }
 

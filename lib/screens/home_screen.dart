@@ -70,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openEditor(
     TasksController controller, {
     TaskItemModel? existing,
+    ParsedQuickAdd? prefill,
   }) async {
     final activeId = controller.activeListId;
     if (activeId == null) return;
@@ -79,8 +80,19 @@ class _HomeScreenState extends State<HomeScreen> {
       taskLists: controller.taskLists,
       initialListId: activeId,
       existingTask: existing,
+      initialTitle: prefill?.title,
+      initialNotes: prefill?.notes,
+      initialPriority: prefill?.priority,
+      initialDue: prefill?.due,
+      initialDueTime: prefill?.dueTime,
+      initialIsStarred: prefill?.isStarred ?? false,
     );
     if (result == null) return;
+
+    if (prefill != null && mounted) {
+      _quickAddController.clear();
+      setState(() {});
+    }
 
     if (existing != null) {
       if (!mounted) return;
@@ -1274,7 +1286,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 size: 19,
                                 color: palette.textSecondary,
                               ),
-                              onPressed: () => _openEditor(controller),
+                              onPressed: () {
+                                final raw = _quickAddController.text.trim();
+                                final prefill = raw.isEmpty
+                                    ? null
+                                    : SmartQuickAddParser.parse(raw);
+                                _openEditor(controller, prefill: prefill);
+                              },
                             ),
                             const SizedBox(width: 2),
                             SizedBox(
