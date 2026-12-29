@@ -593,3 +593,95 @@ Color shiftColorLightness(Color color, double delta) {
   final nextLightness = (hsl.lightness + delta).clamp(0.0, 1.0);
   return hsl.withLightness(nextLightness).toColor();
 }
+
+/// Crisp 4-point cosmic sparkle star checkmark used by the Aurora theme.
+class AuroraStarCheck extends StatelessWidget {
+  const AuroraStarCheck({
+    super.key,
+    required this.checked,
+    required this.ringColor,
+    required this.fillColor,
+    this.size = 20,
+    this.strokeWidth = 1.6,
+  });
+
+  final bool checked;
+  final Color ringColor;
+  final Color fillColor;
+  final double size;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _AuroraStarPainter(
+          checked: checked,
+          color: checked ? fillColor : ringColor,
+          strokeWidth: strokeWidth,
+        ),
+      ),
+    );
+  }
+}
+
+class _AuroraStarPainter extends CustomPainter {
+  const _AuroraStarPainter({
+    required this.checked,
+    required this.color,
+    required this.strokeWidth,
+  });
+
+  final bool checked;
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = math.min(size.width, size.height) * 0.45;
+    final inner = r * 0.28;
+
+    final star = Path()
+      ..moveTo(cx, cy - r)
+      ..quadraticBezierTo(cx, cy - inner, cx + r, cy)
+      ..quadraticBezierTo(cx, cy + inner, cx, cy + r)
+      ..quadraticBezierTo(cx, cy + inner, cx - r, cy)
+      ..quadraticBezierTo(cx, cy - inner, cx, cy - r)
+      ..close();
+
+    if (checked) {
+      canvas.drawPath(
+        star,
+        Paint()
+          ..color = color.withValues(alpha: 0.30)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0),
+      );
+      canvas.drawPath(star, Paint()..color = color);
+      canvas.drawCircle(
+        Offset(cx, cy),
+        r * 0.22,
+        Paint()..color = Colors.white.withValues(alpha: 0.85),
+      );
+    } else {
+      canvas.drawPath(
+        star,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth * 0.9
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AuroraStarPainter oldDelegate) {
+    return oldDelegate.checked != checked ||
+        oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth;
+  }
+}

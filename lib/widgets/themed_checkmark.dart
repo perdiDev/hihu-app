@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
+import 'dino_character_art.dart';
 import 'neko_cat_art.dart';
 import 'theme_shape_art.dart';
 
@@ -30,6 +31,48 @@ class ThemedCheckmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (checkShape == AppCheckShape.dinoFoot) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            child: DinoFootprintCheck(
+              key: ValueKey<bool>(checked),
+              checked: checked,
+              ringColor: ringColor,
+              fillColor: fillColor,
+              size: size,
+              strokeWidth: strokeWidth,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (checkShape == AppCheckShape.star) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            switchInCurve: Curves.easeOutCubic,
+            child: AuroraStarCheck(
+              key: ValueKey<bool>(checked),
+              checked: checked,
+              ringColor: ringColor,
+              fillColor: fillColor,
+              size: size + 1,
+              strokeWidth: strokeWidth,
+            ),
+          ),
+        ),
+      );
+    }
+
     if (checkShape == AppCheckShape.paw) {
       return SizedBox(
         width: size,

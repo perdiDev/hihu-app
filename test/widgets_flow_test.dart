@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hihuu/l10n/app_localizations.dart';
 import 'package:hihuu/models/app_theme_preset.dart';
 import 'package:hihuu/models/note_model.dart';
+import 'package:hihuu/providers/journals_controller.dart';
 import 'package:hihuu/providers/notes_controller.dart';
 import 'package:hihuu/providers/tasks_controller.dart';
 import 'package:hihuu/screens/active_sessions_screen.dart';
@@ -219,11 +220,20 @@ void main() {
       NoteLockService.lockSession();
 
       final notesController = NotesController();
+      final journalsController = JournalsController();
       addTearDown(notesController.dispose);
+      addTearDown(journalsController.dispose);
 
       await tester.pumpWidget(
-        ChangeNotifierProvider<NotesController>.value(
-          value: notesController,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesController>.value(
+              value: notesController,
+            ),
+            ChangeNotifierProvider<JournalsController>.value(
+              value: journalsController,
+            ),
+          ],
           child: _wrapWithTheme(const NotesScreen()),
         ),
       );
@@ -262,11 +272,20 @@ void main() {
       NoteLockService.lockSession();
 
       final notesController = NotesController();
+      final journalsController = JournalsController();
       addTearDown(notesController.dispose);
+      addTearDown(journalsController.dispose);
 
       await tester.pumpWidget(
-        ChangeNotifierProvider<NotesController>.value(
-          value: notesController,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesController>.value(
+              value: notesController,
+            ),
+            ChangeNotifierProvider<JournalsController>.value(
+              value: journalsController,
+            ),
+          ],
           child: _wrapWithTheme(const NotesScreen()),
         ),
       );

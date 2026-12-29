@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
 import '../models/widget_config.dart';
+import 'dino_character_art.dart';
 
 /// Distinct facial expression / botanical variant so every widget feels alive
 /// and unique rather than repeating the exact same stamp everywhere.
@@ -241,15 +242,64 @@ class WidgetMascotPlacement {
 }
 
 /// Whether [preset] has a unique mascot ornament rendered inside widgets.
-bool themeHasWidgetMascot(AppThemePreset preset) =>
+bool themeHasWidgetMascot(
+  AppThemePreset preset, {
+  bool showDefaultMascot = false,
+}) =>
+    preset == AppThemePreset.dino ||
     preset == AppThemePreset.neko ||
     preset == AppThemePreset.mochi ||
     preset == AppThemePreset.bloom ||
-    preset == AppThemePreset.petal;
+    preset == AppThemePreset.petal ||
+    showDefaultMascot;
 
-/// Draws a soft, high-craft theme mascot (neko cat, mochi dumpling, bloom
-/// blossom, or petal sprout) with varied expressions positioned calmly inside
-/// a widget preview surface.
+/// Resolves which mascot preset should be rendered for [preset].
+/// Non-character themes fall back to [AppThemePreset.dino] when
+/// [showDefaultMascot] is enabled.
+AppThemePreset? resolveWidgetMascotPreset(
+  AppThemePreset preset, {
+  bool showDefaultMascot = false,
+}) {
+  if (preset.hasCharacterMascot) return preset;
+  if (showDefaultMascot) return AppThemePreset.dino;
+  return null;
+}
+
+/// Maps each widget expression to the closest Dino facial expression so every
+/// widget feels distinct and expressive.
+DinoExpression dinoExpressionForWidget(WidgetMascotExpression expression) {
+  return switch (expression) {
+    WidgetMascotExpression.happy ||
+    WidgetMascotExpression.sunny ||
+    WidgetMascotExpression.bright =>
+      DinoExpression.happy,
+    WidgetMascotExpression.playful ||
+    WidgetMascotExpression.groovy =>
+      DinoExpression.playful,
+    WidgetMascotExpression.proud ||
+    WidgetMascotExpression.vibing ||
+    WidgetMascotExpression.zippy =>
+      DinoExpression.wink,
+    WidgetMascotExpression.sleepy ||
+    WidgetMascotExpression.cozy ||
+    WidgetMascotExpression.serene =>
+      DinoExpression.sleepy,
+    WidgetMascotExpression.curious ||
+    WidgetMascotExpression.peeking ||
+    WidgetMascotExpression.dreamy =>
+      DinoExpression.curious,
+    WidgetMascotExpression.focused ||
+    WidgetMascotExpression.determined ||
+    WidgetMascotExpression.zen ||
+    WidgetMascotExpression.calm =>
+      DinoExpression.focused,
+    WidgetMascotExpression.cheerful => DinoExpression.cheerful,
+  };
+}
+
+/// Draws a soft, high-craft theme mascot (dino, neko cat, mochi dumpling,
+/// bloom blossom, or petal sprout) with varied expressions positioned calmly
+/// inside a widget preview surface.
 class WidgetThemeMascotOverlay extends StatelessWidget {
   const WidgetThemeMascotOverlay({
     super.key,
@@ -257,16 +307,22 @@ class WidgetThemeMascotOverlay extends StatelessWidget {
     required this.kind,
     required this.accentColor,
     required this.isDark,
+    this.showDefaultMascot = false,
   });
 
   final AppThemePreset preset;
   final WidgetKind kind;
   final Color accentColor;
   final bool isDark;
+  final bool showDefaultMascot;
 
   @override
   Widget build(BuildContext context) {
-    if (!themeHasWidgetMascot(preset)) return const SizedBox.shrink();
+    final effectivePreset = resolveWidgetMascotPreset(
+      preset,
+      showDefaultMascot: showDefaultMascot,
+    );
+    if (effectivePreset == null) return const SizedBox.shrink();
 
     final placement = WidgetMascotPlacement.forKind(kind);
 
@@ -280,7 +336,7 @@ class WidgetThemeMascotOverlay extends StatelessWidget {
             child: Opacity(
               opacity: placement.opacity,
               child: WidgetThemeMascotArt(
-                preset: preset,
+                preset: effectivePreset,
                 expression: placement.expression,
                 accentColor: accentColor,
                 isDark: isDark,
@@ -294,7 +350,7 @@ class WidgetThemeMascotOverlay extends StatelessWidget {
   }
 }
 
-/// Reusable vector illustration widget for the 4 mascot themes.
+/// Reusable vector illustration widget for the mascot themes.
 class WidgetThemeMascotArt extends StatelessWidget {
   const WidgetThemeMascotArt({
     super.key,
@@ -313,6 +369,15 @@ class WidgetThemeMascotArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (preset == AppThemePreset.dino) {
+      return DinoCharacterArt(
+        size: size,
+        expression: dinoExpressionForWidget(expression),
+        showFlair: expression == WidgetMascotExpression.proud ||
+            expression == WidgetMascotExpression.cheerful ||
+            expression == WidgetMascotExpression.sunny,
+      );
+    }
     return SizedBox(
       width: size,
       height: size,

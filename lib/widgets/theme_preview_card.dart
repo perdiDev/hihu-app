@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
 import '../theme/app_theme.dart';
+import 'dino_character_art.dart';
 import 'neko_cat_art.dart';
 import 'theme_shape_art.dart';
 import 'themed_checkmark.dart';
@@ -25,12 +26,16 @@ class ThemeMiniAppPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMochi = shape.preset == AppThemePreset.mochi;
+    final showsDino = shape.showsDino;
+    final hasDino = shape.preset.hasDino;
     final hasCat = shape.preset.hasCat;
     final hasFlower = shape.preset.hasFlower;
     final isFrosted = shape.preset.isFrosted;
     final isClay = shape.preset.isClay;
     final isPixel = shape.preset.isPixel;
     final isPetal = shape.preset.isPetal;
+    final isAurora = shape.preset.isAurora;
+    final isRetro = shape.preset.isRetro;
     final isFloating = shape.navStyle == AppNavStyle.floatingPill;
     final scaledCardRadius =
         compact ? (shape.cardRadius * 0.55).clamp(2.0, 14.0) : shape.cardRadius;
@@ -48,7 +53,7 @@ class ThemeMiniAppPreview extends StatelessWidget {
       double? radiusOverride,
     }) {
       final r = radiusOverride ?? scaledCardRadius;
-      if (isFrosted || isClay || hasFlower || isPixel || isPetal) {
+      if (isFrosted || isClay || hasFlower || isPixel || isPetal || isAurora || isRetro) {
         return shape.cardDecoration(
           palette,
           radiusOverride: isPixel ? (compact ? 2.5 : 4.0) : r,
@@ -338,7 +343,24 @@ class ThemeMiniAppPreview extends StatelessWidget {
             compact ? 6 : 12,
             compact ? 5 : 10,
           ),
-          child: hasCat
+          child: showsDino
+              ? Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    bar,
+                    Positioned(
+                      right: compact ? 7 : 16,
+                      top: compact ? -17 : -28,
+                      child: DinoPeekingArt(
+                        width: compact ? 24 : 40,
+                        expression: compact
+                            ? DinoExpression.happy
+                            : DinoExpression.playful,
+                      ),
+                    ),
+                  ],
+                )
+              : hasCat
               ? Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -394,15 +416,29 @@ class ThemeMiniAppPreview extends StatelessWidget {
         );
       }
 
-      return Container(
-        padding: EdgeInsets.symmetric(vertical: compact ? 4 : 8),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          border: Border(
-            top: BorderSide(color: palette.hairline, width: scaledBorder),
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: EdgeInsets.symmetric(vertical: compact ? 4 : 8),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              border: Border(
+                top: BorderSide(color: palette.hairline, width: scaledBorder),
+              ),
+            ),
+            child: row,
           ),
-        ),
-        child: row,
+          if (showsDino)
+            Positioned(
+              right: compact ? 6 : 14,
+              top: compact ? -16 : -26,
+              child: DinoPeekingArt(
+                width: compact ? 22 : 36,
+                expression: DinoExpression.happy,
+              ),
+            ),
+        ],
       );
     }
 
@@ -470,29 +506,47 @@ class ThemeMiniAppPreview extends StatelessWidget {
       );
     }
 
-    final previewTitle = hasCat
-        ? 'Meow Tasks'
-        : isMochi
-            ? 'My Day ♡'
-            : hasFlower
-                ? 'Bloom Tasks ✿'
-                : 'My Tasks';
+    final previewTitle = hasDino
+        ? 'Dino Tasks'
+        : hasCat
+            ? 'Meow Tasks'
+            : isMochi
+                ? 'My Day ♡'
+                : hasFlower
+                    ? 'Bloom Tasks ✿'
+                    : isAurora
+                        ? 'Starlight ✦'
+                        : isRetro
+                            ? 'TAPE 01'
+                            : 'My Tasks';
 
-    final firstTaskTitle = hasCat
-        ? 'Feed kitty'
-        : isMochi
-            ? 'Drink water'
-            : hasFlower
-                ? 'Water plants'
-                : 'Ship theme picker';
+    final firstTaskTitle = hasDino
+        ? 'Party time'
+        : hasCat
+            ? 'Feed kitty'
+            : isMochi
+                ? 'Drink water'
+                : hasFlower
+                    ? 'Water plants'
+                    : isAurora
+                        ? 'Stargaze'
+                        : isRetro
+                            ? 'Rewind tape'
+                            : 'Ship theme picker';
 
-    final secondTaskTitle = hasCat
-        ? 'Cuddle nap'
-        : isMochi
-            ? 'Stretch break'
-            : hasFlower
-                ? 'Morning bloom'
-                : 'Review widget';
+    final secondTaskTitle = hasDino
+        ? 'Dino stomp'
+        : hasCat
+            ? 'Cuddle nap'
+            : isMochi
+                ? 'Stretch break'
+                : hasFlower
+                    ? 'Morning bloom'
+                    : isAurora
+                        ? 'Night journal'
+                        : isRetro
+                            ? 'Mix playlist'
+                            : 'Review widget';
 
     final contentColumn = Column(
       mainAxisSize: MainAxisSize.min,
@@ -528,6 +582,14 @@ class ThemeMiniAppPreview extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (showsDino && !compact) ...[
+                      const SizedBox(width: 6),
+                      const DinoPeekingArt(
+                        width: 24,
+                        showHands: false,
+                        expression: DinoExpression.happy,
+                      ),
+                    ],
                     if (hasCat && !compact) ...[
                       const SizedBox(width: 6),
                       NekoPeekingCat(
@@ -568,11 +630,13 @@ class ThemeMiniAppPreview extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: hasCat
-              ? (compact ? 14 : 24)
-              : hasFlower
-                  ? (compact ? 10 : 18)
-                  : (compact ? 6 : 12),
+          height: showsDino
+              ? (compact ? 16 : 28)
+              : hasCat
+                  ? (compact ? 14 : 24)
+                  : hasFlower
+                      ? (compact ? 10 : 18)
+                      : (compact ? 6 : 12),
         ),
         miniNavBar(),
       ],

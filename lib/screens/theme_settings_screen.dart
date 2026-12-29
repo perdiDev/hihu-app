@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
 import '../providers/theme_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dino_character_art.dart';
 import '../widgets/theme_preview_card.dart';
 import 'theme_customizer_screen.dart';
 
@@ -104,6 +105,60 @@ class ThemeSettingsScreen extends StatelessWidget {
             ),
           ),
 
+          if (!config.preset.hasCharacterMascot) ...[
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(
+                l10n.themeMascotSection,
+                style: theme.textTheme.labelSmall,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: shape.cardDecoration(palette),
+              child: Row(
+                children: [
+                  const DinoCharacterArt(
+                    size: 40,
+                    expression: DinoExpression.happy,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.themeDinoMascotTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: palette.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.themeDinoMascotSubtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch.adaptive(
+                    value: config.showDefaultMascot,
+                    onChanged: (value) {
+                      themeController.setShowDefaultMascot(value);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
@@ -142,7 +197,10 @@ class ThemeSettingsScreen extends StatelessWidget {
               final previewPalette = selected
                   ? palette
                   : AppPalette.forPreset(preset, isDark: isDark);
-              final previewShape = AppShapeTokens.forPreset(preset);
+              final previewShape = AppShapeTokens.forPreset(
+                preset,
+                showDefaultMascot: selected && config.showDefaultMascot,
+              );
 
               return _ThemePresetCard(
                 preset: preset,
@@ -219,9 +277,11 @@ class _ThemePresetCard extends StatelessWidget {
                             child: Text(
                               preset.hasCat
                                   ? '${preset.name} =^.^='
-                                  : preset.isCute
-                                      ? '${preset.name} ♡'
-                                      : preset.name,
+                                  : preset.hasDino
+                                      ? '${preset.name} ✦'
+                                      : preset.isCute
+                                          ? '${preset.name} ♡'
+                                          : preset.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

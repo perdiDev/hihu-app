@@ -5,9 +5,13 @@ import 'package:hihuu/theme/app_theme.dart';
 
 void main() {
   group('AppThemePreset', () {
-    test('provides 12 themes including cute, cat, and new shape themes', () {
-      expect(AppThemePreset.values.length, 12);
+    test('provides 15 themes including dino, aurora, retro, cute, and shape themes', () {
+      expect(AppThemePreset.values.length, 15);
       expect(AppThemePreset.values.any((p) => p.isCute), isTrue);
+      expect(AppThemePreset.dino.isCute, isTrue);
+      expect(AppThemePreset.dino.hasDino, isTrue);
+      expect(AppThemePreset.dino.hasCharacterMascot, isTrue);
+      expect(AppThemePreset.dino.badge, 'Mascot');
       expect(AppThemePreset.mochi.isCute, isTrue);
       expect(AppThemePreset.mochi.badge, 'Cute');
       expect(AppThemePreset.neko.isCute, isTrue);
@@ -19,6 +23,10 @@ void main() {
       expect(AppThemePreset.bloom.hasFlower, isTrue);
       expect(AppThemePreset.pixel.badge, '8-Bit');
       expect(AppThemePreset.petal.badge, 'Organic');
+      expect(AppThemePreset.aurora.badge, 'Cosmic');
+      expect(AppThemePreset.aurora.isAurora, isTrue);
+      expect(AppThemePreset.retro.badge, 'Vintage');
+      expect(AppThemePreset.retro.isRetro, isTrue);
     });
 
     test('each theme defines distinct physical shape tokens', () {
@@ -34,6 +42,9 @@ void main() {
       final bloom = AppShapeTokens.forPreset(AppThemePreset.bloom);
       final pixel = AppShapeTokens.forPreset(AppThemePreset.pixel);
       final petal = AppShapeTokens.forPreset(AppThemePreset.petal);
+      final dino = AppShapeTokens.forPreset(AppThemePreset.dino);
+      final aurora = AppShapeTokens.forPreset(AppThemePreset.aurora);
+      final retro = AppShapeTokens.forPreset(AppThemePreset.retro);
 
       expect(brutalist.cardRadius, lessThan(minimal.cardRadius));
       expect(pill.navStyle, AppNavStyle.floatingPill);
@@ -60,9 +71,45 @@ void main() {
       expect(petal.cardStyle, AppCardStyle.petal);
       expect(petal.checkShape, AppCheckShape.leaf);
       expect(petal.navStyle, AppNavStyle.floatingPill);
+      expect(dino.checkShape, AppCheckShape.dinoFoot);
+      expect(dino.navStyle, AppNavStyle.floatingPill);
+      expect(dino.showsDino, isTrue);
+      expect(aurora.cardStyle, AppCardStyle.aurora);
+      expect(aurora.checkShape, AppCheckShape.star);
+      expect(aurora.navStyle, AppNavStyle.floatingPill);
+      expect(retro.cardStyle, AppCardStyle.retro);
+      expect(retro.checkShape, AppCheckShape.roundedSquare);
+      expect(retro.headingFontFamily, 'monospace');
+    });
+
+    test('default Dino mascot toggle is off by default for non-character themes', () {
+      const defaultConfig = AppThemeConfig();
+      expect(defaultConfig.showDefaultMascot, isFalse);
+
+      final minimalOff = AppShapeTokens.forPreset(AppThemePreset.minimal);
+      expect(minimalOff.showsDino, isFalse);
+      expect(minimalOff.activeMascotPreset, isNull);
+
+      final minimalOn = AppShapeTokens.forPreset(
+        AppThemePreset.minimal,
+        showDefaultMascot: true,
+      );
+      expect(minimalOn.showsDino, isTrue);
+      expect(minimalOn.activeMascotPreset, AppThemePreset.dino);
+
+      // Character themes keep their own mascot even if showDefaultMascot is true.
+      final nekoOn = AppShapeTokens.forPreset(
+        AppThemePreset.neko,
+        showDefaultMascot: true,
+      );
+      expect(nekoOn.showsDino, isFalse);
+      expect(nekoOn.activeMascotPreset, AppThemePreset.neko);
     });
 
     test('fromId resolves known ids and falls back to minimal', () {
+      expect(AppThemePreset.fromId('dino'), AppThemePreset.dino);
+      expect(AppThemePreset.fromId('aurora'), AppThemePreset.aurora);
+      expect(AppThemePreset.fromId('retro'), AppThemePreset.retro);
       expect(AppThemePreset.fromId('mochi'), AppThemePreset.mochi);
       expect(AppThemePreset.fromId('neko'), AppThemePreset.neko);
       expect(AppThemePreset.fromId('brutalist'), AppThemePreset.brutalist);
@@ -103,11 +150,14 @@ void main() {
 
     test('new themes build valid ThemeData in light and dark modes', () {
       const newPresets = [
+        AppThemePreset.dino,
         AppThemePreset.frosted,
         AppThemePreset.clay,
         AppThemePreset.bloom,
         AppThemePreset.pixel,
         AppThemePreset.petal,
+        AppThemePreset.aurora,
+        AppThemePreset.retro,
       ];
       for (final preset in newPresets) {
         for (final brightness in Brightness.values) {

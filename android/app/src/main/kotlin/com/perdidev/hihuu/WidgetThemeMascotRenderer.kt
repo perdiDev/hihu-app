@@ -3,9 +3,12 @@ package com.perdidev.hihuu
 import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -27,6 +30,7 @@ import kotlin.math.sin
 object WidgetThemeMascotRenderer {
 
     const val THEME_PRESET_KEY = "hihuu_theme_preset"
+    const val DEFAULT_MASCOT_KEY = "hihuu_default_mascot_enabled"
 
     enum class Expression {
         HAPPY,
@@ -249,13 +253,15 @@ object WidgetThemeMascotRenderer {
 
     fun resolveThemePreset(prefs: SharedPreferences, snapshot: WidgetSnapshot): String {
         val direct = prefs.getString(THEME_PRESET_KEY, null)?.trim()?.lowercase()
-        if (!direct.isNullOrEmpty()) return direct
-        return snapshot.config.themePreset.trim().lowercase()
+        val preset = if (!direct.isNullOrEmpty()) direct else snapshot.config.themePreset.trim().lowercase()
+        if (hasMascot(preset)) return preset
+        val showDefault = prefs.getBoolean(DEFAULT_MASCOT_KEY, false)
+        return if (showDefault) "dino" else preset
     }
 
     fun hasMascot(themePreset: String?): Boolean {
         val id = themePreset?.trim()?.lowercase() ?: return false
-        return id == "neko" || id == "mochi" || id == "bloom" || id == "petal"
+        return id == "dino" || id == "neko" || id == "mochi" || id == "bloom" || id == "petal"
     }
 
     fun drawMascot(
@@ -295,6 +301,7 @@ object WidgetThemeMascotRenderer {
         val layerId = canvas.saveLayerAlpha(layerBounds, slot.alpha)
 
         when (id) {
+            "dino" -> drawDino(canvas, size, accentColor, useLightText, slot.expression)
             "neko" -> drawNeko(canvas, size, accentColor, useLightText, slot.expression)
             "mochi" -> drawMochi(canvas, size, accentColor, useLightText, slot.expression)
             "bloom" -> drawBloom(canvas, size, accentColor, useLightText, slot.expression)
@@ -308,6 +315,393 @@ object WidgetThemeMascotRenderer {
     private fun withAlpha(color: Int, alphaFraction: Float): Int {
         val a = (alphaFraction.coerceIn(0f, 1f) * 255f).roundToInt()
         return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color))
+    }
+
+    private fun drawDino(
+        canvas: Canvas,
+        s: Float,
+        accent: Int,
+        isDark: Boolean,
+        expr: Expression,
+    ) {
+        fun drawSparkleStar(cx: Float, cy: Float, r: Float, paint: Paint) {
+            val inner = r * 0.28f
+            val p = Path().apply {
+                moveTo(cx, cy - r)
+                quadTo(cx, cy - inner, cx + r, cy)
+                quadTo(cx, cy + inner, cx, cy + r)
+                quadTo(cx, cy + inner, cx - r, cy)
+                quadTo(cx, cy - inner, cx, cy - r)
+                close()
+            }
+            canvas.drawPath(p, paint)
+        }
+
+        // 1. Short tail curving out on lower-left
+        val tail = Path().apply {
+            moveTo(s * 0.30f, s * 0.72f)
+            quadTo(s * 0.18f, s * 0.74f, s * 0.15f, s * 0.78f)
+            quadTo(s * 0.14f, s * 0.85f, s * 0.29f, s * 0.865f)
+            close()
+        }
+        val tailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                s * 0.15f, s * 0.72f, s * 0.30f, s * 0.87f,
+                intArrayOf(Color.parseColor("#C5EB2F"), Color.parseColor("#72C61E"), Color.parseColor("#3E8C14")),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawPath(tail, tailPaint)
+
+        // 2. Signature 4 colorful rounded dorsal spikes (red, yellow, light pink, hot pink)
+        data class SpikeSpec(val cx: Float, val cy: Float, val r: Float, val c0: String, val c1: String, val c2: String)
+        val spikes = listOf(
+            SpikeSpec(0.425f, 0.255f, 0.062f, "#FF6B5B", "#E92820", "#B31410"),
+            SpikeSpec(0.352f, 0.312f, 0.056f, "#FFF282", "#FFD52E", "#D99A00"),
+            SpikeSpec(0.302f, 0.402f, 0.058f, "#FFC1D9", "#FF8CB6", "#D95384"),
+            SpikeSpec(0.296f, 0.505f, 0.055f, "#FF91B6", "#F64D87", "#C2255C"),
+        )
+        val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(Color.WHITE, 0.36f) }
+        for (sp in spikes) {
+            val cx = s * sp.cx
+            val cy = s * sp.cy
+            val r = s * sp.r
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx - r * 0.38f, cy - r * 0.42f, r * 1.45f,
+                    intArrayOf(Color.parseColor(sp.c0), Color.parseColor(sp.c1), Color.parseColor(sp.c2)),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawCircle(cx, cy, r, p)
+            canvas.drawOval(
+                RectF(cx - r * 0.51f, cy - r * 0.43f, cx - r * 0.05f, cy - r * 0.17f),
+                glossPaint,
+            )
+        }
+
+        // 3. Chubby feet
+        fun drawFoot(cxFrac: Float) {
+            val cx = s * cxFrac
+            val cy = s * 0.905f
+            val rx = s * 0.0825f
+            val ry = s * 0.046f
+            val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx - rx * 0.3f, cy - ry * 0.4f, rx * 1.6f,
+                    intArrayOf(Color.parseColor("#9EE026"), Color.parseColor("#5FB81B"), Color.parseColor("#2E7A12")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRoundRect(rect, s * 0.045f, s * 0.045f, p)
+        }
+        drawFoot(0.37f)
+        drawFoot(0.63f)
+
+        // 4. Chubby pear-shaped torso
+        val body = Path().apply {
+            moveTo(s * 0.31f, s * 0.55f)
+            cubicTo(s * 0.21f, s * 0.64f, s * 0.22f, s * 0.88f, s * 0.38f, s * 0.91f)
+            quadTo(s * 0.50f, s * 0.925f, s * 0.62f, s * 0.91f)
+            cubicTo(s * 0.78f, s * 0.88f, s * 0.79f, s * 0.64f, s * 0.69f, s * 0.55f)
+            close()
+        }
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                s * 0.39f, s * 0.68f, s * 0.32f,
+                intArrayOf(
+                    Color.parseColor("#C2EA30"),
+                    Color.parseColor("#72C820"),
+                    Color.parseColor("#429816"),
+                    Color.parseColor("#286E10"),
+                ),
+                floatArrayOf(0f, 0.42f, 0.78f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawPath(body, bodyPaint)
+
+        // 5. Creamy white belly patch + chin shadow
+        val bellyRect = RectF(s * 0.3175f, s * 0.5725f, s * 0.6825f, s * 0.8775f)
+        val bellyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                s * 0.46f, s * 0.695f, s * 0.20f,
+                intArrayOf(Color.WHITE, Color.parseColor("#F3F4EE"), Color.parseColor("#DDE0D5")),
+                floatArrayOf(0f, 0.70f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawOval(bellyRect, bellyPaint)
+        canvas.save()
+        canvas.clipPath(Path().apply { addOval(bellyRect, Path.Direction.CW) })
+        canvas.drawOval(
+            RectF(s * 0.30f, s * 0.535f, s * 0.70f, s * 0.615f),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(Color.parseColor("#2B5E10"), 0.16f) },
+        )
+        canvas.restore()
+
+        // 6. Stubby rounded arms
+        fun drawArm(cxFrac: Float, cyFrac: Float, angleDeg: Float) {
+            canvas.save()
+            canvas.translate(s * cxFrac, s * cyFrac)
+            canvas.rotate(angleDeg)
+            val rect = RectF(-s * 0.0775f, -s * 0.056f, s * 0.0775f, s * 0.056f)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    -s * 0.025f, -s * 0.025f, s * 0.11f,
+                    intArrayOf(Color.parseColor("#CAEE36"), Color.parseColor("#72C820"), Color.parseColor("#398713")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawOval(rect, p)
+            canvas.restore()
+        }
+        drawArm(0.245f, 0.635f, -26f)
+        drawArm(0.755f, 0.635f, 26f)
+
+        // 7. Red-and-white striped party hat + 3-strand orange tassel
+        val tipX = s * 0.49f
+        val tipY = s * 0.085f
+        val baseLeftX = s * 0.44f
+        val baseRightX = s * 0.59f
+        val baseY = s * 0.275f
+        val hatPath = Path().apply {
+            moveTo(tipX, tipY)
+            quadTo((tipX + baseRightX) * 0.5f + s * 0.008f, (tipY + baseY) * 0.5f, baseRightX, baseY)
+            quadTo((baseLeftX + baseRightX) * 0.5f, baseY - s * 0.024f, baseLeftX, baseY)
+            quadTo((tipX + baseLeftX) * 0.5f - s * 0.008f, (tipY + baseY) * 0.5f, tipX, tipY)
+            close()
+        }
+        val hatBounds = RectF()
+        hatPath.computeBounds(hatBounds, true)
+        canvas.save()
+        canvas.clipPath(hatPath)
+        canvas.drawRect(hatBounds, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+        val redPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E8261E") }
+        val hatH = hatBounds.height()
+        val bands = listOf(0.00f to 0.14f, 0.24f to 0.42f, 0.56f to 0.74f, 0.86f to 1.04f)
+        for ((tF, bF) in bands) {
+            val yTop = hatBounds.top + hatH * tF
+            val yBot = hatBounds.top + hatH * bF
+            val curve = s * 0.024f
+            val stripe = Path().apply {
+                moveTo(hatBounds.left - 4f, yTop)
+                quadTo(hatBounds.centerX(), yTop - curve, hatBounds.right + 4f, yTop)
+                lineTo(hatBounds.right + 4f, yBot)
+                quadTo(hatBounds.centerX(), yBot - curve, hatBounds.left - 4f, yBot)
+                close()
+            }
+            canvas.drawPath(stripe, redPaint)
+        }
+        canvas.drawRect(
+            hatBounds,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    hatBounds.left, hatBounds.centerY(), hatBounds.right, hatBounds.centerY(),
+                    intArrayOf(withAlpha(Color.WHITE, 0.22f), Color.TRANSPARENT, withAlpha(Color.BLACK, 0.22f)),
+                    floatArrayOf(0f, 0.48f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            },
+        )
+        canvas.restore()
+
+        val strandW = (s * 0.028f).coerceIn(2f, 6f)
+        val tasselPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = strandW
+            strokeCap = Paint.Cap.ROUND
+            color = Color.parseColor("#FF851A")
+        }
+        fun drawStrand(cx: Float, cy: Float, ex: Float, ey: Float) {
+            val p = Path().apply {
+                moveTo(tipX, tipY + s * 0.006f)
+                quadTo(cx, cy, ex, ey)
+            }
+            canvas.drawPath(p, tasselPaint)
+        }
+        drawStrand(tipX - s * 0.06f, tipY - s * 0.004f, tipX - s * 0.115f, tipY + s * 0.036f)
+        drawStrand(tipX - s * 0.055f, tipY + s * 0.026f, tipX - s * 0.110f, tipY + s * 0.088f)
+        drawStrand(tipX - s * 0.032f, tipY + s * 0.044f, tipX - s * 0.066f, tipY + s * 0.106f)
+        canvas.drawCircle(
+            tipX - s * 0.006f, tipY + s * 0.006f, strandW * 0.62f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF6818") },
+        )
+
+        // 8. Large chubby rounded head
+        val hcx = s * 0.51f
+        val hcy = s * 0.425f
+        val hw = s * 0.455f
+        val hh = s * 0.345f
+        val headPath = Path().apply {
+            moveTo(hcx - hw * 0.49f, hcy + hh * 0.10f)
+            cubicTo(hcx - hw * 0.50f, hcy - hh * 0.34f, hcx - hw * 0.26f, hcy - hh * 0.52f, hcx, hcy - hh * 0.52f)
+            cubicTo(hcx + hw * 0.26f, hcy - hh * 0.52f, hcx + hw * 0.50f, hcy - hh * 0.34f, hcx + hw * 0.49f, hcy + hh * 0.10f)
+            cubicTo(hcx + hw * 0.48f, hcy + hh * 0.46f, hcx + hw * 0.24f, hcy + hh * 0.51f, hcx, hcy + hh * 0.51f)
+            cubicTo(hcx - hw * 0.24f, hcy + hh * 0.51f, hcx - hw * 0.48f, hcy + hh * 0.46f, hcx - hw * 0.49f, hcy + hh * 0.10f)
+            close()
+        }
+        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                hcx - hw * 0.18f, hcy - hh * 0.18f, hw * 0.62f,
+                intArrayOf(
+                    Color.parseColor("#C8EE32"),
+                    Color.parseColor("#83D422"),
+                    Color.parseColor("#4CA818"),
+                    Color.parseColor("#2B7511"),
+                ),
+                floatArrayOf(0f, 0.38f, 0.76f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawPath(headPath, headPaint)
+
+        // Subtle forehead sheen
+        canvas.save()
+        canvas.translate(hcx - hw * 0.18f, hcy - hh * 0.27f)
+        canvas.rotate(-24f)
+        canvas.drawOval(
+            RectF(-hw * 0.11f, -hh * 0.05f, hw * 0.11f, hh * 0.05f),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(Color.WHITE, 0.22f) },
+        )
+        canvas.restore()
+
+        // 9. Rosy cheeks
+        val blush = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF689D") }
+        val blushY = hcy + hh * 0.215f
+        canvas.drawOval(RectF(hcx - hw * 0.4175f, blushY - hh * 0.049f, hcx - hw * 0.2725f, blushY + hh * 0.049f), blush)
+        canvas.drawOval(RectF(hcx + hw * 0.2725f, blushY - hh * 0.049f, hcx + hw * 0.4175f, blushY + hh * 0.049f), blush)
+
+        // 10. Eyes
+        val eyeY = hcy + hh * 0.04f
+        val leftEx = hcx - hw * 0.275f
+        val rightEx = hcx + hw * 0.275f
+        val eyeRx = hw * 0.098f
+        val eyeRy = hh * 0.126f
+        val darkStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1E2B0D")
+            style = Paint.Style.STROKE
+            strokeWidth = (hw * 0.038f).coerceIn(2f, 5.5f)
+            strokeCap = Paint.Cap.ROUND
+        }
+        val whiteFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+
+        fun drawSparklingEye(cx: Float, cy: Float, stars: Boolean) {
+            val rect = RectF(cx - eyeRx, cy - eyeRy, cx + eyeRx, cy + eyeRy)
+            canvas.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#141E0A") })
+            val iris = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx + eyeRx * 0.15f, cy + eyeRy * 0.45f, eyeRx * 1.1f,
+                    intArrayOf(Color.parseColor("#476322"), Color.parseColor("#1D2B0D"), Color.parseColor("#0E1506")),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            val inner = RectF(rect.left + eyeRx * 0.08f, rect.top + eyeRx * 0.08f, rect.right - eyeRx * 0.08f, rect.bottom - eyeRx * 0.08f)
+            canvas.drawOval(inner, iris)
+            if (stars) {
+                drawSparkleStar(cx - eyeRx * 0.16f, cy - eyeRy * 0.22f, eyeRx * 0.44f, whiteFill)
+                drawSparkleStar(cx + eyeRx * 0.34f, cy + eyeRy * 0.22f, eyeRx * 0.22f, whiteFill)
+            } else {
+                canvas.drawOval(
+                    RectF(cx - eyeRx * 0.49f, cy - eyeRy * 0.49f, cx + eyeRx * 0.05f, cy - eyeRy * 0.03f),
+                    whiteFill,
+                )
+            }
+        }
+
+        fun drawWinkArc(cx: Float, cy: Float) {
+            val arc = Path().apply {
+                moveTo(cx - eyeRx * 0.92f, cy + eyeRy * 0.16f)
+                quadTo(cx, cy - eyeRy * 0.78f, cx + eyeRx * 0.92f, cy + eyeRy * 0.16f)
+            }
+            canvas.drawPath(arc, darkStroke)
+        }
+
+        fun drawSleepyArc(cx: Float, cy: Float) {
+            val arc = Path().apply {
+                moveTo(cx - eyeRx * 0.85f, cy - eyeRy * 0.08f)
+                quadTo(cx, cy + eyeRy * 0.62f, cx + eyeRx * 0.85f, cy - eyeRy * 0.08f)
+            }
+            canvas.drawPath(arc, darkStroke)
+        }
+
+        when (expr) {
+            Expression.SLEEPY, Expression.COZY, Expression.SERENE -> {
+                drawSleepyArc(leftEx, eyeY)
+                drawSleepyArc(rightEx, eyeY)
+            }
+            Expression.PROUD, Expression.VIBING -> {
+                drawWinkArc(leftEx, eyeY)
+                drawSparklingEye(rightEx, eyeY, false)
+            }
+            else -> {
+                drawSparklingEye(leftEx, eyeY, true)
+                drawSparklingEye(rightEx, eyeY, true)
+            }
+        }
+
+        // 11. Mouth
+        val mTopY = hcy + hh * 0.145f
+        val mHalfW = hw * 0.145f
+        when (expr) {
+            Expression.PLAYFUL, Expression.GROOVY -> {
+                val smileStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#4B2111")
+                    style = Paint.Style.STROKE
+                    strokeWidth = (hw * 0.034f).coerceIn(1.8f, 4.5f)
+                    strokeCap = Paint.Cap.ROUND
+                }
+                val open = Path().apply {
+                    moveTo(hcx - mHalfW * 0.85f, mTopY + hh * 0.01f)
+                    quadTo(hcx + mHalfW * 0.08f, mTopY + hh * 0.17f, hcx + mHalfW * 0.85f, mTopY + hh * 0.01f)
+                    quadTo(hcx, mTopY + hh * 0.07f, hcx - mHalfW * 0.85f, mTopY + hh * 0.01f)
+                    close()
+                }
+                canvas.drawPath(open, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#6B2219") })
+                canvas.save()
+                canvas.translate(hcx - mHalfW * 0.34f, mTopY + hh * 0.10f)
+                canvas.rotate(20f)
+                canvas.drawOval(
+                    RectF(-mHalfW * 0.35f, -hh * 0.062f, mHalfW * 0.35f, hh * 0.062f),
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F56C82") },
+                )
+                canvas.restore()
+                val arc = Path().apply {
+                    moveTo(hcx - mHalfW * 0.88f, mTopY)
+                    quadTo(hcx, mTopY + hh * 0.135f, hcx + mHalfW * 0.88f, mTopY)
+                }
+                canvas.drawPath(arc, smileStroke)
+            }
+            Expression.SLEEPY, Expression.COZY, Expression.SERENE, Expression.FOCUSED, Expression.CALM -> {
+                val arc = Path().apply {
+                    moveTo(hcx - mHalfW * 0.62f, mTopY + hh * 0.03f)
+                    quadTo(hcx, mTopY + hh * 0.125f, hcx + mHalfW * 0.62f, mTopY + hh * 0.03f)
+                }
+                canvas.drawPath(arc, darkStroke)
+            }
+            else -> {
+                val open = Path().apply {
+                    moveTo(hcx - mHalfW, mTopY)
+                    quadTo(hcx, mTopY + hh * 0.055f, hcx + mHalfW, mTopY)
+                    cubicTo(hcx + mHalfW * 0.92f, mTopY + hh * 0.245f, hcx - mHalfW * 0.92f, mTopY + hh * 0.245f, hcx - mHalfW, mTopY)
+                    close()
+                }
+                canvas.drawPath(open, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#5D1D17") })
+                canvas.save()
+                canvas.clipPath(open)
+                canvas.drawOval(
+                    RectF(hcx - mHalfW * 0.74f, mTopY + hh * 0.132f, hcx + mHalfW * 0.74f, mTopY + hh * 0.278f),
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F67570") },
+                )
+                canvas.restore()
+            }
+        }
     }
 
     private fun drawNeko(

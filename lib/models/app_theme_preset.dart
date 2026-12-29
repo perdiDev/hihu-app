@@ -14,6 +14,8 @@ enum AppCheckShape {
   flower,
   pixel,
   leaf,
+  dinoFoot,
+  star,
 }
 
 /// How the bottom navigation bar is laid out per theme.
@@ -35,10 +37,20 @@ enum AppCardStyle {
   bloom,
   pixel,
   petal,
+  aurora,
+  retro,
 }
 
 /// Curated app themes that transform both colors AND physical shape/geometry.
 enum AppThemePreset {
+  dino(
+    id: 'dino',
+    name: 'Dino',
+    badge: 'Mascot',
+    subtitle: 'Playful Hihuu dino, party hat & soft bubbly cards',
+    defaultAccentLight: Color(0xFF4CAF1F),
+    defaultAccentDark: Color(0xFF83D936),
+  ),
   minimal(
     id: 'minimal',
     name: 'Minimal',
@@ -134,6 +146,22 @@ enum AppThemePreset {
     subtitle: 'Asymmetric leaf curves & calm sage borders',
     defaultAccentLight: Color(0xFF4D7C0F),
     defaultAccentDark: Color(0xFF84CC16),
+  ),
+  aurora(
+    id: 'aurora',
+    name: 'Aurora',
+    badge: 'Cosmic',
+    subtitle: 'Iridescent twilight glow & starlight checks',
+    defaultAccentLight: Color(0xFF7C3AED),
+    defaultAccentDark: Color(0xFFA78BFA),
+  ),
+  retro(
+    id: 'retro',
+    name: 'Retro',
+    badge: 'Vintage',
+    subtitle: 'Warm cassette cream, bold borders & offset shadows',
+    defaultAccentLight: Color(0xFFEA580C),
+    defaultAccentDark: Color(0xFFFB923C),
   );
 
   const AppThemePreset({
@@ -153,11 +181,23 @@ enum AppThemePreset {
   final Color defaultAccentDark;
 
   bool get isCute =>
-      this == AppThemePreset.mochi || this == AppThemePreset.neko;
+      this == AppThemePreset.dino ||
+      this == AppThemePreset.mochi ||
+      this == AppThemePreset.neko;
+
+  bool get hasDino => this == AppThemePreset.dino;
 
   bool get hasCat => this == AppThemePreset.neko;
 
   bool get hasFlower => this == AppThemePreset.bloom;
+
+  /// Whether this theme inherently owns a dedicated mascot character.
+  bool get hasCharacterMascot =>
+      this == AppThemePreset.dino ||
+      this == AppThemePreset.neko ||
+      this == AppThemePreset.mochi ||
+      this == AppThemePreset.bloom ||
+      this == AppThemePreset.petal;
 
   bool get isFrosted => this == AppThemePreset.frosted;
 
@@ -166,6 +206,10 @@ enum AppThemePreset {
   bool get isPixel => this == AppThemePreset.pixel;
 
   bool get isPetal => this == AppThemePreset.petal;
+
+  bool get isAurora => this == AppThemePreset.aurora;
+
+  bool get isRetro => this == AppThemePreset.retro;
 
   Color defaultAccent(bool isDark) =>
       isDark ? defaultAccentDark : defaultAccentLight;
@@ -187,6 +231,7 @@ class AppThemeConfig {
     this.preset = AppThemePreset.minimal,
     this.themeMode = ThemeMode.system,
     this.fontPreset = AppFontPreset.system,
+    this.showDefaultMascot = false,
     this.customAccentHex,
     this.customCanvasHex,
     this.customSurfaceHex,
@@ -196,6 +241,10 @@ class AppThemeConfig {
   final AppThemePreset preset;
   final ThemeMode themeMode;
   final AppFontPreset fontPreset;
+
+  /// When `true` on a non-character theme, displays the default Dino mascot
+  /// across the app shell and widgets. Defaults to `false`.
+  final bool showDefaultMascot;
   final String? customAccentHex;
   final String? customCanvasHex;
   final String? customSurfaceHex;
@@ -216,6 +265,7 @@ class AppThemeConfig {
     AppThemePreset? preset,
     ThemeMode? themeMode,
     AppFontPreset? fontPreset,
+    bool? showDefaultMascot,
     String? customAccentHex,
     bool clearCustomAccent = false,
     String? customCanvasHex,
@@ -229,6 +279,7 @@ class AppThemeConfig {
       preset: preset ?? this.preset,
       themeMode: themeMode ?? this.themeMode,
       fontPreset: fontPreset ?? this.fontPreset,
+      showDefaultMascot: showDefaultMascot ?? this.showDefaultMascot,
       customAccentHex:
           clearCustomAccent ? null : (customAccentHex ?? this.customAccentHex),
       customCanvasHex:
@@ -245,6 +296,7 @@ class AppThemeConfig {
         preset: preset,
         themeMode: themeMode,
         fontPreset: fontPreset,
+        showDefaultMascot: showDefaultMascot,
       );
 
   static Color? tryParseHexColor(String? hex) {

@@ -13,6 +13,7 @@ import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dino_character_art.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/theme_shape_art.dart';
@@ -273,6 +274,7 @@ class _MainShellState extends State<MainShell> {
       ),
     );
 
+    final showsDino = shape.showsDino;
     final hasCat = shape.preset.hasCat;
     final hasFlower = shape.preset.hasFlower;
     final isFrosted = shape.preset.isFrosted;
@@ -333,6 +335,17 @@ class _MainShellState extends State<MainShell> {
                 clipBehavior: Clip.none,
                 children: [
                   floatingBody,
+                  if (showsDino)
+                    const Positioned(
+                      right: 22,
+                      top: -38,
+                      child: IgnorePointer(
+                        child: DinoPeekingArt(
+                          width: 52,
+                          expression: DinoExpression.happy,
+                        ),
+                      ),
+                    ),
                   if (hasCat)
                     Positioned(
                       right: 26,
@@ -370,26 +383,58 @@ class _MainShellState extends State<MainShell> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                  child: DecoratedBox(
-                    decoration: shape.cardDecoration(palette, radiusOverride: 4),
-                    child: navRow,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      DecoratedBox(
+                        decoration: shape.cardDecoration(palette, radiusOverride: 4),
+                        child: navRow,
+                      ),
+                      if (showsDino)
+                        const Positioned(
+                          right: 16,
+                          top: -36,
+                          child: IgnorePointer(
+                            child: DinoPeekingArt(
+                              width: 48,
+                              expression: DinoExpression.happy,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               )
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: palette.hairline,
-                      width: shape.borderWidth,
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      border: Border(
+                        top: BorderSide(
+                          color: palette.hairline,
+                          width: shape.borderWidth,
+                        ),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: navRow,
                     ),
                   ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: navRow,
-                ),
+                  if (showsDino)
+                    const Positioned(
+                      right: 18,
+                      top: -34,
+                      child: IgnorePointer(
+                        child: DinoPeekingArt(
+                          width: 48,
+                          expression: DinoExpression.happy,
+                        ),
+                      ),
+                    ),
+                ],
               );
 
     final overhang = shape.navTopOverhang;

@@ -77,11 +77,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
     // Shadow color dynamically follows active border/accent/surface tokens
     final shadowColor = (preset == AppThemePreset.brutalist ||
-            preset == AppThemePreset.pixel)
+            preset == AppThemePreset.pixel ||
+            preset == AppThemePreset.retro)
         ? hairline
-        : (preset == AppThemePreset.mochi ||
+        : (preset == AppThemePreset.dino ||
+                preset == AppThemePreset.mochi ||
                 preset == AppThemePreset.neko ||
-                preset == AppThemePreset.bloom)
+                preset == AppThemePreset.bloom ||
+                preset == AppThemePreset.aurora)
             ? (borderOverride ?? accent.withValues(alpha: isDark ? 0.35 : 0.28))
             : preset == AppThemePreset.frosted
                 ? accent.withValues(alpha: isDark ? 0.16 : 0.10)
@@ -117,6 +120,24 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   static AppPalette _baseLight(AppThemePreset preset) {
     switch (preset) {
+      case AppThemePreset.dino:
+        return AppPalette(
+          canvas: const Color(0xFFF4FBEF),
+          surface: const Color(0xFFFFFFFF),
+          surfaceSubtle: const Color(0xFFE7F6DC),
+          hairline: const Color(0xFFC5E6B0),
+          textPrimary: const Color(0xFF1A2B12),
+          textSecondary: const Color(0xFF4B643D),
+          textMuted: const Color(0xFF7B946B),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFE03E36),
+          dangerSurface: const Color(0xFFFFECEA),
+          warning: const Color(0xFFE5951A),
+          success: const Color(0xFF3FA31B),
+          shadowColor: const Color(0x334CAF1F),
+          isDark: false,
+        );
       case AppThemePreset.minimal:
         return AppPalette(
           canvas: const Color(0xFFF6F6F3),
@@ -333,11 +354,65 @@ class AppPalette extends ThemeExtension<AppPalette> {
           shadowColor: Colors.transparent,
           isDark: false,
         );
+      case AppThemePreset.aurora:
+        return AppPalette(
+          canvas: const Color(0xFFF3F1FF),
+          surface: const Color(0xFFFFFFFF),
+          surfaceSubtle: const Color(0xFFE9E4FF),
+          hairline: const Color(0xFFD2C7FA),
+          textPrimary: const Color(0xFF1A1433),
+          textSecondary: const Color(0xFF52487A),
+          textMuted: const Color(0xFF857BA8),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFE13D65),
+          dangerSurface: const Color(0xFFFFEBF1),
+          warning: const Color(0xFFD9861F),
+          success: const Color(0xFF0D9488),
+          shadowColor: const Color(0x337C3AED),
+          isDark: false,
+        );
+      case AppThemePreset.retro:
+        return AppPalette(
+          canvas: const Color(0xFFFAF3E3),
+          surface: const Color(0xFFFFFCF4),
+          surfaceSubtle: const Color(0xFFF2E6CD),
+          hairline: const Color(0xFF3E2F23),
+          textPrimary: const Color(0xFF2B1F16),
+          textSecondary: const Color(0xFF644E3D),
+          textMuted: const Color(0xFF947D6A),
+          accent: preset.defaultAccentLight,
+          onAccent: Colors.white,
+          danger: const Color(0xFFD63B2F),
+          dangerSurface: const Color(0xFFFDECE9),
+          warning: const Color(0xFFD97706),
+          success: const Color(0xFF2B7A4B),
+          shadowColor: const Color(0xFF3E2F23),
+          isDark: false,
+        );
     }
   }
 
   static AppPalette _baseDark(AppThemePreset preset) {
     switch (preset) {
+      case AppThemePreset.dino:
+        return AppPalette(
+          canvas: const Color(0xFF0E160B),
+          surface: const Color(0xFF172412),
+          surfaceSubtle: const Color(0xFF21331A),
+          hairline: const Color(0xFF345229),
+          textPrimary: const Color(0xFFEEF7E8),
+          textSecondary: const Color(0xFFA5BD98),
+          textMuted: const Color(0xFF6F8763),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF122109),
+          danger: const Color(0xFFFF7268),
+          dangerSurface: const Color(0xFF311918),
+          warning: const Color(0xFFF7B948),
+          success: const Color(0xFF83D936),
+          shadowColor: const Color(0x4583D936),
+          isDark: true,
+        );
       case AppThemePreset.minimal:
         return AppPalette(
           canvas: const Color(0xFF0E0F12),
@@ -554,6 +629,42 @@ class AppPalette extends ThemeExtension<AppPalette> {
           shadowColor: Colors.transparent,
           isDark: true,
         );
+      case AppThemePreset.aurora:
+        return AppPalette(
+          canvas: const Color(0xFF0C0A1D),
+          surface: const Color(0xFF151230),
+          surfaceSubtle: const Color(0xFF1F1B44),
+          hairline: const Color(0xFF39306E),
+          textPrimary: const Color(0xFFF2EEFF),
+          textSecondary: const Color(0xFFAEA4D6),
+          textMuted: const Color(0xFF766B9E),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF160E2E),
+          danger: const Color(0xFFFF6E92),
+          dangerSurface: const Color(0xFF321626),
+          warning: const Color(0xFFF7B955),
+          success: const Color(0xFF2DD4BF),
+          shadowColor: const Color(0x4DA78BFA),
+          isDark: true,
+        );
+      case AppThemePreset.retro:
+        return AppPalette(
+          canvas: const Color(0xFF1B1510),
+          surface: const Color(0xFF261E17),
+          surfaceSubtle: const Color(0xFF33281F),
+          hairline: const Color(0xFFD8B892),
+          textPrimary: const Color(0xFFFAF0E0),
+          textSecondary: const Color(0xFFCBB59C),
+          textMuted: const Color(0xFF947E67),
+          accent: preset.defaultAccentDark,
+          onAccent: const Color(0xFF1F1208),
+          danger: const Color(0xFFFF7A6B),
+          dangerSurface: const Color(0xFF3A1D18),
+          warning: const Color(0xFFF5B041),
+          success: const Color(0xFF52B788),
+          shadowColor: const Color(0xFF0D0906),
+          isDark: true,
+        );
     }
   }
 
@@ -650,6 +761,7 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
     required this.beveled,
     required this.labelLetterSpacing,
     this.headingFontFamily,
+    this.showDefaultMascot = false,
   });
 
   final AppThemePreset preset;
@@ -671,17 +783,62 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
   final double labelLetterSpacing;
   final String? headingFontFamily;
 
+  /// When `true` on a non-character theme, displays the default Dino mascot.
+  final bool showDefaultMascot;
+
+  /// Whether the Dino mascot should be shown for the current theme config.
+  bool get showsDino =>
+      preset.hasDino || (!preset.hasCharacterMascot && showDefaultMascot);
+
+  /// Resolves which mascot preset should be drawn (if any).
+  AppThemePreset? get activeMascotPreset {
+    if (preset.hasCharacterMascot) return preset;
+    if (showDefaultMascot) return AppThemePreset.dino;
+    return null;
+  }
+
   /// Extra vertical space above the floating bottom navigation bar occupied by
-  /// overflowing decorative art (e.g. Neko's peeking cat or Bloom's flower).
+  /// overflowing decorative art (e.g. Dino, Neko's peeking cat, or Bloom's flower).
   double get navTopOverhang {
     if (navStyle != AppNavStyle.floatingPill) return 0;
+    if (showsDino) return 38;
     if (preset.hasCat) return 32;
     if (preset.hasFlower) return 16;
     return 0;
   }
 
-  static AppShapeTokens forPreset(AppThemePreset preset) {
+  static AppShapeTokens forPreset(
+    AppThemePreset preset, {
+    bool showDefaultMascot = false,
+  }) {
+    final base = _baseForPreset(preset);
+    return showDefaultMascot
+        ? base.copyWith(showDefaultMascot: true)
+        : base;
+  }
+
+  static AppShapeTokens _baseForPreset(AppThemePreset preset) {
     switch (preset) {
+      case AppThemePreset.dino:
+        return const AppShapeTokens(
+          preset: AppThemePreset.dino,
+          cardRadius: 24,
+          inputRadius: 20,
+          buttonRadius: 999,
+          sheetRadius: 30,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 1.5,
+          shadowOffset: Offset(0, 4),
+          shadowBlur: 14,
+          shadowSpread: -3,
+          cardStyle: AppCardStyle.squishy,
+          checkShape: AppCheckShape.dinoFoot,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 62,
+          beveled: false,
+          labelLetterSpacing: 0.45,
+        );
       case AppThemePreset.minimal:
         return const AppShapeTokens(
           preset: AppThemePreset.minimal,
@@ -922,6 +1079,47 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
           navHeight: 62,
           beveled: false,
           labelLetterSpacing: 0.55,
+        );
+      case AppThemePreset.aurora:
+        return const AppShapeTokens(
+          preset: AppThemePreset.aurora,
+          cardRadius: 22,
+          inputRadius: 18,
+          buttonRadius: 999,
+          sheetRadius: 28,
+          chipRadius: 999,
+          navIndicatorRadius: 999,
+          borderWidth: 1.2,
+          shadowOffset: Offset(0, 6),
+          shadowBlur: 20,
+          shadowSpread: -4,
+          cardStyle: AppCardStyle.aurora,
+          checkShape: AppCheckShape.star,
+          navStyle: AppNavStyle.floatingPill,
+          navHeight: 62,
+          beveled: false,
+          labelLetterSpacing: 0.7,
+        );
+      case AppThemePreset.retro:
+        return const AppShapeTokens(
+          preset: AppThemePreset.retro,
+          cardRadius: 10,
+          inputRadius: 8,
+          buttonRadius: 10,
+          sheetRadius: 18,
+          chipRadius: 8,
+          navIndicatorRadius: 8,
+          borderWidth: 1.75,
+          shadowOffset: Offset(3, 3),
+          shadowBlur: 0,
+          shadowSpread: 0,
+          cardStyle: AppCardStyle.retro,
+          checkShape: AppCheckShape.roundedSquare,
+          navStyle: AppNavStyle.dockedBar,
+          navHeight: 64,
+          beveled: false,
+          labelLetterSpacing: 0.9,
+          headingFontFamily: 'monospace',
         );
     }
   }
@@ -1172,6 +1370,43 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
       );
     }
 
+    if (cardStyle == AppCardStyle.aurora) {
+      final glowColor = borderColorOverride ??
+          palette.accent.withValues(alpha: palette.isDark ? 0.34 : 0.22);
+      return BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: border, width: bw),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: glowColor,
+                  offset: shadowOffset,
+                  blurRadius: shadowBlur,
+                  spreadRadius: shadowSpread,
+                ),
+              ]
+            : null,
+      );
+    }
+
+    if (cardStyle == AppCardStyle.retro) {
+      return BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: border, width: bw),
+        boxShadow: showShadow
+            ? [
+                BoxShadow(
+                  color: palette.shadowColor,
+                  offset: shadowOffset,
+                  blurRadius: 0,
+                ),
+              ]
+            : null,
+      );
+    }
+
     final shadows = (showShadow && (shadowBlur > 0 || shadowOffset != Offset.zero))
         ? <BoxShadow>[
             BoxShadow(
@@ -1222,6 +1457,7 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
     bool? beveled,
     double? labelLetterSpacing,
     String? headingFontFamily,
+    bool? showDefaultMascot,
   }) {
     return AppShapeTokens(
       preset: preset ?? this.preset,
@@ -1242,6 +1478,7 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
       beveled: beveled ?? this.beveled,
       labelLetterSpacing: labelLetterSpacing ?? this.labelLetterSpacing,
       headingFontFamily: headingFontFamily ?? this.headingFontFamily,
+      showDefaultMascot: showDefaultMascot ?? this.showDefaultMascot,
     );
   }
 
@@ -1270,6 +1507,8 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
           _lerpDouble(labelLetterSpacing, other.labelLetterSpacing, t),
       headingFontFamily:
           t < 0.5 ? headingFontFamily : other.headingFontFamily,
+      showDefaultMascot:
+          t < 0.5 ? showDefaultMascot : other.showDefaultMascot,
     );
   }
 
@@ -1316,7 +1555,10 @@ class AppTheme {
       surfaceOverride: config.customSurfaceColor,
       borderOverride: config.customBorderColor,
     );
-    final shape = AppShapeTokens.forPreset(config.preset);
+    final shape = AppShapeTokens.forPreset(
+      config.preset,
+      showDefaultMascot: config.showDefaultMascot,
+    );
     return _build(
       palette: palette,
       shape: shape,
@@ -1440,16 +1682,22 @@ class AppTheme {
       ),
     );
 
-    final primaryBtnBg = shape.preset == AppThemePreset.mochi ||
+    final primaryBtnBg = shape.preset == AppThemePreset.dino ||
+            shape.preset == AppThemePreset.mochi ||
             shape.preset == AppThemePreset.brutalist ||
             shape.preset == AppThemePreset.bloom ||
-            shape.preset == AppThemePreset.pixel
+            shape.preset == AppThemePreset.pixel ||
+            shape.preset == AppThemePreset.aurora ||
+            shape.preset == AppThemePreset.retro
         ? palette.accent
         : palette.textPrimary;
-    final primaryBtnFg = shape.preset == AppThemePreset.mochi ||
+    final primaryBtnFg = shape.preset == AppThemePreset.dino ||
+            shape.preset == AppThemePreset.mochi ||
             shape.preset == AppThemePreset.brutalist ||
             shape.preset == AppThemePreset.bloom ||
-            shape.preset == AppThemePreset.pixel
+            shape.preset == AppThemePreset.pixel ||
+            shape.preset == AppThemePreset.aurora ||
+            shape.preset == AppThemePreset.retro
         ? palette.onAccent
         : palette.surface;
 

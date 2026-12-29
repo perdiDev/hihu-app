@@ -15,13 +15,24 @@ class WidgetBridgeService {
   static const String habitsPayloadKey = 'hihuu_habits_widget_payload';
   static const String focusTimerPayloadKey = 'hihuu_focus_timer_widget_payload';
   static const String themePresetKey = 'hihuu_theme_preset';
+  static const String defaultMascotEnabledKey = 'hihuu_default_mascot_enabled';
   static const String configPrefsKey = 'hihuu_config';
 
-  /// Saves the active app theme preset (e.g. `neko`, `mochi`, `bloom`, `petal`)
-  /// so native Android widgets render the matching themed mascot immediately.
-  static Future<void> syncThemePreset(String presetId) async {
+  /// Saves the active app theme preset (e.g. `dino`, `neko`, `mochi`, `bloom`,
+  /// `petal`) and optional default Dino mascot toggle so native Android widgets
+  /// render the matching themed mascot immediately.
+  static Future<void> syncThemePreset(
+    String presetId, {
+    bool? showDefaultMascot,
+  }) async {
     try {
       await HomeWidget.saveWidgetData<String>(themePresetKey, presetId);
+      if (showDefaultMascot != null) {
+        await HomeWidget.saveWidgetData<bool>(
+          defaultMascotEnabledKey,
+          showDefaultMascot,
+        );
+      }
       for (final kind in WidgetKind.values) {
         await HomeWidget.updateWidget(
           name: kind.androidProviderName,

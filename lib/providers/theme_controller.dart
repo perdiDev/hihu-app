@@ -10,6 +10,7 @@ class ThemeController extends ChangeNotifier {
   static const String _keyPreset = 'app_theme_preset';
   static const String _keyMode = 'app_theme_mode';
   static const String _keyFont = 'app_theme_font';
+  static const String _keyShowDefaultMascot = 'app_theme_show_default_mascot';
   static const String _keyAccent = 'app_theme_custom_accent';
   static const String _keyCanvas = 'app_theme_custom_canvas';
   static const String _keySurface = 'app_theme_custom_surface';
@@ -31,10 +32,13 @@ class ThemeController extends ChangeNotifier {
       orElse: () => ThemeMode.system,
     );
 
+    final showDefaultMascot = prefs.getBool(_keyShowDefaultMascot) ?? false;
+
     _config = AppThemeConfig(
       preset: preset,
       themeMode: themeMode,
       fontPreset: fontPreset,
+      showDefaultMascot: showDefaultMascot,
       customAccentHex: prefs.getString(_keyAccent),
       customCanvasHex: prefs.getString(_keyCanvas),
       customSurfaceHex: prefs.getString(_keySurface),
@@ -54,8 +58,16 @@ class ThemeController extends ChangeNotifier {
             preset: preset,
             themeMode: _config.themeMode,
             fontPreset: _config.fontPreset,
+            showDefaultMascot: _config.showDefaultMascot,
           )
         : _config.copyWith(preset: preset);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setShowDefaultMascot(bool enabled) async {
+    if (_config.showDefaultMascot == enabled) return;
+    _config = _config.copyWith(showDefaultMascot: enabled);
     notifyListeners();
     await _persist();
   }
@@ -118,11 +130,15 @@ class ThemeController extends ChangeNotifier {
     await prefs.setString(_keyPreset, _config.preset.id);
     await prefs.setString(_keyMode, _config.themeMode.name);
     await prefs.setString(_keyFont, _config.fontPreset.id);
+    await prefs.setBool(_keyShowDefaultMascot, _config.showDefaultMascot);
     await _setOrRemove(prefs, _keyAccent, _config.customAccentHex);
     await _setOrRemove(prefs, _keyCanvas, _config.customCanvasHex);
     await _setOrRemove(prefs, _keySurface, _config.customSurfaceHex);
     await _setOrRemove(prefs, _keyBorder, _config.customBorderHex);
-    await WidgetBridgeService.syncThemePreset(_config.preset.id);
+    await WidgetBridgeService.syncThemePreset(
+      _config.preset.id,
+      showDefaultMascot: _config.showDefaultMascot,
+    );
   }
 
   Future<void> _setOrRemove(
