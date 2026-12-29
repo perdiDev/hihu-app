@@ -2179,4 +2179,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingSlide3NewDesc =>
       'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.';
+
+  @override
+  String get settingsGeneralSection => 'GENERAL & REMINDERS';
+
+  @override
+  String get settingsSecuritySection => 'SECURITY & PRIVACY';
+
+  @override
+  String get settingsAboutSection => 'ABOUT & HELP';
+
+  @override
+  String get settingsSyncOverviewSection => 'SYNC & SERVICES';
+
+  @override
+  String get settingsAppVersionTitle => 'Version';
+
+  @override
+  String get settingsSyncIntervalShort => 'Interval';
+
+  @override
+  String get settingsListsShort => 'Lists';
+
+  @override
+  String get settingsCalendarsShort => 'Calendars';
+
+  @override
+  String settingsMinutesShort(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String get settingsFontTitle => 'Font';
+
+  @override
+  String get settingsFontPickerTitle => 'Choose font';
+
+  @override
+  String get settingsFontPreviewLabel => 'PREVIEW';
+
+  @override
+  String get settingsFontPreviewHeading => 'Plan your day calmly';
+
+  @override
+  String get settingsFontPreviewBody =>
+      'Finish the sprint review, pick up groceries, and read 20 pages tonight.';
+
+  @override
+  String get settingsFontApply => 'Apply font';
+
+  @override
+  String get settingsFontSystemName => 'System Default';
+
+  @override
+  String get settingsFontCategorySystem => 'System';
+
+  @override
+  String get settingsFontCategorySans => 'Sans Serif';
+
+  @override
+  String get settingsFontCategoryRounded => 'Rounded';
+
+  @override
+  String get settingsFontCategoryGeometric => 'Geometric';
+
+  @override
+  String get settingsFontCategorySerif => 'Serif';
+
+  @override
+  String get settingsFontCategoryMono => 'Monospace';
 }

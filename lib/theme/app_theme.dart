@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../models/app_font_preset.dart';
 import '../models/app_theme_preset.dart';
 import '../widgets/theme_shape_art.dart';
 
@@ -1316,13 +1317,19 @@ class AppTheme {
       borderOverride: config.customBorderColor,
     );
     final shape = AppShapeTokens.forPreset(config.preset);
-    return _build(palette: palette, shape: shape, brightness: brightness);
+    return _build(
+      palette: palette,
+      shape: shape,
+      brightness: brightness,
+      fontPreset: config.fontPreset,
+    );
   }
 
   static ThemeData _build({
     required AppPalette palette,
     required AppShapeTokens shape,
     required Brightness brightness,
+    AppFontPreset fontPreset = AppFontPreset.system,
   }) {
     final isDark = brightness == Brightness.dark;
     final colorScheme = ColorScheme(
@@ -1353,16 +1360,19 @@ class AppTheme {
       outlineVariant: palette.hairline,
     );
 
-    final baseText =
-        (isDark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
-              bodyColor: palette.textPrimary,
-              displayColor: palette.textPrimary,
-            );
+    final rawText = (isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
+    final themedText = fontPreset.applyToTextTheme(rawText);
+    final baseText = themedText.apply(
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textPrimary,
+    );
 
     final isBrutalist = shape.preset == AppThemePreset.brutalist;
     final isPixel = shape.preset == AppThemePreset.pixel;
     final isStrongHeading = isBrutalist || isPixel;
-    final headingFont = shape.headingFontFamily;
+    final headingFont = fontPreset == AppFontPreset.system
+        ? shape.headingFontFamily
+        : null;
 
     final textTheme = baseText.copyWith(
       headlineLarge: baseText.headlineLarge?.copyWith(

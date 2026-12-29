@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'app_font_preset.dart';
 
 /// How task checkboxes are shaped per theme.
 enum AppCheckShape {
@@ -185,6 +186,7 @@ class AppThemeConfig {
   const AppThemeConfig({
     this.preset = AppThemePreset.minimal,
     this.themeMode = ThemeMode.system,
+    this.fontPreset = AppFontPreset.system,
     this.customAccentHex,
     this.customCanvasHex,
     this.customSurfaceHex,
@@ -193,6 +195,7 @@ class AppThemeConfig {
 
   final AppThemePreset preset;
   final ThemeMode themeMode;
+  final AppFontPreset fontPreset;
   final String? customAccentHex;
   final String? customCanvasHex;
   final String? customSurfaceHex;
@@ -212,6 +215,7 @@ class AppThemeConfig {
   AppThemeConfig copyWith({
     AppThemePreset? preset,
     ThemeMode? themeMode,
+    AppFontPreset? fontPreset,
     String? customAccentHex,
     bool clearCustomAccent = false,
     String? customCanvasHex,
@@ -224,6 +228,7 @@ class AppThemeConfig {
     return AppThemeConfig(
       preset: preset ?? this.preset,
       themeMode: themeMode ?? this.themeMode,
+      fontPreset: fontPreset ?? this.fontPreset,
       customAccentHex:
           clearCustomAccent ? null : (customAccentHex ?? this.customAccentHex),
       customCanvasHex:
@@ -239,6 +244,7 @@ class AppThemeConfig {
   AppThemeConfig clearAllCustomColors() => AppThemeConfig(
         preset: preset,
         themeMode: themeMode,
+        fontPreset: fontPreset,
       );
 
   static Color? tryParseHexColor(String? hex) {

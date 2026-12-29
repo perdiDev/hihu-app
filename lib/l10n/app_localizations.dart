@@ -4048,6 +4048,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.'**
   String get onboardingSlide3NewDesc;
+
+  /// No description provided for @settingsGeneralSection.
+  ///
+  /// In en, this message translates to:
+  /// **'GENERAL & REMINDERS'**
+  String get settingsGeneralSection;
+
+  /// No description provided for @settingsSecuritySection.
+  ///
+  /// In en, this message translates to:
+  /// **'SECURITY & PRIVACY'**
+  String get settingsSecuritySection;
+
+  /// No description provided for @settingsAboutSection.
+  ///
+  /// In en, this message translates to:
+  /// **'ABOUT & HELP'**
+  String get settingsAboutSection;
+
+  /// No description provided for @settingsSyncOverviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'SYNC & SERVICES'**
+  String get settingsSyncOverviewSection;
+
+  /// No description provided for @settingsAppVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get settingsAppVersionTitle;
+
+  /// No description provided for @settingsSyncIntervalShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get settingsSyncIntervalShort;
+
+  /// No description provided for @settingsListsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists'**
+  String get settingsListsShort;
+
+  /// No description provided for @settingsCalendarsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendars'**
+  String get settingsCalendarsShort;
+
+  /// No description provided for @settingsMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String settingsMinutesShort(int minutes);
+
+  /// No description provided for @settingsFontTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get settingsFontTitle;
+
+  /// No description provided for @settingsFontPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose font'**
+  String get settingsFontPickerTitle;
+
+  /// No description provided for @settingsFontPreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PREVIEW'**
+  String get settingsFontPreviewLabel;
+
+  /// No description provided for @settingsFontPreviewHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan your day calmly'**
+  String get settingsFontPreviewHeading;
+
+  /// No description provided for @settingsFontPreviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the sprint review, pick up groceries, and read 20 pages tonight.'**
+  String get settingsFontPreviewBody;
+
+  /// No description provided for @settingsFontApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply font'**
+  String get settingsFontApply;
+
+  /// No description provided for @settingsFontSystemName.
+  ///
+  /// In en, this message translates to:
+  /// **'System Default'**
+  String get settingsFontSystemName;
+
+  /// No description provided for @settingsFontCategorySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsFontCategorySystem;
+
+  /// No description provided for @settingsFontCategorySans.
+  ///
+  /// In en, this message translates to:
+  /// **'Sans Serif'**
+  String get settingsFontCategorySans;
+
+  /// No description provided for @settingsFontCategoryRounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded'**
+  String get settingsFontCategoryRounded;
+
+  /// No description provided for @settingsFontCategoryGeometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Geometric'**
+  String get settingsFontCategoryGeometric;
+
+  /// No description provided for @settingsFontCategorySerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get settingsFontCategorySerif;
+
+  /// No description provided for @settingsFontCategoryMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monospace'**
+  String get settingsFontCategoryMono;
 }
 
 class _AppLocalizationsDelegate

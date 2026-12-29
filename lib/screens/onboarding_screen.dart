@@ -20,6 +20,11 @@ class OnboardingScreen extends StatefulWidget {
     await prefs.setBool(prefKey, true);
   }
 
+  static Future<void> reset() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(prefKey, false);
+  }
+
   static Future<void> open(BuildContext context) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(

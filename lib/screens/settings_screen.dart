@@ -8,6 +8,7 @@ import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/font_picker_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
 import '../widgets/theme_preview_card.dart';
 import 'active_sessions_screen.dart';
@@ -19,10 +20,13 @@ import 'onboarding_screen.dart';
 import 'theme_settings_screen.dart';
 import 'widget_settings_screen.dart';
 
-/// Unified Settings screen: theme & appearance preview, account profile,
-/// connected Google services, sync overview, and sign out.
+/// Unified Settings screen organized into calm inset grouped sections:
+/// Account, Appearance, General & Reminders, Sync & Services,
+/// Security & Privacy, Data & Backup, and About & Help.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static const String _appVersion = '1.0.0';
 
   String _modeLabel(AppLocalizations l10n, ThemeMode mode) {
     switch (mode) {
@@ -103,6 +107,40 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmSignOut(
+    BuildContext context,
+    TasksController tasks,
+    CalendarController calendar,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.settingsSignOutTitle),
+        content: Text(l10n.settingsSignOutMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.settingsSignOut),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    calendar.clear();
+    await tasks.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -112,7 +150,8 @@ class SettingsScreen extends StatelessWidget {
     final tasks = context.watch<TasksController>();
     final calendar = context.watch<CalendarController>();
     final localeController = context.watch<LocaleController>();
-    final themeConfig = context.watch<ThemeController>().config;
+    final themeController = context.watch<ThemeController>();
+    final themeConfig = themeController.config;
     final user = tasks.user;
     final session = tasks.session;
 
@@ -140,6 +179,13 @@ class SettingsScreen extends StatelessWidget {
                 ? l10n.settingsCalendarCount(calendar.calendars.length)
                 : l10n.settingsCalendarsCount(calendar.calendars.length);
 
+    final alarmNeedsPerm = !tasks.alarmPermissions.allGranted;
+    final alarmSubtitle = alarmNeedsPerm
+        ? l10n.settingsPermissionNeeded
+        : tasks.alarmConfig.enabled
+            ? l10n.settingsAlarmsOnCount(tasks.scheduledAlarmCount)
+            : l10n.settingsAlarmsOff;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.settingsTitle),
@@ -152,103 +198,28 @@ class SettingsScreen extends StatelessWidget {
           MediaQuery.paddingOf(context).bottom + 32,
         ),
         children: [
-          // Profile Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: shape.cardDecoration(palette),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: shape.cardDecoration(
-                    palette,
-                    radiusOverride: shape.buttonRadius.clamp(4, 18),
-                    colorOverride: palette.surfaceSubtle,
-                    showShadow: false,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: photoUrl != null && photoUrl.isNotEmpty
-                      ? Image.network(
-                          photoUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Center(
-                            child: Text(
-                              initial,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                          ),
-                        )
-                      : Center(
-                          child: Text(
-                            initial,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: palette.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tasks.isLocalGuest ? l10n.settingsLocalModeBadge : email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (tasks.isLocalGuest)
-                  FilledButton.tonal(
-                    onPressed: tasks.isLoading ? null : () => tasks.signIn(),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: Text(l10n.settingsConnectGoogle),
-                  ),
-              ],
-            ),
+          // Profile Header Card
+          _ProfileCard(
+            displayName: displayName,
+            subtitle: tasks.isLocalGuest ? l10n.settingsLocalModeBadge : email,
+            photoUrl: photoUrl,
+            initial: initial,
+            isLocalGuest: tasks.isLocalGuest,
+            isLoading: tasks.isLoading,
+            connectLabel: l10n.settingsConnectGoogle,
+            onConnect: () => tasks.signIn(),
           ),
 
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.settingsAppearanceSection,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ThemeSettingsScreen(),
-                    ),
-                  );
-                },
+          // 1. APPEARANCE (single cohesive inset card)
+          _SettingsSection(
+            title: l10n.settingsAppearanceSection,
+            children: [
+              InkWell(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ThemeSettingsScreen(),
+                  ),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -256,23 +227,9 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: shape.cardDecoration(
-                              palette,
-                              radiusOverride: shape.chipRadius.clamp(3, 12),
-                              colorOverride:
-                                  palette.accent.withValues(alpha: 0.14),
-                              borderColorOverride:
-                                  palette.accent.withValues(alpha: 0.3),
-                              showShadow: false,
-                            ),
-                            child: Icon(
-                              Icons.palette_outlined,
-                              size: 18,
-                              color: palette.accent,
-                            ),
+                          const _SettingsIconBadge(
+                            icon: Icons.palette_outlined,
+                            tone: _IconBadgeTone.accent,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -281,12 +238,16 @@ class SettingsScreen extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Text(
-                                      l10n.settingsThemeTitle,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: palette.textPrimary,
+                                    Flexible(
+                                      child: Text(
+                                        l10n.settingsThemeTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.textPrimary,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -297,9 +258,9 @@ class SettingsScreen extends StatelessWidget {
                                       ),
                                       decoration: BoxDecoration(
                                         color: palette.accent
-                                            .withValues(alpha: 0.14),
+                                            .withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(
-                                          shape.chipRadius,
+                                          shape.chipRadius.clamp(4, 8),
                                         ),
                                       ),
                                       child: Text(
@@ -315,8 +276,11 @@ class SettingsScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${themeConfig.preset.badge} · ${_modeLabel(l10n, themeConfig.themeMode)}'
+                                  '${themeConfig.preset.badge} · '
+                                  '${_modeLabel(l10n, themeConfig.themeMode)}'
                                   '${themeConfig.hasCustomColors ? ' · ${l10n.settingsThemeCustomColors}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: palette.textMuted,
                                     fontSize: 12,
@@ -343,610 +307,215 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NavbarSettingsScreen(),
-                    ),
+              _SettingsTile(
+                icon: Icons.text_fields_rounded,
+                title: l10n.settingsFontTitle,
+                valueText: FontPickerSheet.fontLabel(
+                  l10n,
+                  themeConfig.fontPreset,
+                ),
+                onTap: () async {
+                  final picked = await FontPickerSheet.show(
+                    context,
+                    currentFont: themeConfig.fontPreset,
                   );
+                  if (picked != null) {
+                    await themeController.setFontPreset(picked);
+                  }
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: shape.cardDecoration(
-                          palette,
-                          radiusOverride: shape.chipRadius.clamp(3, 12),
-                          colorOverride: palette.accent.withValues(alpha: 0.14),
-                          borderColorOverride:
-                              palette.accent.withValues(alpha: 0.3),
-                          showShadow: false,
-                        ),
-                        child: Icon(
-                          Icons.view_week_outlined,
-                          size: 18,
-                          color: palette.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.navbarSettingsTitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l10n.navbarSettingsSubtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                    ],
+              ),
+              _SettingsTile(
+                icon: Icons.apps_rounded,
+                title: l10n.settingsAppIconTitle,
+                subtitle: l10n.settingsAppIconSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AppIconSettingsScreen(),
                   ),
                 ),
               ),
-            ),
+              _SettingsTile(
+                icon: Icons.view_week_outlined,
+                title: l10n.navbarSettingsTitle,
+                subtitle: l10n.navbarSettingsSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NavbarSettingsScreen(),
+                  ),
+                ),
+              ),
+              _SettingsTile(
+                icon: Icons.widgets_outlined,
+                title: l10n.settingsWidgetTitle,
+                subtitle: l10n.settingsWidgetSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const WidgetSettingsScreen(),
+                  ),
+                ),
+              ),
+            ],
           ),
 
-          const SizedBox(height: 12),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
+          // 2. GENERAL & REMINDERS
+          _SettingsSection(
+            title: l10n.settingsGeneralSection,
+            children: [
+              _SettingsTile(
+                icon: Icons.language_rounded,
+                title: l10n.languageTitle,
+                valueText: _localeLabel(l10n, localeController.locale),
                 onTap: () => _showLanguagePicker(context, localeController),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: shape.cardDecoration(
-                          palette,
-                          radiusOverride: shape.chipRadius.clamp(3, 12),
-                          colorOverride: palette.accent.withValues(alpha: 0.14),
-                          borderColorOverride:
-                              palette.accent.withValues(alpha: 0.3),
-                          showShadow: false,
-                        ),
-                        child: Icon(
-                          Icons.language_rounded,
-                          size: 18,
-                          color: palette.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.languageTitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _localeLabel(l10n, localeController.locale),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
               ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const AppIconSettingsScreen(),
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: shape.cardDecoration(
-                          palette,
-                          radiusOverride: shape.chipRadius.clamp(3, 12),
-                          colorOverride: palette.accent.withValues(alpha: 0.14),
-                          borderColorOverride:
-                              palette.accent.withValues(alpha: 0.3),
-                          showShadow: false,
-                        ),
-                        child: Icon(
-                          Icons.apps_rounded,
-                          size: 18,
-                          color: palette.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.settingsAppIconTitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l10n.settingsAppIconSubtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const WidgetSettingsScreen(),
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: shape.cardDecoration(
-                          palette,
-                          radiusOverride: shape.chipRadius.clamp(3, 12),
-                          colorOverride: palette.accent.withValues(alpha: 0.14),
-                          borderColorOverride:
-                              palette.accent.withValues(alpha: 0.3),
-                          showShadow: false,
-                        ),
-                        child: Icon(
-                          Icons.widgets_outlined,
-                          size: 18,
-                          color: palette.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.settingsWidgetTitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l10n.settingsWidgetSubtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.settingsConnectedServicesSection,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          if (tasks.needsReauth) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: shape.cardDecoration(
-                palette,
-                colorOverride: palette.warning.withValues(alpha: 0.12),
-                borderColorOverride: palette.warning.withValues(alpha: 0.35),
-                showShadow: false,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    size: 20,
-                    color: palette.warning,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.settingsSessionExpired,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: palette.textPrimary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: tasks.isLoading ? null : tasks.signIn,
-                    child: Text(l10n.settingsReconnect),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              type: MaterialType.transparency,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  _ServiceRow(
-                    icon: Icons.check_circle_outline_rounded,
-                    title: 'Google Tasks',
-                    subtitle: tasksSynced,
-                    statusColor: palette.success,
-                    trailing: IconButton(
-                      tooltip: l10n.settingsSyncTasksTooltip,
-                      icon: Icon(
-                        Icons.sync_rounded,
-                        size: 19,
-                        color: palette.textSecondary,
-                      ),
-                      onPressed: tasks.isSyncing ? null : tasks.refreshAll,
-                    ),
-                  ),
-                  Divider(height: 1, color: palette.hairline, indent: 54),
-                  _ServiceRow(
-                    icon: Icons.calendar_today_outlined,
-                    title: 'Google Calendar',
-                    subtitle: calendarStatus,
-                    statusColor: calendar.needsPermission
-                        ? palette.warning
-                        : palette.success,
-                    trailing: calendar.needsPermission
-                        ? TextButton(
-                            onPressed: calendar.isLoading
-                                ? null
-                                : calendar.grantCalendarAccess,
-                            child: Text(l10n.settingsConnect),
-                          )
-                        : IconButton(
-                            tooltip: l10n.settingsSyncCalendarTooltip,
-                            icon: Icon(
-                              Icons.sync_rounded,
-                              size: 19,
-                              color: palette.textSecondary,
-                            ),
-                            onPressed:
-                                calendar.isSyncing ? null : calendar.refresh,
-                          ),
-                  ),
-                  if (tasks.isBackendAuthEnabled) ...[
-                    Divider(height: 1, color: palette.hairline, indent: 54),
-                    ListTile(
-                      leading: Icon(
-                        Icons.devices_rounded,
-                        size: 20,
-                        color: palette.textSecondary,
-                      ),
-                      title: Text(l10n.settingsActiveDevicesTitle),
-                      subtitle: Text(l10n.settingsActiveDevicesSubtitle),
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const ActiveSessionsScreen(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.settingsRemindersSection,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
+              _SettingsTile(
+                icon: tasks.alarmConfig.enabled
+                    ? Icons.alarm_on_rounded
+                    : Icons.alarm_off_rounded,
+                iconTone: alarmNeedsPerm
+                    ? _IconBadgeTone.warning
+                    : tasks.alarmConfig.enabled
+                        ? _IconBadgeTone.accent
+                        : _IconBadgeTone.neutral,
+                title: l10n.settingsAlarmsTitle,
+                subtitle: alarmSubtitle,
+                subtitleColor:
+                    alarmNeedsPerm ? palette.warning : palette.textMuted,
+                tabularSubtitle: true,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const AlarmSettingsScreen(),
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: tasks.alarmConfig.enabled
-                              ? palette.accent.withValues(alpha: 0.14)
-                              : palette.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(
-                          tasks.alarmConfig.enabled
-                              ? Icons.alarm_on_rounded
-                              : Icons.alarm_off_rounded,
-                          size: 18,
-                          color: tasks.alarmConfig.enabled
-                              ? palette.accent
-                              : palette.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.settingsAlarmsTitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: palette.textPrimary,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              !tasks.alarmPermissions.allGranted
-                                  ? l10n.settingsPermissionNeeded
-                                  : tasks.alarmConfig.enabled
-                                      ? l10n.settingsAlarmsOnCount(
-                                          tasks.scheduledAlarmCount,
-                                        )
-                                      : l10n.settingsAlarmsOff,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: !tasks.alarmPermissions.allGranted
-                                    ? palette.warning
-                                    : palette.textMuted,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: palette.textMuted,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
               ),
-            ),
+            ],
           ),
 
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.settingsSyncSection,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Column(
-              children: [
-                _InfoRow(
-                  icon: Icons.schedule_rounded,
-                  title: l10n.settingsBackgroundSyncTitle,
-                  value: l10n.settingsEveryMinutes(
-                    tasks.widgetConfig.syncIntervalMinutes,
+          // 3. SYNC & SERVICES (connected accounts + compact metrics)
+          _SettingsSection(
+            title: l10n.settingsSyncOverviewSection,
+            banner: tasks.needsReauth
+                ? _ReauthBanner(
+                    message: l10n.settingsSessionExpired,
+                    actionLabel: l10n.settingsReconnect,
+                    onAction: tasks.isLoading ? null : tasks.signIn,
+                  )
+                : null,
+            children: [
+              _ServiceRow(
+                icon: Icons.check_circle_outline_rounded,
+                title: 'Google Tasks',
+                subtitle: tasksSynced,
+                statusColor: palette.success,
+                isSyncing: tasks.isSyncing,
+                syncTooltip: l10n.settingsSyncTasksTooltip,
+                onSync: tasks.refreshAll,
+              ),
+              _ServiceRow(
+                icon: Icons.calendar_today_outlined,
+                title: 'Google Calendar',
+                subtitle: calendarStatus,
+                statusColor: calendar.needsPermission
+                    ? palette.warning
+                    : palette.success,
+                isSyncing: calendar.isSyncing,
+                syncTooltip: l10n.settingsSyncCalendarTooltip,
+                onSync: calendar.needsPermission ? null : calendar.refresh,
+                actionWidget: calendar.needsPermission
+                    ? TextButton(
+                        onPressed: calendar.isLoading
+                            ? null
+                            : calendar.grantCalendarAccess,
+                        child: Text(l10n.settingsConnect),
+                      )
+                    : null,
+              ),
+              _SyncMetricsStrip(
+                items: [
+                  (
+                    l10n.settingsSyncIntervalShort,
+                    l10n.settingsMinutesShort(
+                      tasks.widgetConfig.syncIntervalMinutes,
+                    ),
                   ),
-                ),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                _InfoRow(
-                  icon: Icons.list_alt_rounded,
-                  title: l10n.settingsTaskListsTitle,
-                  value: '${tasks.taskLists.length}',
-                ),
-                Divider(height: 1, color: palette.hairline, indent: 54),
-                _InfoRow(
-                  icon: Icons.event_note_outlined,
-                  title: l10n.settingsSyncedCalendarsTitle,
-                  value: '${calendar.calendars.length}',
-                ),
-                if (tasks.pendingSyncCount > 0) ...[
-                  Divider(height: 1, color: palette.hairline, indent: 54),
-                  _InfoRow(
-                    icon: Icons.cloud_upload_outlined,
-                    title: l10n.settingsOfflineQueueTitle,
-                    value: l10n.settingsPendingChanges(tasks.pendingSyncCount),
+                  (
+                    l10n.settingsListsShort,
+                    '${tasks.taskLists.length}',
                   ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.settingsDataBackupSection,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-          Container(
-            decoration: shape.cardDecoration(palette),
-            child: Material(
-              type: MaterialType.transparency,
-              shape: shape.outlinedBorder(shape.cardRadius),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(
-                      Icons.cloud_done_outlined,
-                      size: 20,
-                      color: palette.textSecondary,
-                    ),
-                    title: Text(l10n.backupRestoreTitle),
-                    subtitle: Text(l10n.backupRestoreSubtitle),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: palette.textMuted,
-                      size: 20,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BackupScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  Divider(height: 1, color: palette.hairline, indent: 54),
-                  const _NoteLockSettingsTile(),
-                  Divider(height: 1, color: palette.hairline, indent: 54),
-                  ListTile(
-                    leading: Icon(
-                      Icons.auto_stories_outlined,
-                      size: 20,
-                      color: palette.textSecondary,
-                    ),
-                    title: Text(l10n.settingsViewOnboardingTitle),
-                    subtitle: Text(l10n.settingsViewOnboardingSubtitle),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: palette.textMuted,
-                      size: 20,
-                    ),
-                    onTap: () => OnboardingScreen.open(context),
+                  (
+                    l10n.settingsCalendarsShort,
+                    '${calendar.calendars.length}',
                   ),
                 ],
               ),
-            ),
+              if (tasks.pendingSyncCount > 0)
+                _SettingsTile(
+                  icon: Icons.cloud_upload_outlined,
+                  iconTone: _IconBadgeTone.warning,
+                  title: l10n.settingsOfflineQueueTitle,
+                  valueText: l10n.settingsPendingChanges(
+                    tasks.pendingSyncCount,
+                  ),
+                  valueColor: palette.warning,
+                  tabularValue: true,
+                  showChevron: false,
+                ),
+            ],
+          ),
+
+          // 4. SECURITY & PRIVACY
+          _SettingsSection(
+            title: l10n.settingsSecuritySection,
+            children: [
+              const _NoteLockSettingsTile(),
+              if (tasks.isBackendAuthEnabled)
+                _SettingsTile(
+                  icon: Icons.devices_rounded,
+                  title: l10n.settingsActiveDevicesTitle,
+                  subtitle: l10n.settingsActiveDevicesSubtitle,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ActiveSessionsScreen(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          // 5. DATA & BACKUP
+          _SettingsSection(
+            title: l10n.settingsDataBackupSection,
+            children: [
+              _SettingsTile(
+                icon: Icons.cloud_done_outlined,
+                title: l10n.backupRestoreTitle,
+                subtitle: l10n.backupRestoreSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BackupScreen(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // 6. ABOUT & HELP
+          _SettingsSection(
+            title: l10n.settingsAboutSection,
+            children: [
+              _SettingsTile(
+                icon: Icons.auto_stories_outlined,
+                title: l10n.settingsViewOnboardingTitle,
+                subtitle: l10n.settingsViewOnboardingSubtitle,
+                onTap: () => OnboardingScreen.open(context),
+              ),
+              _SettingsTile(
+                icon: Icons.info_outline_rounded,
+                title: l10n.settingsAppVersionTitle,
+                valueText: _appVersion,
+                tabularValue: true,
+                showChevron: false,
+              ),
+            ],
           ),
 
           const SizedBox(height: 28),
@@ -965,33 +534,373 @@ class SettingsScreen extends StatelessWidget {
               ),
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: Text(l10n.settingsSignOut),
-              onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(l10n.settingsSignOutTitle),
-                    content: Text(l10n.settingsSignOutMessage),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: Text(l10n.commonCancel),
-                      ),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: palette.danger,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: Text(l10n.settingsSignOut),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed != true) return;
-                calendar.clear();
-                await tasks.signOut();
-              },
+              onPressed: () => _confirmSignOut(context, tasks, calendar),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.displayName,
+    required this.subtitle,
+    required this.photoUrl,
+    required this.initial,
+    required this.isLocalGuest,
+    required this.isLoading,
+    required this.connectLabel,
+    required this.onConnect,
+  });
+
+  final String displayName;
+  final String subtitle;
+  final String? photoUrl;
+  final String initial;
+  final bool isLocalGuest;
+  final bool isLoading;
+  final String connectLabel;
+  final VoidCallback onConnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: shape.cardDecoration(palette),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: shape.cardDecoration(
+              palette,
+              radiusOverride: shape.buttonRadius.clamp(6, 18),
+              colorOverride: palette.surfaceSubtle,
+              showShadow: false,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: photoUrl != null && photoUrl!.isNotEmpty
+                ? Image.network(
+                    photoUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Text(
+                        initial,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  )
+                : Center(
+                    child: Text(
+                      initial,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: palette.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isLocalGuest) ...[
+            const SizedBox(width: 12),
+            FilledButton.tonal(
+              onPressed: isLoading ? null : onConnect,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: Text(connectLabel),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({
+    required this.title,
+    required this.children,
+    this.banner,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Widget? banner;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+
+    final dividedChildren = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) {
+        dividedChildren.add(
+          Divider(height: 1, color: palette.hairline, indent: 60),
+        );
+      }
+      dividedChildren.add(children[i]);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            title,
+            style: theme.textTheme.labelSmall,
+          ),
+        ),
+        if (banner != null) ...[
+          banner!,
+          const SizedBox(height: 10),
+        ],
+        Container(
+          decoration: shape.cardDecoration(palette),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: shape.outlinedBorder(shape.cardRadius),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: dividedChildren,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+enum _IconBadgeTone { neutral, accent, warning }
+
+class _SettingsIconBadge extends StatelessWidget {
+  const _SettingsIconBadge({
+    required this.icon,
+    this.tone = _IconBadgeTone.neutral,
+  });
+
+  final IconData icon;
+  final _IconBadgeTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+
+    final Color bg;
+    final Color fg;
+    switch (tone) {
+      case _IconBadgeTone.accent:
+        bg = palette.accent.withValues(alpha: 0.12);
+        fg = palette.accent;
+      case _IconBadgeTone.warning:
+        bg = palette.warning.withValues(alpha: 0.12);
+        fg = palette.warning;
+      case _IconBadgeTone.neutral:
+        bg = palette.surfaceSubtle;
+        fg = palette.textSecondary;
+    }
+
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(shape.chipRadius.clamp(4, 10)),
+      ),
+      child: Icon(icon, size: 18, color: fg),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    this.iconTone = _IconBadgeTone.neutral,
+    this.subtitle,
+    this.subtitleColor,
+    this.tabularSubtitle = false,
+    this.valueText,
+    this.valueColor,
+    this.tabularValue = false,
+    this.showChevron = true,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final _IconBadgeTone iconTone;
+  final String title;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final bool tabularSubtitle;
+  final String? valueText;
+  final Color? valueColor;
+  final bool tabularValue;
+  final bool showChevron;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            _SettingsIconBadge(icon: icon, tone: iconTone),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: palette.textPrimary,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: subtitleColor ?? palette.textMuted,
+                        fontSize: 12,
+                        fontFeatures: tabularSubtitle
+                            ? const [FontFeature.tabularFigures()]
+                            : null,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (valueText != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Text(
+                  valueText!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: valueColor ?? palette.textMuted,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: tabularValue
+                        ? const [FontFeature.tabularFigures()]
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+            if (showChevron) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: palette.textMuted,
+                size: 20,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (onTap == null) return content;
+    return InkWell(onTap: onTap, child: content);
+  }
+}
+
+class _ReauthBanner extends StatelessWidget {
+  const _ReauthBanner({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String message;
+  final String actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: shape.cardDecoration(
+        palette,
+        colorOverride: palette.warning.withValues(alpha: 0.12),
+        borderColorOverride: palette.warning.withValues(alpha: 0.35),
+        showShadow: false,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: palette.warning,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onAction,
+            child: Text(actionLabel),
           ),
         ],
       ),
@@ -1005,36 +914,31 @@ class _ServiceRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.statusColor,
-    this.trailing,
+    required this.isSyncing,
+    required this.syncTooltip,
+    this.onSync,
+    this.actionWidget,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final Color statusColor;
-  final Widget? trailing;
+  final bool isSyncing;
+  final String syncTooltip;
+  final VoidCallback? onSync;
+  final Widget? actionWidget;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
-    final shape = context.shape;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: shape.cardDecoration(
-              palette,
-              radiusOverride: shape.chipRadius.clamp(3, 12),
-              colorOverride: palette.surfaceSubtle,
-              showShadow: false,
-            ),
-            child: Icon(icon, size: 17, color: palette.textSecondary),
-          ),
+          _SettingsIconBadge(icon: icon),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1042,12 +946,14 @@ class _ServiceRow extends StatelessWidget {
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                     color: palette.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 2),
                 Row(
                   children: [
                     Container(
@@ -1062,6 +968,7 @@ class _ServiceRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         subtitle,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textMuted,
@@ -1075,63 +982,85 @@ class _ServiceRow extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) trailing!,
+          if (actionWidget != null)
+            actionWidget!
+          else
+            IconButton(
+              tooltip: syncTooltip,
+              icon: isSyncing
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: palette.accent,
+                      ),
+                    )
+                  : Icon(
+                      Icons.sync_rounded,
+                      size: 19,
+                      color: palette.textSecondary,
+                    ),
+              onPressed: isSyncing ? null : onSync,
+            ),
         ],
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
+class _SyncMetricsStrip extends StatelessWidget {
+  const _SyncMetricsStrip({required this.items});
 
-  final IconData icon;
-  final String title;
-  final String value;
+  final List<(String label, String value)> items;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
-    final shape = context.shape;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: shape.cardDecoration(
-              palette,
-              radiusOverride: shape.chipRadius.clamp(3, 12),
-              colorOverride: palette.surfaceSubtle,
-              showShadow: false,
-            ),
-            child: Icon(icon, size: 17, color: palette.textSecondary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: palette.textPrimary,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                VerticalDivider(
+                  width: 16,
+                  thickness: 1,
+                  color: palette.hairline,
+                ),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      items[i].$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      items[i].$1,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.textMuted,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          Text(
-            value,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-              fontWeight: FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1159,8 +1088,7 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
   Future<void> _loadStatus() async {
     final enabled = await NoteLockService.isEnabled();
     final bioAvailable = await NoteLockService.isBiometricAvailable();
-    final bioEnabled =
-        enabled && await NoteLockService.isBiometricEnabled();
+    final bioEnabled = enabled && await NoteLockService.isBiometricEnabled();
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
@@ -1201,72 +1129,102 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
     );
   }
 
+  Future<void> _onTapLock() async {
+    final l10n = AppLocalizations.of(context);
+    final isEnabled = await NoteLockService.isEnabled();
+    if (!mounted) return;
+    if (isEnabled) {
+      final verified = await NoteLockDialog.promptVerifyPin(context);
+      if (!verified || !mounted) return;
+      await NoteLockService.disable();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.noteLockDisabledMsg)),
+      );
+    } else {
+      final saved = await NoteLockDialog.promptSetPin(context);
+      if (!saved || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.noteLockEnabledMsg)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final palette = context.palette;
     final enabled = _enabled == true;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ListTile(
-          leading: Icon(
-            enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
-            size: 20,
-            color: enabled ? palette.accent : palette.textSecondary,
-          ),
-          title: Text(l10n.noteLockTitle),
-          subtitle: Text(
-            _enabled == null
-                ? l10n.noteLockChecking
-                : enabled
-                    ? _biometricEnabled
-                        ? l10n.noteLockActiveBio
-                        : l10n.noteLockActivePin
-                    : l10n.noteLockInactive,
-          ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: palette.textMuted,
-            size: 20,
-          ),
-          onTap: () async {
-            final isEnabled = await NoteLockService.isEnabled();
-            if (!context.mounted) return;
-            if (isEnabled) {
-              final verified = await NoteLockDialog.promptVerifyPin(context);
-              if (!verified || !context.mounted) return;
-              await NoteLockService.disable();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.noteLockDisabledMsg)),
-              );
-            } else {
-              final saved = await NoteLockDialog.promptSetPin(context);
-              if (!saved || !context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.noteLockEnabledMsg)),
-              );
-            }
-          },
+        _SettingsTile(
+          icon: enabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
+          iconTone: enabled ? _IconBadgeTone.accent : _IconBadgeTone.neutral,
+          title: l10n.noteLockTitle,
+          subtitle: _enabled == null
+              ? l10n.noteLockChecking
+              : enabled
+                  ? _biometricEnabled
+                      ? l10n.noteLockActiveBio
+                      : l10n.noteLockActivePin
+                  : l10n.noteLockInactive,
+          onTap: _onTapLock,
         ),
         if (enabled && _biometricAvailable) ...[
-          Divider(height: 1, color: palette.hairline, indent: 54),
-          SwitchListTile(
-            secondary: Icon(
-              Icons.fingerprint_rounded,
-              size: 20,
-              color: _biometricEnabled ? palette.accent : palette.textSecondary,
+          Divider(height: 1, color: palette.hairline, indent: 60),
+          InkWell(
+            onTap: () => _toggleBiometric(!_biometricEnabled),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+              child: Row(
+                children: [
+                  _SettingsIconBadge(
+                    icon: Icons.fingerprint_rounded,
+                    tone: _biometricEnabled
+                        ? _IconBadgeTone.accent
+                        : _IconBadgeTone.neutral,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.noteLockBioTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: palette.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.noteLockBioSubtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch(
+                    value: _biometricEnabled,
+                    onChanged: _toggleBiometric,
+                  ),
+                ],
+              ),
             ),
-            title: Text(l10n.noteLockBioTitle),
-            subtitle: Text(l10n.noteLockBioSubtitle),
-            value: _biometricEnabled,
-            onChanged: _toggleBiometric,
           ),
         ],
       ],
     );
   }
 }
-

@@ -59,6 +59,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   bool _isWidgetSettingsOpen = false;
   bool _onboardingChecked = false;
   bool _hasSeenOnboarding = true;
+  bool _wasSignedIn = false;
 
   @override
   void initState() {
@@ -389,7 +390,14 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   }
 
   void _syncNotesSession() {
-    if (!_controller.isSignedIn) {
+    final isSignedIn = _controller.isSignedIn;
+    if (_wasSignedIn && !isSignedIn) {
+      _hasSeenOnboarding = false;
+      unawaited(OnboardingScreen.reset());
+    }
+    _wasSignedIn = isSignedIn;
+
+    if (!isSignedIn) {
       if (_notesController.isInitialized) {
         _notesController.clear();
       }

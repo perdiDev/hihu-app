@@ -993,5 +993,30 @@
   "onboardingSlide2NewTitle": "Habits & Google Calendar",
   "onboardingSlide2NewDesc": "Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.",
   "onboardingSlide3NewTitle": "Notes, Wikilinks & Lock",
-  "onboardingSlide3NewDesc": "Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock."
+  "onboardingSlide3NewDesc": "Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.",
+  "settingsGeneralSection": "GENERAL & REMINDERS",
+  "settingsSecuritySection": "SECURITY & PRIVACY",
+  "settingsAboutSection": "ABOUT & HELP",
+  "settingsSyncOverviewSection": "SYNC & SERVICES",
+  "settingsAppVersionTitle": "Version",
+  "settingsSyncIntervalShort": "Interval",
+  "settingsListsShort": "Lists",
+  "settingsCalendarsShort": "Calendars",
+  "settingsMinutesShort": "{minutes}m",
+  "@settingsMinutesShort": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "settingsFontTitle": "Font",
+  "settingsFontPickerTitle": "Choose font",
+  "settingsFontPreviewLabel": "PREVIEW",
+  "settingsFontPreviewHeading": "Plan your day calmly",
+  "settingsFontPreviewBody": "Finish the sprint review, pick up groceries, and read 20 pages tonight.",
+  "settingsFontApply": "Apply font",
+  "settingsFontSystemName": "System Default",
+  "settingsFontCategorySystem": "System",
+  "settingsFontCategorySans": "Sans Serif",
+  "settingsFontCategoryRounded": "Rounded",
+  "settingsFontCategoryGeometric": "Geometric",
+  "settingsFontCategorySerif": "Serif",
+  "settingsFontCategoryMono": "Monospace"
 }

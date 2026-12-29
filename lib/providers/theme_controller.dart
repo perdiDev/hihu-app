@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/app_font_preset.dart';
 import '../models/app_theme_preset.dart';
 import '../services/widget_bridge_service.dart';
 
@@ -8,6 +9,7 @@ import '../services/widget_bridge_service.dart';
 class ThemeController extends ChangeNotifier {
   static const String _keyPreset = 'app_theme_preset';
   static const String _keyMode = 'app_theme_mode';
+  static const String _keyFont = 'app_theme_font';
   static const String _keyAccent = 'app_theme_custom_accent';
   static const String _keyCanvas = 'app_theme_custom_canvas';
   static const String _keySurface = 'app_theme_custom_surface';
@@ -22,6 +24,7 @@ class ThemeController extends ChangeNotifier {
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final preset = AppThemePreset.fromId(prefs.getString(_keyPreset));
+    final fontPreset = AppFontPreset.fromId(prefs.getString(_keyFont));
     final modeName = prefs.getString(_keyMode);
     final themeMode = ThemeMode.values.firstWhere(
       (m) => m.name == modeName,
@@ -31,6 +34,7 @@ class ThemeController extends ChangeNotifier {
     _config = AppThemeConfig(
       preset: preset,
       themeMode: themeMode,
+      fontPreset: fontPreset,
       customAccentHex: prefs.getString(_keyAccent),
       customCanvasHex: prefs.getString(_keyCanvas),
       customSurfaceHex: prefs.getString(_keySurface),
@@ -46,7 +50,11 @@ class ThemeController extends ChangeNotifier {
   }) async {
     if (_config.preset == preset && !resetCustomColors) return;
     _config = resetCustomColors
-        ? AppThemeConfig(preset: preset, themeMode: _config.themeMode)
+        ? AppThemeConfig(
+            preset: preset,
+            themeMode: _config.themeMode,
+            fontPreset: _config.fontPreset,
+          )
         : _config.copyWith(preset: preset);
     notifyListeners();
     await _persist();
@@ -55,6 +63,13 @@ class ThemeController extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_config.themeMode == mode) return;
     _config = _config.copyWith(themeMode: mode);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setFontPreset(AppFontPreset fontPreset) async {
+    if (_config.fontPreset == fontPreset) return;
+    _config = _config.copyWith(fontPreset: fontPreset);
     notifyListeners();
     await _persist();
   }
@@ -102,6 +117,7 @@ class ThemeController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyPreset, _config.preset.id);
     await prefs.setString(_keyMode, _config.themeMode.name);
+    await prefs.setString(_keyFont, _config.fontPreset.id);
     await _setOrRemove(prefs, _keyAccent, _config.customAccentHex);
     await _setOrRemove(prefs, _keyCanvas, _config.customCanvasHex);
     await _setOrRemove(prefs, _keySurface, _config.customSurfaceHex);

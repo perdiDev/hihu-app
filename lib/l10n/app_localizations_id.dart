@@ -2189,4 +2189,73 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get onboardingSlide3NewDesc =>
       'Tulis dengan toolbar Markdown, checklist geser-urut, tautan [[wikilink]] ke tugas, dan lindungi catatan pribadi dengan kunci PIN/biometrik per catatan.';
+
+  @override
+  String get settingsGeneralSection => 'UMUM & PENGINGAT';
+
+  @override
+  String get settingsSecuritySection => 'KEAMANAN & PRIVASI';
+
+  @override
+  String get settingsAboutSection => 'TENTANG & BANTUAN';
+
+  @override
+  String get settingsSyncOverviewSection => 'SINKRONISASI & LAYANAN';
+
+  @override
+  String get settingsAppVersionTitle => 'Versi';
+
+  @override
+  String get settingsSyncIntervalShort => 'Interval';
+
+  @override
+  String get settingsListsShort => 'Daftar';
+
+  @override
+  String get settingsCalendarsShort => 'Kalender';
+
+  @override
+  String settingsMinutesShort(int minutes) {
+    return '$minutes mnt';
+  }
+
+  @override
+  String get settingsFontTitle => 'Font';
+
+  @override
+  String get settingsFontPickerTitle => 'Pilih font';
+
+  @override
+  String get settingsFontPreviewLabel => 'PRATINJAU';
+
+  @override
+  String get settingsFontPreviewHeading => 'Atur harimu dengan tenang';
+
+  @override
+  String get settingsFontPreviewBody =>
+      'Selesaikan tinjauan sprint, belanja kebutuhan, dan baca 20 halaman malam ini.';
+
+  @override
+  String get settingsFontApply => 'Terapkan font';
+
+  @override
+  String get settingsFontSystemName => 'Default Sistem';
+
+  @override
+  String get settingsFontCategorySystem => 'Sistem';
+
+  @override
+  String get settingsFontCategorySans => 'Sans Serif';
+
+  @override
+  String get settingsFontCategoryRounded => 'Bulat';
+
+  @override
+  String get settingsFontCategoryGeometric => 'Geometris';
+
+  @override
+  String get settingsFontCategorySerif => 'Serif';
+
+  @override
+  String get settingsFontCategoryMono => 'Monospace';
 }
