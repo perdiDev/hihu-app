@@ -1,0 +1,427 @@
+part of '../tasks_controller.dart';
+
+extension TasksControllerCrud on TasksController {
+  // ---------------------------------------------------------------------------
+  // Tasks & Subtasks CRUD (Fast Local-First Updates)
+  // ---------------------------------------------------------------------------
+
+  Future<void> addTask({
+    required String title,
+    String? taskListId,
+    String notes = '',
+    TaskPriority priority = TaskPriority.none,
+    DateTime? due,
+    String? dueTime,
+    List<int> repeatDays = const [],
+    TaskRecurrence? recurrence,
+    bool isStarred = false,
+    int remindBeforeMinutes = 60,
+    String? parentId,
+  }) async {
+    final targetListId = taskListId ?? _activeListId;
+    if (targetListId == null || title.trim().isEmpty || _isAddingTask) return;
+
+    _isAddingTask = true;
+    try {
+      final created = await _tasksService.createTask(
+        taskListId: targetListId,
+        title: title,
+        notes: notes,
+        priority: priority,
+        due: due,
+        dueTime: dueTime,
+        repeatDays: repeatDays,
+        recurrence: recurrence,
+        isStarred: isStarred,
+        remindBeforeMinutes: remindBeforeMinutes,
+        parentId: parentId,
+      );
+
+      final userId = currentUserId;
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, created));
+      }
+
+      if (targetListId == _activeListId) {
+        _insertTaskInMemory(created);
+      } else {
+        _activeListId = targetListId;
+        if (userId != null) {
+          _tasks = await _db.getTasksForList(userId, targetListId);
+          unawaited(_sessionService.setLastActiveList(userId, targetListId));
+        }
+        _insertTaskInMemory(created);
+      }
+      _lastSyncedAt = DateTime.now();
+      _notify();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+    } catch (e) {
+      _errorMessage = 'Failed to add task: $e';
+      _notify();
+    } finally {
+      _isAddingTask = false;
+    }
+  }
+
+  Future<void> updateTask(TaskItemModel task) async {
+    final previousTasks = _tasks;
+    _replaceTaskInMemory(task);
+    _notify();
+
+    final userId = currentUserId;
+    try {
+      final updated = await _tasksService.updateTask(task);
+      _replaceTaskInMemory(updated);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, updated));
+      }
+      _lastSyncedAt = DateTime.now();
+      _notify();
+
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+    } catch (e) {
+      _tasks = previousTasks;
+      _errorMessage = 'Failed to update task: $e';
+      _notify();
+    }
+  }
+
+  /// Toggles completion for [task].
+  ///
+  /// For repeating tasks that are being completed, the existing task is
+  /// rescheduled in place to its next repeat date instead of creating a
+  /// duplicate copy, and that next due date is returned. Returns `null`
+  /// otherwise.
+  Future<DateTime?> toggleTaskCompletion(TaskItemModel task) async {
+    if (_inFlightToggleIds.contains(task.id)) return null;
+    _inFlightToggleIds.add(task.id);
+
+    final userId = currentUserId;
+
+    // Undo a recurring task that was virtually completed today: bring it back
+    // to pending on today and clear `lastDone`.
+    if (task.isRecurringCompletedToday()) {
+      final rec = task.effectiveRecurrence!;
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final optimistic = task.copyWith(
+        isCompleted: false,
+        due: today,
+        recurrence: rec.unmarkOccurrenceCompleted(),
+      );
+      _replaceTaskInMemory(optimistic);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, optimistic));
+      }
+      _notify();
+
+      try {
+        final saved = await _tasksService.revertRepeatingTaskCompletion(
+          task,
+          restoreDue: today,
+        );
+        if (saved != null) {
+          _replaceTaskInMemory(saved);
+          if (userId != null) {
+            unawaited(_db.upsertTask(userId, saved));
+          }
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return null;
+      } catch (e) {
+        _replaceTaskInMemory(task);
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, task));
+        }
+        _errorMessage = 'Failed to undo repeating task: $e';
+        _notify();
+        return null;
+      } finally {
+        _inFlightToggleIds.remove(task.id);
+      }
+    }
+
+    final nextCompleted = !task.isCompleted;
+
+    if (nextCompleted && task.hasRepeat) {
+      final now = DateTime.now();
+      final rec = task.effectiveRecurrence!;
+      final nextDue = task.nextRepeatDate(now: now);
+      final updatedRec = rec.markOccurrenceCompleted(completedDate: now);
+      final optimistic = nextDue != null
+          ? task.copyWith(
+              isCompleted: false,
+              due: nextDue,
+              recurrence: updatedRec,
+            )
+          : task.copyWith(
+              isCompleted: true,
+              recurrence: updatedRec,
+            );
+      _replaceTaskInMemory(optimistic);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, optimistic));
+      }
+      _notify();
+
+      try {
+        final saved = await _tasksService.advanceRepeatingTask(
+          task,
+          nextDue: nextDue,
+          completedDate: now,
+        );
+        if (saved != null) {
+          _replaceTaskInMemory(saved);
+          if (userId != null) {
+            unawaited(_db.upsertTask(userId, saved));
+          }
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return nextDue;
+      } catch (e) {
+        _replaceTaskInMemory(task);
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, task));
+        }
+        _errorMessage = 'Failed to reschedule repeating task: $e';
+        _notify();
+        return null;
+      } finally {
+        _inFlightToggleIds.remove(task.id);
+      }
+    }
+
+    // Optimistic UI + local DB update
+    final optimistic = task.copyWith(isCompleted: nextCompleted);
+    _replaceTaskInMemory(optimistic);
+    if (userId != null) {
+      unawaited(_db.upsertTask(userId, optimistic));
+    }
+    _notify();
+
+    try {
+      final saved = await _tasksService.toggleTaskCompletion(
+        taskListId: task.taskListId,
+        taskId: task.id,
+        completed: nextCompleted,
+      );
+      final merged = saved.copyWith(subtasks: task.subtasks);
+      _replaceTaskInMemory(merged);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, merged));
+      }
+      _lastSyncedAt = DateTime.now();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return null;
+    } catch (e) {
+      // Revert on failure
+      _replaceTaskInMemory(task);
+      if (userId != null) {
+        unawaited(_db.upsertTask(userId, task));
+      }
+      _errorMessage = 'Failed to update task status: $e';
+      _notify();
+      return null;
+    } finally {
+      _inFlightToggleIds.remove(task.id);
+    }
+  }
+
+  Future<TaskItemModel?> deleteTask(TaskItemModel task) async {
+    final previousTasks = _tasks;
+    _removeTaskFromMemory(task);
+    _notify();
+
+    final userId = currentUserId;
+    try {
+      await _tasksService.deleteTask(
+        taskListId: task.taskListId,
+        taskId: task.id,
+      );
+      if (userId != null) {
+        unawaited(_db.deleteTaskById(userId, task.id));
+      }
+      if (_widgetConfig.focusTaskId == task.id) {
+        _widgetConfig = _widgetConfig.copyWith(clearFocusTaskId: true);
+        await _widgetBridge.saveConfig(_widgetConfig);
+      }
+      _lastSyncedAt = DateTime.now();
+      unawaited(pushCurrentToWidget());
+      unawaited(_syncAlarms());
+      return task;
+    } catch (e) {
+      _tasks = previousTasks;
+      _errorMessage = 'Failed to delete task: $e';
+      _notify();
+      return null;
+    }
+  }
+
+  /// Applies a recurring delete action:
+  /// - [mode] == `'thisOnly'`: skips [anchorDate] (or advances `due` past it
+  ///   without incrementing `completedCount` / `lastDone`).
+  /// - [mode] == `'thisAndFollowing'`: ends the recurrence before [anchorDate]
+  ///   so previous completed history stays intact while no future occurrences
+  ///   appear; if there is no prior history, deletes the task outright.
+  /// - [mode] == `'all'`: deletes the entire recurring task permanently.
+  Future<void> deleteRecurringTask(
+    TaskItemModel task, {
+    required DateTime anchorDate,
+    required String mode,
+  }) async {
+    final rec = task.effectiveRecurrence;
+    if (rec == null || mode == 'all') {
+      await deleteTask(task);
+      return;
+    }
+
+    final anchor = DateTime(anchorDate.year, anchorDate.month, anchorDate.day);
+
+    if (mode == 'thisAndFollowing') {
+      final hasPriorHistory =
+          rec.safeCompletedCount > 0 || rec.lastCompletedDate != null;
+      final startDay = rec.startDate != null
+          ? DateTime(
+              rec.startDate!.year,
+              rec.startDate!.month,
+              rec.startDate!.day,
+            )
+          : null;
+      if (!hasPriorHistory || (startDay != null && !anchor.isAfter(startDay))) {
+        await deleteTask(task);
+        return;
+      }
+      final endedRec = rec.endBefore(anchor);
+      final updated = task.copyWith(
+        isCompleted: true,
+        recurrence: endedRec,
+      );
+      await updateTask(updated);
+      return;
+    }
+
+    // mode == 'thisOnly'
+    final withSkip = rec.excludeDate(anchor);
+    final dueDay = task.due != null
+        ? DateTime(task.due!.year, task.due!.month, task.due!.day)
+        : null;
+    if (dueDay != null &&
+        dueDay.year == anchor.year &&
+        dueDay.month == anchor.month &&
+        dueDay.day == anchor.day) {
+      final nextDue = withSkip.nextDate(currentDue: anchor, now: anchor);
+      if (nextDue == null) {
+        await deleteTask(task);
+        return;
+      }
+      await updateTask(
+        task.copyWith(
+          isCompleted: false,
+          due: nextDue,
+          recurrence: withSkip,
+        ),
+      );
+      return;
+    }
+
+    // Skipping a projected future date or already-completed today date.
+    final nextRec = withSkip.isCompletedOn(anchor)
+        ? withSkip.copyWith(clearLastCompletedDate: true)
+        : withSkip;
+    await updateTask(task.copyWith(recurrence: nextRec));
+  }
+
+  void _insertTaskInMemory(TaskItemModel created) {
+    if (!created.isSubtask) {
+      final filtered = _tasks.where((t) => t.id != created.id).toList();
+      filtered.add(created);
+      _sortTasks(filtered);
+      _tasks = filtered;
+      return;
+    }
+
+    _tasks = _tasks.map((root) {
+      if (root.id != created.parent) return root;
+      final subs = root.subtasks.where((s) => s.id != created.id).toList()
+        ..add(created)
+        ..sort((a, b) => (a.position ?? '').compareTo(b.position ?? ''));
+      return root.copyWith(subtasks: subs);
+    }).toList();
+  }
+
+  void _removeTaskFromMemory(TaskItemModel task) {
+    if (!task.isSubtask) {
+      _tasks = _tasks.where((t) => t.id != task.id).toList();
+      return;
+    }
+    _tasks = _tasks.map((root) {
+      if (root.id != task.parent) return root;
+      return root.copyWith(
+        subtasks: root.subtasks.where((s) => s.id != task.id).toList(),
+      );
+    }).toList();
+  }
+
+  void _replaceTaskInMemory(TaskItemModel updated) {
+    if (!updated.isSubtask) {
+      final list =
+          _tasks.map((t) => t.id == updated.id ? updated : t).toList();
+      _sortTasks(list);
+      _tasks = list;
+      return;
+    }
+
+    _tasks = _tasks.map((root) {
+      if (root.id != updated.parent) return root;
+      final subs =
+          root.subtasks.map((s) => s.id == updated.id ? updated : s).toList();
+      return root.copyWith(subtasks: subs);
+    }).toList();
+  }
+
+  void _sortTasks(List<TaskItemModel> list) {
+    final listId = list.isNotEmpty ? list.first.taskListId : _activeListId;
+    final customOrder = listId != null
+        ? (_taskOrderByListId[listId] ?? const <String>[])
+        : const <String>[];
+    final indexById = customOrder.isEmpty
+        ? null
+        : <String, int>{
+            for (var i = 0; i < customOrder.length; i++) customOrder[i]: i,
+          };
+
+    list.sort((a, b) {
+      if (a.isCompleted != b.isCompleted) {
+        return a.isCompleted ? 1 : -1;
+      }
+      if (!a.isCompleted && indexById != null) {
+        final idxA = indexById[a.id];
+        final idxB = indexById[b.id];
+        if (idxA != null && idxB != null) return idxA.compareTo(idxB);
+        if (idxA != null) return -1;
+        if (idxB != null) return 1;
+      }
+      final prioCompare = a.priority.sortWeight.compareTo(b.priority.sortWeight);
+      if (prioCompare != 0) return prioCompare;
+      if (a.due != null && b.due != null) {
+        final dueCompare = a.due!.compareTo(b.due!);
+        if (dueCompare != 0) return dueCompare;
+      } else if (a.due != null) {
+        return -1;
+      } else if (b.due != null) {
+        return 1;
+      }
+      return (a.position ?? '').compareTo(b.position ?? '');
+    });
+  }
+}
