@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
@@ -1122,16 +1123,24 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (context) {
               final preview =
                   SmartQuickAddParser.parse(_quickAddController.text);
+              final mq = MediaQuery.of(context);
+              final isFloatingNav =
+                  shape.navStyle == AppNavStyle.floatingPill &&
+                      mq.viewInsets.bottom == 0;
               return SafeArea(
                 top: false,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                  decoration: BoxDecoration(
-                    color: palette.canvas,
-                    border: Border(
-                      top: BorderSide(color: palette.hairline),
-                    ),
-                  ),
+                  padding: isFloatingNav
+                      ? const EdgeInsets.fromLTRB(16, 8, 16, 8)
+                      : const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  decoration: isFloatingNav
+                      ? null
+                      : BoxDecoration(
+                          color: palette.canvas,
+                          border: Border(
+                            top: BorderSide(color: palette.hairline),
+                          ),
+                        ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,

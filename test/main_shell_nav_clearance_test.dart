@@ -5,6 +5,7 @@ import 'package:hihuu/models/nav_tab.dart';
 import 'package:hihuu/providers/calendar_controller.dart';
 import 'package:hihuu/providers/focus_controller.dart';
 import 'package:hihuu/providers/habits_controller.dart';
+import 'package:hihuu/providers/journals_controller.dart';
 import 'package:hihuu/providers/locale_controller.dart';
 import 'package:hihuu/providers/navigation_controller.dart';
 import 'package:hihuu/providers/notes_controller.dart';
@@ -35,6 +36,9 @@ Widget _wrapWithProviders({
       ),
       ChangeNotifierProvider<FocusController>(create: (_) => FocusController()),
       ChangeNotifierProvider<HabitsController>(create: (_) => HabitsController()),
+      ChangeNotifierProvider<JournalsController>(
+        create: (_) => JournalsController(),
+      ),
       ChangeNotifierProvider<NavigationController>.value(
         value: navigationController ?? NavigationController(),
       ),
@@ -228,6 +232,128 @@ void main() {
             'FAB bottom (${fabRect.bottom}) should sit above Neko floating navbar + cat (666)',
       );
     });
+
+    testWidgets(
+        'HomeScreen quick-add box clears floating navbar + overhang on neko',
+        (tester) async {
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          preset: AppThemePreset.neko,
+          viewPaddingBottom: 24,
+          child: const MainShell(initialTab: AppNavTab.todo),
+        ),
+      );
+      await tester.pump();
+
+      final textFieldFinder = find.byType(TextField);
+      expect(textFieldFinder, findsOneWidget);
+      final fieldRect = tester.getRect(textFieldFinder);
+      expect(
+        fieldRect.bottom,
+        lessThanOrEqualTo(666),
+        reason:
+            'Quick-add field bottom (${fieldRect.bottom}) should sit above Neko floating navbar + cat (666)',
+      );
+    });
+
+    testWidgets(
+        'HomeScreen quick-add box drops overhang when keyboard is open on neko',
+        (tester) async {
+      double? observedBottomPadding;
+      double? observedBottomViewPadding;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ThemeController>(
+              create: (_) => ThemeController(),
+            ),
+            ChangeNotifierProvider<LocaleController>(
+              create: (_) => LocaleController(),
+            ),
+            ChangeNotifierProvider<TasksController>(
+              create: (_) => TasksController(),
+            ),
+            ChangeNotifierProvider<CalendarController>(
+              create: (_) =>
+                  CalendarController(authService: GoogleAuthService()),
+            ),
+            ChangeNotifierProvider<FocusController>(
+              create: (_) => FocusController(),
+            ),
+            ChangeNotifierProvider<HabitsController>(
+              create: (_) => HabitsController(),
+            ),
+            ChangeNotifierProvider<JournalsController>(
+              create: (_) => JournalsController(),
+            ),
+            ChangeNotifierProvider<NavigationController>(
+              create: (_) => NavigationController(),
+            ),
+            ChangeNotifierProvider<NotesController>(
+              create: (_) => NotesController(),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.fromConfig(
+              const AppThemeConfig(preset: AppThemePreset.neko),
+              brightness: Brightness.light,
+            ),
+            home: const MediaQuery(
+              data: MediaQueryData(
+                size: Size(400, 800),
+                padding: EdgeInsets.only(bottom: 0),
+                viewPadding: EdgeInsets.only(bottom: 24),
+                viewInsets: EdgeInsets.only(bottom: 300),
+              ),
+              child: MainShell(initialTab: AppNavTab.todo),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final textFieldContext = tester.element(find.byType(TextField));
+      final mq = MediaQuery.of(textFieldContext);
+      observedBottomPadding = mq.padding.bottom;
+      observedBottomViewPadding = mq.viewPadding.bottom;
+
+      expect(observedBottomPadding, equals(0.0));
+      expect(observedBottomViewPadding, equals(0.0));
+    });
+
+    for (final preset in AppThemePreset.values.where(
+      (p) => AppShapeTokens.forPreset(p).navStyle == AppNavStyle.floatingPill,
+    )) {
+      final shape = AppShapeTokens.forPreset(preset);
+      testWidgets(
+        '${preset.name} FAB sits above floating navbar + overhang',
+        (tester) async {
+          await tester.pumpWidget(
+            _wrapWithProviders(
+              preset: preset,
+              viewPaddingBottom: 24,
+              child: const MainShell(initialTab: AppNavTab.habits),
+            ),
+          );
+          await tester.pump();
+
+          final fabFinder = find.byType(FloatingActionButton);
+          expect(fabFinder, findsOneWidget);
+          final fabRect = tester.getRect(fabFinder.first);
+          final navTopWithOverhang =
+              800 - (shape.navHeight + 12 + 24 + shape.navTopOverhang);
+          expect(
+            fabRect.bottom,
+            lessThanOrEqualTo(navTopWithOverhang),
+            reason:
+                'FAB bottom (${fabRect.bottom}) should sit above ${preset.name} navbar top ($navTopWithOverhang)',
+          );
+        },
+      );
+    }
 
     testWidgets('6-tab navbar with Focus enabled renders cleanly on 360px width',
         (tester) async {

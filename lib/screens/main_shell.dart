@@ -7,6 +7,7 @@ import '../models/nav_tab.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/focus_controller.dart';
 import '../providers/habits_controller.dart';
+import '../providers/journals_controller.dart';
 import '../providers/navigation_controller.dart';
 import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
@@ -20,6 +21,7 @@ import 'dashboard_screen.dart';
 import 'focus_screen.dart';
 import 'habits_screen.dart';
 import 'home_screen.dart';
+import 'journals_screen.dart';
 import 'notes_screen.dart';
 
 /// Root navigation shell driven dynamically by [NavigationController].
@@ -42,6 +44,8 @@ class MainShell extends StatefulWidget {
     }
     if (tab == AppNavTab.focus) {
       FocusScreen.open(context);
+    } else if (tab == AppNavTab.journal) {
+      JournalsScreen.open(context);
     }
   }
 
@@ -85,6 +89,12 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.sticky_note_2_outlined,
           activeIcon: Icons.sticky_note_2_rounded,
         ),
+      AppNavTab.journal => const _NavItemData(
+          tab: AppNavTab.journal,
+          label: 'Journal',
+          icon: Icons.menu_book_outlined,
+          activeIcon: Icons.menu_book_rounded,
+        ),
       AppNavTab.focus => _NavItemData(
           tab: tab,
           label: l10n.navFocus,
@@ -103,6 +113,7 @@ class _MainShellState extends State<MainShell> {
         AppNavTab.habits => const HabitsScreen(),
         AppNavTab.calendar => const CalendarScreen(),
         AppNavTab.notes => const NotesScreen(),
+        AppNavTab.journal => const JournalsScreen(),
         AppNavTab.focus => const FocusScreen(),
       },
     );
@@ -119,6 +130,7 @@ class _MainShellState extends State<MainShell> {
       context.read<CalendarController>().initializeIfNeeded(userId: uid);
       context.read<HabitsController>().initializeIfNeeded(userId: uid);
       context.read<NotesController>().initializeIfNeeded(userId: uid);
+      context.read<JournalsController>().initializeIfNeeded(userId: uid);
       context.read<FocusController>().initializeIfNeeded(userId: uid);
     });
   }
@@ -130,6 +142,8 @@ class _MainShellState extends State<MainShell> {
         context.read<CalendarController>().initializeIfNeeded(userId: uid);
       case AppNavTab.notes:
         context.read<NotesController>().initializeIfNeeded(userId: uid);
+      case AppNavTab.journal:
+        context.read<JournalsController>().initializeIfNeeded(userId: uid);
       case AppNavTab.habits:
         context.read<HabitsController>().initializeIfNeeded(userId: uid);
       case AppNavTab.focus:
@@ -145,6 +159,8 @@ class _MainShellState extends State<MainShell> {
     if (!visibleTabs.contains(tab)) {
       if (tab == AppNavTab.focus) {
         FocusScreen.open(context);
+      } else if (tab == AppNavTab.journal) {
+        JournalsScreen.open(context);
       }
       return;
     }
@@ -386,13 +402,22 @@ class _MainShellState extends State<MainShell> {
             index: effectiveIndex,
             children: visibleTabs.map(_screenFor).toList(),
           );
-          if (overhang <= 0) return content;
+          // Flutter's Scaffold._BodyBuilder only adds bottomNavigationBar
+          // height to padding.bottom (not viewPadding.bottom) when
+          // extendBody is true, whereas nested Scaffolds position their FAB
+          // using minViewPadding.bottom. Keep both in sync with any decorative
+          // overhang (e.g. Neko's peeking cat or Bloom's flower) so FABs
+          // always float cleanly above the floating pill navbar.
+          if (!isFloating) return content;
           final mq = MediaQuery.of(bodyContext);
+          // Only include decorative overhang (e.g. Neko's cat, Bloom's flower)
+          // while the bottom navbar is still exposed above the keyboard.
+          final effectiveOverhang = mq.padding.bottom > 0 ? overhang : 0.0;
+          final bottomInset = mq.padding.bottom + effectiveOverhang;
           return MediaQuery(
             data: mq.copyWith(
-              padding: mq.padding.copyWith(
-                bottom: mq.padding.bottom + overhang,
-              ),
+              padding: mq.padding.copyWith(bottom: bottomInset),
+              viewPadding: mq.viewPadding.copyWith(bottom: bottomInset),
             ),
             child: content,
           );
