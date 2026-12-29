@@ -10,6 +10,7 @@ import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/app_database.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_skeleton.dart';
 import '../utils/link_and_tag_utils.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
@@ -298,7 +299,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           Divider(height: 1, color: palette.hairline),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppSkeletonList(count: 5, itemHeight: 64)
                 : isEmpty
                     ? Center(
                         child: Text(

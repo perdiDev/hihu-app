@@ -7,6 +7,7 @@ import '../providers/tasks_controller.dart';
 import '../services/backend_auth_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_skeleton.dart';
 
 /// Displays active backend sessions across devices and allows revoking
 /// individual sessions or signing out from all devices.
@@ -155,7 +156,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     AppShapeTokens shape,
   ) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppSkeletonList(count: 3, itemHeight: 84);
     }
     if (_errorMessage != null) {
       return Center(

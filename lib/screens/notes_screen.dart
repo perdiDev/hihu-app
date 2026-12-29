@@ -8,6 +8,7 @@ import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_skeleton.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_lock_dialog.dart';
 import 'note_editor_screen.dart';
@@ -645,7 +646,7 @@ class _NotesScreenState extends State<NotesScreen>
           // Main notes content
           Expanded(
             child: controller.isLoading && !controller.isInitialized
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppSkeletonList(count: 5, itemHeight: 92)
                 : filtered.isEmpty
                     ? _EmptyNotesState(
                         filter: controller.viewFilter,
