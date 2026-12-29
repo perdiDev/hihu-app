@@ -97,7 +97,13 @@ class GoogleDocsExportService {
         );
       }
 
-      final json = jsonDecode(response.body) as Map<String, Object?>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw const GoogleDocsExportException(
+          'Google Drive returned an incomplete response.',
+        );
+      }
+      final json = decoded.map((k, v) => MapEntry(k.toString(), v));
       final fileId = json['id'] as String?;
       if (fileId == null || fileId.isEmpty) {
         throw const GoogleDocsExportException(
