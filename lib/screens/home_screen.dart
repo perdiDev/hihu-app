@@ -148,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: TextField(
           controller: textController,
           autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
             hintText: l10n.homeListHint,
           ),
@@ -1277,6 +1278,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _quickAddController,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
                                 style: theme.textTheme.bodyMedium,
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(

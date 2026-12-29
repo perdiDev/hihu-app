@@ -408,6 +408,8 @@ class _TaskTileState extends State<TaskTile> {
                                           child: TextField(
                                             controller: _subtaskController,
                                             autofocus: true,
+                                            textCapitalization:
+                                                TextCapitalization.sentences,
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(fontSize: 13),
                                             decoration: InputDecoration(

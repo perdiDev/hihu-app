@@ -384,6 +384,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
             TextField(
               controller: _titleController,
               autofocus: !_isEditing,
+              textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l10n.habitTitleLabel,
@@ -394,6 +395,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _descController,
+              textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               maxLines: 2,
               minLines: 1,
@@ -647,6 +649,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
             const SizedBox(height: 8),
             TextField(
               controller: _categoryController,
+              textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
                 labelText: l10n.habitCategoryCustomLabel,
@@ -688,6 +691,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                     flex: 2,
                     child: TextField(
                       controller: _unitController,
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         labelText: l10n.habitUnitLabel,
                         hintText: l10n.habitUnitHint,

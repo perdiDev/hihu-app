@@ -1503,6 +1503,7 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
               const SizedBox(height: 16),
               TextField(
                 controller: _noteController,
+                textCapitalization: TextCapitalization.sentences,
                 maxLines: 3,
                 minLines: 2,
                 decoration: InputDecoration(

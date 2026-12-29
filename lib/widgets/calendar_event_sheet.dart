@@ -372,6 +372,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
             TextField(
               controller: _locationController,
               readOnly: _isReadOnly,
+              textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 hintText: l10n.calendarEventLocationHint,
                 prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
@@ -382,6 +383,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
             TextField(
               controller: _descriptionController,
               readOnly: _isReadOnly,
+              textCapitalization: TextCapitalization.sentences,
               minLines: 2,
               maxLines: 4,
               decoration: InputDecoration(

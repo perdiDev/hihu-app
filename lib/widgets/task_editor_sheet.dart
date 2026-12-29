@@ -1032,6 +1032,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           TextField(
             controller: _titleController,
             autofocus: !_isEditing,
+            textCapitalization: TextCapitalization.sentences,
             style: theme.textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.w500,
             ),
@@ -1045,6 +1046,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             controller: _notesController,
             maxLines: 3,
             minLines: 1,
+            textCapitalization: TextCapitalization.sentences,
             style: theme.textTheme.bodyMedium,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
