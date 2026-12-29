@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 
@@ -10,6 +11,7 @@ class AuthScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
 
     return Scaffold(
@@ -26,12 +28,12 @@ class AuthScreen extends StatelessWidget {
                   const _BrandMark(),
                   const SizedBox(height: 28),
                   Text(
-                    'Tasks that live\non your home screen.',
+                    l10n.authHeadline,
                     style: theme.textTheme.headlineLarge,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.',
+                    l10n.authSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: palette.textSecondary,
                       height: 1.5,
@@ -92,12 +94,12 @@ class AuthScreen extends StatelessWidget {
                                 color: palette.textMuted,
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.account_circle_outlined, size: 19),
-                                SizedBox(width: 10),
-                                Text('Continue with Google'),
+                                const Icon(Icons.account_circle_outlined, size: 19),
+                                const SizedBox(width: 10),
+                                Text(l10n.authContinueWithGoogle),
                               ],
                             ),
                     ),
@@ -105,7 +107,7 @@ class AuthScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Center(
                     child: Text(
-                      'Uses Google Tasks access only. No third-party servers.',
+                      l10n.authPrivacyNote,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 12,
@@ -231,6 +233,7 @@ class _PreviewTeaser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -252,7 +255,7 @@ class _PreviewTeaser extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Today',
+                l10n.dateToday,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: palette.textPrimary,
                     ),
@@ -272,21 +275,21 @@ class _PreviewTeaser extends StatelessWidget {
           const SizedBox(height: 10),
           _TeaserRow(
             palette: palette,
-            title: 'Send Q4 roadmap notes',
-            meta: 'Today',
+            title: l10n.authTeaserTask1,
+            meta: l10n.dateToday,
             ringColor: const Color(0xFFD14343),
           ),
           const SizedBox(height: 10),
           _TeaserRow(
             palette: palette,
-            title: 'Book dentist appointment',
-            meta: 'Thu',
+            title: l10n.authTeaserTask2,
+            meta: l10n.authTeaserDayThu,
             ringColor: palette.textMuted,
           ),
           const SizedBox(height: 10),
           _TeaserRow(
             palette: palette,
-            title: 'Order pour-over filters',
+            title: l10n.authTeaserTask3,
             done: true,
             ringColor: palette.accent,
           ),

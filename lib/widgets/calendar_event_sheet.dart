@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../theme/app_theme.dart';
 import 'modern_dropdown_field.dart';
@@ -226,6 +227,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final dateFmt = DateFormat('EEE, d MMM yyyy');
 
@@ -252,16 +254,16 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
               children: [
                 Text(
                   _isReadOnly
-                      ? 'Event details'
+                      ? l10n.calendarEventDetailsTitle
                       : _isEditing
-                          ? 'Edit event'
-                          : 'New event',
+                          ? l10n.calendarEventEditTitle
+                          : l10n.calendarEventNewTitle,
                   style: theme.textTheme.titleMedium,
                 ),
                 const Spacer(),
                 if (_isEditing && !_isReadOnly)
                   IconButton(
-                    tooltip: 'Delete event',
+                    tooltip: l10n.calendarEventDeleteTooltip,
                     icon: Icon(
                       Icons.delete_outline_rounded,
                       size: 20,
@@ -280,7 +282,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
               style: theme.textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w500,
               ),
-              decoration: const InputDecoration(hintText: 'Event title'),
+              decoration: InputDecoration(hintText: l10n.calendarEventTitleHint),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 14),
@@ -305,7 +307,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'All day',
+                          l10n.calendarEventAllDay,
                           style: theme.textTheme.bodyMedium,
                         ),
                         const Spacer(),
@@ -320,7 +322,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
                   ),
                   Divider(height: 1, color: palette.hairline),
                   _DateTimeRow(
-                    label: 'Starts',
+                    label: l10n.calendarEventStarts,
                     dateText: dateFmt.format(_startDate),
                     timeText: _isAllDay ? null : _startTime.format(context),
                     onDateTap: () => _pickDate(isStart: true),
@@ -328,7 +330,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
                   ),
                   Divider(height: 1, color: palette.hairline),
                   _DateTimeRow(
-                    label: 'Ends',
+                    label: l10n.calendarEventEnds,
                     dateText: dateFmt.format(_endDate),
                     timeText: _isAllDay ? null : _endTime.format(context),
                     onDateTap: () => _pickDate(isStart: false),
@@ -340,10 +342,10 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
 
             const SizedBox(height: 14),
             if (!_isEditing && widget.calendars.length > 1) ...[
-              Text('CALENDAR', style: theme.textTheme.labelSmall),
+              Text(l10n.calendarEventCalendarSection, style: theme.textTheme.labelSmall),
               const SizedBox(height: 8),
               ModernDropdownField<String>(
-                sheetTitle: 'Calendar',
+                sheetTitle: l10n.calendarEventCalendarLabel,
                 value: _selectedCalendarId,
                 options: [
                   for (final cal in widget.calendars)
@@ -369,9 +371,9 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
             TextField(
               controller: _locationController,
               readOnly: _isReadOnly,
-              decoration: const InputDecoration(
-                hintText: 'Location (optional)',
-                prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+              decoration: InputDecoration(
+                hintText: l10n.calendarEventLocationHint,
+                prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
               ),
               textInputAction: TextInputAction.next,
             ),
@@ -381,8 +383,8 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
               readOnly: _isReadOnly,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'Notes (optional)',
+              decoration: InputDecoration(
+                hintText: l10n.calendarEventNotesHint,
                 alignLabelWithHint: true,
               ),
             ),
@@ -390,12 +392,16 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
             if (!_isReadOnly)
               FilledButton(
                 onPressed: _save,
-                child: Text(_isEditing ? 'Save changes' : 'Create event'),
+                child: Text(
+                  _isEditing
+                      ? l10n.calendarEventSaveChanges
+                      : l10n.calendarEventCreate,
+                ),
               )
             else
               OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
+                child: Text(l10n.commonClose),
               ),
           ],
         ),

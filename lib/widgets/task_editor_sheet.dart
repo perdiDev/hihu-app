@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
@@ -321,6 +322,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return SingleChildScrollView(
@@ -341,7 +343,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           ),
           const SizedBox(height: 18),
           Text(
-            _isEditing ? 'Edit task' : 'New task',
+            _isEditing ? l10n.taskEditorEditTitle : l10n.taskEditorNewTitle,
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
@@ -351,8 +353,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             style: theme.textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.w500,
             ),
-            decoration: const InputDecoration(
-              hintText: 'What needs to be done?',
+            decoration: InputDecoration(
+              hintText: l10n.taskEditorTitleHint,
             ),
             textInputAction: TextInputAction.next,
           ),
@@ -363,8 +365,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             minLines: 1,
             style: theme.textTheme.bodyMedium,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText: 'Notes (optional)',
+            decoration: InputDecoration(
+              hintText: l10n.taskEditorNotesHint,
             ),
           ),
           const SizedBox(height: 8),
@@ -397,15 +399,15 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: const Icon(Icons.link_rounded, size: 16),
-              label: const Text('Tautkan Note / Task'),
+              label: Text(l10n.taskEditorLinkAction),
             ),
           ),
           const SizedBox(height: 12),
           if (widget.taskLists.length > 1) ...[
-            Text('LIST', style: theme.textTheme.labelSmall),
+            Text(l10n.taskEditorListSection, style: theme.textTheme.labelSmall),
             const SizedBox(height: 8),
             ModernDropdownField<String>(
-              sheetTitle: 'List',
+              sheetTitle: l10n.taskEditorListLabel,
               value: _selectedListId,
               options: widget.taskLists
                   .map(
@@ -421,7 +423,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
             const SizedBox(height: 16),
           ],
-          Text('PRIORITY', style: theme.textTheme.labelSmall),
+          Text(l10n.taskEditorPrioritySection, style: theme.textTheme.labelSmall),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(4),
@@ -479,7 +481,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('DATE & TIME', style: theme.textTheme.labelSmall),
+          Text(l10n.taskEditorDateTimeSection, style: theme.textTheme.labelSmall),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -505,7 +507,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   ),
                   label: Text(
                     _dueDate == null
-                        ? 'No date'
+                        ? l10n.taskEditorNoDate
                         : DateFormat('EEE, d MMM').format(_dueDate!),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -540,7 +542,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                         : palette.accent,
                   ),
                   label: Text(
-                    _dueTime == null ? 'Time' : _formatTimeOfDay(_dueTime)!,
+                    _dueTime == null ? l10n.taskEditorTime : _formatTimeOfDay(_dueTime)!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -556,7 +558,9 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
               if (_dueDate != null || _dueTime != null) ...[
                 const SizedBox(width: 6),
                 IconButton(
-                  tooltip: _dueTime != null ? 'Clear time' : 'Clear date',
+                  tooltip: _dueTime != null
+                      ? l10n.taskEditorClearTimeTooltip
+                      : l10n.taskEditorClearDateTooltip,
                   style: IconButton.styleFrom(
                     backgroundColor: palette.surfaceSubtle,
                     shape: RoundedRectangleBorder(
@@ -592,8 +596,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 const SizedBox(width: 6),
                 Text(
                   _dueTime != null
-                      ? 'Reminder set for ${_formatTimeOfDay(_dueTime)}'
-                      : 'Uses your default alarm time (Settings)',
+                      ? l10n.taskEditorReminderSet(_formatTimeOfDay(_dueTime)!)
+                      : l10n.taskEditorReminderDefault,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 11.5,
                     color: palette.textMuted,
@@ -604,7 +608,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
           ],
           const SizedBox(height: 16),
-          _buildRepeatSection(theme, palette),
+          _buildRepeatSection(theme, palette, l10n),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -637,14 +641,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Starred task',
+                            l10n.taskEditorStarredTitle,
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                               color: palette.textPrimary,
                             ),
                           ),
                           Text(
-                            'Highlight & show timer on Focus Pin',
+                            l10n.taskEditorStarredSubtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontSize: 11,
                               color: palette.textMuted,
@@ -667,7 +671,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 if (_isStarred) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Show countdown before deadline',
+                    l10n.taskEditorCountdownLabel,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontSize: 11,
                       color: palette.textSecondary,
@@ -702,7 +706,9 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                                 ),
                               ),
                               child: Text(
-                                preset.label,
+                                preset.minutes == 0
+                                    ? l10n.taskEditorWindowAlways
+                                    : preset.label,
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: selected
@@ -731,14 +737,22 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             height: 48,
             child: FilledButton(
               onPressed: _save,
-              child: Text(_isEditing ? 'Save changes' : 'Add task'),
+              child: Text(
+                _isEditing
+                    ? l10n.taskEditorSaveChanges
+                    : l10n.taskEditorAddTask,
+              ),
             ),
           ),
         ],
       ),
     );
   }
-  Widget _buildRepeatSection(ThemeData theme, AppPalette palette) {
+  Widget _buildRepeatSection(
+    ThemeData theme,
+    AppPalette palette,
+    AppLocalizations l10n,
+  ) {
     final activeRec = _buildRecurrence();
     final isMonFri = _repeatFrequency == RecurrenceFrequency.week &&
         _repeatInterval == 1 &&
@@ -746,15 +760,28 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
         _repeatDays.first == 1 &&
         _repeatDays.last == 5;
 
+    String freqLabel(RecurrenceFrequency freq) {
+      switch (freq) {
+        case RecurrenceFrequency.day:
+          return l10n.taskEditorRepeatFreqDay;
+        case RecurrenceFrequency.week:
+          return l10n.taskEditorRepeatFreqWeek;
+        case RecurrenceFrequency.month:
+          return l10n.taskEditorRepeatFreqMonth;
+        case RecurrenceFrequency.year:
+          return l10n.taskEditorRepeatFreqYear;
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Text('REPEAT', style: theme.textTheme.labelSmall),
+            Text(l10n.taskEditorRepeatSection, style: theme.textTheme.labelSmall),
             const Spacer(),
             _QuickChip(
-              label: 'Daily',
+              label: l10n.taskEditorRepeatDaily,
               selected: _repeatFrequency == RecurrenceFrequency.day &&
                   _repeatInterval == 1,
               palette: palette,
@@ -773,7 +800,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
             ),
             const SizedBox(width: 6),
             _QuickChip(
-              label: 'Mon–Fri',
+              label: l10n.taskEditorRepeatMonFri,
               selected: isMonFri,
               palette: palette,
               onTap: () {
@@ -796,14 +823,14 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
           runSpacing: 6,
           children: [
             _QuickChip(
-              label: 'Off',
+              label: l10n.taskEditorRepeatOff,
               selected: _repeatFrequency == null,
               palette: palette,
               onTap: () => _selectFrequency(null),
             ),
             for (final freq in RecurrenceFrequency.values)
               _QuickChip(
-                label: '${freq.name[0].toUpperCase()}${freq.name.substring(1)}',
+                label: freqLabel(freq),
                 selected: _repeatFrequency == freq,
                 palette: palette,
                 onTap: () => _selectFrequency(freq),
@@ -825,7 +852,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 Row(
                   children: [
                     Text(
-                      'Every',
+                      l10n.taskEditorRepeatEvery,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: palette.textPrimary,
@@ -902,7 +929,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                   Row(
                     children: [
                       Text(
-                        'On day',
+                        l10n.taskEditorRepeatOnDay,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),
@@ -917,7 +944,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'of the month',
+                        l10n.taskEditorRepeatOfMonth,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textMuted,
                         ),
@@ -929,7 +956,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 Row(
                   children: [
                     Text(
-                      'Start',
+                      l10n.taskEditorRepeatStart,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: palette.textPrimary,
@@ -952,7 +979,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                             ? DateFormat('MMM d, y').format(_repeatStartDate!)
                             : (_dueDate != null
                                 ? DateFormat('MMM d, y').format(_dueDate!)
-                                : 'Set start'),
+                                : l10n.taskEditorRepeatSetStart),
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
@@ -962,7 +989,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                 Row(
                   children: [
                     Text(
-                      'Ends',
+                      l10n.taskEditorRepeatEnds,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: palette.textPrimary,
@@ -970,7 +997,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     ),
                     const Spacer(),
                     _QuickChip(
-                      label: 'Never',
+                      label: l10n.taskEditorRepeatNever,
                       selected: _repeatEndType == RecurrenceEndType.never,
                       palette: palette,
                       onTap: () => setState(() {
@@ -979,7 +1006,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     ),
                     const SizedBox(width: 6),
                     _QuickChip(
-                      label: 'On date',
+                      label: l10n.taskEditorRepeatOnDate,
                       selected: _repeatEndType == RecurrenceEndType.onDate,
                       palette: palette,
                       onTap: () {
@@ -993,7 +1020,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     ),
                     const SizedBox(width: 6),
                     _QuickChip(
-                      label: 'After',
+                      label: l10n.taskEditorRepeatAfter,
                       selected: _repeatEndType == RecurrenceEndType.afterCount,
                       palette: palette,
                       onTap: () => setState(() {
@@ -1020,7 +1047,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       label: Text(
                         _repeatEndDate != null
                             ? DateFormat('MMM d, y').format(_repeatEndDate!)
-                            : 'Pick end date',
+                            : l10n.taskEditorRepeatPickEndDate,
                         style: const TextStyle(fontSize: 12),
                       ),
                     ),
@@ -1042,8 +1069,8 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                       const SizedBox(width: 8),
                       Text(
                         _repeatMaxOccurrences == 1
-                            ? 'occurrence'
-                            : 'occurrences',
+                            ? l10n.taskEditorRepeatOccurrenceOne
+                            : l10n.taskEditorRepeatOccurrenceMany,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),

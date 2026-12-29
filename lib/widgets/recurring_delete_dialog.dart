@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 /// Scope chosen by the user when deleting a recurring task.
@@ -27,6 +28,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
     builder: (ctx) {
       final theme = Theme.of(ctx);
       final palette = ctx.palette;
+      final l10n = AppLocalizations.of(ctx);
       return SafeArea(
         top: false,
         child: Padding(
@@ -47,7 +49,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               ),
               const SizedBox(height: 16),
               Text(
-                'Delete recurring task',
+                l10n.recurringDeleteTitle,
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
@@ -62,16 +64,16 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               const SizedBox(height: 14),
               _DeleteOptionTile(
                 icon: Icons.today_rounded,
-                title: 'Only this occurrence',
-                subtitle: 'Skip $dateLabel and keep the rest of the series.',
+                title: l10n.recurringDeleteOnlyThis,
+                subtitle: l10n.recurringDeleteOnlyThisSubtitle(dateLabel),
                 color: palette.textPrimary,
                 onTap: () => Navigator.pop(ctx, RecurringDeleteScope.thisOnly),
               ),
               Divider(height: 1, color: palette.hairline),
               _DeleteOptionTile(
                 icon: Icons.fast_forward_rounded,
-                title: 'This and following',
-                subtitle: 'Stop repeating from $dateLabel onward. Keep past history.',
+                title: l10n.recurringDeleteThisAndFollowing,
+                subtitle: l10n.recurringDeleteThisAndFollowingSubtitle(dateLabel),
                 color: palette.textPrimary,
                 onTap: () =>
                     Navigator.pop(ctx, RecurringDeleteScope.thisAndFollowing),
@@ -79,8 +81,8 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               Divider(height: 1, color: palette.hairline),
               _DeleteOptionTile(
                 icon: Icons.delete_forever_rounded,
-                title: 'All (including previous & future)',
-                subtitle: 'Permanently delete the entire recurring task.',
+                title: l10n.recurringDeleteAll,
+                subtitle: l10n.recurringDeleteAllSubtitle,
                 color: palette.danger,
                 onTap: () => Navigator.pop(
                   ctx,
@@ -90,7 +92,7 @@ Future<RecurringDeleteScope?> showRecurringDeleteDialog(
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(l10n.commonCancel),
               ),
             ],
           ),
