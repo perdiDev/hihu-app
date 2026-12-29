@@ -13,14 +13,34 @@ class BackupResult {
   final int focusSessionsCount;
 }
 
+class ParsedBackup {
+  const ParsedBackup({
+    required this.version,
+    required this.notes,
+    required this.focusSessions,
+    this.exportedAt,
+  });
+
+  final int version;
+  final DateTime? exportedAt;
+  final List<NoteModel> notes;
+  final List<FocusSessionModel> focusSessions;
+}
+
 /// Local JSON backup & restore for user-owned app data (notes & focus sessions).
+///
+/// Validates the backup envelope and every record before performing an atomic
+/// transactional write into SQLite so malformed backups never leave partial
+/// state behind.
 class BackupService {
   BackupService({AppDatabase? database})
       : _db = database ?? AppDatabase.instance;
 
   final AppDatabase _db;
 
+  static const String appId = 'hihuu';
   static const int formatVersion = 1;
+  static const int minSupportedVersion = 1;
 
   Future<String> exportBackupJson(String userId) async {
     final notes = await _db.getNotes(userId);
@@ -30,7 +50,7 @@ class BackupService {
     );
 
     final payload = <String, Object?>{
-      'app': 'hihuu',
+      'app': appId,
       'version': formatVersion,
       'exportedAt': DateTime.now().toIso8601String(),
       'notes': notes.map((n) => n.toMap(userId)).toList(),
@@ -39,42 +59,114 @@ class BackupService {
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
-  Future<BackupResult> importBackupJson(String userId, String rawJson) async {
-    final decoded = jsonDecode(rawJson);
-    if (decoded is! Map<String, Object?>) {
+  /// Parses and validates [rawJson] without modifying the database.
+  static ParsedBackup parseAndValidateBackupJson(
+    String userId,
+    String rawJson,
+  ) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(rawJson);
+    } on FormatException catch (e) {
+      throw FormatException('JSON backup tidak dapat dibaca: ${e.message}');
+    }
+    if (decoded is! Map) {
       throw const FormatException('Format backup JSON tidak valid.');
     }
+    final root = decoded.map((k, v) => MapEntry(k.toString(), v));
 
-    var notesCount = 0;
-    final notesList = decoded['notes'];
-    if (notesList is List) {
-      for (final item in notesList) {
-        if (item is Map) {
-          final map = item.cast<String, Object?>();
-          final note = NoteModel.fromMap(map);
-          await _db.upsertNote(userId, note);
-          notesCount++;
+    final app = root['app'];
+    if (app != appId) {
+      throw const FormatException(
+        'File backup bukan berasal dari aplikasi hihuu.',
+      );
+    }
+
+    final versionRaw = root['version'];
+    if (versionRaw is! int) {
+      throw const FormatException('Versi backup tidak valid atau hilang.');
+    }
+    if (versionRaw < minSupportedVersion || versionRaw > formatVersion) {
+      throw FormatException(
+        'Versi backup ($versionRaw) tidak didukung. Versi maksimal: $formatVersion.',
+      );
+    }
+
+    final exportedAtRaw = root['exportedAt'];
+    final exportedAt =
+        exportedAtRaw is String ? DateTime.tryParse(exportedAtRaw) : null;
+
+    final notes = <NoteModel>[];
+    final notesRaw = root['notes'];
+    if (notesRaw != null && notesRaw is! List) {
+      throw const FormatException('Field "notes" harus berupa array.');
+    }
+    if (notesRaw is List) {
+      for (var i = 0; i < notesRaw.length; i++) {
+        final item = notesRaw[i];
+        if (item is! Map) {
+          throw FormatException('Data note pada indeks $i tidak valid.');
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException('Note pada indeks $i tidak memiliki ID valid.');
+        }
+        try {
+          notes.add(NoteModel.fromMap(map));
+        } catch (e) {
+          throw FormatException('Gagal membaca note pada indeks $i: $e');
         }
       }
     }
 
-    var sessionsCount = 0;
-    final sessionsList = decoded['focusSessions'];
-    if (sessionsList is List) {
-      for (final item in sessionsList) {
-        if (item is Map) {
-          final map = Map<String, Object?>.from(item.cast<String, Object?>());
-          map['user_id'] = userId;
-          final session = FocusSessionModel.fromMap(map);
-          await _db.insertFocusSession(session);
-          sessionsCount++;
+    final sessions = <FocusSessionModel>[];
+    final sessionsRaw = root['focusSessions'];
+    if (sessionsRaw != null && sessionsRaw is! List) {
+      throw const FormatException('Field "focusSessions" harus berupa array.');
+    }
+    if (sessionsRaw is List) {
+      for (var i = 0; i < sessionsRaw.length; i++) {
+        final item = sessionsRaw[i];
+        if (item is! Map) {
+          throw FormatException(
+            'Data sesi fokus pada indeks $i tidak valid.',
+          );
+        }
+        final map = item.map((k, v) => MapEntry(k.toString(), v));
+        final id = map['id'];
+        if (id is! String || id.trim().isEmpty) {
+          throw FormatException(
+            'Sesi fokus pada indeks $i tidak memiliki ID valid.',
+          );
+        }
+        map['user_id'] = userId;
+        try {
+          sessions.add(FocusSessionModel.fromMap(map));
+        } catch (e) {
+          throw FormatException('Gagal membaca sesi fokus pada indeks $i: $e');
         }
       }
     }
 
+    return ParsedBackup(
+      version: versionRaw,
+      exportedAt: exportedAt,
+      notes: notes,
+      focusSessions: sessions,
+    );
+  }
+
+  Future<BackupResult> importBackupJson(String userId, String rawJson) async {
+    final parsed = parseAndValidateBackupJson(userId, rawJson);
+    await _db.importBackupData(
+      userId,
+      notes: parsed.notes,
+      focusSessions: parsed.focusSessions,
+    );
     return BackupResult(
-      notesCount: notesCount,
-      focusSessionsCount: sessionsCount,
+      notesCount: parsed.notes.length,
+      focusSessionsCount: parsed.focusSessions.length,
     );
   }
 }
