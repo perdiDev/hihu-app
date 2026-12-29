@@ -1,0 +1,201 @@
+part of '../app_database.dart';
+
+Future<void> _createAppDatabaseSchema(Database db, int version) async {
+  final batch = db.batch();
+
+  batch.execute('''
+    CREATE TABLE sessions (
+      user_id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      display_name TEXT,
+      photo_url TEXT,
+      last_active_list_id TEXT,
+      last_signed_in_at TEXT,
+      last_verified_at TEXT,
+      has_calendar_access INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE task_lists (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      updated_at TEXT,
+      synced_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE tasks (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      task_list_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      priority TEXT NOT NULL DEFAULT 'none',
+      is_completed INTEGER NOT NULL DEFAULT 0,
+      due_date TEXT,
+      due_time TEXT,
+      repeat_days TEXT NOT NULL DEFAULT '',
+      recurrence_json TEXT,
+      is_starred INTEGER NOT NULL DEFAULT 0,
+      remind_before_minutes INTEGER NOT NULL DEFAULT 60,
+      parent_id TEXT,
+      position TEXT,
+      updated_at TEXT,
+      completed_at TEXT,
+      synced_at TEXT NOT NULL,
+      FOREIGN KEY (task_list_id) REFERENCES task_lists(id) ON DELETE CASCADE
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE calendars (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      is_primary INTEGER NOT NULL DEFAULT 0,
+      background_color_hex TEXT,
+      access_role TEXT NOT NULL DEFAULT 'reader',
+      selected INTEGER NOT NULL DEFAULT 1,
+      synced_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE calendar_events (
+      id TEXT NOT NULL,
+      calendar_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      start_at TEXT NOT NULL,
+      end_at TEXT NOT NULL,
+      is_all_day INTEGER NOT NULL DEFAULT 0,
+      description TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '',
+      calendar_summary TEXT NOT NULL DEFAULT '',
+      color_hex TEXT,
+      html_link TEXT,
+      is_read_only INTEGER NOT NULL DEFAULT 0,
+      synced_at TEXT NOT NULL,
+      PRIMARY KEY (id, calendar_id),
+      FOREIGN KEY (calendar_id) REFERENCES calendars(id) ON DELETE CASCADE
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE sync_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE notes (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL DEFAULT '',
+      content TEXT NOT NULL DEFAULT '',
+      checklist_json TEXT NOT NULL DEFAULT '[]',
+      tags_json TEXT NOT NULL DEFAULT '[]',
+      color TEXT NOT NULL DEFAULT 'none',
+      is_pinned INTEGER NOT NULL DEFAULT 0,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      is_trashed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''');
+
+  batch.execute('''
+    CREATE TABLE focus_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      task_id TEXT,
+      task_title TEXT,
+      duration_minutes INTEGER NOT NULL,
+      mode TEXT NOT NULL DEFAULT 'focus',
+      completed_at TEXT NOT NULL
+    )
+  ''');
+
+  // Indexes tuned for startup reads, list switches, and month calendar queries.
+  batch.execute(
+    'CREATE INDEX idx_task_lists_user ON task_lists(user_id)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_tasks_list_user ON tasks(user_id, task_list_id, is_completed)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_tasks_parent ON tasks(parent_id)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_calendars_user ON calendars(user_id)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_events_user_range ON calendar_events(user_id, start_at, end_at)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_events_calendar ON calendar_events(calendar_id)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_notes_user_status ON notes(user_id, is_trashed, is_archived, is_pinned, updated_at)',
+  );
+  batch.execute(
+    'CREATE INDEX idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
+  );
+
+  await batch.commit(noResult: true);
+}
+
+Future<void> _upgradeAppDatabaseSchema(
+  Database db,
+  int oldVersion,
+  int newVersion,
+) async {
+  if (oldVersion < 2) {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL DEFAULT '',
+        checklist_json TEXT NOT NULL DEFAULT '[]',
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        color TEXT NOT NULL DEFAULT 'none',
+        is_pinned INTEGER NOT NULL DEFAULT 0,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        is_trashed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_notes_user_status ON notes(user_id, is_trashed, is_archived, is_pinned, updated_at)',
+    );
+  }
+  if (oldVersion < 3) {
+    await db.execute(
+      'ALTER TABLE tasks ADD COLUMN recurrence_json TEXT',
+    );
+  }
+  if (oldVersion < 4) {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS focus_sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        task_id TEXT,
+        task_title TEXT,
+        duration_minutes INTEGER NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'focus',
+        completed_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_date ON focus_sessions(user_id, completed_at)',
+    );
+  }
+}
