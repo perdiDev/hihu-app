@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,7 @@ import '../providers/habits_controller.dart';
 import '../providers/journals_controller.dart';
 import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
+import '../providers/sync_status_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
@@ -25,6 +27,8 @@ import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
+import '../widgets/sync_status_icon.dart';
+import '../widgets/sync_status_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
 import 'global_search_screen.dart';
 import 'journal_editor_screen.dart';
@@ -90,6 +94,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _closeDial() {
     if (!_dialOpen) return;
     setState(() => _dialOpen = false);
+  }
+
+  void _openSyncStatusSheet(BuildContext context) {
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
+    final syncStatus = context.read<SyncStatusController?>();
+    unawaited(syncStatus?.refreshPendingCount(uid));
+    SyncStatusSheet.show(
+      context,
+      onSyncNow: () => _handleManualSync(context),
+      onClearQueue: uid == null
+          ? null
+          : () async {
+              await syncStatus?.clearPendingQueue(uid);
+            },
+    );
+  }
+
+  void _handleSyncIconTap(BuildContext context) {
+    final syncStatus = context.read<SyncStatusController?>();
+    final st = syncStatus?.status;
+    if (st == AppSyncStatus.error || st == AppSyncStatus.pending) {
+      _openSyncStatusSheet(context);
+      return;
+    }
+    _handleManualSync(context);
+  }
+
+  Future<void> _handleManualSync(BuildContext context) async {
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
+    if (!tasks.isSignedIn || tasks.isLocalGuest || uid == null) return;
+    final syncStatus = context.read<SyncStatusController?>();
+    syncStatus?.beginSync();
+    String? error;
+    try {
+      await Future.wait([
+        tasks.refreshAll(silent: true),
+        context.read<CalendarController>().refresh(silent: true),
+        context.read<NotesController>().syncFromBackend(),
+        context.read<JournalsController>().syncFromBackend(),
+        context.read<HabitsController>().syncFromBackend(),
+        context.read<FocusController>().syncFromBackend(),
+      ]);
+    } catch (e) {
+      error = e.toString();
+    } finally {
+      syncStatus?.endSync(error: error);
+      await syncStatus?.refreshPendingCount(uid);
+    }
   }
 
   Future<void> _openCreateTodo(TasksController controller) async {
@@ -265,6 +319,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          SyncStatusIcon(
+            onTap: () => _handleSyncIconTap(context),
+            onLongPress: () => _openSyncStatusSheet(context),
+          ),
+          const SizedBox(width: 8),
           _HeaderIconButton(
             tooltip: l10n.searchHint,
             icon: LucideIcons.search,
