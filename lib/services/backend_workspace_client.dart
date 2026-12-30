@@ -9,6 +9,18 @@ import '../models/task_status.dart';
 import 'google_auth_service.dart';
 import 'secure_token_store.dart';
 
+/// Incremental delta response from `GET /v1/tasks` when querying with
+/// `includeDeleted=true` and optional `updatedSince`.
+class WorkspaceTasksDelta {
+  const WorkspaceTasksDelta({
+    required this.tasks,
+    required this.deletedIds,
+  });
+
+  final List<TaskItemModel> tasks;
+  final Set<String> deletedIds;
+}
+
 /// REST client for Hihuu-first native workspace endpoints (`/v1/tasks`,
 /// `/v1/calendar`). `hihuu-backend` is the Source of Truth and handles
 /// realtime WebSocket fan-out and optional 2-way Google sync transparently.
@@ -114,6 +126,47 @@ class BackendWorkspaceClient {
     final raw = body['tasks'];
     if (raw is! List) return const [];
     return raw.whereType<Map>().map(_parseTask).toList();
+  }
+
+  /// Fetches tasks (optionally across all lists) using an incremental
+  /// `updatedSince` epoch-seconds cursor and separates soft-deleted tombstones
+  /// into [WorkspaceTasksDelta.deletedIds].
+  Future<WorkspaceTasksDelta> fetchTasksDelta({
+    String? taskListId,
+    bool includeCompleted = true,
+    bool includeDeleted = true,
+    int? updatedSince,
+  }) async {
+    final query = <String, String>{
+      'includeCompleted': includeCompleted ? 'true' : 'false',
+      if (taskListId != null && taskListId.isNotEmpty) 'listId': taskListId,
+      if (includeDeleted) 'includeDeleted': 'true',
+      if (updatedSince != null) 'updatedSince': updatedSince.toString(),
+    };
+    final res = await _http.get(
+      _uri('/v1/tasks', query),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memuat pembaruan task.');
+    final raw = body['tasks'];
+    if (raw is! List) {
+      return const WorkspaceTasksDelta(tasks: [], deletedIds: {});
+    }
+    final tasks = <TaskItemModel>[];
+    final deletedIds = <String>{};
+    for (final entry in raw.whereType<Map>()) {
+      final id = entry['id'] as String?;
+      final deletedAt = entry['deletedAt'];
+      if (deletedAt != null) {
+        if (id != null && id.isNotEmpty) {
+          deletedIds.add(id);
+        }
+        continue;
+      }
+      tasks.add(_parseTask(entry));
+    }
+    return WorkspaceTasksDelta(tasks: tasks, deletedIds: deletedIds);
   }
 
   Future<TaskItemModel> createTask({

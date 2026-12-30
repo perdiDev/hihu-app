@@ -189,6 +189,15 @@ extension AppDatabasePendingMutationsDao on AppDatabase {
     );
   }
 
+  Future<void> clearAllPendingMutations(String userId) async {
+    final db = await database;
+    await db.delete(
+      'pending_mutations',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
+  }
+
   /// Replaces a temporary local task ID with the confirmed remote task ID
   /// across all remaining queued mutations (both `entity_id` and JSON
   /// reference fields).
