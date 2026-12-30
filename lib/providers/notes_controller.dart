@@ -6,6 +6,7 @@ import '../models/note_model.dart';
 import '../models/trash_item_model.dart';
 import '../services/app_database.dart';
 import '../services/note_lock_service.dart';
+import '../services/notes_journals_sync_service.dart';
 import '../services/widget_bridge_service.dart';
 
 /// Offline-first controller for the Notes workspace.
@@ -17,8 +18,10 @@ class NotesController extends ChangeNotifier {
   NotesController({
     AppDatabase? database,
     WidgetBridgeService? widgetBridge,
+    NotesJournalsSyncService? syncService,
   })  : _db = database ?? AppDatabase.instance,
-        _widgetBridge = widgetBridge ?? WidgetBridgeService() {
+        _widgetBridge = widgetBridge ?? WidgetBridgeService(),
+        _syncService = syncService ?? NotesJournalsSyncService(db: database) {
     NoteLockService.stateVersion.addListener(_onNoteLockStateChanged);
   }
 
@@ -38,7 +41,22 @@ class NotesController extends ChangeNotifier {
 
   final AppDatabase _db;
   final WidgetBridgeService _widgetBridge;
+  final NotesJournalsSyncService _syncService;
   final Random _random = Random();
+
+  bool _canSyncRemotely(String uid) =>
+      uid.isNotEmpty && uid != 'local_guest' && _syncService.isConfigured;
+
+  /// Replays any queued offline note mutations and pulls delta updates from
+  /// `hihuu-backend`. Safe to call on app resume or realtime events.
+  Future<void> syncFromBackend() async {
+    final uid = _userId;
+    if (uid == null || !_canSyncRemotely(uid)) return;
+    final res = await _syncService.pullNotes(uid);
+    if (res.changed && _userId == uid) {
+      await reload(userId: uid);
+    }
+  }
 
   String? _userId;
   bool _isLoading = false;
@@ -495,15 +513,23 @@ class NotesController extends ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     final cutoff = TrashRetention.cutoffDate(now: now);
-    final before = _notes.length;
-    _notes = _notes
-        .where((n) => !n.isTrashed || !n.effectiveTrashedAt.isBefore(cutoff))
-        .toList();
-    if (_notes.length != before) {
+    final expiredIds = _notes
+        .where((n) => n.isTrashed && n.effectiveTrashedAt.isBefore(cutoff))
+        .map((n) => n.id)
+        .toList(growable: false);
+    if (expiredIds.isNotEmpty) {
+      _notes = _notes
+          .where((n) => !n.isTrashed || !n.effectiveTrashedAt.isBefore(cutoff))
+          .toList();
       notifyListeners();
     }
     try {
       await _db.purgeExpiredTrashedNotes(uid, cutoff);
+      if (_canSyncRemotely(uid)) {
+        for (final id in expiredIds) {
+          unawaited(_syncService.pushNoteDelete(uid, id));
+        }
+      }
     } catch (_) {}
   }
 
@@ -515,6 +541,9 @@ class NotesController extends ChangeNotifier {
     try {
       await _db.deleteNotePermanently(uid, id);
       unawaited(_syncNotesWidget());
+      if (_canSyncRemotely(uid)) {
+        unawaited(_syncService.pushNoteDelete(uid, id));
+      }
     } catch (_) {
       _errorMessage = 'Could not delete note.';
       notifyListeners();
@@ -524,11 +553,20 @@ class NotesController extends ChangeNotifier {
   Future<void> emptyTrash() async {
     final uid = _userId;
     if (uid == null) return;
+    final trashedIds = _notes
+        .where((n) => n.isTrashed)
+        .map((n) => n.id)
+        .toList(growable: false);
     _notes = _notes.where((n) => !n.isTrashed).toList();
     notifyListeners();
     try {
       await _db.emptyNoteTrash(uid);
       unawaited(_syncNotesWidget());
+      if (_canSyncRemotely(uid)) {
+        for (final id in trashedIds) {
+          unawaited(_syncService.pushNoteDelete(uid, id));
+        }
+      }
     } catch (_) {
       _errorMessage = 'Could not empty trash.';
       notifyListeners();
@@ -610,6 +648,9 @@ class NotesController extends ChangeNotifier {
   Future<void> _persistNote(String uid, NoteModel note) async {
     try {
       await _db.upsertNote(uid, note);
+      if (_canSyncRemotely(uid)) {
+        unawaited(_syncService.pushNoteUpsert(uid, note));
+      }
     } catch (_) {
       _errorMessage = 'Could not save note locally.';
       notifyListeners();

@@ -8,6 +8,7 @@ import '../models/trash_item_model.dart';
 import '../services/adaptive_coach_service.dart';
 import '../services/app_database.dart';
 import '../services/habit_reminder_service.dart';
+import '../services/habits_sync_service.dart';
 import '../services/widget_bridge_service.dart';
 
 /// Storage abstraction for habits so unit tests can run without SQLite FFI.
@@ -73,17 +74,42 @@ class HabitsController extends ChangeNotifier {
     HabitsStore? store,
     WidgetBridgeService? widgetBridge,
     HabitReminderService? reminderService,
+    HabitsSyncService? syncService,
     DateTime Function()? clock,
   })  : _store = store ?? _AppDatabaseHabitsStore(database ?? AppDatabase.instance),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _reminderService = reminderService ?? HabitReminderService(),
+        _syncService = syncService ?? (store == null ? HabitsSyncService(db: database) : null),
         _clock = clock ?? DateTime.now;
 
   final HabitsStore _store;
   final WidgetBridgeService _widgetBridge;
   final HabitReminderService _reminderService;
+  final HabitsSyncService? _syncService;
   final DateTime Function() _clock;
   final Random _random = Random();
+
+  bool get _canSyncRemotely =>
+      _syncService != null &&
+      _syncService.isConfigured &&
+      _userId != null &&
+      _userId!.isNotEmpty &&
+      _userId != 'local_guest';
+
+  /// Pulls incremental updates & tombstones for habits and logs from backend,
+  /// then reloads local state if anything changed.
+  Future<void> syncFromBackend() async {
+    if (!_canSyncRemotely) return;
+    final uid = _userId!;
+    try {
+      final result = await _syncService!.pullAll(uid);
+      if (result.changed) {
+        await reload(userId: uid);
+      }
+    } catch (e) {
+      debugPrint('HabitsController.syncFromBackend failed: $e');
+    }
+  }
 
   String? _userId;
   bool _isLoading = false;
@@ -452,6 +478,9 @@ class HabitsController extends ChangeNotifier {
       _logsByKey.remove(key);
       notifyListeners();
       await _store.deleteHabitLog(uid, habitId, dateKey);
+      if (_canSyncRemotely && existing != null) {
+        unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+      }
       unawaited(syncHabitsWidget());
       return;
     }
@@ -470,6 +499,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = updated;
     notifyListeners();
     await _store.upsertHabitLog(updated);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(updated));
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -607,6 +639,9 @@ class HabitsController extends ChangeNotifier {
     _habits = [..._habits, habit];
     notifyListeners();
     await _store.upsertHabit(habit);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitUpsert(habit));
+    }
     unawaited(syncHabitsWidget());
     unawaited(syncHabitReminders());
     return habit;
@@ -621,6 +656,9 @@ class HabitsController extends ChangeNotifier {
     _habits = next;
     notifyListeners();
     await _store.upsertHabit(stamped);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitUpsert(stamped));
+    }
     unawaited(syncHabitsWidget());
     unawaited(syncHabitReminders());
   }
@@ -654,6 +692,11 @@ class HabitsController extends ChangeNotifier {
     _habits = [...reorderedActive, ...inactive];
     notifyListeners();
     await _store.updateHabitsSortOrder(uid, updates);
+    if (_canSyncRemotely) {
+      for (final h in reorderedActive) {
+        unawaited(_syncService!.pushHabitUpsert(h));
+      }
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -698,6 +741,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey.removeWhere((_, log) => log.habitId == habitId);
     notifyListeners();
     await _store.deleteHabit(uid, habitId);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitDelete(_userId!, habitId));
+    }
     unawaited(syncHabitsWidget());
     unawaited(syncHabitReminders());
   }
@@ -713,6 +759,9 @@ class HabitsController extends ChangeNotifier {
     notifyListeners();
     for (final id in trashedIds) {
       await _store.deleteHabit(uid, id);
+      if (_canSyncRemotely) {
+        unawaited(_syncService!.pushHabitDelete(_userId!, id));
+      }
     }
     unawaited(syncHabitsWidget());
     unawaited(syncHabitReminders());
@@ -732,6 +781,9 @@ class HabitsController extends ChangeNotifier {
     notifyListeners();
     for (final id in expiredIds) {
       await _store.deleteHabit(uid, id);
+      if (_canSyncRemotely) {
+        unawaited(_syncService!.pushHabitDelete(_userId!, id));
+      }
     }
   }
 
@@ -751,6 +803,9 @@ class HabitsController extends ChangeNotifier {
       _logsByKey.remove(key);
       notifyListeners();
       await _store.deleteHabitLog(uid, habitId, dateKey);
+      if (_canSyncRemotely && existing != null) {
+        unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+      }
       unawaited(syncHabitsWidget());
       return;
     }
@@ -770,6 +825,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = log;
     notifyListeners();
     await _store.upsertHabitLog(log);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(log));
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -799,6 +857,9 @@ class HabitsController extends ChangeNotifier {
       _logsByKey.remove(key);
       notifyListeners();
       await _store.deleteHabitLog(uid, habitId, dateKey);
+      if (_canSyncRemotely && existing != null) {
+        unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+      }
       unawaited(syncHabitsWidget());
       return;
     }
@@ -817,6 +878,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = log;
     notifyListeners();
     await _store.upsertHabitLog(log);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(log));
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -840,6 +904,9 @@ class HabitsController extends ChangeNotifier {
       _logsByKey.remove(key);
       notifyListeners();
       await _store.deleteHabitLog(uid, habitId, dateKey);
+      if (_canSyncRemotely && existing != null) {
+        unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+      }
       unawaited(syncHabitsWidget());
       return;
     }
@@ -858,6 +925,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = updated;
     notifyListeners();
     await _store.upsertHabitLog(updated);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(updated));
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -886,6 +956,9 @@ class HabitsController extends ChangeNotifier {
       _logsByKey.remove(key);
       notifyListeners();
       await _store.deleteHabitLog(uid, habitId, dateKey);
+      if (_canSyncRemotely) {
+        unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+      }
       unawaited(syncHabitsWidget());
       return;
     }
@@ -899,6 +972,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = updated;
     notifyListeners();
     await _store.upsertHabitLog(updated);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(updated));
+    }
     unawaited(syncHabitsWidget());
   }
 
@@ -927,6 +1003,9 @@ class HabitsController extends ChangeNotifier {
         _logsByKey.remove(key);
         notifyListeners();
         await _store.deleteHabitLog(uid, habitId, dateKey);
+        if (_canSyncRemotely) {
+          unawaited(_syncService!.pushHabitLogDelete(_userId!, existing.id, habitId: habitId, dateKey: dateKey));
+        }
       }
       return;
     }
@@ -945,6 +1024,9 @@ class HabitsController extends ChangeNotifier {
     _logsByKey[key] = updated;
     notifyListeners();
     await _store.upsertHabitLog(updated);
+    if (_canSyncRemotely) {
+      unawaited(_syncService!.pushHabitLogUpsert(updated));
+    }
   }
 
   /// All logs for [habitId] sorted newest-first.

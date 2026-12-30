@@ -6,6 +6,7 @@ import '../models/journal_template_model.dart';
 import '../models/note_model.dart';
 import '../models/trash_item_model.dart';
 import '../services/app_database.dart';
+import '../services/notes_journals_sync_service.dart';
 
 /// Offline-first controller for Journals and Journal Templates.
 ///
@@ -13,11 +14,32 @@ import '../services/app_database.dart';
 /// Kerjaan, Refleksi Mingguan, Refleksi Bulanan, or user-created templates),
 /// date/template/search filtering, pinning, locking, and trash/restore.
 class JournalsController extends ChangeNotifier {
-  JournalsController({AppDatabase? database})
-      : _db = database ?? AppDatabase.instance;
+  JournalsController({
+    AppDatabase? database,
+    NotesJournalsSyncService? syncService,
+  })  : _db = database ?? AppDatabase.instance,
+        _syncService = syncService ?? NotesJournalsSyncService(db: database);
 
   final AppDatabase _db;
+  final NotesJournalsSyncService _syncService;
   final Random _random = Random();
+
+  bool _canSyncRemotely(String uid) =>
+      uid.isNotEmpty && uid != 'local_guest' && _syncService.isConfigured;
+
+  /// Replays any queued offline journal mutations and pulls delta updates from
+  /// `hihuu-backend`. Safe to call on app resume or realtime events.
+  Future<void> syncFromBackend() async {
+    final uid = _userId;
+    if (uid == null || !_canSyncRemotely(uid)) return;
+    final results = await Future.wait([
+      _syncService.pullJournals(uid),
+      _syncService.pullJournalTemplates(uid),
+    ]);
+    if (results.any((r) => r.changed) && _userId == uid) {
+      await reload();
+    }
+  }
 
   String? _userId;
   bool _isLoading = false;
@@ -275,6 +297,9 @@ class JournalsController extends ChangeNotifier {
     }
     notifyListeners();
     await _db.upsertJournal(uid, updated);
+    if (_canSyncRemotely(uid)) {
+      unawaited(_syncService.pushJournalUpsert(uid, updated));
+    }
   }
 
   Future<void> togglePin(String entryId) async {
@@ -324,28 +349,48 @@ class JournalsController extends ChangeNotifier {
     _entries.removeWhere((e) => e.id == entryId);
     notifyListeners();
     await _db.deleteJournalPermanently(uid, entryId);
+    if (_canSyncRemotely(uid)) {
+      unawaited(_syncService.pushJournalDelete(uid, entryId));
+    }
   }
 
   Future<void> emptyTrash() async {
     final uid = _userId;
     if (uid == null || uid.isEmpty) return;
+    final trashedIds = _entries
+        .where((e) => e.isTrashed)
+        .map((e) => e.id)
+        .toList(growable: false);
     _entries.removeWhere((e) => e.isTrashed);
     notifyListeners();
     await _db.emptyJournalTrash(uid);
+    if (_canSyncRemotely(uid)) {
+      for (final id in trashedIds) {
+        unawaited(_syncService.pushJournalDelete(uid, id));
+      }
+    }
   }
 
   Future<void> purgeExpiredTrash({DateTime? now}) async {
     final uid = _userId;
     if (uid == null || uid.isEmpty) return;
     final cutoff = TrashRetention.cutoffDate(now: now);
-    final before = _entries.length;
-    _entries.removeWhere(
-      (e) => e.isTrashed && e.effectiveTrashedAt.isBefore(cutoff),
-    );
-    if (_entries.length != before) {
+    final expiredIds = _entries
+        .where((e) => e.isTrashed && e.effectiveTrashedAt.isBefore(cutoff))
+        .map((e) => e.id)
+        .toList(growable: false);
+    if (expiredIds.isNotEmpty) {
+      _entries.removeWhere(
+        (e) => e.isTrashed && e.effectiveTrashedAt.isBefore(cutoff),
+      );
       notifyListeners();
     }
     await _db.purgeExpiredTrashedJournals(uid, cutoff);
+    if (_canSyncRemotely(uid)) {
+      for (final id in expiredIds) {
+        unawaited(_syncService.pushJournalDelete(uid, id));
+      }
+    }
   }
 
   Future<void> saveTemplate(JournalTemplateModel template) async {
@@ -362,6 +407,9 @@ class JournalsController extends ChangeNotifier {
     _templates.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     notifyListeners();
     await _db.upsertJournalTemplate(uid, updated);
+    if (_canSyncRemotely(uid)) {
+      unawaited(_syncService.pushJournalTemplateUpsert(uid, updated));
+    }
   }
 
   Future<void> deleteTemplate(String templateId) async {
@@ -373,5 +421,8 @@ class JournalsController extends ChangeNotifier {
     }
     notifyListeners();
     await _db.deleteJournalTemplate(uid, templateId);
+    if (_canSyncRemotely(uid)) {
+      unawaited(_syncService.pushJournalTemplateDelete(uid, templateId));
+    }
   }
 }

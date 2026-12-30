@@ -8,6 +8,10 @@ enum RealtimeEventType {
   pong,
   tasksUpdated,
   calendarUpdated,
+  notesUpdated,
+  journalsUpdated,
+  habitsUpdated,
+  focusUpdated,
   syncStatus,
   unknown;
 
@@ -17,10 +21,21 @@ enum RealtimeEventType {
       'pong' => RealtimeEventType.pong,
       'tasks.updated' => RealtimeEventType.tasksUpdated,
       'calendar.updated' => RealtimeEventType.calendarUpdated,
+      'notes.updated' => RealtimeEventType.notesUpdated,
+      'journals.updated' => RealtimeEventType.journalsUpdated,
+      'habits.updated' => RealtimeEventType.habitsUpdated,
+      'focus.updated' => RealtimeEventType.focusUpdated,
       'sync.status' => RealtimeEventType.syncStatus,
       _ => RealtimeEventType.unknown,
     };
   }
+}
+
+enum RealtimeConnectionState {
+  disconnected,
+  connecting,
+  connected,
+  reconnecting,
 }
 
 @immutable
@@ -54,16 +69,24 @@ class RealtimeSyncService {
   RealtimeSyncService({
     required String baseUrl,
     required Future<String?> Function() tokenProvider,
+    this.onReconnected,
   })  : _baseUrl = baseUrl.trim(),
         _tokenProvider = tokenProvider;
 
   final String _baseUrl;
   final Future<String?> Function() _tokenProvider;
+  final VoidCallback? onReconnected;
 
   final StreamController<RealtimeSyncEvent> _eventsController =
       StreamController<RealtimeSyncEvent>.broadcast();
+  final ValueNotifier<RealtimeConnectionState> _connectionState =
+      ValueNotifier<RealtimeConnectionState>(
+    RealtimeConnectionState.disconnected,
+  );
 
   Stream<RealtimeSyncEvent> get events => _eventsController.stream;
+  ValueListenable<RealtimeConnectionState> get connectionState =>
+      _connectionState;
 
   WebSocket? _socket;
   StreamSubscription<dynamic>? _socketSub;
@@ -73,6 +96,7 @@ class RealtimeSyncService {
   bool _disposed = false;
   bool _running = false;
   bool _isConnected = false;
+  bool _hasConnectedOnce = false;
 
   bool get isConnected => _isConnected;
 
@@ -107,6 +131,12 @@ class RealtimeSyncService {
     _disposed = true;
     await stop();
     await _eventsController.close();
+    _connectionState.dispose();
+  }
+
+  void _setConnectionState(RealtimeConnectionState next) {
+    if (_disposed || _connectionState.value == next) return;
+    _connectionState.value = next;
   }
 
   Future<void> _connect() async {
@@ -117,8 +147,15 @@ class RealtimeSyncService {
       // should invoke start() again after sign-in.
       _running = false;
       _isConnected = false;
+      _setConnectionState(RealtimeConnectionState.disconnected);
       return;
     }
+
+    _setConnectionState(
+      _hasConnectedOnce
+          ? RealtimeConnectionState.reconnecting
+          : RealtimeConnectionState.connecting,
+    );
 
     try {
       final uri = buildWebSocketUri(_baseUrl);
@@ -132,9 +169,15 @@ class RealtimeSyncService {
         return;
       }
 
+      final wasReconnect = _hasConnectedOnce;
       _socket = socket;
       _isConnected = true;
+      _hasConnectedOnce = true;
       _backoffSeconds = 2;
+      _setConnectionState(RealtimeConnectionState.connected);
+      if (wasReconnect) {
+        onReconnected?.call();
+      }
 
       _pingTimer?.cancel();
       _pingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -174,6 +217,11 @@ class RealtimeSyncService {
 
   void _handleDisconnect() {
     _isConnected = false;
+    _setConnectionState(
+      _running && !_disposed
+          ? RealtimeConnectionState.reconnecting
+          : RealtimeConnectionState.disconnected,
+    );
     unawaited(_closeSocket());
     if (_running && !_disposed) {
       _scheduleReconnect();

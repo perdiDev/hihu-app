@@ -2,20 +2,27 @@ import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
+import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/widget_config.dart';
 import '../providers/habits_controller.dart';
 import 'app_database.dart';
+import 'backend_workspace_client.dart';
 import 'backup_service.dart';
+import 'focus_sync_service.dart';
 import 'google_auth_service.dart';
 import 'google_tasks_service.dart';
+import 'habits_sync_service.dart';
+import 'notes_journals_sync_service.dart';
 import 'session_service.dart';
 import 'widget_bridge_service.dart';
 
 const String kPeriodicSyncTaskName = 'hihuu_periodic_sync';
 const String kAutoBackupTaskName = 'hihuu_daily_auto_backup';
 const String kAutoBackupEnabledKey = 'auto_cloud_backup_enabled_v1';
+const String _kNativeWorkspaceTasksCursorPrefix =
+    'native_workspace_tasks_cursor_v1:';
 
 /// Entry point invoked by `home_widget` when the user taps an interactive
 /// widget control (checkbox toggle or refresh button) while the app is in the
@@ -53,13 +60,16 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
 
   final auth = GoogleAuthService()
     ..setSessionHint(userId: session.userId, email: session.email);
-  final authorized = await auth.hasSilentAuthorization(
-    const [GoogleAuthService.tasksScope],
-  );
-  if (!authorized) {
-    // Do not wipe the widget to "Sign in required" when silent scope lookup
-    // fails in a headless background isolate while a local session still exists.
-    return;
+  final useBackend = auth.isBackendEnabled;
+  if (!useBackend) {
+    final authorized = await auth.hasSilentAuthorization(
+      const [GoogleAuthService.tasksScope],
+    );
+    if (!authorized) {
+      // Do not wipe the widget to "Sign in required" when silent scope lookup
+      // fails in a headless background isolate while a local session still exists.
+      return;
+    }
   }
 
   final tasksService = GoogleTasksService(auth);
@@ -134,8 +144,15 @@ void workmanagerCallbackDispatcher() {
         ..setSessionHint(userId: session.userId, email: session.email);
       if (!auth.isBackendEnabled) return true;
       try {
+        Map<String, Object?>? workspace;
+        try {
+          workspace = await auth.downloadWorkspaceBackup();
+        } catch (e) {
+          debugPrint('Auto cloud backup workspace export skipped: $e');
+        }
         final payloadJson = await BackupService().exportBackupJson(
           session.userId,
+          workspace: workspace,
         );
         final parsed = BackupService.parseAndValidateBackupJson(
           session.userId,
@@ -158,13 +175,32 @@ void workmanagerCallbackDispatcher() {
 
     final auth = GoogleAuthService()
       ..setSessionHint(userId: session.userId, email: session.email);
+
+    // Always sync native Hihuu domains (tasks, calendar, notes, journals,
+    // journal templates, habits, habit logs, focus sessions) and flush their
+    // offline outbox queues, even when Google Tasks integration is enabled.
+    if (auth.isBackendEnabled) {
+      final nativeDomainsOk = await _syncNativeDomainsInBackground(
+        session.userId,
+      );
+      try {
+        await _syncNativeWorkspaceToWidget(
+          bridge: bridge,
+          config: config,
+          accountId: session.userId,
+          accountEmail: session.email,
+        );
+      } catch (e) {
+        debugPrint('Background native workspace sync failed: $e');
+        return false;
+      }
+      return nativeDomainsOk;
+    }
+
     final authorized = await auth.hasSilentAuthorization(
       const [GoogleAuthService.tasksScope],
     );
     if (!authorized) {
-      // User has not enabled Google Tasks integration (incremental auth) or
-      // silent auth is unavailable in this background isolate. Return true so
-      // WorkManager does not retry endlessly.
       return true;
     }
 
@@ -182,6 +218,194 @@ void workmanagerCallbackDispatcher() {
       return false;
     }
   });
+}
+
+Future<bool> _syncNativeDomainsInBackground(String userId) async {
+  final notesJournals = NotesJournalsSyncService();
+  final habits = HabitsSyncService();
+  final focus = FocusSyncService();
+  var allOk = true;
+  await Future.wait([
+    notesJournals.pullNotes(userId).catchError((Object e) {
+      allOk = false;
+      debugPrint('Background notes sync failed: $e');
+      return const NotesJournalsPullResult();
+    }),
+    notesJournals.pullJournals(userId).catchError((Object e) {
+      allOk = false;
+      debugPrint('Background journals sync failed: $e');
+      return const NotesJournalsPullResult();
+    }),
+    notesJournals.pullJournalTemplates(userId).catchError((Object e) {
+      allOk = false;
+      debugPrint('Background journal templates sync failed: $e');
+      return const NotesJournalsPullResult();
+    }),
+    habits.pullAll(userId).catchError((Object e) {
+      allOk = false;
+      debugPrint('Background habits sync failed: $e');
+      return const HabitsPullResult();
+    }),
+    focus.pullAll(userId).catchError((Object e) {
+      allOk = false;
+      debugPrint('Background focus sync failed: $e');
+      return const FocusPullResult();
+    }),
+  ]);
+  return allOk;
+}
+
+Future<void> _syncNativeWorkspaceToWidget({
+  required WidgetBridgeService bridge,
+  required WidgetConfig config,
+  required String accountId,
+  required String accountEmail,
+}) async {
+  final workspace = BackendWorkspaceClient();
+  if (!workspace.isConfigured) return;
+
+  final db = AppDatabase.instance;
+  final now = DateTime.now();
+
+  // Pull native calendars & upcoming events (best-effort alongside tasks).
+  try {
+    final calendars = await workspace.fetchCalendars();
+    await db.replaceCalendars(accountId, calendars, syncedAt: now);
+    final timeMin = DateTime(now.year, now.month, now.day).subtract(
+      const Duration(days: 7),
+    );
+    final timeMax = DateTime(now.year, now.month, now.day).add(
+      const Duration(days: 30),
+    );
+    final events = <CalendarEventModel>[];
+    for (final cal in calendars) {
+      events.addAll(
+        await workspace.fetchEvents(
+          calendar: cal,
+          timeMin: timeMin,
+          timeMax: timeMax,
+        ),
+      );
+    }
+    await db.replaceEventsInRange(
+      accountId,
+      timeMin: timeMin,
+      timeMax: timeMax,
+      events: events,
+      syncedAt: now,
+    );
+  } catch (e) {
+    debugPrint('Background native calendar sync failed: $e');
+  }
+
+  // Pull native task lists & tasks, using incremental updatedSince cursor when
+  // available so repeated background runs do 1 delta request instead of N+1.
+  final lists = await workspace.fetchTaskLists();
+  await db.replaceTaskLists(accountId, lists, syncedAt: now);
+
+  if (lists.isEmpty) {
+    await bridge.pushSnapshot(
+      activeList: null,
+      tasks: const [],
+      config: config,
+      isSignedIn: true,
+      accountEmail: accountEmail,
+    );
+    return;
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final cursorKey = '$_kNativeWorkspaceTasksCursorPrefix$accountId';
+  final updatedSince = prefs.getInt(cursorKey);
+  final nextCursor = (now.toUtc().millisecondsSinceEpoch ~/ 1000) - 2;
+
+  final tasksByListId = <String, List<TaskItemModel>>{};
+  if (updatedSince == null) {
+    for (final list in lists) {
+      final listTasks =
+          await workspace.fetchTasks(list.id, showCompleted: true);
+      tasksByListId[list.id] = listTasks;
+      await db.replaceTasksForList(
+        accountId,
+        list.id,
+        listTasks,
+        syncedAt: now,
+      );
+    }
+  } else {
+    final delta = await workspace.fetchTasksDelta(
+      includeCompleted: true,
+      includeDeleted: true,
+      updatedSince: updatedSince,
+    );
+    for (final task in delta.tasks) {
+      await db.upsertTask(accountId, task);
+    }
+    for (final deletedId in delta.deletedIds) {
+      await db.deleteTaskById(accountId, deletedId);
+    }
+    for (final list in lists) {
+      tasksByListId[list.id] = await db.getTasksForList(accountId, list.id);
+    }
+  }
+  await prefs.setInt(cursorKey, nextCursor);
+  try {
+    await SessionService(database: db).markVerified(accountId);
+  } catch (_) {
+    // Non-fatal session timestamp failure during background sync.
+  }
+
+  final TaskListModel activeList = lists.firstWhere(
+    (l) => l.id == config.selectedTaskListId,
+    orElse: () => lists.first,
+  );
+
+  final activeTasks = tasksByListId[activeList.id] ?? const <TaskItemModel>[];
+
+  TaskListModel focusList = activeList;
+  if (config.focusTaskListId != null) {
+    final matches = lists.where((l) => l.id == config.focusTaskListId);
+    if (matches.isNotEmpty) focusList = matches.first;
+  }
+  final focusQueue = WidgetBridgeService.resolveFocusQueue(
+    tasksByListId[focusList.id] ?? const <TaskItemModel>[],
+    preferredTaskId: config.focusTaskId,
+  );
+  final focusTask = focusQueue.isNotEmpty ? focusQueue.first : null;
+
+  final qCategoryId = config.quietFocusCategoryId;
+  String qCategoryTitle = 'All Categories';
+  final qRaw = <({TaskItemModel task, String categoryTitle})>[];
+  for (final list in lists) {
+    if (qCategoryId != null &&
+        qCategoryId.isNotEmpty &&
+        list.id != qCategoryId) {
+      continue;
+    }
+    if (qCategoryId == list.id) qCategoryTitle = list.title;
+    for (final t in tasksByListId[list.id] ?? const <TaskItemModel>[]) {
+      if (!t.isCompleted) {
+        qRaw.add((task: t, categoryTitle: list.title));
+      }
+    }
+  }
+  final qQueue = WidgetBridgeService.resolveQuietFocusQueue(
+    qRaw,
+    categoryId: qCategoryId,
+  );
+
+  await bridge.pushSnapshot(
+    activeList: activeList,
+    tasks: activeTasks,
+    config: config,
+    isSignedIn: true,
+    focusList: focusList,
+    focusTask: focusTask,
+    focusQueue: focusQueue,
+    quietFocusTasks: qQueue,
+    quietFocusCategoryTitle: qCategoryTitle,
+    accountEmail: accountEmail,
+  );
 }
 
 Future<void> _syncActiveListToWidget({

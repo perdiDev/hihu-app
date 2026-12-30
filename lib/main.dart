@@ -15,6 +15,7 @@ import 'providers/navigation_controller.dart';
 import 'providers/nickname_controller.dart';
 import 'providers/notes_controller.dart';
 import 'providers/notification_sounds_controller.dart';
+import 'providers/sync_status_controller.dart';
 import 'providers/tasks_controller.dart';
 import 'providers/theme_controller.dart';
 import 'screens/auth_screen.dart';
@@ -62,14 +63,18 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final NicknameController _nicknameController;
   late final NotificationSoundsController _soundsController;
   late final ThemeController _themeController;
+  late final SyncStatusController _syncStatusController;
   RealtimeSyncService? _realtimeSync;
   StreamSubscription<RealtimeSyncEvent>? _realtimeSub;
+  VoidCallback? _realtimeConnListener;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
   bool _isWidgetSettingsOpen = false;
   bool _onboardingChecked = false;
   bool _hasSeenOnboarding = true;
   bool _wasSignedIn = false;
+  bool _initialPullDoneForSession = false;
+  bool _fullSyncInFlight = false;
 
   @override
   void initState() {
@@ -97,20 +102,40 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _nicknameController = NicknameController(authService: _authService)..load();
     _soundsController = NotificationSoundsController()..load();
     _themeController = ThemeController()..load();
+    _syncStatusController = SyncStatusController();
     final apiBaseUrl = GoogleAuthService.apiBaseUrl.trim();
     if (apiBaseUrl.isNotEmpty) {
       final tokenStore = FlutterSecureTokenStore();
       _realtimeSync = RealtimeSyncService(
         baseUrl: apiBaseUrl,
         tokenProvider: tokenStore.readSessionToken,
+        onReconnected: () {
+          unawaited(_triggerFullNativeSync(includeTasksAndCalendar: true));
+        },
       );
+      _realtimeConnListener = () {
+        _syncStatusController
+            .updateConnectionState(_realtimeSync!.connectionState.value);
+      };
+      _realtimeSync!.connectionState.addListener(_realtimeConnListener!);
       _realtimeSub = _realtimeSync!.events.listen((event) {
         if (!_controller.isSignedIn || _controller.isLocalGuest) return;
         if (event.type == RealtimeEventType.tasksUpdated) {
           unawaited(_controller.refreshAll(silent: true));
         } else if (event.type == RealtimeEventType.calendarUpdated) {
           unawaited(_calendarController.refresh(silent: true));
+        } else if (event.type == RealtimeEventType.notesUpdated) {
+          unawaited(_notesController.syncFromBackend());
+        } else if (event.type == RealtimeEventType.journalsUpdated) {
+          unawaited(_journalsController.syncFromBackend());
+        } else if (event.type == RealtimeEventType.habitsUpdated) {
+          unawaited(_habitsController.syncFromBackend());
+        } else if (event.type == RealtimeEventType.focusUpdated) {
+          unawaited(_focusController.syncFromBackend());
         }
+        unawaited(
+          _syncStatusController.refreshPendingCount(_controller.currentUserId),
+        );
       });
     }
     _controller.addListener(_syncNotesSession);
@@ -134,6 +159,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         _habitsController.initializeIfNeeded(
           userId: _controller.currentUserId,
         );
+        if (!_controller.isLocalGuest && !_initialPullDoneForSession) {
+          _initialPullDoneForSession = true;
+          unawaited(_triggerFullNativeSync(includeTasksAndCalendar: false));
+        }
       }
       if (launchUri != null) {
         _handleWidgetDeepLink(launchUri);
@@ -146,6 +175,38 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     });
   }
 
+  Future<void> _triggerFullNativeSync({
+    bool includeTasksAndCalendar = false,
+  }) async {
+    if (_fullSyncInFlight || !_controller.isSignedIn || _controller.isLocalGuest) {
+      return;
+    }
+    final uid = _controller.currentUserId;
+    if (uid == null || uid.isEmpty) return;
+
+    _fullSyncInFlight = true;
+    _syncStatusController.beginSync();
+    String? error;
+    try {
+      final futures = <Future<void>>[
+        _notesController.syncFromBackend(),
+        _journalsController.syncFromBackend(),
+        _habitsController.syncFromBackend(),
+        _focusController.syncFromBackend(),
+        if (includeTasksAndCalendar) _controller.refreshAll(silent: true),
+        if (includeTasksAndCalendar) _calendarController.refresh(silent: true),
+      ];
+      await Future.wait(futures);
+    } catch (e) {
+      error = e.toString();
+      debugPrint('_triggerFullNativeSync failed: $e');
+    } finally {
+      _fullSyncInFlight = false;
+      _syncStatusController.endSync(error: error);
+      await _syncStatusController.refreshPendingCount(uid);
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -153,6 +214,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       _controller.drainPendingAlarmActions();
       unawaited(_habitsController.drainPendingDoneReminders());
       unawaited(_focusController.syncWithClock());
+      if (_controller.isSignedIn && !_controller.isLocalGuest) {
+        unawaited(_triggerFullNativeSync(includeTasksAndCalendar: true));
+      }
     }
   }
 
@@ -427,6 +491,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _wasSignedIn = isSignedIn;
 
     if (!isSignedIn) {
+      _initialPullDoneForSession = false;
+      _syncStatusController.setCloudEnabled(false);
       unawaited(_realtimeSync?.stop());
       if (_notesController.isInitialized) {
         _notesController.clear();
@@ -443,7 +509,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       return;
     }
     final uid = _controller.currentUserId;
-    if (!_controller.isLocalGuest) {
+    final cloudEnabled = !_controller.isLocalGuest && _realtimeSync != null;
+    _syncStatusController.setCloudEnabled(cloudEnabled);
+    if (cloudEnabled) {
       _realtimeSync?.start();
     }
     if (uid != null && uid != _notesController.userId) {
@@ -458,6 +526,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     if (uid != null && uid != _habitsController.userId) {
       _habitsController.initializeIfNeeded(userId: uid);
     }
+    if (cloudEnabled && !_initialPullDoneForSession) {
+      _initialPullDoneForSession = true;
+      unawaited(_triggerFullNativeSync(includeTasksAndCalendar: false));
+    }
   }
 
   @override
@@ -465,6 +537,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
     _realtimeSub?.cancel();
+    if (_realtimeConnListener != null && _realtimeSync != null) {
+      _realtimeSync!.connectionState.removeListener(_realtimeConnListener!);
+    }
     unawaited(_realtimeSync?.dispose());
     _controller.removeListener(_syncNotesSession);
     _controller.dispose();
@@ -478,6 +553,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _nicknameController.dispose();
     _soundsController.dispose();
     _themeController.dispose();
+    _syncStatusController.dispose();
     super.dispose();
   }
 
@@ -515,6 +591,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,
+        ),
+        ChangeNotifierProvider<SyncStatusController>.value(
+          value: _syncStatusController,
         ),
       ],
       child: Consumer3<TasksController, ThemeController, LocaleController>(

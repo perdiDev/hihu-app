@@ -7,6 +7,7 @@ import '../models/focus_session_model.dart';
 import '../services/adaptive_coach_service.dart';
 import '../services/app_database.dart';
 import '../services/focus_shield_service.dart';
+import '../services/focus_sync_service.dart';
 import '../services/focus_timer_notification_service.dart';
 import '../services/widget_bridge_service.dart';
 
@@ -52,6 +53,7 @@ class FocusController extends ChangeNotifier {
     FocusSessionStore? sessionStore,
     FocusTimerNotificationService? notificationService,
     FocusShieldService? shieldService,
+    FocusSyncService? syncService,
     WidgetBridgeService? widgetBridge,
     DateTime Function()? clock,
     this.onHabitSessionCompleted,
@@ -59,6 +61,8 @@ class FocusController extends ChangeNotifier {
             _AppDatabaseFocusSessionStore(database ?? AppDatabase.instance),
         _notifications = notificationService ?? FocusTimerNotificationService(),
         _shield = shieldService ?? FocusShieldService(),
+        _syncService =
+            syncService ?? (sessionStore == null ? FocusSyncService(db: database) : null),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _clock = clock ?? DateTime.now;
 
@@ -71,8 +75,31 @@ class FocusController extends ChangeNotifier {
   final FocusSessionStore _db;
   final FocusTimerNotificationService _notifications;
   final FocusShieldService _shield;
+  final FocusSyncService? _syncService;
   final WidgetBridgeService _widgetBridge;
   final DateTime Function() _clock;
+
+  bool get _canSyncRemotely =>
+      _syncService != null &&
+      _syncService.isConfigured &&
+      _userId != null &&
+      _userId!.isNotEmpty &&
+      _userId != 'local_guest';
+
+  /// Pulls incremental updates & tombstones for focus sessions from backend,
+  /// then refreshes productivity stats if anything changed.
+  Future<void> syncFromBackend() async {
+    if (!_canSyncRemotely) return;
+    final uid = _userId!;
+    try {
+      final result = await _syncService!.pullAll(uid);
+      if (result.changed && _userId == uid) {
+        await refreshStats();
+      }
+    } catch (e) {
+      debugPrint('FocusController.syncFromBackend failed: $e');
+    }
+  }
 
   FocusShieldConfig _shieldConfig = const FocusShieldConfig();
   FocusShieldPermissionStatus _shieldPermissions =
@@ -475,6 +502,9 @@ class FocusController extends ChangeNotifier {
           completedAt: finishedAt,
         );
         await _db.insertFocusSession(session);
+        if (_canSyncRemotely) {
+          unawaited(_syncService!.pushSessionUpsert(session));
+        }
         final linkedHabitId = _activeHabitId;
         if (linkedHabitId != null && onHabitSessionCompleted != null) {
           await onHabitSessionCompleted!(linkedHabitId, duration);
