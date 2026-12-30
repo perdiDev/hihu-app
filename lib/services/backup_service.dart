@@ -30,6 +30,7 @@ class ParsedBackup {
     this.habitLogs = const [],
     this.journalTemplates = const [],
     this.journals = const [],
+    this.workspace,
     this.exportedAt,
   });
 
@@ -41,6 +42,7 @@ class ParsedBackup {
   final List<HabitLogModel> habitLogs;
   final List<JournalTemplateModel> journalTemplates;
   final List<JournalEntryModel> journals;
+  final Map<String, Object?>? workspace;
 }
 
 /// Local JSON backup & restore for user-owned app data (notes, focus sessions,
@@ -59,7 +61,10 @@ class BackupService {
   static const int formatVersion = 3;
   static const int minSupportedVersion = 1;
 
-  Future<String> exportBackupJson(String userId) async {
+  Future<String> exportBackupJson(
+    String userId, {
+    Map<String, Object?>? workspace,
+  }) async {
     final notes = await _db.getNotes(userId);
     final sessions = await _db.getFocusSessionsSince(
       userId,
@@ -82,6 +87,7 @@ class BackupService {
       'journalTemplates':
           journalTemplates.map((t) => t.toMap(userId)).toList(),
       'journals': journals.map((j) => j.toMap(userId)).toList(),
+      if (workspace != null) 'workspace': workspace,
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -286,6 +292,11 @@ class BackupService {
       }
     }
 
+    final workspaceRaw = root['workspace'];
+    final workspace = workspaceRaw is Map
+        ? workspaceRaw.map((k, v) => MapEntry(k.toString(), v))
+        : null;
+
     return ParsedBackup(
       version: versionRaw,
       exportedAt: exportedAt,
@@ -295,6 +306,7 @@ class BackupService {
       habitLogs: habitLogs,
       journalTemplates: journalTemplates,
       journals: journals,
+      workspace: workspace,
     );
   }
 

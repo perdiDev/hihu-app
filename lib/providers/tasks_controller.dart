@@ -324,6 +324,10 @@ class TasksController extends ChangeNotifier {
     return _authService.downloadCloudBackup();
   }
 
+  Future<Map<String, Object?>> downloadWorkspaceBackup() {
+    return _authService.downloadWorkspaceBackup();
+  }
+
   Future<bool> deleteCloudBackup() {
     return _authService.deleteCloudBackup();
   }

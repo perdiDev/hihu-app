@@ -580,6 +580,19 @@ class BackendAuthClient {
     return CloudBackupData.fromJson(json);
   }
 
+  /// Exports native Hihuu workspace entities (task lists, tasks, calendars,
+  /// events, and integration statuses) stored in D1.
+  Future<Map<String, Object?>> downloadWorkspaceBackup({
+    required String sessionToken,
+  }) async {
+    return _sendJson(
+      method: 'GET',
+      path: '/v1/backups/workspace',
+      sessionToken: sessionToken,
+      retryable: true,
+    );
+  }
+
   Future<bool> deleteBackup({
     required String sessionToken,
   }) async {

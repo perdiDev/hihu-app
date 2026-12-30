@@ -659,6 +659,11 @@ class GoogleAuthService {
     return auth.backend.downloadBackup(sessionToken: auth.token);
   }
 
+  Future<Map<String, Object?>> downloadWorkspaceBackup() async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.downloadWorkspaceBackup(sessionToken: auth.token);
+  }
+
   Future<bool> deleteCloudBackup() async {
     final auth = await _requireBackendAuth();
     return auth.backend.deleteBackup(sessionToken: auth.token);

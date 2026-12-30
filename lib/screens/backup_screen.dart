@@ -354,6 +354,16 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  Future<Map<String, Object?>?> _fetchWorkspaceBackupBestEffort(
+    TasksController tasks,
+  ) async {
+    try {
+      return await tasks.downloadWorkspaceBackup();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _exportToFile() async {
     final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
@@ -361,7 +371,11 @@ class _BackupScreenState extends State<BackupScreen> {
     if (uid == null || _fileBusy) return;
     setState(() => _fileBusy = true);
     try {
-      final jsonStr = await BackupService().exportBackupJson(uid);
+      final workspace = await _fetchWorkspaceBackupBestEffort(tasks);
+      final jsonStr = await BackupService().exportBackupJson(
+        uid,
+        workspace: workspace,
+      );
       final stamp = DateFormat('yyyy-MM-dd').format(DateTime.now());
       final saved = await BackupFileService.saveBackupFile(
         fileName: 'hihuu-backup-$stamp.json',
@@ -386,7 +400,11 @@ class _BackupScreenState extends State<BackupScreen> {
     final tasks = context.read<TasksController>();
     final uid = tasks.currentUserId;
     if (uid == null || _fileBusy) return;
-    final jsonStr = await BackupService().exportBackupJson(uid);
+    final workspace = await _fetchWorkspaceBackupBestEffort(tasks);
+    final jsonStr = await BackupService().exportBackupJson(
+      uid,
+      workspace: workspace,
+    );
     await Clipboard.setData(ClipboardData(text: jsonStr));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
