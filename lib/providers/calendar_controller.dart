@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/calendar_event_model.dart';
 import '../services/app_database.dart';
+import '../services/backend_integrations_client.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_calendar_service.dart';
 
@@ -10,9 +11,11 @@ class CalendarController extends ChangeNotifier {
   CalendarController({
     required GoogleAuthService authService,
     AppDatabase? database,
+    BackendIntegrationsClient? integrationsClient,
   })  : _authService = authService,
         _calendarService = GoogleCalendarService(authService),
-        _db = database ?? AppDatabase.instance {
+        _db = database ?? AppDatabase.instance,
+        _integrationsClient = integrationsClient ?? BackendIntegrationsClient() {
     final now = DateTime.now();
     _focusedMonth = DateTime(now.year, now.month);
     _selectedDate = DateTime(now.year, now.month, now.day);
@@ -23,6 +26,7 @@ class CalendarController extends ChangeNotifier {
   final GoogleAuthService _authService;
   final GoogleCalendarService _calendarService;
   final AppDatabase _db;
+  final BackendIntegrationsClient _integrationsClient;
 
   String? _userId;
   List<CalendarInfoModel> _calendars = [];
@@ -221,6 +225,15 @@ class CalendarController extends ChangeNotifier {
       final userId = await _resolveUserId();
       if (userId != null) {
         unawaited(_db.updateSessionCalendarAccess(userId, true));
+      }
+      if (_integrationsClient.isConfigured) {
+        try {
+          await _integrationsClient.setEnabled('google_calendar', true);
+        } catch (e) {
+          // Non-fatal: local Calendar access is already granted; backend
+          // toggle can be retried from IntegrationsScreen when online.
+          debugPrint('Could not enable google_calendar integration: $e');
+        }
       }
       await refresh();
       return !_needsPermission && _errorMessage == null;
