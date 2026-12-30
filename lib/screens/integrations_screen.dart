@@ -21,7 +21,7 @@ class IntegrationsScreen extends StatefulWidget {
   final BackendIntegrationsClient? client;
 
   /// Optional override for requesting incremental Google OAuth scopes when
-  /// enabling an integration. Defaults to [GoogleAuthService.instance].
+  /// enabling an integration. Defaults to [GoogleAuthService].
   final Future<bool> Function(String provider)? requestScope;
 
   @override
@@ -76,10 +76,10 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       return override(provider);
     }
     if (provider == 'google_tasks') {
-      return GoogleAuthService.instance.requestTasksScope();
+      return GoogleAuthService().requestTasksScope();
     }
     if (provider == 'google_calendar') {
-      return GoogleAuthService.instance.requestCalendarScope();
+      return GoogleAuthService().requestCalendarScope();
     }
     return Future.value(true);
   }
@@ -196,7 +196,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
             decoration: BoxDecoration(
               color: palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.border),
+              border: Border.all(color: palette.hairline),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +263,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
