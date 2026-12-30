@@ -113,7 +113,10 @@ class RealtimeSyncService {
     if (_disposed || !_running) return;
     final token = await _tokenProvider();
     if (token == null || token.trim().isEmpty) {
-      _scheduleReconnect();
+      // Stop reconnecting when no backend session token is available; caller
+      // should invoke start() again after sign-in.
+      _running = false;
+      _isConnected = false;
       return;
     }
 
