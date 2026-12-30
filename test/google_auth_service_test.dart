@@ -115,78 +115,49 @@ void main() {
   });
 
   test(
-    'cold-start silent getAuthorizationHeaders uses session hint and never calls attemptLightweightAuthentication',
+    'without backend configured, getAuthorizationHeaders returns null and never falls back to client-only tokens',
     () async {
       authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
-      fakePlatform.onTokenRequest = (params) {
-        if (!params.request.promptIfUnauthorized) {
-          return const ClientAuthorizationTokenData(accessToken: 'tok-silent');
-        }
-        return null;
-      };
+      fakePlatform.onTokenRequest = (_) =>
+          const ClientAuthorizationTokenData(accessToken: 'tok-should-not-use');
 
       final headers = await authService.getAuthorizationHeaders(
         const [GoogleAuthService.tasksScope],
-        promptIfNecessary: false,
+        promptIfNecessary: true,
       );
 
-      expect(headers, {
-        'Authorization': 'Bearer tok-silent',
-        'X-Goog-AuthUser': '0',
-      });
+      expect(headers, isNull);
       expect(fakePlatform.lightweightAuthCalls, 0);
       expect(fakePlatform.authenticateCalls, 0);
-      expect(fakePlatform.tokenRequests, hasLength(1));
-      final req = fakePlatform.tokenRequests.single.request;
-      expect(req.userId, 'user-1');
-      expect(req.email, 'user@example.com');
-      expect(req.scopes, const [GoogleAuthService.tasksScope]);
-      expect(req.promptIfUnauthorized, isFalse);
+      expect(fakePlatform.tokenRequests, isEmpty);
     },
   );
 
   test(
-    'when silent token fetch returns null and promptIfNecessary is false, returns null and createAuthClient throws StateError mentioning scopes',
+    'without backend configured, signIn throws BackendAuthException and never starts Google authenticate',
     () async {
-      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
-      fakePlatform.onTokenRequest = (_) => null;
-
-      final headers = await authService.getAuthorizationHeaders(
-        const [GoogleAuthService.calendarScope],
-        promptIfNecessary: false,
-      );
-      expect(headers, isNull);
-      expect(fakePlatform.lightweightAuthCalls, 0);
-      expect(fakePlatform.tokenRequests, hasLength(1));
-      expect(fakePlatform.tokenRequests.single.request.promptIfUnauthorized, isFalse);
-
-      final client = GoogleAuthClient(
-        () async {
-          final resolved = await authService.getAuthorizationHeaders(
-            const [GoogleAuthService.calendarScope],
-            promptIfNecessary: false,
-          );
-          if (resolved == null) {
-            throw StateError(
-              'Missing Google authorization for requested scopes. Please sign in again.',
-            );
-          }
-          return resolved;
-        },
-        MockClient((_) async => http.Response('ok', 200)),
-      );
-      addTearDown(client.close);
-
       await expectLater(
-        () => client.get(Uri.parse('https://example.com/calendar')),
+        () => authService.signIn(),
         throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('scopes'),
-          ),
+          isA<BackendAuthException>()
+              .having((e) => e.code, 'code', 'BACKEND_DISABLED'),
         ),
       );
+      expect(fakePlatform.authenticateCalls, 0);
+      expect(fakePlatform.lightweightAuthCalls, 0);
+      expect(fakePlatform.tokenRequests, isEmpty);
+    },
+  );
+
+  test(
+    'without backend configured, requestCalendarScope returns false and createAuthClient throws StateError mentioning scopes',
+    () async {
+      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
+      fakePlatform.onTokenRequest = (_) =>
+          const ClientAuthorizationTokenData(accessToken: 'tok-should-not-use');
+
+      final granted = await authService.requestCalendarScope();
+      expect(granted, isFalse);
 
       final authClient = authService.createAuthClient(
         scopes: const [GoogleAuthService.calendarScope],
@@ -205,64 +176,34 @@ void main() {
         ),
       );
       expect(fakePlatform.lightweightAuthCalls, 0);
-      expect(
-        fakePlatform.tokenRequests.every((r) => !r.request.promptIfUnauthorized),
-        isTrue,
-      );
+      expect(fakePlatform.tokenRequests, isEmpty);
     },
   );
 
   test(
-    'when silent token fetch returns null and promptIfNecessary is true, retries with promptIfUnauthorized true without attemptLightweightAuthentication',
+    'with backend configured but no session token, getAuthorizationHeaders returns null and never falls back to client-only tokens',
     () async {
-      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
-      fakePlatform.onTokenRequest = (params) {
-        if (params.request.promptIfUnauthorized) {
-          return const ClientAuthorizationTokenData(accessToken: 'tok-prompt');
-        }
-        return null;
-      };
+      final backendClient = BackendAuthClient(
+        baseUrl: 'https://broker.example.com',
+        httpClient: MockClient(
+          (_) async => http.Response('should not be called', 500),
+        ),
+      );
+      final service = GoogleAuthService(
+        backendClient: backendClient,
+        tokenStore: InMemorySecureTokenStore(),
+      )..setSessionHint(userId: 'user-1', email: 'user@example.com');
+      fakePlatform.onTokenRequest = (_) =>
+          const ClientAuthorizationTokenData(accessToken: 'tok-should-not-use');
 
-      final headers = await authService.getAuthorizationHeaders(
+      final headers = await service.getAuthorizationHeaders(
         const [GoogleAuthService.tasksScope],
         promptIfNecessary: true,
       );
 
-      expect(headers, {
-        'Authorization': 'Bearer tok-prompt',
-        'X-Goog-AuthUser': '0',
-      });
+      expect(headers, isNull);
       expect(fakePlatform.lightweightAuthCalls, 0);
-      expect(fakePlatform.authenticateCalls, 0);
-      expect(fakePlatform.tokenRequests, hasLength(2));
-      expect(fakePlatform.tokenRequests[0].request.promptIfUnauthorized, isFalse);
-      expect(fakePlatform.tokenRequests[1].request.promptIfUnauthorized, isTrue);
-    },
-  );
-
-  test(
-    'requestCalendarScope works on cold start with only session hint set',
-    () async {
-      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
-      fakePlatform.onTokenRequest = (params) {
-        if (params.request.promptIfUnauthorized &&
-            params.request.scopes.contains(GoogleAuthService.calendarScope)) {
-          return const ClientAuthorizationTokenData(accessToken: 'tok-cal');
-        }
-        return null;
-      };
-
-      final granted = await authService.requestCalendarScope();
-
-      expect(granted, isTrue);
-      expect(fakePlatform.lightweightAuthCalls, 0);
-      expect(fakePlatform.authenticateCalls, 0);
-      expect(fakePlatform.tokenRequests, hasLength(2));
-      expect(
-        fakePlatform.tokenRequests.last.request.scopes,
-        const [GoogleAuthService.calendarScope],
-      );
-      expect(fakePlatform.tokenRequests.last.request.promptIfUnauthorized, isTrue);
+      expect(fakePlatform.tokenRequests, isEmpty);
     },
   );
 
@@ -333,6 +274,7 @@ void main() {
           nowFn: () => now,
         );
 
+        List<String>? capturedServerScopes;
         fakePlatform.onAuthenticate = (_) => const AuthenticationResults(
               user: GoogleSignInUserData(
                 id: 'user-1',
@@ -343,11 +285,14 @@ void main() {
                 idToken: 'id-tok-1',
               ),
             );
-        fakePlatform.onServerTokenRequest = (_) =>
-            const ServerAuthorizationTokenData(serverAuthCode: 'srv-code-1');
+        fakePlatform.onServerTokenRequest = (params) {
+          capturedServerScopes = params.request.scopes;
+          return const ServerAuthorizationTokenData(serverAuthCode: 'srv-code-1');
+        };
 
         final account = await service.signIn();
         expect(account?.email, 'alice@example.com');
+        expect(capturedServerScopes, GoogleAuthService.openIdScopes);
         expect(await tokenStore.readSessionToken(), 'hhu_persisted_session');
         expect(backendCalls, 1);
 

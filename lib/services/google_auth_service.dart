@@ -50,7 +50,7 @@ class GoogleAuthService {
 
   /// Base URL for `hihuu-backend` (Cloudflare Worker + D1 Token Broker).
   /// Pass via: `--dart-define=API_BASE_URL=https://hihuu-backend.<subdom>.workers.dev`
-  /// When empty, falls back to the client-only silent authorization flow.
+  /// Required for Google Sign-In and OAuth2 token retrieval (no client-only fallback).
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
@@ -364,123 +364,62 @@ class GoogleAuthService {
     };
   }
 
-  /// Fetches OAuth2 bearer headers for [scopes] without ever invoking
-  /// `attemptLightweightAuthentication()` (which can show Android Credential
-  /// Manager's account-picker bottom sheet on cold start).
+  /// Fetches OAuth2 bearer headers for [scopes] from `hihuu-backend` without
+  /// ever invoking `attemptLightweightAuthentication()` or falling back to a
+  /// client-only OAuth flow.
   ///
-  /// When `hihuu-backend` is enabled and a stored `hhu_` session token exists,
-  /// short-lived Google access tokens are retrieved and cached via the backend
-  /// Token Broker. Otherwise falls back to client-only silent lookup.
+  /// Returns `null` when `hihuu-backend` is not configured or no stored `hhu_`
+  /// session token exists.
   Future<Map<String, String>?> getAuthorizationHeaders(
     List<String> scopes, {
     bool promptIfNecessary = false,
   }) async {
     final backend = _backendClient;
-    if (backend != null) {
-      if (_isCachedBackendTokenValid(scopes)) {
-        return <String, String>{
-          'Authorization': 'Bearer $_cachedBackendAccessToken',
-        };
-      }
-
-      final sessionToken = await _readSessionToken();
-      if (sessionToken != null && sessionToken.isNotEmpty) {
-        try {
-          final result = await _fetchBackendTokenDeduplicated(
-            backend,
-            sessionToken,
-            scopes,
-          );
-          _updateBackendTokenCache(
-            accessToken: result.accessToken,
-            expiresAt: result.expiresAt,
-            grantedScopes: result.grantedScopes,
-          );
-          _setNeedsReauth(false);
-          return <String, String>{
-            'Authorization': 'Bearer ${result.accessToken}',
-          };
-        } on BackendAuthException catch (e) {
-          if (e.isInsufficientScope) {
-            if (promptIfNecessary) {
-              return _upgradeBackendScopes(backend, sessionToken, scopes);
-            }
-            return null;
-          }
-          if (e.isReauthRequired) {
-            await _deleteSessionToken();
-            _clearBackendTokenCache();
-            _setNeedsReauth(true);
-            return null;
-          }
-          rethrow;
-        }
-      }
-    }
-
-    return _getClientOnlyAuthorizationHeaders(
-      scopes,
-      promptIfNecessary: promptIfNecessary,
-    );
-  }
-
-  Future<Map<String, String>?> _getClientOnlyAuthorizationHeaders(
-    List<String> scopes, {
-    required bool promptIfNecessary,
-  }) async {
-    await ensureInitialized();
-    final cached = _cachedUser;
-    if (cached != null) {
-      return cached.authorizationClient.authorizationHeaders(
-        scopes,
-        promptIfNecessary: promptIfNecessary,
-      );
-    }
-
-    final identity = await _resolveSessionIdentity();
-    final email = identity.email;
-    if (email == null || email.isEmpty) {
+    if (backend == null) {
       return null;
     }
 
-    ClientAuthorizationTokenData? tokens;
+    if (_isCachedBackendTokenValid(scopes)) {
+      return <String, String>{
+        'Authorization': 'Bearer $_cachedBackendAccessToken',
+      };
+    }
+
+    final sessionToken = await _readSessionToken();
+    if (sessionToken == null || sessionToken.isEmpty) {
+      return null;
+    }
+
     try {
-      tokens = await GoogleSignInPlatform.instance
-          .clientAuthorizationTokensForScopes(
-        ClientAuthorizationTokensForScopesParameters(
-          request: AuthorizationRequestDetails(
-            scopes: scopes,
-            userId: identity.userId,
-            email: email,
-            promptIfUnauthorized: false,
-          ),
-        ),
+      final result = await _fetchBackendTokenDeduplicated(
+        backend,
+        sessionToken,
+        scopes,
       );
-    } on GoogleSignInException {
-      tokens = null;
-    }
-
-    if ((tokens == null || tokens.accessToken.isEmpty) && promptIfNecessary) {
-      tokens = await GoogleSignInPlatform.instance
-          .clientAuthorizationTokensForScopes(
-        ClientAuthorizationTokensForScopesParameters(
-          request: AuthorizationRequestDetails(
-            scopes: scopes,
-            userId: identity.userId,
-            email: email,
-            promptIfUnauthorized: true,
-          ),
-        ),
+      _updateBackendTokenCache(
+        accessToken: result.accessToken,
+        expiresAt: result.expiresAt,
+        grantedScopes: result.grantedScopes,
       );
+      _setNeedsReauth(false);
+      return <String, String>{
+        'Authorization': 'Bearer ${result.accessToken}',
+      };
+    } on BackendAuthException catch (e) {
+      if (e.isInsufficientScope) {
+        if (promptIfNecessary) {
+          return _upgradeBackendScopes(backend, sessionToken, scopes);
+        }
+        return null;
+      }
+      if (e.isReauthRequired) {
+        await _deleteSessionToken();
+        _clearBackendTokenCache();
+        _setNeedsReauth(true);
+        return null;
+      }
+      rethrow;
     }
-
-    if (tokens == null || tokens.accessToken.isEmpty) {
-      return null;
-    }
-    return <String, String>{
-      'Authorization': 'Bearer ${tokens.accessToken}',
-      'X-Goog-AuthUser': '0',
-    };
   }
 
   /// Returns `true` when valid authorization for [scopes] can be obtained
@@ -490,6 +429,18 @@ class GoogleAuthService {
       final headers = await getAuthorizationHeaders(
         scopes,
         promptIfNecessary: false,
+      );
+      return headers != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> requestTasksScope() async {
+    try {
+      final headers = await getAuthorizationHeaders(
+        const [tasksScope],
+        promptIfNecessary: true,
       );
       return headers != null;
     } catch (_) {
@@ -522,66 +473,52 @@ class GoogleAuthService {
   }
 
   Future<GoogleSignInAccount?> signIn() async {
+    final backend = _backendClient;
+    if (backend == null) {
+      throw const BackendAuthException(
+        code: 'BACKEND_DISABLED',
+        message:
+            'Google Sign-In requires backend authentication (API_BASE_URL is not configured).',
+      );
+    }
+
     await ensureInitialized();
     try {
+      // Hihuu-first incremental authorization: only request identity scopes
+      // at sign-in. Optional integrations (Google Tasks, Google Calendar)
+      // request their scopes later when the user enables them.
       final account = await _googleSignIn.authenticate(
-        scopeHint: const [tasksScope, calendarScope],
+        scopeHint: openIdScopes,
       );
-      final backend = _backendClient;
 
-      if (backend != null) {
-        GoogleSignInServerAuthorization? serverAuth;
-        try {
-          serverAuth = await account.authorizationClient.authorizeServer(
-            const [...openIdScopes, tasksScope, calendarScope],
-          );
-        } on GoogleSignInException {
-          serverAuth = await account.authorizationClient.authorizeServer(
-            const [...openIdScopes, tasksScope],
-          );
-        }
+      final serverAuth = await account.authorizationClient.authorizeServer(
+        openIdScopes,
+      );
 
-        final serverAuthCode = serverAuth?.serverAuthCode;
-        if (serverAuthCode == null || serverAuthCode.isEmpty) {
-          throw StateError(
-            'Google did not return a server authorization code. Check GOOGLE_SERVER_CLIENT_ID.',
-          );
-        }
-
-        final authResult = await backend.authenticateWithGoogle(
-          serverAuthCode: serverAuthCode,
-          idToken: account.authentication.idToken,
-          clientType: _detectClientType(),
-          deviceName: _detectDeviceName(),
+      final serverAuthCode = serverAuth?.serverAuthCode;
+      if (serverAuthCode == null || serverAuthCode.isEmpty) {
+        throw StateError(
+          'Google did not return a server authorization code. Check GOOGLE_SERVER_CLIENT_ID.',
         );
-
-        await _writeSessionToken(authResult.sessionToken);
-        _updateBackendTokenCache(
-          accessToken: authResult.googleAccessToken,
-          expiresAt: authResult.googleAccessTokenExpiresAt,
-          grantedScopes: authResult.grantedScopes,
-        );
-        _setNeedsReauth(false);
-        _cachedUser = account;
-        _sessionUserId = account.id;
-        _sessionEmail = account.email;
-        return account;
       }
 
+      final authResult = await backend.authenticateWithGoogle(
+        serverAuthCode: serverAuthCode,
+        idToken: account.authentication.idToken,
+        clientType: _detectClientType(),
+        deviceName: _detectDeviceName(),
+      );
+
+      await _writeSessionToken(authResult.sessionToken);
+      _updateBackendTokenCache(
+        accessToken: authResult.googleAccessToken,
+        expiresAt: authResult.googleAccessTokenExpiresAt,
+        grantedScopes: authResult.grantedScopes,
+      );
+      _setNeedsReauth(false);
       _cachedUser = account;
       _sessionUserId = account.id;
       _sessionEmail = account.email;
-      // Ensure required Tasks access (and request Calendar if convenient)
-      // right after authentication so API calls work immediately.
-      try {
-        await account.authorizationClient.authorizeScopes(
-          const [tasksScope, calendarScope],
-        );
-      } on GoogleSignInException {
-        // Fall back to Tasks-only scope if combined consent was declined.
-        await account.authorizationClient.authorizeScopes(const [tasksScope]);
-      }
-      _setNeedsReauth(false);
       return account;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
@@ -767,8 +704,8 @@ class GoogleAuthService {
     _sessionEmail = null;
   }
 
-  /// Creates an authenticated HTTP client using the active Google account,
-  /// backend Token Broker session, or persisted session identity for [scopes].
+  /// Creates an authenticated HTTP client using the backend Token Broker
+  /// session for [scopes].
   GoogleAuthClient createAuthClient({
     List<String> scopes = const [tasksScope],
     bool promptIfNecessary = false,
