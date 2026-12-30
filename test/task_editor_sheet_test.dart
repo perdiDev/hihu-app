@@ -104,7 +104,8 @@ void main() {
     expect(find.text('Kerja'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('Ubah'), findsOneWidget);
-    expect(find.text('Hapus'), findsOneWidget);
+    expect(find.byKey(const ValueKey('task_view_tab_delete')), findsOneWidget);
+    expect(find.byTooltip('Hapus'), findsOneWidget);
     expect(find.text('Tutup'), findsOneWidget);
 
     // Tapping Tutup closes the sheet with null

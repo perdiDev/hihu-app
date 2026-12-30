@@ -14,7 +14,7 @@ void main() {
     });
 
     test('parses realtime event envelopes cleanly', () {
-      final tasksEvt = RealtimeSyncEvent.fromJson({
+      final tasksEvt = RealtimeSyncEvent.fromJson(const {
         'type': 'tasks.updated',
         'version': 1,
         'ts': 1767000000,
@@ -24,7 +24,7 @@ void main() {
       expect(tasksEvt.ts, 1767000000);
       expect(tasksEvt.data['taskListId'], 'list-1');
 
-      final calEvt = RealtimeSyncEvent.fromJson({
+      final calEvt = RealtimeSyncEvent.fromJson(const {
         'type': 'calendar.updated',
         'version': 1,
         'ts': 1767000001,
@@ -33,7 +33,8 @@ void main() {
       expect(calEvt.type, RealtimeEventType.calendarUpdated);
       expect(calEvt.data['calendarId'], 'primary');
 
-      final unknownEvt = RealtimeSyncEvent.fromJson({'type': 'future.event'});
+      final unknownEvt =
+          RealtimeSyncEvent.fromJson(const {'type': 'future.event'});
       expect(unknownEvt.type, RealtimeEventType.unknown);
     });
   });

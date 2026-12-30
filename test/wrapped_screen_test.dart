@@ -8,6 +8,7 @@ import 'package:hihuu/models/wrapped_stats.dart';
 import 'package:hihuu/screens/wrapped_screen.dart';
 import 'package:hihuu/services/wrapped_service.dart';
 import 'package:hihuu/theme/app_theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeWrappedDataSource implements WrappedDataSource {
@@ -120,7 +121,7 @@ void main() {
     expect(find.text('Sebulan yang luar biasa!'), findsOneWidget);
 
     // Toggle overview mode
-    await tester.tap(find.byIcon(Icons.dashboard_outlined));
+    await tester.tap(find.byIcon(LucideIcons.layoutDashboard));
     await tester.pumpAndSettle();
     expect(find.text('Tugas & Fokus'), findsOneWidget);
   });

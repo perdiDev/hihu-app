@@ -14,6 +14,7 @@ import 'package:hihuu/screens/dashboard_screen.dart';
 import 'package:hihuu/screens/settings_screen.dart';
 import 'package:hihuu/services/google_auth_service.dart';
 import 'package:hihuu/theme/app_theme.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,7 +91,7 @@ void main() {
     expect(find.text('Recent Notes'), findsOneWidget);
 
     // Top-right settings button opens SettingsScreen.
-    final settingsBtn = find.byIcon(Icons.settings_outlined);
+    final settingsBtn = find.byIcon(LucideIcons.settings);
     expect(settingsBtn, findsOneWidget);
     await tester.tap(settingsBtn);
     await tester.pumpAndSettle();
