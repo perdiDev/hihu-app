@@ -24,6 +24,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
 import 'services/google_auth_service.dart';
+import 'services/realtime_sync_service.dart';
+import 'services/secure_token_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/calendar_event_sheet.dart';
 import 'widgets/habit_editor_sheet.dart';
@@ -60,6 +62,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final NicknameController _nicknameController;
   late final NotificationSoundsController _soundsController;
   late final ThemeController _themeController;
+  RealtimeSyncService? _realtimeSync;
+  StreamSubscription<RealtimeSyncEvent>? _realtimeSub;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
   bool _isWidgetSettingsOpen = false;
@@ -93,6 +97,22 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _nicknameController = NicknameController(authService: _authService)..load();
     _soundsController = NotificationSoundsController()..load();
     _themeController = ThemeController()..load();
+    final apiBaseUrl = GoogleAuthService.apiBaseUrl.trim();
+    if (apiBaseUrl.isNotEmpty) {
+      final tokenStore = FlutterSecureTokenStore();
+      _realtimeSync = RealtimeSyncService(
+        baseUrl: apiBaseUrl,
+        tokenProvider: tokenStore.readSessionToken,
+      );
+      _realtimeSub = _realtimeSync!.events.listen((event) {
+        if (!_controller.isSignedIn || _controller.isLocalGuest) return;
+        if (event.type == RealtimeEventType.tasksUpdated) {
+          unawaited(_controller.refreshAll(silent: true));
+        } else if (event.type == RealtimeEventType.calendarUpdated) {
+          unawaited(_calendarController.refresh(silent: true));
+        }
+      });
+    }
     _controller.addListener(_syncNotesSession);
     _controller.initialize().then((_) async {
       final launchUri = await HomeWidget.initiallyLaunchedFromHomeWidget();
@@ -407,6 +427,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _wasSignedIn = isSignedIn;
 
     if (!isSignedIn) {
+      unawaited(_realtimeSync?.stop());
       if (_notesController.isInitialized) {
         _notesController.clear();
       }
@@ -422,6 +443,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       return;
     }
     final uid = _controller.currentUserId;
+    if (!_controller.isLocalGuest) {
+      _realtimeSync?.start();
+    }
     if (uid != null && uid != _notesController.userId) {
       _notesController.initializeIfNeeded(userId: uid);
     }
@@ -440,6 +464,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
+    _realtimeSub?.cancel();
+    unawaited(_realtimeSync?.dispose());
     _controller.removeListener(_syncNotesSession);
     _controller.dispose();
     _calendarController.dispose();
