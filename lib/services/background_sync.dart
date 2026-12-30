@@ -162,9 +162,10 @@ void workmanagerCallbackDispatcher() {
       const [GoogleAuthService.tasksScope],
     );
     if (!authorized) {
-      // Transient silent-auth failure in background isolate; keep cached widget
-      // state and ask WorkManager to retry later.
-      return false;
+      // User has not enabled Google Tasks integration (incremental auth) or
+      // silent auth is unavailable in this background isolate. Return true so
+      // WorkManager does not retry endlessly.
+      return true;
     }
 
     try {

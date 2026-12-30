@@ -217,8 +217,18 @@ extension TasksControllerAuthAndSync on TasksController {
             .contains(GoogleAuthService.calendarScope),
       );
       await _hydrateFromDatabase(_session!);
-      await refreshAll();
-      unawaited(schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes));
+      // Incremental authorization: login only requests identity scopes
+      // (openid, email, profile). Only sync Google Tasks immediately if the
+      // user already granted the tasks scope earlier.
+      final hasTasksScope = await _authService.hasSilentAuthorization(
+        const [GoogleAuthService.tasksScope],
+      );
+      if (hasTasksScope) {
+        await refreshAll();
+        unawaited(schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes));
+      } else {
+        _notify();
+      }
       return true;
     } catch (e) {
       _errorMessage = _formatSignInError(e);
