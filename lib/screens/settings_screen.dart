@@ -21,6 +21,7 @@ import 'active_sessions_screen.dart';
 import 'alarm_settings_screen.dart';
 import 'app_icon_settings_screen.dart';
 import 'backup_screen.dart';
+import 'integrations_screen.dart';
 import 'navbar_settings_screen.dart';
 import 'notification_sounds_screen.dart';
 import 'onboarding_screen.dart';
@@ -566,6 +567,17 @@ class SettingsScreen extends StatelessWidget {
           _SettingsSection(
             title: l10n.settingsDataBackupSection,
             children: [
+              if (tasks.isBackendAuthEnabled)
+                _SettingsTile(
+                  icon: LucideIcons.plug,
+                  title: 'Integrasi',
+                  subtitle: 'Google Tasks & Google Calendar (opsional)',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const IntegrationsScreen(),
+                    ),
+                  ),
+                ),
               _SettingsTile(
                 icon: LucideIcons.cloudCheck,
                 title: l10n.backupRestoreTitle,
