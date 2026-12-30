@@ -325,4 +325,150 @@ void main() {
     expect(requests.last.method, 'DELETE');
     expect(requests.last.url.path, '/v1/auth/sessions/sess-other');
   });
+
+  test('downloadWorkspaceBackup and restoreWorkspaceBackup call workspace endpoints',
+      () async {
+    final requests = <http.Request>[];
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        if (req.method == 'GET' && req.url.path == '/v1/backups/workspace') {
+          return http.Response(
+            jsonEncode({
+              'version': 1,
+              'taskLists': [
+                {'id': 'l1', 'title': 'Work'},
+              ],
+              'tasks': [
+                {'id': 't1', 'taskListId': 'l1', 'title': 'Ship feature'},
+              ],
+              'calendars': [],
+              'calendarEvents': [],
+            }),
+            200,
+          );
+        }
+        if (req.method == 'POST' &&
+            req.url.path == '/v1/backups/workspace/restore') {
+          return http.Response(
+            jsonEncode({
+              'ok': true,
+              'restored': {
+                'taskLists': 1,
+                'tasks': 1,
+                'calendars': 0,
+                'calendarEvents': 0,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('not found', 404);
+      }),
+    );
+
+    final exported = await client.downloadWorkspaceBackup(
+      sessionToken: 'hhu_ws_token',
+    );
+    expect(requests.first.method, 'GET');
+    expect(requests.first.url.path, '/v1/backups/workspace');
+    expect(requests.first.headers['Authorization'], 'Bearer hhu_ws_token');
+    expect(exported['version'], 1);
+    expect(exported['taskLists'], hasLength(1));
+
+    final restoreRes = await client.restoreWorkspaceBackup(
+      sessionToken: 'hhu_ws_token',
+      workspace: exported,
+    );
+    expect(requests.last.method, 'POST');
+    expect(requests.last.url.path, '/v1/backups/workspace/restore');
+    expect(requests.last.headers['Authorization'], 'Bearer hhu_ws_token');
+    final body = jsonDecode(requests.last.body) as Map<String, Object?>;
+    expect(body['taskLists'], hasLength(1));
+    expect(body['tasks'], hasLength(1));
+    expect(restoreRes['ok'], isTrue);
+  });
+
+  test('restoreWorkspaceBackup does not retry non-idempotent 503', () async {
+    var attempts = 0;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      maxRetries: 2,
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((_) async {
+        attempts++;
+        return http.Response('Service Unavailable', 503);
+      }),
+    );
+
+    await expectLater(
+      () => client.restoreWorkspaceBackup(
+        sessionToken: 'hhu_ws_token',
+        workspace: const {'taskLists': [], 'tasks': []},
+      ),
+      throwsA(
+        isA<BackendAuthException>().having((e) => e.statusCode, 'statusCode', 503),
+      ),
+    );
+    expect(attempts, 1);
+  });
+
+  test('uploadBackup forwards payloadJson containing workspace field', () async {
+    http.Request? captured;
+    final client = BackendAuthClient(
+      baseUrl: 'https://api.example.com',
+      retryBaseDelay: Duration.zero,
+      httpClient: MockClient((req) async {
+        captured = req;
+        return http.Response(
+          jsonEncode({
+            'backup': {
+              'version': 3,
+              'notesCount': 0,
+              'focusSessionsCount': 0,
+              'habitsCount': 0,
+              'journalsCount': 0,
+              'sizeBytes': 128,
+              'sha256': 'abc123',
+              'updatedAt': 1767000000,
+            },
+          }),
+          200,
+        );
+      }),
+    );
+
+    final payloadJson = jsonEncode({
+      'app': 'hihuu',
+      'version': 3,
+      'notes': [],
+      'focusSessions': [],
+      'workspace': {
+        'taskLists': [
+          {'id': 'l1', 'title': 'Work'},
+        ],
+        'tasks': [],
+      },
+    });
+
+    final meta = await client.uploadBackup(
+      sessionToken: 'hhu_upload_token',
+      payloadJson: payloadJson,
+      version: 3,
+      notesCount: 0,
+      focusSessionsCount: 0,
+    );
+
+    expect(captured?.method, 'PUT');
+    expect(captured?.url.path, '/v1/backups');
+    expect(captured?.headers['Authorization'], 'Bearer hhu_upload_token');
+    final outer = jsonDecode(captured!.body) as Map<String, Object?>;
+    expect(outer['version'], 3);
+    final inner = jsonDecode(outer['payload']! as String) as Map<String, Object?>;
+    expect(inner['workspace'], isA<Map<String, Object?>>());
+    expect((inner['workspace']! as Map)['taskLists'], hasLength(1));
+    expect(meta.version, 3);
+  });
 }

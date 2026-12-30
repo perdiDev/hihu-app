@@ -117,11 +117,12 @@ void main() {
   test(
     'without backend configured, getAuthorizationHeaders returns null and never falls back to client-only tokens',
     () async {
-      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
+      final noBackendAuth = GoogleAuthService.withoutBackendForTesting();
+      noBackendAuth.setSessionHint(userId: 'user-1', email: 'user@example.com');
       fakePlatform.onTokenRequest = (_) =>
           const ClientAuthorizationTokenData(accessToken: 'tok-should-not-use');
 
-      final headers = await authService.getAuthorizationHeaders(
+      final headers = await noBackendAuth.getAuthorizationHeaders(
         const [GoogleAuthService.tasksScope],
         promptIfNecessary: true,
       );
@@ -136,8 +137,9 @@ void main() {
   test(
     'without backend configured, signIn throws BackendAuthException and never starts Google authenticate',
     () async {
+      final noBackendAuth = GoogleAuthService.withoutBackendForTesting();
       await expectLater(
-        () => authService.signIn(),
+        () => noBackendAuth.signIn(),
         throwsA(
           isA<BackendAuthException>()
               .having((e) => e.code, 'code', 'BACKEND_DISABLED'),
@@ -152,14 +154,15 @@ void main() {
   test(
     'without backend configured, requestCalendarScope returns false and createAuthClient throws StateError mentioning scopes',
     () async {
-      authService.setSessionHint(userId: 'user-1', email: 'user@example.com');
+      final noBackendAuth = GoogleAuthService.withoutBackendForTesting();
+      noBackendAuth.setSessionHint(userId: 'user-1', email: 'user@example.com');
       fakePlatform.onTokenRequest = (_) =>
           const ClientAuthorizationTokenData(accessToken: 'tok-should-not-use');
 
-      final granted = await authService.requestCalendarScope();
+      final granted = await noBackendAuth.requestCalendarScope();
       expect(granted, isFalse);
 
-      final authClient = authService.createAuthClient(
+      final authClient = noBackendAuth.createAuthClient(
         scopes: const [GoogleAuthService.calendarScope],
         promptIfNecessary: false,
       );

@@ -41,6 +41,18 @@ class GoogleAuthService {
         _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
         _nowFn = nowFn ?? DateTime.now;
 
+  /// Creates an instance with backend explicitly disabled, independent of
+  /// compile-time `--dart-define=API_BASE_URL` flags.
+  @visibleForTesting
+  GoogleAuthService.withoutBackendForTesting({
+    AppDatabase? database,
+    SecureTokenStore? tokenStore,
+    DateTime Function()? nowFn,
+  })  : _database = database,
+        _backendClient = null,
+        _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
+        _nowFn = nowFn ?? DateTime.now;
+
   static const String tasksScope = 'https://www.googleapis.com/auth/tasks';
   static const String calendarScope =
       'https://www.googleapis.com/auth/calendar';
@@ -662,6 +674,16 @@ class GoogleAuthService {
   Future<Map<String, Object?>> downloadWorkspaceBackup() async {
     final auth = await _requireBackendAuth();
     return auth.backend.downloadWorkspaceBackup(sessionToken: auth.token);
+  }
+
+  Future<Map<String, Object?>> restoreWorkspaceBackup(
+    Map<String, Object?> workspace,
+  ) async {
+    final auth = await _requireBackendAuth();
+    return auth.backend.restoreWorkspaceBackup(
+      sessionToken: auth.token,
+      workspace: workspace,
+    );
   }
 
   Future<bool> deleteCloudBackup() async {

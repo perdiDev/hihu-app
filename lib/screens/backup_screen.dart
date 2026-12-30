@@ -124,7 +124,11 @@ class _BackupScreenState extends State<BackupScreen> {
     if (uid == null || _cloudBusy) return;
     setState(() => _cloudBusy = true);
     try {
-      final payloadJson = await BackupService().exportBackupJson(uid);
+      final workspace = await _fetchWorkspaceBackupBestEffort(tasks);
+      final payloadJson = await BackupService().exportBackupJson(
+        uid,
+        workspace: workspace,
+      );
       final parsed = BackupService.parseAndValidateBackupJson(uid, payloadJson);
       final meta = await tasks.uploadCloudBackup(
         payloadJson: payloadJson,
@@ -199,6 +203,7 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final data = await tasks.downloadCloudBackupSnapshot(snapshot.id);
       final result = await BackupService().importBackupJson(uid, data.payload);
+      await _restoreWorkspaceBackupBestEffort(tasks, uid, data.payload);
       if (!mounted) return;
       await context.read<NotesController>().reload(userId: uid);
       if (!mounted) return;
@@ -259,6 +264,7 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final data = await tasks.downloadCloudBackup();
       final result = await BackupService().importBackupJson(uid, data.payload);
+      await _restoreWorkspaceBackupBestEffort(tasks, uid, data.payload);
       if (!mounted) return;
       setState(() {
         _meta = data.metadata;
@@ -364,6 +370,25 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  Future<void> _restoreWorkspaceBackupBestEffort(
+    TasksController tasks,
+    String uid,
+    String rawPayload,
+  ) async {
+    if (!tasks.isBackendAuthEnabled || !tasks.isSignedIn || tasks.isLocalGuest) {
+      return;
+    }
+    try {
+      final parsed = BackupService.parseAndValidateBackupJson(uid, rawPayload);
+      final workspace = parsed.workspace;
+      if (workspace != null && workspace.isNotEmpty) {
+        await tasks.restoreWorkspaceBackup(workspace);
+      }
+    } catch (_) {
+      // Keep local restore successful even if workspace restore is unavailable.
+    }
+  }
+
   Future<void> _exportToFile() async {
     final l10n = AppLocalizations.of(context);
     final tasks = context.read<TasksController>();
@@ -414,10 +439,12 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Future<void> _runImportPayload(String raw) async {
     final l10n = AppLocalizations.of(context);
-    final uid = context.read<TasksController>().currentUserId;
+    final tasks = context.read<TasksController>();
+    final uid = tasks.currentUserId;
     if (uid == null) return;
     try {
       final result = await BackupService().importBackupJson(uid, raw);
+      await _restoreWorkspaceBackupBestEffort(tasks, uid, raw);
       if (!mounted) return;
       await context.read<NotesController>().reload(userId: uid);
       if (!mounted) return;

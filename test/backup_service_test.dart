@@ -128,4 +128,44 @@ void main() {
     expect(parsed.habitLogs.first.userId, 'user-new');
     expect(parsed.habitLogs.first.completedCount, 5);
   });
+
+  test('parseAndValidateBackupJson preserves workspace field when present', () {
+    final raw = jsonEncode({
+      'app': 'hihuu',
+      'version': 3,
+      'exportedAt': '2026-12-30T09:00:00.000Z',
+      'notes': [],
+      'focusSessions': [],
+      'workspace': {
+        'version': 1,
+        'taskLists': [
+          {'id': 'l1', 'title': 'Work'},
+        ],
+        'tasks': [
+          {'id': 't1', 'taskListId': 'l1', 'title': 'Review PR'},
+        ],
+        'calendars': [],
+        'calendarEvents': [],
+      },
+    });
+
+    final parsed = BackupService.parseAndValidateBackupJson('user-new', raw);
+    expect(parsed.version, 3);
+    expect(parsed.workspace, isNotNull);
+    expect(parsed.workspace!['version'], 1);
+    expect(parsed.workspace!['taskLists'], hasLength(1));
+    expect(parsed.workspace!['tasks'], hasLength(1));
+
+    final rawWithoutWorkspace = jsonEncode({
+      'app': 'hihuu',
+      'version': 3,
+      'notes': [],
+      'focusSessions': [],
+    });
+    final parsedWithout = BackupService.parseAndValidateBackupJson(
+      'user-new',
+      rawWithoutWorkspace,
+    );
+    expect(parsedWithout.workspace, isNull);
+  });
 }

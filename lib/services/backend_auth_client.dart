@@ -593,6 +593,21 @@ class BackendAuthClient {
     );
   }
 
+  /// Restores native Hihuu workspace entities (task lists, tasks, calendars,
+  /// and calendar events) into D1 for the authenticated user.
+  Future<Map<String, Object?>> restoreWorkspaceBackup({
+    required String sessionToken,
+    required Map<String, Object?> workspace,
+  }) async {
+    return _sendJson(
+      method: 'POST',
+      path: '/v1/backups/workspace/restore',
+      sessionToken: sessionToken,
+      body: workspace,
+      retryable: false,
+    );
+  }
+
   Future<bool> deleteBackup({
     required String sessionToken,
   }) async {
