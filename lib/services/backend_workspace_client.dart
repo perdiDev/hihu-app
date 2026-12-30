@@ -1,0 +1,478 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../models/calendar_event_model.dart';
+import '../models/task_item_model.dart';
+import '../models/task_list_model.dart';
+import '../models/task_priority.dart';
+import '../models/task_recurrence.dart';
+import '../models/task_status.dart';
+import 'google_auth_service.dart';
+import 'secure_token_store.dart';
+
+/// REST client for Hihuu-first native workspace endpoints (`/v1/tasks`,
+/// `/v1/calendar`). `hihuu-backend` is the Source of Truth and handles
+/// realtime WebSocket fan-out and optional 2-way Google sync transparently.
+class BackendWorkspaceClient {
+  BackendWorkspaceClient({
+    String? baseUrl,
+    SecureTokenStore? tokenStore,
+    http.Client? httpClient,
+  })  : _baseUrl = (baseUrl ?? GoogleAuthService.apiBaseUrl).trim(),
+        _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
+        _http = httpClient ?? http.Client();
+
+  final String _baseUrl;
+  final SecureTokenStore _tokenStore;
+  final http.Client _http;
+
+  bool get isConfigured => _baseUrl.isNotEmpty;
+
+  Uri _uri(String path, [Map<String, String>? query]) {
+    final normalized = _baseUrl.endsWith('/')
+        ? _baseUrl.substring(0, _baseUrl.length - 1)
+        : _baseUrl;
+    final uri = Uri.parse('$normalized$path');
+    if (query == null || query.isEmpty) return uri;
+    return uri.replace(queryParameters: query);
+  }
+
+  Future<Map<String, String>> _headers({bool jsonBody = false}) async {
+    final token = await _tokenStore.readSessionToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Belum login ke Hihuu backend.');
+    }
+    return {
+      'Authorization': 'Bearer $token',
+      if (jsonBody) 'Content-Type': 'application/json',
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Task Lists
+  // ---------------------------------------------------------------------------
+
+  Future<List<TaskListModel>> fetchTaskLists() async {
+    final res = await _http.get(
+      _uri('/v1/tasks/lists'),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memuat daftar task.');
+    final raw = body['lists'];
+    if (raw is! List) return const [];
+    return raw.whereType<Map>().map(_parseTaskList).toList();
+  }
+
+  Future<TaskListModel> createTaskList(String title) async {
+    final res = await _http.post(
+      _uri('/v1/tasks/lists'),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({'title': title}),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal membuat daftar task.');
+    return _parseTaskList(_asMap(body['list']));
+  }
+
+  Future<TaskListModel> renameTaskList(String listId, String newTitle) async {
+    final res = await _http.patch(
+      _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({'title': newTitle}),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal mengubah nama daftar task.');
+    return _parseTaskList(_asMap(body['list']));
+  }
+
+  Future<void> deleteTaskList(String listId) async {
+    final res = await _http.delete(
+      _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal menghapus daftar task.');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tasks
+  // ---------------------------------------------------------------------------
+
+  Future<List<TaskItemModel>> fetchTasks(
+    String taskListId, {
+    bool showCompleted = true,
+  }) async {
+    final res = await _http.get(
+      _uri('/v1/tasks', {
+        'listId': taskListId,
+        'includeCompleted': showCompleted ? 'true' : 'false',
+      }),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memuat task.');
+    final raw = body['tasks'];
+    if (raw is! List) return const [];
+    return raw.whereType<Map>().map(_parseTask).toList();
+  }
+
+  Future<TaskItemModel> createTask({
+    required String taskListId,
+    required String title,
+    String notes = '',
+    TaskPriority priority = TaskPriority.none,
+    TaskStatus status = TaskStatus.todo,
+    DateTime? due,
+    String? dueTime,
+    TaskRecurrence? recurrence,
+    bool isStarred = false,
+    int remindBeforeMinutes = 60,
+    String? parentId,
+  }) async {
+    final payload = <String, Object?>{
+      'title': title.trim(),
+      'notes': notes,
+      'priority': priority.name,
+      'status': status.name,
+      'isCompleted': status == TaskStatus.done,
+      'dueDate': due != null ? _formatDateOnly(due) : null,
+      'dueTime': due != null ? dueTime : null,
+      'recurrenceJson': recurrence != null ? jsonEncode(recurrence.toJson()) : null,
+      'isStarred': isStarred,
+      'remindBeforeMinutes': remindBeforeMinutes,
+      'parentId': parentId,
+    };
+    final res = await _http.post(
+      _uri('/v1/tasks/${Uri.encodeComponent(taskListId)}'),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode(payload),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal membuat task.');
+    return _parseTask(_asMap(body['task']));
+  }
+
+  Future<TaskItemModel> updateTask(TaskItemModel task) async {
+    final payload = <String, Object?>{
+      'title': task.title.trim(),
+      'notes': task.notes,
+      'priority': task.priority.name,
+      'status': task.status.name,
+      'isCompleted': task.isCompleted,
+      'dueDate': task.due != null ? _formatDateOnly(task.due!) : null,
+      'dueTime': task.due != null ? task.dueTime : null,
+      'recurrenceJson': task.recurrence != null
+          ? jsonEncode(task.recurrence!.toJson())
+          : null,
+      'isStarred': task.isStarred,
+      'remindBeforeMinutes': task.remindBeforeMinutes,
+      'parentId': task.parent,
+      'position': task.position,
+    };
+    final res = await _http.patch(
+      _uri(
+        '/v1/tasks/${Uri.encodeComponent(task.taskListId)}/${Uri.encodeComponent(task.id)}',
+      ),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode(payload),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memperbarui task.');
+    return _parseTask(_asMap(body['task'])).copyWith(subtasks: task.subtasks);
+  }
+
+  Future<TaskItemModel> toggleTaskCompletion({
+    required String taskListId,
+    required String taskId,
+    required bool completed,
+  }) async {
+    final res = await _http.patch(
+      _uri(
+        '/v1/tasks/${Uri.encodeComponent(taskListId)}/${Uri.encodeComponent(taskId)}',
+      ),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({
+        'isCompleted': completed,
+        'status': completed ? 'done' : 'todo',
+      }),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal mengubah status task.');
+    return _parseTask(_asMap(body['task']));
+  }
+
+  Future<void> deleteTask({
+    required String taskListId,
+    required String taskId,
+  }) async {
+    final res = await _http.delete(
+      _uri(
+        '/v1/tasks/${Uri.encodeComponent(taskListId)}/${Uri.encodeComponent(taskId)}',
+      ),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal menghapus task.');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Calendars & Events
+  // ---------------------------------------------------------------------------
+
+  Future<List<CalendarInfoModel>> fetchCalendars() async {
+    final res = await _http.get(
+      _uri('/v1/calendar/calendars'),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memuat kalender.');
+    final raw = body['calendars'];
+    if (raw is! List) return const [];
+    final calendars = raw.whereType<Map>().map(_parseCalendar).toList();
+    calendars.sort((a, b) {
+      if (a.primary != b.primary) return a.primary ? -1 : 1;
+      return a.summary.toLowerCase().compareTo(b.summary.toLowerCase());
+    });
+    return calendars;
+  }
+
+  Future<List<CalendarEventModel>> fetchEvents({
+    required CalendarInfoModel calendar,
+    required DateTime timeMin,
+    required DateTime timeMax,
+  }) async {
+    final res = await _http.get(
+      _uri('/v1/calendar/events', {
+        'calendarId': calendar.id,
+        'timeMin': timeMin.toUtc().toIso8601String(),
+        'timeMax': timeMax.toUtc().toIso8601String(),
+      }),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memuat event kalender.');
+    final raw = body['events'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((m) => _parseEvent(m, calendar: calendar))
+        .toList();
+  }
+
+  Future<CalendarEventModel> createEvent({
+    required CalendarInfoModel calendar,
+    required String title,
+    required DateTime start,
+    required DateTime end,
+    required bool isAllDay,
+    String description = '',
+    String location = '',
+  }) async {
+    final res = await _http.post(
+      _uri('/v1/calendar/${Uri.encodeComponent(calendar.id)}/events'),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({
+        'title': title,
+        'description': description,
+        'location': location,
+        'startAt': isAllDay ? _formatDateOnly(start) : start.toUtc().toIso8601String(),
+        'endAt': isAllDay ? _formatDateOnly(end) : end.toUtc().toIso8601String(),
+        'isAllDay': isAllDay,
+      }),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal membuat event kalender.');
+    return _parseEvent(_asMap(body['event']), calendar: calendar);
+  }
+
+  Future<CalendarEventModel> updateEvent({
+    required CalendarInfoModel calendar,
+    required CalendarEventModel event,
+  }) async {
+    final res = await _http.patch(
+      _uri(
+        '/v1/calendar/${Uri.encodeComponent(calendar.id)}/events/${Uri.encodeComponent(event.id)}',
+      ),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({
+        'title': event.title,
+        'description': event.description,
+        'location': event.location,
+        'startAt': event.isAllDay
+            ? _formatDateOnly(event.start)
+            : event.start.toUtc().toIso8601String(),
+        'endAt': event.isAllDay
+            ? _formatDateOnly(event.end)
+            : event.end.toUtc().toIso8601String(),
+        'isAllDay': event.isAllDay,
+      }),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memperbarui event kalender.');
+    return _parseEvent(_asMap(body['event']), calendar: calendar);
+  }
+
+  Future<void> deleteEvent({
+    required String calendarId,
+    required String eventId,
+  }) async {
+    final res = await _http.delete(
+      _uri(
+        '/v1/calendar/${Uri.encodeComponent(calendarId)}/events/${Uri.encodeComponent(eventId)}',
+      ),
+      headers: await _headers(),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal menghapus event kalender.');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Parsers & Helpers
+  // ---------------------------------------------------------------------------
+
+  static TaskListModel _parseTaskList(Map raw) {
+    final updatedEpoch = (raw['updatedAt'] as num?)?.toInt();
+    return TaskListModel(
+      id: raw['id'] as String? ?? '',
+      title: raw['title'] as String? ?? 'Untitled List',
+      updated: updatedEpoch != null
+          ? DateTime.fromMillisecondsSinceEpoch(updatedEpoch * 1000, isUtc: true)
+              .toLocal()
+          : null,
+    );
+  }
+
+  static TaskItemModel _parseTask(Map raw) {
+    final dueRaw = raw['dueDate'] as String?;
+    final parsedDue = dueRaw != null && dueRaw.isNotEmpty
+        ? DateTime.tryParse(dueRaw)?.toLocal()
+        : null;
+    final recRaw = raw['recurrenceJson'] as String?;
+    TaskRecurrence? recurrence;
+    if (recRaw != null && recRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(recRaw);
+        if (decoded is Map) {
+          recurrence = TaskRecurrence.fromJson(
+            decoded.map((k, v) => MapEntry(k.toString(), v)),
+          );
+        }
+      } catch (_) {
+        recurrence = null;
+      }
+    }
+    final updatedEpoch = (raw['updatedAt'] as num?)?.toInt();
+    final completedAtRaw = raw['completedAt'] as String?;
+    return TaskItemModel(
+      id: raw['id'] as String? ?? '',
+      taskListId: raw['taskListId'] as String? ?? '',
+      title: raw['title'] as String? ?? '',
+      notes: raw['notes'] as String? ?? '',
+      priority: _parsePriority(raw['priority'] as String?),
+      status: _parseStatus(raw['status'] as String?),
+      isCompleted: raw['isCompleted'] as bool? ?? false,
+      due: parsedDue != null
+          ? DateTime(parsedDue.year, parsedDue.month, parsedDue.day)
+          : null,
+      dueTime: raw['dueTime'] as String?,
+      recurrence: recurrence,
+      isStarred: raw['isStarred'] as bool? ?? false,
+      remindBeforeMinutes: (raw['remindBeforeMinutes'] as num?)?.toInt() ?? 60,
+      parent: raw['parentId'] as String?,
+      position: raw['position'] as String?,
+      updated: updatedEpoch != null
+          ? DateTime.fromMillisecondsSinceEpoch(updatedEpoch * 1000, isUtc: true)
+              .toLocal()
+          : null,
+      completedAt: completedAtRaw != null
+          ? DateTime.tryParse(completedAtRaw)?.toLocal()
+          : null,
+    );
+  }
+
+  static CalendarInfoModel _parseCalendar(Map raw) {
+    final isReadOnly = raw['isReadOnly'] as bool? ?? false;
+    return CalendarInfoModel(
+      id: raw['id'] as String? ?? '',
+      summary: raw['summary'] as String? ?? 'Calendar',
+      primary: raw['isPrimary'] as bool? ?? false,
+      backgroundColorHex: raw['backgroundColorHex'] as String?,
+      accessRole: isReadOnly ? 'reader' : 'owner',
+      selected: true,
+    );
+  }
+
+  static CalendarEventModel _parseEvent(
+    Map raw, {
+    required CalendarInfoModel calendar,
+  }) {
+    final isAllDay = raw['isAllDay'] as bool? ?? false;
+    final startRaw = raw['startAt'] as String? ?? '';
+    final endRaw = raw['endAt'] as String? ?? '';
+    final startParsed = DateTime.tryParse(startRaw) ?? DateTime.now();
+    final endParsed = DateTime.tryParse(endRaw) ?? startParsed;
+    return CalendarEventModel(
+      id: raw['id'] as String? ?? '',
+      calendarId: raw['calendarId'] as String? ?? calendar.id,
+      title: raw['title'] as String? ?? '',
+      start: isAllDay ? startParsed : startParsed.toLocal(),
+      end: isAllDay ? endParsed : endParsed.toLocal(),
+      isAllDay: isAllDay,
+      description: raw['description'] as String? ?? '',
+      location: raw['location'] as String? ?? '',
+      calendarSummary: calendar.summary,
+      colorHex: calendar.backgroundColorHex,
+      htmlLink: raw['htmlLink'] as String?,
+      isReadOnly: !calendar.isWritable,
+    );
+  }
+
+  static TaskPriority _parsePriority(String? raw) {
+    for (final p in TaskPriority.values) {
+      if (p.name == raw) return p;
+    }
+    return TaskPriority.none;
+  }
+
+  static TaskStatus _parseStatus(String? raw) {
+    for (final s in TaskStatus.values) {
+      if (s.name == raw) return s;
+    }
+    return TaskStatus.todo;
+  }
+
+  static String _formatDateOnly(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  Map<String, Object?> _decodeJson(http.Response res) {
+    if (res.body.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {
+      // Ignore malformed JSON.
+    }
+    return const {};
+  }
+
+  Map _asMap(Object? value) => value is Map ? value : const {};
+
+  void _throwIfError(
+    http.Response res,
+    Map<String, Object?> body,
+    String fallback,
+  ) {
+    if (res.statusCode < 400) return;
+    final err = body['error'];
+    if (err is Map && err['message'] is String) {
+      throw Exception(err['message'] as String);
+    }
+    throw Exception(fallback);
+  }
+}

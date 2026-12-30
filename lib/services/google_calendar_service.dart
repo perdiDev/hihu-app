@@ -1,11 +1,18 @@
 import 'package:googleapis/calendar/v3.dart' as gcal;
 import '../models/calendar_event_model.dart';
+import 'backend_workspace_client.dart';
 import 'google_auth_service.dart';
 
 class GoogleCalendarService {
-  GoogleCalendarService(this._authService);
+  GoogleCalendarService(
+    this._authService, {
+    BackendWorkspaceClient? backendClient,
+  }) : _backend = backendClient ?? BackendWorkspaceClient();
 
   final GoogleAuthService _authService;
+  final BackendWorkspaceClient _backend;
+
+  bool get _useBackend => _backend.isConfigured;
 
   Future<T> _withApi<T>(Future<T> Function(gcal.CalendarApi api) action) async {
     final client = _authService.createAuthClient(
@@ -19,8 +26,9 @@ class GoogleCalendarService {
     }
   }
 
-  /// Fetches the user's visible calendars from Google Calendar.
+  /// Fetches the user's visible calendars.
   Future<List<CalendarInfoModel>> fetchCalendars() async {
+    if (_useBackend) return _backend.fetchCalendars();
     return _withApi((api) async {
       final response = await api.calendarList.list(
         minAccessRole: 'reader',
@@ -46,6 +54,13 @@ class GoogleCalendarService {
     required DateTime timeMin,
     required DateTime timeMax,
   }) async {
+    if (_useBackend) {
+      return _backend.fetchEvents(
+        calendar: calendar,
+        timeMin: timeMin,
+        timeMax: timeMax,
+      );
+    }
     return _withApi((api) async {
       final response = await api.events.list(
         calendar.id,
@@ -80,6 +95,17 @@ class GoogleCalendarService {
     String description = '',
     String location = '',
   }) async {
+    if (_useBackend) {
+      return _backend.createEvent(
+        calendar: calendar,
+        title: title,
+        start: start,
+        end: end,
+        isAllDay: isAllDay,
+        description: description,
+        location: location,
+      );
+    }
     final draft = CalendarEventModel(
       id: '',
       calendarId: calendar.id,
@@ -110,6 +136,9 @@ class GoogleCalendarService {
     required CalendarInfoModel calendar,
     required CalendarEventModel event,
   }) async {
+    if (_useBackend) {
+      return _backend.updateEvent(calendar: calendar, event: event);
+    }
     return _withApi((api) async {
       final updated = await api.events.update(
         event.toGoogleEvent(),
@@ -130,6 +159,10 @@ class GoogleCalendarService {
     required String calendarId,
     required String eventId,
   }) async {
+    if (_useBackend) {
+      await _backend.deleteEvent(calendarId: calendarId, eventId: eventId);
+      return;
+    }
     await _withApi((api) async {
       await api.events.delete(calendarId, eventId);
     });

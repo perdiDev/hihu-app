@@ -4,16 +4,21 @@ import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
 import '../models/task_status.dart';
+import 'backend_workspace_client.dart';
 import 'google_auth_service.dart';
 
 class GoogleTasksService {
   GoogleTasksService(
     this._authService, {
     this.promptIfNecessary = false,
-  });
+    BackendWorkspaceClient? backendClient,
+  }) : _backend = backendClient ?? BackendWorkspaceClient();
 
   final GoogleAuthService _authService;
   final bool promptIfNecessary;
+  final BackendWorkspaceClient _backend;
+
+  bool get _useBackend => _backend.isConfigured;
 
   Future<T> _withApi<T>(Future<T> Function(gtasks.TasksApi api) action) async {
     final client = _authService.createAuthClient(
@@ -33,6 +38,7 @@ class GoogleTasksService {
   // ---------------------------------------------------------------------------
 
   Future<List<TaskListModel>> fetchTaskLists() async {
+    if (_useBackend) return _backend.fetchTaskLists();
     return _withApi((api) async {
       final response = await api.tasklists.list(maxResults: 50);
       final items = response.items ?? const <gtasks.TaskList>[];
@@ -41,6 +47,7 @@ class GoogleTasksService {
   }
 
   Future<TaskListModel> createTaskList(String title) async {
+    if (_useBackend) return _backend.createTaskList(title);
     return _withApi((api) async {
       final created = await api.tasklists.insert(gtasks.TaskList(title: title));
       return TaskListModel.fromGoogle(created);
@@ -48,6 +55,7 @@ class GoogleTasksService {
   }
 
   Future<TaskListModel> renameTaskList(String listId, String newTitle) async {
+    if (_useBackend) return _backend.renameTaskList(listId, newTitle);
     return _withApi((api) async {
       final updated = await api.tasklists.patch(
         gtasks.TaskList(title: newTitle),
@@ -58,6 +66,10 @@ class GoogleTasksService {
   }
 
   Future<void> deleteTaskList(String listId) async {
+    if (_useBackend) {
+      await _backend.deleteTaskList(listId);
+      return;
+    }
     await _withApi((api) async {
       await api.tasklists.delete(listId);
     });
@@ -72,6 +84,13 @@ class GoogleTasksService {
     String taskListId, {
     bool showCompleted = true,
   }) async {
+    if (_useBackend) {
+      final flat = await _backend.fetchTasks(
+        taskListId,
+        showCompleted: showCompleted,
+      );
+      return buildHierarchy(flat);
+    }
     return _withApi((api) async {
       final response = await api.tasks.list(
         taskListId,
@@ -148,6 +167,21 @@ class GoogleTasksService {
     int remindBeforeMinutes = 60,
     String? parentId,
   }) async {
+    if (_useBackend) {
+      return _backend.createTask(
+        taskListId: taskListId,
+        title: title,
+        notes: notes,
+        priority: priority,
+        status: status,
+        due: due,
+        dueTime: dueTime,
+        recurrence: recurrence,
+        isStarred: isStarred,
+        remindBeforeMinutes: remindBeforeMinutes,
+        parentId: parentId,
+      );
+    }
     return _withApi((api) async {
       final isDone = status == TaskStatus.done;
       final payload = gtasks.Task(
@@ -177,6 +211,7 @@ class GoogleTasksService {
   }
 
   Future<TaskItemModel> updateTask(TaskItemModel task) async {
+    if (_useBackend) return _backend.updateTask(task);
     return _withApi((api) async {
       final updated = await api.tasks.update(
         task.toGoogleTask(),
@@ -193,6 +228,13 @@ class GoogleTasksService {
     required String taskId,
     required bool completed,
   }) async {
+    if (_useBackend) {
+      return _backend.toggleTaskCompletion(
+        taskListId: taskListId,
+        taskId: taskId,
+        completed: completed,
+      );
+    }
     return _withApi((api) async {
       final patched = await api.tasks.patch(
         gtasks.Task(
@@ -211,6 +253,17 @@ class GoogleTasksService {
     required String taskListId,
     required String taskId,
   }) async {
+    if (_useBackend) {
+      try {
+        final flat = await _backend.fetchTasks(taskListId, showCompleted: true);
+        for (final t in flat) {
+          if (t.id == taskId) return t;
+        }
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
     return _withApi((api) async {
       try {
         final raw = await api.tasks.get(taskListId, taskId);
@@ -279,6 +332,10 @@ class GoogleTasksService {
     required String taskListId,
     required String taskId,
   }) async {
+    if (_useBackend) {
+      await _backend.deleteTask(taskListId: taskListId, taskId: taskId);
+      return;
+    }
     await _withApi((api) async {
       await api.tasks.delete(taskListId, taskId);
     });
@@ -291,6 +348,18 @@ class GoogleTasksService {
     String? previousTaskId,
     String? parentId,
   }) async {
+    if (_useBackend) {
+      final existing = await fetchTaskById(
+        taskListId: taskListId,
+        taskId: taskId,
+      );
+      if (existing == null) {
+        throw StateError('Task not found: $taskId');
+      }
+      return _backend.updateTask(
+        existing.copyWith(parent: parentId),
+      );
+    }
     return _withApi((api) async {
       final moved = await api.tasks.move(
         taskListId,
