@@ -80,7 +80,7 @@ class NavbarSettingsScreen extends StatelessWidget {
                       children: [
                         Container(
                           width: i == 0 ? 36 : 28,
-                          height: 26,
+                          height: nav.showLabelsInNavbar ? 26 : 32,
                           decoration: i == 0
                               ? BoxDecoration(
                                   color: palette.accent.withValues(alpha: 0.14),
@@ -89,24 +89,26 @@ class NavbarSettingsScreen extends StatelessWidget {
                               : null,
                           child: Icon(
                             _iconFor(visibleTabs[i]),
-                            size: 17,
+                            size: nav.showLabelsInNavbar ? 17 : 19,
                             color: i == 0 ? palette.accent : palette.textMuted,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _labelFor(visibleTabs[i], l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: visibleTabs.length >= 6 ? 9 : 10,
-                            fontWeight:
-                                i == 0 ? FontWeight.w600 : FontWeight.w500,
-                            color: i == 0
-                                ? palette.textPrimary
-                                : palette.textMuted,
+                        if (nav.showLabelsInNavbar) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            _labelFor(visibleTabs[i], l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: visibleTabs.length >= 6 ? 9 : 10,
+                              fontWeight:
+                                  i == 0 ? FontWeight.w600 : FontWeight.w500,
+                              color: i == 0
+                                  ? palette.textPrimary
+                                  : palette.textMuted,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -115,6 +117,33 @@ class NavbarSettingsScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 20),
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                title: Text(
+                  l10n.navbarShowLabelsTitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.navbarShowLabelsSubtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textMuted,
+                  ),
+                ),
+                value: nav.showLabelsInNavbar,
+                onChanged: (value) => nav.setShowLabelsInNavbar(value),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
           Container(
             decoration: shape.cardDecoration(palette),
             child: Material(

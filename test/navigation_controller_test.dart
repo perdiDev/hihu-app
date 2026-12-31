@@ -14,6 +14,7 @@ void main() {
     await controller.load();
 
     expect(controller.showFocusInNavbar, isFalse);
+    expect(controller.showLabelsInNavbar, isFalse);
     expect(controller.visibleTabs, [
       AppNavTab.home,
       AppNavTab.todo,
@@ -37,6 +38,19 @@ void main() {
     await reloaded.load();
     expect(reloaded.showFocusInNavbar, isTrue);
     expect(reloaded.visibleTabs, hasLength(6));
+  });
+
+  test('toggling labels on persists across reloads', () async {
+    final controller = NavigationController();
+    await controller.load();
+    expect(controller.showLabelsInNavbar, isFalse);
+
+    await controller.setShowLabelsInNavbar(true);
+    expect(controller.showLabelsInNavbar, isTrue);
+
+    final reloaded = NavigationController();
+    await reloaded.load();
+    expect(reloaded.showLabelsInNavbar, isTrue);
   });
 
   test('reordering keeps home pinned at index 0 and persists order', () async {
@@ -65,15 +79,18 @@ void main() {
     ]);
   });
 
-  test('resetToDefault restores default order and disables focus', () async {
+  test('resetToDefault restores default order and disables focus and labels',
+      () async {
     final controller = NavigationController();
     await controller.load();
     await controller.setShowFocusInNavbar(true);
+    await controller.setShowLabelsInNavbar(true);
     await controller.reorderVisibleSortableTabs(4, 0);
 
     await controller.resetToDefault();
 
     expect(controller.showFocusInNavbar, isFalse);
+    expect(controller.showLabelsInNavbar, isFalse);
     expect(controller.visibleTabs, [
       AppNavTab.home,
       AppNavTab.todo,

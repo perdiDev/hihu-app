@@ -377,5 +377,34 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('navbar labels are hidden by default and shown when enabled',
+        (tester) async {
+      final nav = NavigationController();
+      await tester.pumpWidget(
+        _wrapWithProviders(
+          preset: AppThemePreset.minimal,
+          width: 400,
+          viewPaddingBottom: 0,
+          navigationController: nav,
+          child: const MainShell(initialTab: AppNavTab.home),
+        ),
+      );
+      await tester.pump();
+
+      final navBar = find.byType(RepaintBoundary).last;
+      expect(
+        find.descendant(of: navBar, matching: find.byType(Text)),
+        findsNothing,
+      );
+
+      await nav.setShowLabelsInNavbar(true);
+      await tester.pump();
+
+      expect(
+        find.descendant(of: navBar, matching: find.byType(Text)),
+        findsNWidgets(nav.visibleTabs.length),
+      );
+    });
   });
 }

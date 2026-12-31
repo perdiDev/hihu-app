@@ -10,17 +10,20 @@ class NavigationController extends ChangeNotifier {
   static const String _prefTabOrderKey = 'nav_tab_order_v1';
   static const String _prefShowFocusKey = 'nav_show_focus_v1';
   static const String _prefShowJournalKey = 'nav_show_journal_v1';
+  static const String _prefShowLabelsKey = 'nav_show_labels_v1';
 
   List<AppNavTab> _sortableTabs = List<AppNavTab>.of(
     AppNavTab.defaultSortableOrder,
   );
   bool _showFocusInNavbar = false;
   bool _showJournalInNavbar = false;
+  bool _showLabelsInNavbar = false;
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
   bool get showFocusInNavbar => _showFocusInNavbar;
   bool get showJournalInNavbar => _showJournalInNavbar;
+  bool get showLabelsInNavbar => _showLabelsInNavbar;
 
   bool _isTabVisible(AppNavTab tab) {
     if (tab == AppNavTab.focus) return _showFocusInNavbar;
@@ -50,6 +53,7 @@ class NavigationController extends ChangeNotifier {
     final savedOrder = prefs.getStringList(_prefTabOrderKey);
     final savedShowFocus = prefs.getBool(_prefShowFocusKey) ?? false;
     final savedShowJournal = prefs.getBool(_prefShowJournalKey) ?? false;
+    final savedShowLabels = prefs.getBool(_prefShowLabelsKey) ?? false;
 
     final restored = <AppNavTab>[];
     if (savedOrder != null) {
@@ -69,6 +73,7 @@ class NavigationController extends ChangeNotifier {
     _sortableTabs = restored;
     _showFocusInNavbar = savedShowFocus;
     _showJournalInNavbar = savedShowJournal;
+    _showLabelsInNavbar = savedShowLabels;
     _loaded = true;
     notifyListeners();
   }
@@ -87,6 +92,14 @@ class NavigationController extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefShowJournalKey, value);
+  }
+
+  Future<void> setShowLabelsInNavbar(bool value) async {
+    if (_showLabelsInNavbar == value) return;
+    _showLabelsInNavbar = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefShowLabelsKey, value);
   }
 
   /// Reorders tabs within [visibleSortableTabs] while keeping any hidden tabs
@@ -124,6 +137,7 @@ class NavigationController extends ChangeNotifier {
     _sortableTabs = List<AppNavTab>.of(AppNavTab.defaultSortableOrder);
     _showFocusInNavbar = false;
     _showJournalInNavbar = false;
+    _showLabelsInNavbar = false;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -132,6 +146,7 @@ class NavigationController extends ChangeNotifier {
     );
     await prefs.setBool(_prefShowFocusKey, false);
     await prefs.setBool(_prefShowJournalKey, false);
+    await prefs.setBool(_prefShowLabelsKey, false);
   }
 
   Future<void> _persistOrder() async {

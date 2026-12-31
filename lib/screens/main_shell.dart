@@ -14,7 +14,6 @@ import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/dino_character_art.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/theme_shape_art.dart';
@@ -270,6 +269,7 @@ class _MainShellState extends State<MainShell> {
                 item: items[i],
                 selected: i == effectiveIndex,
                 compact: isCompact,
+                showLabels: navController.showLabelsInNavbar,
                 onTap: () => _onSelectTab(items[i].tab),
               ),
             ),
@@ -277,7 +277,6 @@ class _MainShellState extends State<MainShell> {
       ),
     );
 
-    final showsDino = shape.showsDino;
     final hasCat = shape.preset.hasCat;
     final hasFlower = shape.preset.hasFlower;
     final isFrosted = shape.preset.isFrosted;
@@ -338,17 +337,6 @@ class _MainShellState extends State<MainShell> {
                 clipBehavior: Clip.none,
                 children: [
                   floatingBody,
-                  if (showsDino)
-                    const Positioned(
-                      right: 22,
-                      top: -38,
-                      child: IgnorePointer(
-                        child: DinoPeekingArt(
-                          width: 52,
-                          expression: DinoExpression.happy,
-                        ),
-                      ),
-                    ),
                   if (hasCat)
                     Positioned(
                       right: 26,
@@ -393,17 +381,6 @@ class _MainShellState extends State<MainShell> {
                         decoration: shape.cardDecoration(palette, radiusOverride: 4),
                         child: navRow,
                       ),
-                      if (showsDino)
-                        const Positioned(
-                          right: 16,
-                          top: -36,
-                          child: IgnorePointer(
-                            child: DinoPeekingArt(
-                              width: 48,
-                              expression: DinoExpression.happy,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -426,17 +403,6 @@ class _MainShellState extends State<MainShell> {
                       child: navRow,
                     ),
                   ),
-                  if (showsDino)
-                    const Positioned(
-                      right: 18,
-                      top: -34,
-                      child: IgnorePointer(
-                        child: DinoPeekingArt(
-                          width: 48,
-                          expression: DinoExpression.happy,
-                        ),
-                      ),
-                    ),
                 ],
               );
 
@@ -505,12 +471,14 @@ class _NavButton extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.compact,
+    required this.showLabels,
     required this.onTap,
   });
 
   final _NavItemData item;
   final bool selected;
   final bool compact;
+  final bool showLabels;
   final VoidCallback onTap;
 
   @override
@@ -617,28 +585,34 @@ class _NavButton extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: selected ? (compact ? 36 : 44) : (compact ? 24 : 28),
-                height: 28,
+                width: selected
+                    ? (compact ? 38 : 48)
+                    : (compact ? 26 : 30),
+                height: showLabels ? 28 : 34,
                 decoration: indicatorDecoration,
                 child: Icon(
                   selected ? item.activeIcon : item.icon,
-                  size: compact ? 18 : 19,
+                  size: showLabels
+                      ? (compact ? 18 : 19)
+                      : (compact ? 20 : 21),
                   color: iconColor,
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: compact ? 9.5 : 10.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: labelColor,
-                  letterSpacing: compact ? -0.1 : 0.05,
-                  height: 1.1,
+              if (showLabels) ...[
+                const SizedBox(height: 3),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: compact ? 9.5 : 10.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: labelColor,
+                    letterSpacing: compact ? -0.1 : 0.05,
+                    height: 1.1,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
