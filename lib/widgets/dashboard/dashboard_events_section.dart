@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +7,7 @@ import '../../models/nav_tab.dart';
 import '../../providers/calendar_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_format_cache.dart';
 import '../app_feedback.dart';
 import '../calendar_event_sheet.dart';
 import 'dashboard_section_header.dart';
@@ -190,7 +190,7 @@ class _CompactEventRow extends StatelessWidget {
     final theme = Theme.of(context);
     final timeLabel = event.isAllDay
         ? 'ALL DAY'
-        : DateFormat('HH:mm').format(event.start);
+        : DateFormatCache.format('HH:mm', event.start);
 
     return InkWell(
       onTap: onTap,

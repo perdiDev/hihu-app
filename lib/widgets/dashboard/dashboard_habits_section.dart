@@ -42,6 +42,10 @@ class DashboardHabitsSection extends StatelessWidget {
       weeklyTarget: result.weeklyTarget,
       reminderTime: result.reminderTime,
       timeOfDay: result.timeOfDay,
+      startDate: result.startDate,
+      endMode: result.endMode,
+      endDate: result.endDate,
+      endRepetitions: result.endRepetitions,
     );
   }
 

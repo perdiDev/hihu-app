@@ -14,6 +14,7 @@ import '../providers/sync_status_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
+import '../utils/week_utils.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar_event_sheet.dart';
 import '../widgets/dashboard/dashboard_activities_section.dart';
@@ -23,6 +24,7 @@ import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
+import '../widgets/misa_mascot.dart';
 import '../widgets/sync_status_icon.dart';
 import '../widgets/sync_status_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -189,6 +191,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       weeklyTarget: result.weeklyTarget,
       reminderTime: result.reminderTime,
       timeOfDay: result.timeOfDay,
+      startDate: result.startDate,
+      endMode: result.endMode,
+      endDate: result.endDate,
+      endRepetitions: result.endRepetitions,
     );
   }
 
@@ -247,68 +253,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ]);
   }
 
-  bool _hasMarkerOn(
-    DateTime date,
-    TasksController tasks,
-    HabitsController habits,
-    CalendarController calendar,
-    JournalsController journals,
-  ) {
-    if (tasks.allTasks.any((t) => !t.isCompleted && t.isVisibleOnDate(date))) {
-      return true;
-    }
-    if (habits.hasScheduledHabitOn(date)) {
-      return true;
-    }
-    if (calendar.eventsForDay(date).isNotEmpty) {
-      return true;
-    }
-    if (journals.hasEntryOnDate(date)) {
-      return true;
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final theme = Theme.of(context);
-
-    final tasks = context.watch<TasksController>();
-    final habits = context.watch<HabitsController>();
-    final calendar = context.watch<CalendarController>();
-    final journals = context.watch<JournalsController>();
     final nicknameController = NicknameController.maybeOf(context);
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
-        titleSpacing: 16,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        titleSpacing: 14,
+        title: Row(
           children: [
-            Text(
-              _timeGreeting(context, nicknameController?.nickname),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                letterSpacing: -0.2,
-                color: palette.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              _greetingPrompt(context),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: palette.textMuted,
+            const _DashboardMascotAvatar(),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _timeGreeting(context, nicknameController?.nickname),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
+                      letterSpacing: -0.2,
+                      color: palette.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    _greetingPrompt(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -354,7 +341,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               label: l10n.dashboardSpeedDialEvent,
               icon: LucideIcons.calendar,
               delayIndex: 4,
-              onTap: () => _openCreateEvent(calendar),
+              onTap: () => _openCreateEvent(context.read<CalendarController>()),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
@@ -375,14 +362,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               label: l10n.dashboardSpeedDialHabit,
               icon: LucideIcons.repeat,
               delayIndex: 1,
-              onTap: () => _openCreateHabit(habits),
+              onTap: () => _openCreateHabit(context.read<HabitsController>()),
             ),
             const SizedBox(height: 10),
             _SpeedDialItem(
               label: l10n.dashboardNewTodoTooltip,
               icon: LucideIcons.circleCheck,
               delayIndex: 0,
-              onTap: () => _openCreateTodo(tasks),
+              onTap: () => _openCreateTodo(context.read<TasksController>()),
             ),
             const SizedBox(height: 14),
           ],
@@ -412,11 +399,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 MediaQuery.paddingOf(context).bottom + 96,
               ),
               children: [
-                WeeklyCalendarStrip(
+                _DashboardWeeklyCalendarStrip(
                   selectedDate: _selectedDate,
                   onSelectDate: (date) => setState(() => _selectedDate = date),
-                  hasMarkerForDate: (date) =>
-                      _hasMarkerOn(date, tasks, habits, calendar, journals),
                 ),
                 const SizedBox(height: 12),
                 const FocusQuickCard(),
@@ -450,6 +435,111 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DashboardMascotAvatar extends StatelessWidget {
+  const _DashboardMascotAvatar();
+
+  static (MisaPose, MisaExpression) _mood(TasksController tasks) {
+    final now = DateTime.now();
+    final hour = now.hour;
+    if (hour >= 22 || hour < 5) {
+      return (MisaPose.lyingBelly, MisaExpression.sleepy);
+    }
+    final today = DateTime(now.year, now.month, now.day);
+    var overdueCount = 0;
+    var todayTotal = 0;
+    var allTodayDone = true;
+    for (final t in tasks.allTasks) {
+      if (!t.isCompleted && t.due != null) {
+        final dueDate = DateTime(t.due!.year, t.due!.month, t.due!.day);
+        if (dueDate.isBefore(today)) {
+          overdueCount += 1;
+          if (overdueCount >= 3) {
+            return (MisaPose.standing, MisaExpression.surprised);
+          }
+        }
+      }
+      if (t.isVisibleOnDate(today)) {
+        todayTotal += 1;
+        if (!t.isCompleted) {
+          allTodayDone = false;
+        }
+      }
+    }
+    if (todayTotal > 0 && allTodayDone) {
+      return (MisaPose.cheering, MisaExpression.proud);
+    }
+    return (MisaPose.standing, MisaExpression.happy);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (pose, expression) =
+        context.select<TasksController, (MisaPose, MisaExpression)>(_mood);
+    return MisaMascot(
+      size: 54,
+      pose: pose,
+      expression: expression,
+      animation: MisaAnimation.auto,
+    );
+  }
+}
+
+class _DashboardWeeklyCalendarStrip extends StatelessWidget {
+  const _DashboardWeeklyCalendarStrip({
+    required this.selectedDate,
+    required this.onSelectDate,
+  });
+
+  final DateTime selectedDate;
+  final ValueChanged<DateTime> onSelectDate;
+
+  static int _dayKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = context.watch<TasksController>();
+    final habits = context.watch<HabitsController>();
+    final calendar = context.watch<CalendarController>();
+    final journals = context.watch<JournalsController>();
+
+    final today = dateOnly(DateTime.now());
+    final selected = dateOnly(selectedDate);
+    final days = centeredWeekDays(selected, today);
+
+    // Precompute marker keys for all 7 visible days in a single pass over tasks.
+    final markerKeys = <int>{};
+    final remainingDays = <DateTime>[];
+    for (final day in days) {
+      if (habits.hasScheduledHabitOn(day) ||
+          calendar.eventsForDay(day).isNotEmpty ||
+          journals.hasEntryOnDate(day)) {
+        markerKeys.add(_dayKey(day));
+      } else {
+        remainingDays.add(day);
+      }
+    }
+    if (remainingDays.isNotEmpty) {
+      for (final t in tasks.allTasks) {
+        if (t.isCompleted) continue;
+        for (var i = remainingDays.length - 1; i >= 0; i--) {
+          final day = remainingDays[i];
+          if (t.isVisibleOnDate(day)) {
+            markerKeys.add(_dayKey(day));
+            remainingDays.removeAt(i);
+          }
+        }
+        if (remainingDays.isEmpty) break;
+      }
+    }
+
+    return WeeklyCalendarStrip(
+      selectedDate: selectedDate,
+      onSelectDate: onSelectDate,
+      hasMarkerForDate: (date) => markerKeys.contains(_dayKey(date)),
     );
   }
 }

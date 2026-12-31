@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -9,6 +8,7 @@ import '../../providers/notes_controller.dart';
 import '../../screens/main_shell.dart';
 import '../../screens/note_editor_screen.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_format_cache.dart';
 import 'dashboard_section_header.dart';
 
 /// Shows up to 3 most recently updated active, unlocked notes on Beranda.
@@ -104,7 +104,7 @@ class _CompactNoteRow extends StatelessWidget {
       preview = '$done/${note.checklist.length} · ${note.checklist.first.text}';
     }
 
-    final timeLabel = DateFormat('d MMM', locale).format(note.updatedAt);
+    final timeLabel = DateFormatCache.format('d MMM', note.updatedAt, locale);
     final hasColor = note.color != NoteColor.none;
     final swatchColor = hasColor
         ? note.color.swatchColor(isDark: palette.isDark)

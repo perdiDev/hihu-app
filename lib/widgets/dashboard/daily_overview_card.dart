@@ -35,7 +35,6 @@ class DailyOverviewCard extends StatelessWidget {
     final tasks = context.watch<TasksController>();
     final habits = context.watch<HabitsController>();
     final calendar = context.watch<CalendarController>();
-    final focus = context.watch<FocusController>();
 
     final now = DateTime.now();
     final isToday = _isSameDay(selectedDate, now);
@@ -58,7 +57,9 @@ class DailyOverviewCard extends StatelessWidget {
     final eventsCount = calendar.eventsForDay(selectedDate).length;
 
     // Today's focus minutes (only relevant when viewing today).
-    final focusMinutes = isToday ? focus.stats.todayFocusMinutes : 0;
+    final focusMinutes = isToday
+        ? context.select<FocusController, int>((f) => f.stats.todayFocusMinutes)
+        : 0;
 
     final totalTrackable = totalTasks + totalHabits;
     final totalDone = doneTasks + doneHabits;

@@ -33,12 +33,28 @@ class FocusQuickCard extends StatelessWidget {
     final palette = context.palette;
     final shape = context.shape;
     final theme = Theme.of(context);
-    final focus = context.watch<FocusController>();
 
-    final isRunning = focus.isRunning;
-    final defaultSeconds = focus.durationFor(focus.mode) * 60;
-    final isInProgress = isRunning || focus.remainingSeconds != defaultSeconds;
-    final progress = focus.progress;
+    final state = context.select<
+        FocusController,
+        ({
+          bool isRunning,
+          FocusTimerMode mode,
+          String? activeTaskTitle,
+          int focusDurationMinutes,
+          bool isInProgress,
+        })>(
+      (focus) => (
+        isRunning: focus.isRunning,
+        mode: focus.mode,
+        activeTaskTitle: focus.activeTaskTitle,
+        focusDurationMinutes: focus.durationFor(FocusTimerMode.focus),
+        isInProgress: focus.isRunning ||
+            focus.remainingSeconds != focus.durationFor(focus.mode) * 60,
+      ),
+    );
+
+    final isRunning = state.isRunning;
+    final isInProgress = state.isInProgress;
     final iconRadius = shape.chipRadius.clamp(10.0, 14.0);
 
     return Container(
@@ -79,29 +95,41 @@ class FocusQuickCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            isInProgress
-                                ? '${_modeLabel(l10n, focus.mode)} · ${_formatClock(focus.remainingSeconds)}'
-                                : l10n.dashboardFocusTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: palette.textPrimary,
-                              fontFeatures: isInProgress
-                                  ? const [FontFeature.tabularFigures()]
-                                  : null,
+                          if (isInProgress)
+                            Selector<FocusController, int>(
+                              selector: (_, f) => f.remainingSeconds,
+                              builder: (_, remainingSeconds, __) => Text(
+                                '${_modeLabel(l10n, state.mode)} · ${_formatClock(remainingSeconds)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.textPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              l10n.dashboardFocusTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: palette.textPrimary,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 2),
                           Text(
                             isInProgress
-                                ? (focus.activeTaskTitle ??
+                                ? (state.activeTaskTitle ??
                                     (isRunning
                                         ? l10n.dashboardFocusRunning
                                         : l10n.dashboardFocusPaused))
                                 : l10n.dashboardFocusSubtitle(
-                                    focus.durationFor(FocusTimerMode.focus),
+                                    state.focusDurationMinutes,
                                   ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -125,7 +153,7 @@ class FocusQuickCard extends StatelessWidget {
                         ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          focus.startOrPause();
+                          context.read<FocusController>().startOrPause();
                         },
                         icon: Icon(
                           isRunning
@@ -150,7 +178,7 @@ class FocusQuickCard extends StatelessWidget {
                         ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          focus.startOrPause();
+                          context.read<FocusController>().startOrPause();
                           MainShell.switchToTab(context, AppNavTab.focus);
                         },
                         icon: const Icon(LucideIcons.play, size: 18),
@@ -160,11 +188,14 @@ class FocusQuickCard extends StatelessWidget {
                 ),
               ),
               if (isInProgress)
-                LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 3,
-                  backgroundColor: palette.surfaceSubtle,
-                  valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
+                Selector<FocusController, double>(
+                  selector: (_, f) => f.progress,
+                  builder: (_, progress, __) => LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 3,
+                    backgroundColor: palette.surfaceSubtle,
+                    valueColor: AlwaysStoppedAnimation<Color>(palette.accent),
+                  ),
                 ),
             ],
           ),

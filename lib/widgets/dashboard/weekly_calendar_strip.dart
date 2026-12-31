@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/date_format_cache.dart';
 import '../../utils/week_utils.dart';
 
 /// Compact interactive 1-week calendar strip with today centered (index 3),
@@ -40,7 +40,7 @@ class WeeklyCalendarStrip extends StatelessWidget {
     final today = dateOnly(DateTime.now());
     final selected = dateOnly(selectedDate);
     final days = centeredWeekDays(selected, today);
-    final monthLabel = DateFormat('MMMM yyyy', locale).format(selected);
+    final monthLabel = DateFormatCache.format('MMMM yyyy', selected, locale);
     final isTodaySelected = _isSameDay(selected, today);
     final pillRadius = shape.chipRadius.clamp(10.0, 16.0);
 
@@ -123,7 +123,7 @@ class WeeklyCalendarStrip extends StatelessWidget {
                 final isSelected = _isSameDay(day, selected);
                 final isToday = _isSameDay(day, today);
                 final hasMarker = hasMarkerForDate(day);
-                final weekdayLabel = DateFormat('E', locale).format(day);
+                final weekdayLabel = DateFormatCache.format('E', day, locale);
                 final shortLabel = weekdayLabel.length > 3
                     ? weekdayLabel.substring(0, 3)
                     : weekdayLabel;

@@ -56,14 +56,19 @@ void main() {
   });
 
   testWidgets(
-      'DashboardScreen shows weekly calendar, focus card, todos, habits, recent notes, FAB, and top-right settings',
+      'DashboardScreen shows weekly calendar, focus card, activities, writings, FAB, and top-right settings',
       (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+
     await tester.pumpWidget(_wrapDashboard());
     await tester.pumpAndSettle();
 
     expect(find.text('Start Focus'), findsOneWidget);
-    expect(find.text('Calendar'), findsOneWidget);
-    expect(find.text('Todo'), findsOneWidget);
+    expect(find.text('Activities'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
 
     // Speed-dial FAB toggles quick-create actions.
@@ -77,18 +82,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Habits'),
+      find.text('Writings'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Habits'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('Recent Notes'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Recent Notes'), findsOneWidget);
+    expect(find.text('Writings'), findsOneWidget);
 
     // Top-right settings button opens SettingsScreen.
     final settingsBtn = find.byIcon(LucideIcons.settings);
