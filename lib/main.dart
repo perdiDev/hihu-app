@@ -75,6 +75,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   bool _wasSignedIn = false;
   bool _initialPullDoneForSession = false;
   bool _fullSyncInFlight = false;
+  Object? _cachedThemeConfig;
+  ThemeData? _cachedLightTheme;
+  ThemeData? _cachedDarkTheme;
   final SecureTokenStore _tokenStore = FlutterSecureTokenStore();
 
   @override
@@ -396,6 +399,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             frequency: result.frequency,
             targetDays: result.targetDays,
             targetCount: result.targetCount,
+            startDate: result.startDate,
+            endMode: result.endMode,
+            endDate: result.endDate,
+            endRepetitions: result.endRepetitions,
           );
         }
       } finally {
@@ -498,6 +505,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       _hasSeenOnboarding = false;
       unawaited(OnboardingScreen.reset());
       unawaited(_nicknameController.resetForSignOut());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _navKey.currentState?.popUntil((route) => route.isFirst);
+      });
     }
     _wasSignedIn = isSignedIn;
 
@@ -606,9 +617,20 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           value: _syncStatusController,
         ),
       ],
-      child: Consumer3<TasksController, ThemeController, LocaleController>(
-        builder: (context, controller, themeController, localeController, _) {
+      child: Consumer2<ThemeController, LocaleController>(
+        builder: (context, themeController, localeController, _) {
           final themeConfig = themeController.config;
+          if (!identical(_cachedThemeConfig, themeConfig)) {
+            _cachedThemeConfig = themeConfig;
+            _cachedLightTheme = AppTheme.fromConfig(
+              themeConfig,
+              brightness: Brightness.light,
+            );
+            _cachedDarkTheme = AppTheme.fromConfig(
+              themeConfig,
+              brightness: Brightness.dark,
+            );
+          }
           return MaterialApp(
             navigatorKey: _navKey,
             title: 'hihuu',
@@ -618,28 +640,33 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             themeMode: themeConfig.themeMode,
-            theme: AppTheme.fromConfig(
-              themeConfig,
-              brightness: Brightness.light,
-            ),
-            darkTheme: AppTheme.fromConfig(
-              themeConfig,
-              brightness: Brightness.dark,
-            ),
-            home: controller.isInitializing || !_onboardingChecked
-                ? const Scaffold(
+            theme: _cachedLightTheme,
+            darkTheme: _cachedDarkTheme,
+            home: Selector<TasksController,
+                ({bool isInitializing, bool isSignedIn})>(
+              selector: (_, c) => (
+                isInitializing: c.isInitializing,
+                isSignedIn: c.isSignedIn,
+              ),
+              builder: (_, authState, __) {
+                if (authState.isInitializing || !_onboardingChecked) {
+                  return const Scaffold(
                     body: Center(child: CircularProgressIndicator()),
-                  )
-                : !_hasSeenOnboarding
-                    ? OnboardingScreen(
-                        onFinish: () {
-                          if (!mounted) return;
-                          setState(() => _hasSeenOnboarding = true);
-                        },
-                      )
-                    : controller.isSignedIn
-                        ? const MainShell()
-                        : const AuthScreen(),
+                  );
+                }
+                if (!_hasSeenOnboarding) {
+                  return OnboardingScreen(
+                    onFinish: () {
+                      if (!mounted) return;
+                      setState(() => _hasSeenOnboarding = true);
+                    },
+                  );
+                }
+                return authState.isSignedIn
+                    ? const MainShell()
+                    : const AuthScreen();
+              },
+            ),
           );
         },
       ),

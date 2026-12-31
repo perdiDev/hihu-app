@@ -159,6 +159,10 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       weekly_target INTEGER NOT NULL DEFAULT 0,
       reminder_time TEXT,
       time_of_day TEXT NOT NULL DEFAULT 'anytime',
+      start_date TEXT,
+      end_mode TEXT NOT NULL DEFAULT 'none',
+      end_date TEXT,
+      end_repetitions INTEGER,
       is_archived INTEGER NOT NULL DEFAULT 0,
       is_trashed INTEGER NOT NULL DEFAULT 0,
       trashed_at TEXT,
@@ -505,5 +509,13 @@ Future<void> _upgradeAppDatabaseSchema(
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_trashed_tasks_user ON trashed_tasks(user_id, trashed_at)',
     );
+  }
+  if (oldVersion < 14) {
+    await db.execute('ALTER TABLE habits ADD COLUMN start_date TEXT');
+    await db.execute(
+      "ALTER TABLE habits ADD COLUMN end_mode TEXT NOT NULL DEFAULT 'none'",
+    );
+    await db.execute('ALTER TABLE habits ADD COLUMN end_date TEXT');
+    await db.execute('ALTER TABLE habits ADD COLUMN end_repetitions INTEGER');
   }
 }

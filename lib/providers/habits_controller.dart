@@ -185,6 +185,14 @@ class HabitsController extends ChangeNotifier {
     return null;
   }
 
+  final Map<String, int> _streakCache = {};
+
+  @override
+  void notifyListeners() {
+    _streakCache.clear();
+    super.notifyListeners();
+  }
+
   static String _logKey(String habitId, String dateKey) => '$habitId|$dateKey';
 
   Future<void> initializeIfNeeded({String? userId}) async {
@@ -334,21 +342,80 @@ class HabitsController extends ChangeNotifier {
     }
   }
 
+  /// Counts completed days for [habitId] strictly before [beforeDate] (if given)
+  /// or across all logs.
+  int completedDaysCount(String habitId, {DateTime? beforeDate}) {
+    final habit = _findHabit(habitId);
+    if (habit == null) return 0;
+    final beforeKey =
+        beforeDate != null ? HabitLogModel.formatDateKey(beforeDate) : null;
+    var count = 0;
+    for (final log in _logsByKey.values) {
+      if (log.habitId != habitId) continue;
+      if (log.isSkipped) continue;
+      if (beforeKey != null && log.dateKey.compareTo(beforeKey) >= 0) continue;
+      if (log.completedCount >= habit.safeTargetCount || log.isCompleted) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  /// Whether [habit] is outside its active date/repetition window on [date].
+  bool isHabitEndedOn(HabitModel habit, DateTime date) {
+    final day = _dateOnly(date);
+    if (habit.endMode == HabitEndMode.date && habit.endDate != null) {
+      final end = _dateOnly(habit.endDate!);
+      if (day.isAfter(end)) return true;
+    }
+    if (habit.endMode == HabitEndMode.repetitions &&
+        habit.endRepetitions != null &&
+        habit.endRepetitions! > 0) {
+      final doneBefore = completedDaysCount(habit.id, beforeDate: day);
+      if (doneBefore >= habit.endRepetitions!) return true;
+    }
+    return false;
+  }
+
+  /// Whether [habit] is active (started and not ended) on [date].
+  bool isHabitInRangeOn(HabitModel habit, DateTime date) {
+    final day = _dateOnly(date);
+    final start = _dateOnly(habit.startDate ?? habit.createdAt);
+    if (day.isBefore(start)) return false;
+    return !isHabitEndedOn(habit, day);
+  }
+
   List<HabitModel> habitsForDate(DateTime date) {
     return _habits
-        .where((h) => !h.isArchived && !h.isTrashed && h.isScheduledOn(date))
+        .where(
+          (h) =>
+              !h.isArchived &&
+              !h.isTrashed &&
+              isHabitInRangeOn(h, date) &&
+              h.isScheduledOn(date),
+        )
         .toList();
   }
 
   List<HabitModel> unscheduledHabitsForDate(DateTime date) {
     return _habits
-        .where((h) => !h.isArchived && !h.isTrashed && !h.isScheduledOn(date))
+        .where(
+          (h) =>
+              !h.isArchived &&
+              !h.isTrashed &&
+              isHabitInRangeOn(h, date) &&
+              !h.isScheduledOn(date),
+        )
         .toList();
   }
 
   bool hasScheduledHabitOn(DateTime date) {
     return _habits.any(
-      (h) => !h.isArchived && !h.isTrashed && h.isScheduledOn(date),
+      (h) =>
+          !h.isArchived &&
+          !h.isTrashed &&
+          isHabitInRangeOn(h, date) &&
+          h.isScheduledOn(date),
     );
   }
 
@@ -399,6 +466,9 @@ class HabitsController extends ChangeNotifier {
     if (habit == null) return 0;
 
     final start = _dateOnly(referenceDate ?? _clock());
+    final cacheKey = '$habitId|${HabitLogModel.formatDateKey(start)}';
+    final cached = _streakCache[cacheKey];
+    if (cached != null) return cached;
 
     if (habit.frequency == HabitFrequency.weeklyTarget) {
       final target = habit.safeWeeklyTarget;
@@ -416,6 +486,7 @@ class HabitsController extends ChangeNotifier {
           break;
         }
       }
+      _streakCache[cacheKey] = streak;
       return streak;
     }
 
@@ -441,6 +512,7 @@ class HabitsController extends ChangeNotifier {
         break;
       }
     }
+    _streakCache[cacheKey] = streak;
     return streak;
   }
 
@@ -599,6 +671,10 @@ class HabitsController extends ChangeNotifier {
     int weeklyTarget = 0,
     String? reminderTime,
     HabitTimeOfDay timeOfDay = HabitTimeOfDay.anytime,
+    DateTime? startDate,
+    HabitEndMode endMode = HabitEndMode.none,
+    DateTime? endDate,
+    int? endRepetitions,
   }) async {
     final uid = _userId;
     final trimmed = title.trim();
@@ -608,6 +684,17 @@ class HabitsController extends ChangeNotifier {
     final safeStep = stepSize < 1 ? 1 : stepSize.clamp(1, safeTarget);
 
     final now = _clock();
+    final effectiveStartDate = _dateOnly(startDate ?? now);
+    final effectiveEndDate =
+        endMode == HabitEndMode.date && endDate != null
+            ? _dateOnly(endDate)
+            : null;
+    final effectiveEndRepetitions =
+        endMode == HabitEndMode.repetitions &&
+                endRepetitions != null &&
+                endRepetitions > 0
+            ? endRepetitions
+            : null;
     final habit = HabitModel(
       id: _generateId('hab'),
       userId: uid,
@@ -631,6 +718,10 @@ class HabitsController extends ChangeNotifier {
           : 0,
       reminderTime: reminderTime,
       timeOfDay: timeOfDay,
+      startDate: effectiveStartDate,
+      endMode: endMode,
+      endDate: effectiveEndDate,
+      endRepetitions: effectiveEndRepetitions,
       sortOrder: _habits.length,
       createdAt: now,
       updatedAt: now,

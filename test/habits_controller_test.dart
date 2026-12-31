@@ -185,7 +185,10 @@ void main() {
     );
     await controller.initializeIfNeeded(userId: 'u1');
 
-    final habit = (await controller.createHabit(title: 'Read'))!;
+    final habit = (await controller.createHabit(
+      title: 'Read',
+      startDate: DateTime(2026, 12, 26),
+    ))!;
     await controller.toggleOrIncrementHabit(habit.id, DateTime(2026, 12, 26));
     await controller.toggleOrIncrementHabit(habit.id, DateTime(2026, 12, 27));
     await controller.toggleOrIncrementHabit(habit.id, DateTime(2026, 12, 28));
@@ -344,6 +347,7 @@ void main() {
     final habit = (await controller.createHabit(
       title: 'Water',
       targetCount: 2,
+      startDate: DateTime(2026, 12, 26),
     ))!;
 
     // 4-day window: Dec 26 (Sat), Dec 27 (Sun - skipped), Dec 28 (Mon), Dec 29 (Tue)
@@ -428,6 +432,7 @@ void main() {
       title: 'No Sugar',
       habitType: HabitType.quit,
       category: 'Health',
+      startDate: today.subtract(const Duration(days: 6)),
     ))!;
     expect(noSugar.isQuitHabit, isTrue);
     await controller.toggleOrIncrementHabit(noSugar.id, today);

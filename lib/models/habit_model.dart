@@ -54,6 +54,18 @@ enum HabitTimeOfDay {
   }
 }
 
+enum HabitEndMode {
+  none,
+  date,
+  repetitions;
+
+  static HabitEndMode fromName(String? value) {
+    if (value == 'date') return HabitEndMode.date;
+    if (value == 'repetitions') return HabitEndMode.repetitions;
+    return HabitEndMode.none;
+  }
+}
+
 /// Curated constant icon map so `--tree-shake-icons` works safely.
 class HabitIcons {
   HabitIcons._();
@@ -193,6 +205,10 @@ class HabitModel {
     this.weeklyTarget = 0,
     this.reminderTime,
     this.timeOfDay = HabitTimeOfDay.anytime,
+    this.startDate,
+    this.endMode = HabitEndMode.none,
+    this.endDate,
+    this.endRepetitions,
     this.isArchived = false,
     this.isTrashed = false,
     this.trashedAt,
@@ -234,6 +250,21 @@ class HabitModel {
   /// Optional reminder time in `HH:mm` format.
   final String? reminderTime;
   final HabitTimeOfDay timeOfDay;
+
+  /// Optional start date (date-only). When set, the habit does not appear
+  /// before this date. New habits default to today.
+  final DateTime? startDate;
+
+  /// How the habit ends: never (`none`), on a specific date (`date`), or
+  /// after a target number of completed days (`repetitions`).
+  final HabitEndMode endMode;
+
+  /// Optional end date (date-only) used when [endMode] is `date`.
+  final DateTime? endDate;
+
+  /// Optional repetition count (min 1) used when [endMode] is `repetitions`.
+  final int? endRepetitions;
+
   final bool isArchived;
   final bool isTrashed;
   final DateTime? trashedAt;
@@ -261,11 +292,45 @@ class HabitModel {
   }
 
   bool isScheduledOn(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    if (startDate != null) {
+      final start = DateTime(startDate!.year, startDate!.month, startDate!.day);
+      if (day.isBefore(start)) return false;
+    }
+    if (endMode == HabitEndMode.date && endDate != null) {
+      final end = DateTime(endDate!.year, endDate!.month, endDate!.day);
+      if (day.isAfter(end)) return false;
+    }
     if (frequency == HabitFrequency.daily ||
         frequency == HabitFrequency.weeklyTarget) {
       return true;
     }
     return targetDays.contains(date.weekday);
+  }
+
+  static String? formatDateOnly(DateTime? date) {
+    if (date == null) return null;
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static DateTime? parseDateOnly(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final trimmed = raw.trim();
+    final parts = trimmed.split('-');
+    if (parts.length == 3) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final d = int.tryParse(parts[2]);
+      if (y != null && m != null && d != null) {
+        return DateTime(y, m, d);
+      }
+    }
+    final parsed = DateTime.tryParse(trimmed);
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
   }
 
   HabitModel copyWith({
@@ -287,6 +352,13 @@ class HabitModel {
     String? reminderTime,
     bool clearReminderTime = false,
     HabitTimeOfDay? timeOfDay,
+    DateTime? startDate,
+    bool clearStartDate = false,
+    HabitEndMode? endMode,
+    DateTime? endDate,
+    bool clearEndDate = false,
+    int? endRepetitions,
+    bool clearEndRepetitions = false,
     bool? isArchived,
     bool? isTrashed,
     DateTime? trashedAt,
@@ -314,6 +386,12 @@ class HabitModel {
       reminderTime:
           clearReminderTime ? null : (reminderTime ?? this.reminderTime),
       timeOfDay: timeOfDay ?? this.timeOfDay,
+      startDate: clearStartDate ? null : (startDate ?? this.startDate),
+      endMode: endMode ?? this.endMode,
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      endRepetitions: clearEndRepetitions
+          ? null
+          : (endRepetitions ?? this.endRepetitions),
       isArchived: isArchived ?? this.isArchived,
       isTrashed: isTrashed ?? this.isTrashed,
       trashedAt: clearTrashedAt ? null : (trashedAt ?? this.trashedAt),
@@ -348,6 +426,10 @@ class HabitModel {
       'weekly_target': weeklyTarget,
       'reminder_time': reminderTime,
       'time_of_day': timeOfDay.name,
+      'start_date': formatDateOnly(startDate),
+      'end_mode': endMode.name,
+      'end_date': formatDateOnly(endDate),
+      'end_repetitions': endRepetitions,
       'is_archived': isArchived ? 1 : 0,
       'is_trashed': isTrashed ? 1 : 0,
       'trashed_at': trashedAt?.toIso8601String(),
@@ -403,6 +485,10 @@ class HabitModel {
       weeklyTarget: (map['weekly_target'] as num?)?.toInt() ?? 0,
       reminderTime: map['reminder_time'] as String?,
       timeOfDay: HabitTimeOfDay.fromName(map['time_of_day'] as String?),
+      startDate: parseDateOnly(map['start_date'] as String?),
+      endMode: HabitEndMode.fromName(map['end_mode'] as String?),
+      endDate: parseDateOnly(map['end_date'] as String?),
+      endRepetitions: (map['end_repetitions'] as num?)?.toInt(),
       isArchived: ((map['is_archived'] as num?)?.toInt() ?? 0) == 1,
       isTrashed: ((map['is_trashed'] as num?)?.toInt() ?? 0) == 1,
       trashedAt: trashedRaw != null ? DateTime.tryParse(trashedRaw) : null,
