@@ -19,11 +19,33 @@ extension TasksControllerCrud on TasksController {
     int remindBeforeMinutes = 60,
     String? parentId,
   }) async {
-    final targetListId = taskListId ?? _activeListId;
-    if (targetListId == null || title.trim().isEmpty || _isAddingTask) return;
+    if (title.trim().isEmpty || _isAddingTask) return;
 
+    var targetListId = taskListId ?? _activeListId ?? _taskLists.firstOrNull?.id;
     _isAddingTask = true;
     try {
+      if (targetListId == null) {
+        final userId = currentUserId;
+        final TaskListModel defaultList;
+        if (isLocalGuest) {
+          defaultList = TaskListModel(
+            id: 'local_default',
+            title: 'My Tasks',
+            updated: DateTime.now(),
+          );
+        } else {
+          defaultList = await _tasksService.createTaskList('My Tasks');
+        }
+        _taskLists = [..._taskLists, defaultList];
+        _activeListId = defaultList.id;
+        targetListId = defaultList.id;
+        if (userId != null) {
+          unawaited(_db.upsertTaskList(userId, defaultList));
+          unawaited(_sessionService.setLastActiveList(userId, defaultList.id));
+          _session = _session?.copyWith(lastActiveListId: defaultList.id);
+        }
+      }
+
       final created = await _tasksService.createTask(
         taskListId: targetListId,
         title: title,
@@ -61,7 +83,9 @@ extension TasksControllerCrud on TasksController {
       unawaited(_syncAlarms());
     } catch (e) {
       final userId = currentUserId;
-      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+      if (userId != null &&
+          targetListId != null &&
+          OfflineSyncQueue.isRetryableNetworkError(e)) {
         final localTask = TaskItemModel(
           id: OfflineSyncQueue.newLocalTaskId(),
           taskListId: targetListId,
