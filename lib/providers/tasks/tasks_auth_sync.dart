@@ -231,6 +231,7 @@ extension TasksControllerAuthAndSync on TasksController {
       }
       return true;
     } catch (e) {
+      debugPrint('TasksController.signIn failed: $e');
       _errorMessage = _formatSignInError(e);
       return false;
     } finally {

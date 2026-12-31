@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'backend_auth_client.dart';
 import 'google_auth_service.dart';
 import 'secure_token_store.dart';
 
@@ -106,6 +107,16 @@ class BackendIntegrationsClient {
       headers: await _headers(),
     );
     final body = _decodeJson(res);
+    if (res.statusCode == 401) {
+      throw BackendAuthException(
+        code: 'UNAUTHORIZED',
+        statusCode: res.statusCode,
+        message: _extractError(
+          body,
+          'Sesi backend tidak aktif. Silakan login ulang.',
+        ),
+      );
+    }
     if (res.statusCode >= 400) {
       throw Exception(_extractError(body, 'Gagal memuat status integrasi.'));
     }
@@ -129,6 +140,16 @@ class BackendIntegrationsClient {
       body: jsonEncode({'enabled': enabled}),
     );
     final body = _decodeJson(res);
+    if (res.statusCode == 401) {
+      throw BackendAuthException(
+        code: 'UNAUTHORIZED',
+        statusCode: res.statusCode,
+        message: _extractError(
+          body,
+          'Sesi backend tidak aktif. Silakan login ulang.',
+        ),
+      );
+    }
     if (res.statusCode >= 400) {
       throw Exception(_extractError(body, 'Gagal mengubah status integrasi.'));
     }
@@ -151,6 +172,16 @@ class BackendIntegrationsClient {
       body: jsonEncode({'full': full}),
     );
     final body = _decodeJson(res);
+    if (res.statusCode == 401) {
+      throw BackendAuthException(
+        code: 'UNAUTHORIZED',
+        statusCode: res.statusCode,
+        message: _extractError(
+          body,
+          'Sesi backend tidak aktif. Silakan login ulang.',
+        ),
+      );
+    }
     if (res.statusCode >= 400) {
       throw Exception(_extractError(body, 'Gagal menyinkronkan integrasi.'));
     }

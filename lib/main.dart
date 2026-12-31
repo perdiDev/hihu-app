@@ -75,6 +75,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   bool _wasSignedIn = false;
   bool _initialPullDoneForSession = false;
   bool _fullSyncInFlight = false;
+  final SecureTokenStore _tokenStore = FlutterSecureTokenStore();
 
   @override
   void initState() {
@@ -105,10 +106,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _syncStatusController = SyncStatusController();
     final apiBaseUrl = GoogleAuthService.apiBaseUrl.trim();
     if (apiBaseUrl.isNotEmpty) {
-      final tokenStore = FlutterSecureTokenStore();
       _realtimeSync = RealtimeSyncService(
         baseUrl: apiBaseUrl,
-        tokenProvider: tokenStore.readSessionToken,
+        tokenProvider: _tokenStore.readSessionToken,
         onReconnected: () {
           unawaited(_triggerFullNativeSync(includeTasksAndCalendar: true));
         },
@@ -160,7 +160,6 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           userId: _controller.currentUserId,
         );
         if (!_controller.isLocalGuest && !_initialPullDoneForSession) {
-          _initialPullDoneForSession = true;
           unawaited(_triggerFullNativeSync(includeTasksAndCalendar: false));
         }
       }
@@ -178,16 +177,26 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   Future<void> _triggerFullNativeSync({
     bool includeTasksAndCalendar = false,
   }) async {
-    if (_fullSyncInFlight || !_controller.isSignedIn || _controller.isLocalGuest) {
+    if (_fullSyncInFlight ||
+        !_controller.isSignedIn ||
+        _controller.isLocalGuest ||
+        _controller.needsReauth) {
       return;
     }
     final uid = _controller.currentUserId;
     if (uid == null || uid.isEmpty) return;
 
     _fullSyncInFlight = true;
-    _syncStatusController.beginSync();
     String? error;
+    var didStartSync = false;
     try {
+      final token = await _tokenStore.readSessionToken();
+      if (token == null || token.isEmpty || _controller.needsReauth) {
+        return;
+      }
+      _initialPullDoneForSession = true;
+      didStartSync = true;
+      _syncStatusController.beginSync();
       final futures = <Future<void>>[
         _notesController.syncFromBackend(),
         _journalsController.syncFromBackend(),
@@ -202,8 +211,10 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       debugPrint('_triggerFullNativeSync failed: $e');
     } finally {
       _fullSyncInFlight = false;
-      _syncStatusController.endSync(error: error);
-      await _syncStatusController.refreshPendingCount(uid);
+      if (didStartSync) {
+        _syncStatusController.endSync(error: error);
+        await _syncStatusController.refreshPendingCount(uid);
+      }
     }
   }
 
@@ -527,7 +538,6 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       _habitsController.initializeIfNeeded(userId: uid);
     }
     if (cloudEnabled && !_initialPullDoneForSession) {
-      _initialPullDoneForSession = true;
       unawaited(_triggerFullNativeSync(includeTasksAndCalendar: false));
     }
   }

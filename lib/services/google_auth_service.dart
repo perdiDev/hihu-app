@@ -106,6 +106,7 @@ class GoogleAuthService {
   static final Map<String, Future<BackendGoogleTokenResult>>
       _inFlightBackendTokens = <String, Future<BackendGoogleTokenResult>>{};
   static bool _needsReauth = false;
+  static bool _signInInProgress = false;
 
   static final StreamController<GoogleSignInAccount?> _userStreamController =
       StreamController<GoogleSignInAccount?>.broadcast();
@@ -175,6 +176,7 @@ class GoogleAuthService {
     _cachedSessionToken = null;
     _clearBackendTokenCache();
     _needsReauth = false;
+    _signInInProgress = false;
     _authEventsSub?.cancel();
     _authEventsSub = null;
   }
@@ -207,6 +209,10 @@ class GoogleAuthService {
       (event) {
         switch (event) {
           case GoogleSignInAuthenticationEventSignIn(:final user):
+            if (_signInInProgress) {
+              // Defer notifying listeners until backend token exchange succeeds.
+              break;
+            }
             _cachedUser = user;
             _sessionUserId = user.id;
             _sessionEmail = user.email;
@@ -321,13 +327,16 @@ class GoogleAuthService {
     List<String> scopes,
   ) async {
     await ensureInitialized();
+    // Include identity scopes alongside requested incremental scopes so Google
+    // returns an id_token / profile claim for backend account verification.
+    final requestScopes = <String>{...openIdScopes, ...scopes}.toList();
     String? serverAuthCode;
 
     final cached = _cachedUser;
     if (cached != null) {
       try {
         final serverAuth = await cached.authorizationClient.authorizeServer(
-          scopes,
+          requestScopes,
         );
         serverAuthCode = serverAuth?.serverAuthCode;
       } on GoogleSignInException catch (e) {
@@ -343,7 +352,7 @@ class GoogleAuthService {
             .serverAuthorizationTokensForScopes(
           ServerAuthorizationTokensForScopesParameters(
             request: AuthorizationRequestDetails(
-              scopes: scopes,
+              scopes: requestScopes,
               userId: identity.userId,
               email: email,
               promptIfUnauthorized: true,
@@ -449,39 +458,27 @@ class GoogleAuthService {
   }
 
   Future<bool> requestTasksScope() async {
-    try {
-      final headers = await getAuthorizationHeaders(
-        const [tasksScope],
-        promptIfNecessary: true,
-      );
-      return headers != null;
-    } catch (_) {
-      return false;
-    }
+    final headers = await getAuthorizationHeaders(
+      const [tasksScope],
+      promptIfNecessary: true,
+    );
+    return headers != null;
   }
 
   Future<bool> requestCalendarScope() async {
-    try {
-      final headers = await getAuthorizationHeaders(
-        const [calendarScope],
-        promptIfNecessary: true,
-      );
-      return headers != null;
-    } catch (_) {
-      return false;
-    }
+    final headers = await getAuthorizationHeaders(
+      const [calendarScope],
+      promptIfNecessary: true,
+    );
+    return headers != null;
   }
 
   Future<bool> requestDriveFileScope() async {
-    try {
-      final headers = await getAuthorizationHeaders(
-        const [driveFileScope],
-        promptIfNecessary: true,
-      );
-      return headers != null;
-    } catch (_) {
-      return false;
-    }
+    final headers = await getAuthorizationHeaders(
+      const [driveFileScope],
+      promptIfNecessary: true,
+    );
+    return headers != null;
   }
 
   Future<GoogleSignInAccount?> signIn() async {
@@ -495,6 +492,7 @@ class GoogleAuthService {
     }
 
     await ensureInitialized();
+    _signInInProgress = true;
     try {
       // Hihuu-first incremental authorization: only request identity scopes
       // at sign-in. Optional integrations (Google Tasks, Google Calendar)
@@ -531,12 +529,15 @@ class GoogleAuthService {
       _cachedUser = account;
       _sessionUserId = account.id;
       _sessionEmail = account.email;
+      _userStreamController.add(account);
       return account;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         return null;
       }
       rethrow;
+    } finally {
+      _signInInProgress = false;
     }
   }
 

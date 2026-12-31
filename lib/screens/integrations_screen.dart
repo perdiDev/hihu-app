@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/backend_auth_client.dart';
 import '../services/backend_integrations_client.dart';
 import '../services/google_auth_service.dart';
 import '../theme/app_theme.dart';
@@ -32,8 +33,28 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
   late final BackendIntegrationsClient _client;
   List<BackendIntegrationStatus> _items = const [];
   bool _loading = true;
+  bool _needsLogin = false;
+  bool _signingIn = false;
   String? _busyProvider;
   String? _error;
+
+  bool _isAuthError(Object error) {
+    if (error is StateError && error.message.contains('Belum login')) {
+      return true;
+    }
+    if (error is BackendAuthException) {
+      return error.statusCode == 401 ||
+          error.code == 'UNAUTHORIZED' ||
+          error.isReauthRequired;
+    }
+    return false;
+  }
+
+  String _formatError(Object error) {
+    if (error is BackendAuthException) return error.message;
+    if (error is StateError) return error.message;
+    return error.toString().replaceFirst('Exception: ', '');
+  }
 
   @override
   void initState() {
@@ -46,12 +67,23 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
     if (!_client.isConfigured) {
       setState(() {
         _loading = false;
+        _needsLogin = false;
         _error = 'Backend URL belum dikonfigurasi.';
+      });
+      return;
+    }
+    final tasks = context.read<TasksController>();
+    if (tasks.isLocalGuest || !tasks.isSignedIn || tasks.needsReauth) {
+      setState(() {
+        _loading = false;
+        _needsLogin = true;
+        _error = null;
       });
       return;
     }
     setState(() {
       _loading = true;
+      _needsLogin = false;
       _error = null;
     });
     try {
@@ -63,10 +95,37 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      if (_isAuthError(e)) {
+        setState(() {
+          _needsLogin = true;
+          _error = null;
+          _loading = false;
+        });
+        return;
+      }
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = _formatError(e);
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _relogin() async {
+    if (_signingIn) return;
+    final tasks = context.read<TasksController>();
+    setState(() => _signingIn = true);
+    try {
+      final ok = await tasks.signIn();
+      if (!mounted) return;
+      if (ok) {
+        await _load();
+      } else if (tasks.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tasks.errorMessage!)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _signingIn = false);
     }
   }
 
@@ -137,8 +196,11 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      if (_isAuthError(e)) {
+        setState(() => _needsLogin = true);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(_formatError(e))),
       );
     } finally {
       if (mounted) setState(() => _busyProvider = null);
@@ -165,8 +227,11 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
+      if (_isAuthError(e)) {
+        setState(() => _needsLogin = true);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(_formatError(e))),
       );
     } finally {
       if (mounted) setState(() => _busyProvider = null);
@@ -223,6 +288,60 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_needsLogin)
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.hairline),
+              ),
+              child: Column(
+                children: [
+                  Icon(LucideIcons.logIn, color: palette.accent, size: 28),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Sesi backend belum aktif',
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Masuk dengan Google untuk mengelola integrasi Google Tasks '
+                    '& Google Calendar. Data lokal Hihuu kamu tetap aman.',
+                    style: TextStyle(
+                      color: palette.textSecondary,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _signingIn ? null : _relogin,
+                    icon: _signingIn
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.logIn, size: 16),
+                    label: Text(
+                      _signingIn ? 'Menghubungkan...' : 'Masuk dengan Google',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _signingIn ? null : _load,
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
             )
           else if (_error != null)
             Padding(
