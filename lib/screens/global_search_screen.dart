@@ -243,7 +243,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           if (_query.isNotEmpty)
             IconButton(
               tooltip: l10n.searchClearTooltip,
-              icon: const Icon(LucideIcons.x, size: 20),
+              icon: const Icon(LucideIcons.x),
               onPressed: () {
                 _searchController.clear();
                 setState(() => _query = '');
@@ -316,18 +316,34 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              MisaMascot(
-                                size: q.isEmpty ? 104 : 124,
-                                pose: q.isEmpty
-                                    ? MisaPose.peeking
-                                    : MisaPose.sitting,
-                                expression: q.isEmpty
-                                    ? MisaExpression.winking
-                                    : MisaExpression.thinking,
-                                animation: q.isEmpty
-                                    ? MisaAnimation.idle
-                                    : MisaAnimation.sway,
-                              ),
+                              if (context.shape.showsMisa)
+                                MisaMascot(
+                                  size: q.isEmpty ? 104 : 124,
+                                  pose: q.isEmpty
+                                      ? MisaPose.peeking
+                                      : MisaPose.sitting,
+                                  expression: q.isEmpty
+                                      ? MisaExpression.winking
+                                      : MisaExpression.thinking,
+                                  animation: q.isEmpty
+                                      ? MisaAnimation.idle
+                                      : MisaAnimation.sway,
+                                )
+                              else
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: palette.accent
+                                        .withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.search,
+                                    size: 24,
+                                    color: palette.accent,
+                                  ),
+                                ),
                               const SizedBox(height: 10),
                               Text(
                                 q.isEmpty

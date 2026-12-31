@@ -502,7 +502,6 @@ class _NotesScreenState extends State<NotesScreen>
               icon: Icon(
                 LucideIcons.lock,
                 color: palette.textSecondary,
-                size: 20,
               ),
               onPressed: NoteLockService.lockSession,
             ),
@@ -517,7 +516,6 @@ class _NotesScreenState extends State<NotesScreen>
               color: _showWeekCalendarFilter || _selectedDateFilter != null
                   ? palette.accent
                   : palette.textSecondary,
-              size: 20,
             ),
             onPressed: () {
               setState(() {
@@ -547,7 +545,6 @@ class _NotesScreenState extends State<NotesScreen>
                   ? LucideIcons.rows3
                   : LucideIcons.layoutGrid,
               color: palette.textSecondary,
-              size: 21,
             ),
             onPressed: controller.toggleGridView,
           ),
@@ -625,21 +622,26 @@ class _NotesScreenState extends State<NotesScreen>
 
           // View filter strip (includes Journal chip)
           SizedBox(
-            height: 40,
+            height: 44,
             child: HorizontalScrollEdgeFade(
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
                 children: [
                   _FilterPill(
+                    icon: LucideIcons.bookOpen,
                     label: 'Journal',
                     count: journalsController.activeCount,
                     selected: _showingJournalChip,
                     onTap: () => setState(() => _showingJournalChip = true),
                   ),
-                  const SizedBox(width: 8),
                   for (final filter in NoteViewFilter.values) ...[
+                    const SizedBox(width: 6),
                     _FilterPill(
+                      icon: _iconForFilter(filter),
                       label: filter == NoteViewFilter.locked
                           ? l10n.notesFilterLocked
                           : filter.label,
@@ -651,12 +653,12 @@ class _NotesScreenState extends State<NotesScreen>
                         controller.setViewFilter(filter);
                       },
                     ),
-                    const SizedBox(width: 8),
                   ],
                 ],
               ),
             ),
           ),
+          Divider(color: palette.hairline),
 
           // Journal template shortcut row when Journal chip is active
           if (_showingJournalChip)
@@ -960,6 +962,17 @@ class _NotesScreenState extends State<NotesScreen>
     );
   }
 
+  IconData _iconForFilter(NoteViewFilter filter) {
+    return switch (filter) {
+      NoteViewFilter.all => LucideIcons.stickyNote,
+      NoteViewFilter.pinned => LucideIcons.pin,
+      NoteViewFilter.checklist => LucideIcons.listChecks,
+      NoteViewFilter.archived => LucideIcons.archive,
+      NoteViewFilter.locked => LucideIcons.lock,
+      NoteViewFilter.trashed => LucideIcons.trash2,
+    };
+  }
+
   int _countForFilter(NotesController controller, NoteViewFilter filter) {
     switch (filter) {
       case NoteViewFilter.all:
@@ -1088,12 +1101,14 @@ class _SectionLabel extends StatelessWidget {
 
 class _FilterPill extends StatelessWidget {
   const _FilterPill({
+    required this.icon,
     required this.label,
     required this.count,
     required this.selected,
     required this.onTap,
   });
 
+  final IconData icon;
   final String label;
   final int count;
   final bool selected;
@@ -1102,52 +1117,50 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final radius = BorderRadius.circular(
-      context.shape.chipRadius.clamp(8, 999).toDouble(),
-    );
+    final shape = context.shape;
+    final chipRadius = shape.borderRadiusOf(shape.chipRadius.clamp(2, 12));
+    final bgColor = selected ? palette.textPrimary : Colors.transparent;
+    final fgColor = selected ? palette.surface : palette.textSecondary;
 
-    return Material(
-      color: selected ? palette.textPrimary : palette.surface,
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              color: selected ? palette.textPrimary : palette.hairline,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? palette.canvas : palette.textSecondary,
-                ),
-              ),
-              if (count > 0) ...[
-                const SizedBox(width: 5),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: selected
-                        ? palette.canvas.withValues(alpha: 0.72)
-                        : palette.textMuted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: chipRadius,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: chipRadius,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, size: 14, color: fgColor),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontSize: 12.5,
+                    color: fgColor,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
-                ),
-              ],
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 5),
+              Text(
+                '$count',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: fgColor.withValues(alpha: selected ? 0.72 : 0.65),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -1300,18 +1313,33 @@ class _EmptyNotesState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MisaMascot(
-              size: 120,
-              pose: MisaPose.peeking,
-              expression: hasFilters
-                  ? MisaExpression.thinking
-                  : filter == NoteViewFilter.locked
-                      ? MisaExpression.cool
-                      : filter == NoteViewFilter.trashed
-                          ? MisaExpression.proud
-                          : MisaExpression.thinking,
-              animation: MisaAnimation.sway,
-            ),
+            if (context.shape.showsMisa)
+              MisaMascot(
+                size: 120,
+                pose: MisaPose.peeking,
+                expression: hasFilters
+                    ? MisaExpression.thinking
+                    : filter == NoteViewFilter.locked
+                        ? MisaExpression.cool
+                        : filter == NoteViewFilter.trashed
+                            ? MisaExpression.proud
+                            : MisaExpression.thinking,
+                animation: MisaAnimation.sway,
+              )
+            else
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: palette.accent.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 26,
+                  color: palette.accent,
+                ),
+              ),
             const SizedBox(height: 12),
             Text(
               title,

@@ -783,12 +783,16 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
   final double labelLetterSpacing;
   final String? headingFontFamily;
 
-  /// When `true` on a non-character theme, displays the default Dino mascot.
+  /// When `true`, displays the Misa mascot across all themes (empty states,
+  /// focus timer, dynamic indicators, lock header, and widgets).
   final bool showDefaultMascot;
 
-  /// Whether the Dino mascot should be shown for the current theme config.
-  bool get showsDino =>
-      preset.hasDino || (!preset.hasCharacterMascot && showDefaultMascot);
+  /// Whether the Misa mascot should be shown for the current theme config.
+  bool get showsMisa => showDefaultMascot;
+
+  /// Whether the Dino mascot should be shown on the bottom navigation bar.
+  /// Disabled because the Dino mascot has been replaced by Misa.
+  bool get showsDino => false;
 
   /// Resolves which mascot preset should be drawn (if any).
   AppThemePreset? get activeMascotPreset {
@@ -798,10 +802,9 @@ class AppShapeTokens extends ThemeExtension<AppShapeTokens> {
   }
 
   /// Extra vertical space above the floating bottom navigation bar occupied by
-  /// overflowing decorative art (e.g. Dino, Neko's peeking cat, or Bloom's flower).
+  /// overflowing decorative art (e.g. Neko's peeking cat, or Bloom's flower).
   double get navTopOverhang {
     if (navStyle != AppNavStyle.floatingPill) return 0;
-    if (showsDino) return 38;
     if (preset.hasCat) return 32;
     if (preset.hasFlower) return 16;
     return 0;
@@ -1720,7 +1723,8 @@ class AppTheme {
         systemOverlayStyle:
             isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         titleTextStyle: textTheme.titleLarge,
-        iconTheme: IconThemeData(color: palette.textSecondary, size: 22),
+        iconTheme: IconThemeData(color: palette.textSecondary, size: 19),
+        actionsIconTheme: IconThemeData(color: palette.textSecondary, size: 19),
       ),
       dividerTheme: DividerThemeData(
         color: palette.hairline,

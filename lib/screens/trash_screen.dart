@@ -289,12 +289,14 @@ class _TrashScreenState extends State<TrashScreen> {
       message: l10n.trashEmptyConfirmMessage(visibleCount),
       confirmLabel: l10n.trashEmptyAction,
       isDestructive: true,
-      header: const MisaMascot(
-        size: 108,
-        pose: MisaPose.standing,
-        expression: MisaExpression.crying,
-        animation: MisaAnimation.tremble,
-      ),
+      header: context.shape.showsMisa
+          ? const MisaMascot(
+              size: 108,
+              pose: MisaPose.standing,
+              expression: MisaExpression.crying,
+              animation: MisaAnimation.tremble,
+            )
+          : null,
     );
     if (!confirmed || !mounted) return;
 
@@ -461,12 +463,27 @@ class _TrashScreenState extends State<TrashScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const MisaMascot(
-                            size: 128,
-                            pose: MisaPose.standing,
-                            expression: MisaExpression.proud,
-                            animation: MisaAnimation.idle,
-                          ),
+                          if (shape.showsMisa)
+                            const MisaMascot(
+                              size: 128,
+                              pose: MisaPose.standing,
+                              expression: MisaExpression.proud,
+                              animation: MisaAnimation.idle,
+                            )
+                          else
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: palette.accent.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                LucideIcons.trash2,
+                                size: 26,
+                                color: palette.accent,
+                              ),
+                            ),
                           const SizedBox(height: 10),
                           Text(
                             _selectedCategory == TrashCategory.all

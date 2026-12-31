@@ -112,7 +112,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
         actions: [
           IconButton(
             tooltip: l10n.widgetCustomSyncTooltip,
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               await habitsController.syncHabitsWidget();

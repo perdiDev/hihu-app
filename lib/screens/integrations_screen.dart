@@ -249,7 +249,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loading ? null : _load,
-            icon: const Icon(LucideIcons.refreshCw, size: 18),
+            icon: const Icon(LucideIcons.refreshCw),
           ),
         ],
       ),

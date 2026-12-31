@@ -419,56 +419,100 @@ class _PinSheetContainer extends StatelessWidget {
               ),
               SizedBox(height: isCompactHeight ? 8 : 14),
 
-              // Header row
-              Row(
+              // Header row with mascot peeking directly from the title text
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
                 children: [
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: leadingAction ?? const SizedBox.shrink(),
-                  ),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        MisaMascot(
-                          size: isCompactHeight ? 68 : 84,
-                          pose: MisaPose.peeking,
-                          expression: error != null
-                              ? MisaExpression.surprised
-                              : MisaExpression.cool,
-                          animation: error != null
-                              ? MisaAnimation.shake
-                              : MisaAnimation.idle,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: IconButton(
-                      onPressed: onCancel,
-                      icon: Icon(
-                        LucideIcons.x,
-                        size: 20,
-                        color: palette.textSecondary,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: leadingAction ?? const SizedBox.shrink(),
                       ),
-                      visualDensity: VisualDensity.compact,
-                    ),
+                      SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: IconButton(
+                          onPressed: onCancel,
+                          icon: Icon(
+                            LucideIcons.x,
+                            size: 20,
+                            color: palette.textSecondary,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: context.shape.showsMisa
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.bottomCenter,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: isCompactHeight ? 14 : 18,
+                                ),
+                                child: MisaMascot(
+                                  size: isCompactHeight ? 68 : 82,
+                                  pose: MisaPose.peeking,
+                                  expression: error != null
+                                      ? MisaExpression.surprised
+                                      : MisaExpression.cool,
+                                  animation: error != null
+                                      ? MisaAnimation.shake
+                                      : MisaAnimation.idle,
+                                ),
+                              ),
+                              Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: palette.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: isCompactHeight ? 44 : 52,
+                                height: isCompactHeight ? 44 : 52,
+                                decoration: BoxDecoration(
+                                  color: (error != null
+                                          ? palette.danger
+                                          : palette.accent)
+                                      .withValues(alpha: 0.12),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  LucideIcons.lock,
+                                  size: isCompactHeight ? 22 : 24,
+                                  color: error != null
+                                      ? palette.danger
+                                      : palette.accent,
+                                ),
+                              ),
+                              SizedBox(height: isCompactHeight ? 6 : 10),
+                              Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: palette.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ],
-              ),
-              SizedBox(height: isCompactHeight ? 6 : 10),
-
-              // Title & step/subtitle
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: palette.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),

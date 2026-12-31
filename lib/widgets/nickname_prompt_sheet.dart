@@ -104,13 +104,15 @@ class _NicknamePromptSheetState extends State<NicknamePromptSheet> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const MisaMascot(
-                size: 76,
-                pose: MisaPose.peeking,
-                expression: MisaExpression.happy,
-                animation: MisaAnimation.wave,
-              ),
-              const SizedBox(width: 8),
+              if (context.shape.showsMisa) ...[
+                const MisaMascot(
+                  size: 76,
+                  pose: MisaPose.peeking,
+                  expression: MisaExpression.happy,
+                  animation: MisaAnimation.wave,
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: Text(
                   widget.isFirstTime

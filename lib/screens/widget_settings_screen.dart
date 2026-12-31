@@ -68,7 +68,7 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
         actions: [
           IconButton(
             tooltip: l10n.widgetGallerySyncTooltip,
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: () async {
               await controller.pushCurrentToWidget();
               await habitsController.syncHabitsWidget();

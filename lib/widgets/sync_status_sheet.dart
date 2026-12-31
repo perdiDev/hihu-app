@@ -139,13 +139,28 @@ class SyncStatusSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                MisaMascot(
-                  size: 68,
-                  pose: misaPose,
-                  expression: misaExpression,
-                  animation: MisaAnimation.auto,
-                ),
-                const SizedBox(width: 8),
+                if (context.shape.showsMisa)
+                  MisaMascot(
+                    size: 68,
+                    pose: misaPose,
+                    expression: misaExpression,
+                    animation: MisaAnimation.auto,
+                  )
+                else
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 22,
+                      color: accent,
+                    ),
+                  ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

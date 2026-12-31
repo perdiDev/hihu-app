@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
@@ -47,14 +48,29 @@ class HabitMilestoneDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MisaMascot(
-              size: 148,
-              pose: MisaPose.cheering,
-              expression: streak >= 30
-                  ? MisaExpression.amazed
-                  : MisaExpression.celebrating,
-              animation: MisaAnimation.jump,
-            ),
+            if (context.shape.showsMisa)
+              MisaMascot(
+                size: 148,
+                pose: MisaPose.cheering,
+                expression: streak >= 30
+                    ? MisaExpression.amazed
+                    : MisaExpression.celebrating,
+                animation: MisaAnimation.jump,
+              )
+            else
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  LucideIcons.trophy,
+                  size: 32,
+                  color: color,
+                ),
+              ),
             const SizedBox(height: 12),
             Text(
               l10n.habitMilestoneTitle,

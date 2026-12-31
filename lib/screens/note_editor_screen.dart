@@ -572,7 +572,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 tooltip: l10n.notesCopyText,
                 icon: Icon(
                   LucideIcons.copy,
-                  size: 20,
                   color: palette.textSecondary,
                 ),
                 onPressed: _copyNote,

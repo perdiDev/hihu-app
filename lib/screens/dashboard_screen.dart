@@ -217,11 +217,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _openCreateEvent(CalendarController calController) async {
     _closeDial();
     final l10n = AppLocalizations.of(context);
-    if (calController.needsPermission) {
-      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
-      await calController.grantCalendarAccess();
-      return;
-    }
     final writable = calController.writableCalendars;
     if (writable.isEmpty) {
       AppFeedback.showInfo(context, l10n.calendarNoWritable);
@@ -477,10 +472,11 @@ class _DashboardMascotAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.shape.showsMisa) return const SizedBox.shrink();
     final (pose, expression) =
         context.select<TasksController, (MisaPose, MisaExpression)>(_mood);
     return MisaMascot(
-      size: 54,
+      size: 38,
       pose: pose,
       expression: expression,
       animation: MisaAnimation.auto,
@@ -573,11 +569,11 @@ class _HeaderIconButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 36,
+            height: 36,
             child: Icon(
               icon,
-              size: 20,
+              size: 18,
               color: palette.textPrimary,
             ),
           ),

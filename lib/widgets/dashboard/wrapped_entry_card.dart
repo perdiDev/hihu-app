@@ -1,9 +1,10 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/wrapped_stats.dart';
 import '../../screens/wrapped_screen.dart';
 import '../../theme/app_theme.dart';
-import '../dino_character_art.dart';
+import '../misa_mascot.dart';
 
 /// Compact dashboard entry card inviting the user to open their Weekly or
 /// Monthly Hihuu Wrapped recap.
@@ -47,11 +48,19 @@ class WrappedEntryCard extends StatelessWidget {
                     color: palette.accent.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(iconRadius),
                   ),
-                  child: const Center(
-                    child: DinoCharacterArt(
-                      size: 38,
-                      expression: DinoExpression.cheerful,
-                    ),
+                  child: Center(
+                    child: shape.showsMisa
+                        ? const MisaMascot(
+                            size: 38,
+                            pose: MisaPose.standing,
+                            expression: MisaExpression.celebrating,
+                            animation: MisaAnimation.idle,
+                          )
+                        : Icon(
+                            LucideIcons.sparkles,
+                            size: 20,
+                            color: palette.accent,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),

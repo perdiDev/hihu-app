@@ -239,7 +239,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(habit.icon, color: habitColor, size: 20),
+            Icon(habit.icon, color: habitColor, size: 18),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -253,7 +253,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         actions: [
           IconButton(
             tooltip: l10n.habitEditTitle,
-            icon: const Icon(LucideIcons.pencil, size: 20),
+            icon: const Icon(LucideIcons.pencil),
             onPressed: () => _openEditor(controller, habit),
           ),
           const SizedBox(width: 4),
@@ -354,17 +354,34 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               decoration: shape.cardDecoration(palette),
               child: Row(
                 children: [
-                  const MisaMascot(
-                    size: 76,
-                    pose: MisaPose.sitting,
-                    expression: MisaExpression.sad,
-                    animation: MisaAnimation.droop,
-                  ),
+                  if (shape.showsMisa)
+                    const MisaMascot(
+                      size: 76,
+                      pose: MisaPose.sitting,
+                      expression: MisaExpression.sad,
+                      animation: MisaAnimation.droop,
+                    )
+                  else
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: palette.warning.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.flame,
+                        size: 20,
+                        color: palette.warning,
+                      ),
+                    ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       Localizations.localeOf(context).languageCode == 'id'
-                          ? 'Streak sempat terputus — nggak apa-apa, yuk mulai bangun lagi bareng Misa!'
+                          ? (shape.showsMisa
+                              ? 'Streak sempat terputus — nggak apa-apa, yuk mulai bangun lagi bareng Misa!'
+                              : 'Streak sempat terputus — nggak apa-apa, yuk mulai bangun lagi!')
                           : 'Your streak paused — no worries, let\'s rebuild it together!',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.textSecondary,

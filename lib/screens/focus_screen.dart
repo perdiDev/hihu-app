@@ -58,6 +58,7 @@ class FocusScreen extends StatefulWidget {
 class _FocusScreenState extends State<FocusScreen>
     with WidgetsBindingObserver {
   bool _showFocusMinutesChart = true;
+  bool _mascotOnRight = false;
   int _dinoJumpBest = 0;
   int _whackMeteorBest = 0;
   int _game2048Best = 0;
@@ -118,43 +119,21 @@ class _FocusScreenState extends State<FocusScreen>
 
   Widget _buildFocusMascot(FocusController focus) {
     final bool isBreak = focus.mode != FocusTimerMode.focus;
-    if (isBreak) {
-      return const MisaMascot(
-        size: 128,
-        pose: MisaPose.lyingBack,
-        expression: MisaExpression.happy,
-        animation: MisaAnimation.breathe,
-      );
-    }
-    if (focus.isRunning) {
-      return const MisaMascot(
-        size: 132,
-        pose: MisaPose.meditating,
-        expression: MisaExpression.daydreaming,
-        animation: MisaAnimation.float,
-      );
-    }
-    if (focus.progress > 0) {
-      return const MisaMascot(
-        size: 120,
-        pose: MisaPose.sitting,
-        expression: MisaExpression.sulking,
-        animation: MisaAnimation.droop,
-      );
-    }
-    if (focus.completedPomodorosInCycle > 0) {
-      return const MisaMascot(
-        size: 132,
-        pose: MisaPose.cheering,
-        expression: MisaExpression.celebrating,
-        animation: MisaAnimation.jump,
-      );
-    }
-    return const MisaMascot(
-      size: 124,
+    final (MisaExpression expression, MisaAnimation animation) = isBreak
+        ? (MisaExpression.happy, MisaAnimation.breathe)
+        : focus.isRunning
+            ? (MisaExpression.daydreaming, MisaAnimation.float)
+            : focus.progress > 0
+                ? (MisaExpression.sulking, MisaAnimation.droop)
+                : focus.completedPomodorosInCycle > 0
+                    ? (MisaExpression.celebrating, MisaAnimation.jump)
+                    : (MisaExpression.happy, MisaAnimation.idle);
+    return MisaMascot(
+      size: 56,
       pose: MisaPose.standing,
-      expression: MisaExpression.happy,
-      animation: MisaAnimation.idle,
+      expression: expression,
+      animation: animation,
+      onTap: () => setState(() => _mascotOnRight = !_mascotOnRight),
     );
   }
 
@@ -466,50 +445,66 @@ class _FocusScreenState extends State<FocusScreen>
                       ),
                       const SizedBox(height: 16),
 
-                      // Contextual Misa companion reacting to focus state
-                      _buildFocusMascot(focus),
-                      const SizedBox(height: 12),
-
-                      // Circular timer ring
+                      // Circular timer ring with optional peeking Misa companion
                       SizedBox(
                         width: 210,
                         height: 210,
-                        child: CustomPaint(
-                          painter: _TimerRingPainter(
-                            progress: focus.progress,
-                            trackColor: palette.surfaceSubtle,
-                            progressColor: focus.mode == FocusTimerMode.focus
-                                ? palette.accent
-                                : const Color(0xFF10B981),
-                          ),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _formatClock(focus.remainingSeconds),
-                                  style: TextStyle(
-                                    fontSize: 44,
-                                    fontWeight: FontWeight.w700,
-                                    color: palette.textPrimary,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            if (context.shape.showsMisa)
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 380),
+                                curve: Curves.easeOutCubic,
+                                top: -6,
+                                left: _mascotOnRight ? 154 : 0,
+                                child: AnimatedRotation(
+                                  duration: const Duration(milliseconds: 380),
+                                  curve: Curves.easeOutCubic,
+                                  turns: _mascotOnRight ? 0.08 : -0.08,
+                                  child: _buildFocusMascot(focus),
+                                ),
+                              ),
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _TimerRingPainter(
+                                  progress: focus.progress,
+                                  trackColor: palette.surfaceSubtle,
+                                  progressColor: focus.mode == FocusTimerMode.focus
+                                      ? palette.accent
+                                      : const Color(0xFF10B981),
+                                ),
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _formatClock(focus.remainingSeconds),
+                                        style: TextStyle(
+                                          fontSize: 44,
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.textPrimary,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          letterSpacing: -1,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _modeLabel(l10n, focus.mode),
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: palette.textMuted,
+                                        ),
+                                      ),
                                     ],
-                                    letterSpacing: -1,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _modeLabel(l10n, focus.mode),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 16),

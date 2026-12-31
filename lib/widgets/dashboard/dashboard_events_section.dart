@@ -28,11 +28,6 @@ class DashboardEventsSection extends StatelessWidget {
     CalendarController calController,
   ) async {
     final l10n = AppLocalizations.of(context);
-    if (calController.needsPermission) {
-      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
-      await calController.grantCalendarAccess();
-      return;
-    }
     final writable = calController.writableCalendars;
     if (writable.isEmpty) {
       AppFeedback.showInfo(context, l10n.calendarNoWritable);
@@ -108,7 +103,7 @@ class DashboardEventsSection extends StatelessWidget {
           icon: LucideIcons.calendar,
           title: l10n.navCalendar,
           badgeText: events.isNotEmpty ? '${events.length}' : null,
-          onAdd: cal.needsPermission ? null : () => _createEvent(context, cal),
+          onAdd: () => _createEvent(context, cal),
           addTooltip: l10n.dashboardSpeedDialEvent,
           actionLabel: l10n.dashboardSeeAll,
           onAction: () => MainShell.switchToTab(context, AppNavTab.calendar),

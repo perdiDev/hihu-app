@@ -1146,7 +1146,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             if (!_showArchived)
               IconButton(
                 tooltip: 'Calendar',
-                icon: const Icon(LucideIcons.calendarDays, size: 20),
+                icon: const Icon(LucideIcons.calendarDays),
                 onPressed: _pickJumpDate,
               ),
             if (!_showArchived)
@@ -1155,7 +1155,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                 icon: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Icon(LucideIcons.slidersHorizontal, size: 20),
+                    const Icon(LucideIcons.slidersHorizontal),
                     if (_hasActiveFilters)
                       Positioned(
                         right: -2,
@@ -1180,7 +1180,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     : l10n.habitsShowArchived,
                 icon: Icon(
                   _showArchived ? LucideIcons.package : LucideIcons.archive,
-                  size: 19,
                 ),
                 onPressed: () => setState(() {
                   _showArchived = !_showArchived;
@@ -1312,21 +1311,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                         );
                       },
                     ),
-                  if (scheduledForDate.isNotEmpty &&
-                      scheduledForDate.every(
-                        (h) => habits.isCompletedOn(h.id, _selectedDate),
-                      ))
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Center(
-                        child: MisaMascot(
-                          size: 112,
-                          pose: MisaPose.flying,
-                          expression: MisaExpression.loved,
-                          animation: MisaAnimation.float,
-                        ),
-                      ),
-                    ),
                   ..._buildScheduledSectionWidgets(habits, scheduledForDate),
                   if (restDayForDate.isNotEmpty) ...[
                     const SizedBox(height: 20),
@@ -1428,14 +1412,29 @@ class _HabitsScreenState extends State<HabitsScreen> {
       decoration: shape.cardDecoration(palette),
       child: Column(
         children: [
-          MisaMascot(
-            size: 132,
-            pose: MisaPose.sitting,
-            expression: isArchived
-                ? MisaExpression.daydreaming
-                : MisaExpression.thinking,
-            animation: isArchived ? MisaAnimation.breathe : MisaAnimation.sway,
-          ),
+          if (shape.showsMisa)
+            MisaMascot(
+              size: 132,
+              pose: MisaPose.sitting,
+              expression: isArchived
+                  ? MisaExpression.daydreaming
+                  : MisaExpression.thinking,
+              animation: isArchived ? MisaAnimation.breathe : MisaAnimation.sway,
+            )
+          else
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: palette.accent.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isArchived ? LucideIcons.archive : LucideIcons.repeat,
+                size: 26,
+                color: palette.accent,
+              ),
+            ),
           const SizedBox(height: 10),
           Text(
             isArchived ? l10n.habitsEmptyArchived : l10n.habitsEmptyTitle,
@@ -1563,7 +1562,7 @@ class _HabitsHeroCard extends StatelessWidget {
                             duration: const Duration(milliseconds: 200),
                             child: isAllDone
                                 ? Icon(
-                                    LucideIcons.check,
+                                    LucideIcons.sparkles,
                                     key: const ValueKey('ring_done'),
                                     size: 22,
                                     color: palette.success,
@@ -1656,6 +1655,17 @@ class _HabitsHeroCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (isAllDone && shape.showsMisa) ...[
+                  const SizedBox(width: 8),
+                  const IgnorePointer(
+                    child: MisaMascot(
+                      size: 56,
+                      pose: MisaPose.flying,
+                      expression: MisaExpression.loved,
+                      animation: MisaAnimation.float,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

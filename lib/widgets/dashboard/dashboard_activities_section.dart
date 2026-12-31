@@ -43,15 +43,36 @@ class _ActivityEntry {
   final HabitModel? habit;
 }
 
-/// Unified Beranda section combining Calendar events, Todos, and Habits for
-/// [selectedDate] directly on the dashboard surface.
+/// Unified section combining Calendar events, Todos, and Habits for
+/// [selectedDate] directly on the dashboard or calendar surface.
 class DashboardActivitiesSection extends StatelessWidget {
   const DashboardActivitiesSection({
     super.key,
     required this.selectedDate,
+    this.maxVisible = _maxAllVisible,
+    this.showEvents = true,
+    this.showTasks = true,
+    this.showHabits = true,
+    this.headerTrailingExtra,
+    this.timelineBuilder,
+    this.emptyMessage,
+    this.emptySubtitle,
+    this.useUnscheduledFallbackOnToday = true,
   });
 
   final DateTime selectedDate;
+  final int? maxVisible;
+  final bool showEvents;
+  final bool showTasks;
+  final bool showHabits;
+  final Widget? headerTrailingExtra;
+  final Widget Function(
+    BuildContext context,
+    List<CalendarEventModel> timedEvents,
+  )? timelineBuilder;
+  final String? emptyMessage;
+  final String? emptySubtitle;
+  final bool useUnscheduledFallbackOnToday;
 
   static const int _maxAllVisible = 6;
 
@@ -63,12 +84,14 @@ class DashboardActivitiesSection extends StatelessWidget {
     final isToday = _isSameDay(day, today);
     final matching = all.where((t) => t.isVisibleOnDate(day)).toList();
 
-    final result = (matching.isEmpty && isToday)
+    final result = (useUnscheduledFallbackOnToday && matching.isEmpty && isToday)
         ? all.where((t) => !t.isCompleted && t.due == null).toList()
         : matching;
 
     result.sort((a, b) {
-      if (a.isCompleted != b.isCompleted) return a.isCompleted ? 1 : -1;
+      final aDone = a.isCompletedOnDate(day);
+      final bDone = b.isCompletedOnDate(day);
+      if (aDone != bDone) return aDone ? 1 : -1;
       if (isToday && a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
       return b.priority.index.compareTo(a.priority.index);
     });
@@ -137,8 +160,10 @@ class DashboardActivitiesSection extends StatelessWidget {
     required List<HabitModel> habits,
     required HabitsController habitsController,
   }) {
-    final activeTodos = todos.where((t) => !t.isCompleted).toList();
-    final doneTodos = todos.where((t) => t.isCompleted).toList();
+    final activeTodos =
+        todos.where((t) => !t.isCompletedOnDate(selectedDate)).toList();
+    final doneTodos =
+        todos.where((t) => t.isCompletedOnDate(selectedDate)).toList();
     final activeHabits = habits
         .where((h) => !habitsController.isCompletedOn(h.id, selectedDate))
         .toList();
@@ -165,11 +190,24 @@ class DashboardActivitiesSection extends StatelessWidget {
     final tasks = context.watch<TasksController>();
     final habitsController = context.watch<HabitsController>();
 
-    final events = cal.eventsForDay(selectedDate);
-    final todos = _tasksForDay(tasks.allTasks, selectedDate);
-    final habits = habitsController.habitsForDate(selectedDate);
+    final events =
+        showEvents ? cal.eventsForDay(selectedDate) : const <CalendarEventModel>[];
+    final timedEvents = timelineBuilder != null
+        ? events.where((e) => !e.isAllDay).toList(growable: false)
+        : const <CalendarEventModel>[];
+    final cardEvents = timelineBuilder != null && timedEvents.isNotEmpty
+        ? events.where((e) => e.isAllDay).toList(growable: false)
+        : events;
 
-    final doneTodos = todos.where((t) => t.isCompleted).length;
+    final todos = showTasks
+        ? _tasksForDay(tasks.allTasks, selectedDate)
+        : const <TaskItemModel>[];
+    final habits = showHabits
+        ? habitsController.habitsForDate(selectedDate)
+        : const <HabitModel>[];
+
+    final doneTodos =
+        todos.where((t) => t.isCompletedOnDate(selectedDate)).length;
     final doneHabits = habits
         .where((h) => habitsController.isCompletedOn(h.id, selectedDate))
         .length;
@@ -177,15 +215,17 @@ class DashboardActivitiesSection extends StatelessWidget {
     final trackableDone = doneTodos + doneHabits;
 
     final entries = _buildEntries(
-      events: events,
+      events: cardEvents,
       todos: todos,
       habits: habits,
       habitsController: habitsController,
     );
-    final shown = entries.take(_maxAllVisible).toList();
+    final shown =
+        maxVisible != null ? entries.take(maxVisible!).toList() : entries;
     final remaining = entries.length - shown.length;
+    final hasAnyContent = shown.isNotEmpty || timedEvents.isNotEmpty;
 
-    final Widget? headerTrailing = trackableTotal > 0
+    final Widget? countPill = trackableTotal > 0
         ? DashboardProgressPill(done: trackableDone, total: trackableTotal)
         : (events.isNotEmpty
             ? Container(
@@ -208,6 +248,18 @@ class DashboardActivitiesSection extends StatelessWidget {
               )
             : null);
 
+    final Widget? headerTrailing =
+        headerTrailingExtra != null && countPill != null
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  countPill,
+                  const SizedBox(width: 4),
+                  headerTrailingExtra!,
+                ],
+              )
+            : (headerTrailingExtra ?? countPill);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -217,79 +269,95 @@ class DashboardActivitiesSection extends StatelessWidget {
           trailing: headerTrailing,
         ),
         const SizedBox(height: 10),
-        Container(
-          decoration: shape.cardDecoration(palette),
-          child: Material(
-            color: Colors.transparent,
-            shape: shape.outlinedBorder(shape.cardRadius),
-            clipBehavior: Clip.antiAlias,
-            child: shown.isEmpty
-                ? DashboardEmptyState(
-                    icon: LucideIcons.calendarCheck,
-                    message: l10n.dashboardNoActivities,
-                    subtitle: l10n.dashboardNoActivitiesHint,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 16,
-                    ),
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < shown.length; i++) ...[
-                        if (i > 0)
-                          Divider(
-                            height: 1,
-                            indent: 49,
-                            endIndent: 14,
-                            color: palette.hairline,
+        if (!hasAnyContent)
+          Container(
+            decoration: shape.cardDecoration(palette),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape.outlinedBorder(shape.cardRadius),
+              clipBehavior: Clip.antiAlias,
+              child: DashboardEmptyState(
+                icon: LucideIcons.calendarCheck,
+                message: emptyMessage ?? l10n.dashboardNoActivities,
+                subtitle: emptySubtitle ?? l10n.dashboardNoActivitiesHint,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 16,
+                ),
+              ),
+            ),
+          )
+        else ...[
+          if (timedEvents.isNotEmpty && timelineBuilder != null) ...[
+            timelineBuilder!(context, timedEvents),
+            if (shown.isNotEmpty) const SizedBox(height: 10),
+          ],
+          if (shown.isNotEmpty)
+            Container(
+              decoration: shape.cardDecoration(palette),
+              child: Material(
+                color: Colors.transparent,
+                shape: shape.outlinedBorder(shape.cardRadius),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < shown.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: 49,
+                          endIndent: 14,
+                          color: palette.hairline,
+                        ),
+                      switch (shown[i].kind) {
+                        _ActivityKind.event => _CompactEventRow(
+                            event: shown[i].event!,
+                            onTap: () =>
+                                _openEvent(context, cal, shown[i].event!),
                           ),
-                        switch (shown[i].kind) {
-                          _ActivityKind.event => _CompactEventRow(
-                              event: shown[i].event!,
-                              onTap: () =>
-                                  _openEvent(context, cal, shown[i].event!),
-                            ),
-                          _ActivityKind.todo => _CompactTodoRow(
-                              task: shown[i].task!,
-                              onToggle: () {
-                                HapticFeedback.lightImpact();
-                                tasks.toggleTaskCompletion(shown[i].task!);
-                              },
-                              onTap: () =>
-                                  _editTask(context, tasks, shown[i].task!),
-                            ),
-                          _ActivityKind.habit => _CompactHabitRow(
-                              habit: shown[i].habit!,
-                              controller: habitsController,
-                              date: selectedDate,
-                            ),
-                        },
-                      ],
-                      if (remaining > 0) ...[
-                        Divider(height: 1, color: palette.hairline),
-                        InkWell(
-                          onTap: () =>
-                              MainShell.switchToTab(context, AppNavTab.todo),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            child: Center(
-                              child: Text(
-                                l10n.dashboardMoreItems(remaining),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.accent,
-                                ),
+                        _ActivityKind.todo => _CompactTodoRow(
+                            task: shown[i].task!,
+                            selectedDate: selectedDate,
+                            onToggle: () {
+                              HapticFeedback.lightImpact();
+                              tasks.toggleTaskCompletion(shown[i].task!);
+                            },
+                            onTap: () =>
+                                _editTask(context, tasks, shown[i].task!),
+                          ),
+                        _ActivityKind.habit => _CompactHabitRow(
+                            habit: shown[i].habit!,
+                            controller: habitsController,
+                            date: selectedDate,
+                          ),
+                      },
+                    ],
+                    if (remaining > 0) ...[
+                      Divider(height: 1, color: palette.hairline),
+                      InkWell(
+                        onTap: () =>
+                            MainShell.switchToTab(context, AppNavTab.todo),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          child: Center(
+                            child: Text(
+                              l10n.dashboardMoreItems(remaining),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: palette.accent,
                               ),
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ],
-                  ),
-          ),
-        ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -403,11 +471,13 @@ class _CompactEventRow extends StatelessWidget {
 class _CompactTodoRow extends StatelessWidget {
   const _CompactTodoRow({
     required this.task,
+    required this.selectedDate,
     required this.onToggle,
     required this.onTap,
   });
 
   final TaskItemModel task;
+  final DateTime selectedDate;
   final VoidCallback onToggle;
   final VoidCallback onTap;
 
@@ -416,7 +486,7 @@ class _CompactTodoRow extends StatelessWidget {
     final palette = context.palette;
     final shape = context.shape;
     final theme = Theme.of(context);
-    final isDone = task.isCompleted;
+    final isDone = task.isCompletedOnDate(selectedDate);
     final hasPriority = !isDone && task.priority != TaskPriority.none;
     final isOverdue = !isDone && task.isOverdue;
 

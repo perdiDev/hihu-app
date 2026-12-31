@@ -11,7 +11,6 @@ import '../providers/tasks_controller.dart';
 import '../services/wrapped_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
-import '../widgets/dino_character_art.dart';
 import '../widgets/misa_mascot.dart';
 
 /// Interactive Weekly & Monthly Hihuu Wrapped recap screen.
@@ -189,38 +188,38 @@ class _WrappedScreenState extends State<WrappedScreen> {
     return '${m}m';
   }
 
-  ({String label, String description, DinoExpression expression})
+  ({String label, String description, IconData icon})
       _archetypeMeta(AppLocalizations l10n, WrappedArchetype archetype) {
     return switch (archetype) {
       WrappedArchetype.focusMaster => (
           label: l10n.wrappedArchetypeFocusMaster,
           description: l10n.wrappedArchetypeFocusMasterDesc,
-          expression: DinoExpression.focused,
+          icon: LucideIcons.timer,
         ),
       WrappedArchetype.habitBuilder => (
           label: l10n.wrappedArchetypeHabitBuilder,
           description: l10n.wrappedArchetypeHabitBuilderDesc,
-          expression: DinoExpression.cheerful,
+          icon: LucideIcons.flame,
         ),
       WrappedArchetype.taskCrusher => (
           label: l10n.wrappedArchetypeTaskCrusher,
           description: l10n.wrappedArchetypeTaskCrusherDesc,
-          expression: DinoExpression.playful,
+          icon: LucideIcons.circleCheckBig,
         ),
       WrappedArchetype.reflectiveSoul => (
           label: l10n.wrappedArchetypeReflectiveSoul,
           description: l10n.wrappedArchetypeReflectiveSoulDesc,
-          expression: DinoExpression.sleepy,
+          icon: LucideIcons.bookOpen,
         ),
       WrappedArchetype.allRounder => (
           label: l10n.wrappedArchetypeAllRounder,
           description: l10n.wrappedArchetypeAllRounderDesc,
-          expression: DinoExpression.happy,
+          icon: LucideIcons.sparkles,
         ),
       WrappedArchetype.starter => (
           label: l10n.wrappedArchetypeStarter,
           description: l10n.wrappedArchetypeStarterDesc,
-          expression: DinoExpression.curious,
+          icon: LucideIcons.rocket,
         ),
     };
   }
@@ -314,7 +313,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
           if (_stats != null)
             IconButton(
               tooltip: l10n.wrappedCopySummary,
-              icon: const Icon(LucideIcons.copy, size: 20),
+              icon: const Icon(LucideIcons.copy),
               onPressed: () => _copySummary(_stats!),
             ),
           const SizedBox(width: 4),
@@ -529,12 +528,27 @@ class _WrappedScreenState extends State<WrappedScreen> {
             ),
           ),
           SizedBox(height: compact ? 12 : 20),
-          MisaMascot(
-            size: compact ? 104 : 156,
-            pose: misaPose,
-            expression: misaExpression,
-            animation: MisaAnimation.auto,
-          ),
+          if (context.shape.showsMisa)
+            MisaMascot(
+              size: compact ? 104 : 156,
+              pose: misaPose,
+              expression: misaExpression,
+              animation: MisaAnimation.auto,
+            )
+          else
+            Container(
+              width: compact ? 64 : 80,
+              height: compact ? 64 : 80,
+              decoration: BoxDecoration(
+                color: palette.accent.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                meta.icon,
+                size: compact ? 30 : 38,
+                color: palette.accent,
+              ),
+            ),
           SizedBox(height: compact ? 10 : 18),
           Text(
             headline,
@@ -1000,13 +1014,30 @@ class _WrappedScreenState extends State<WrappedScreen> {
         children: [
           Row(
             children: [
-              MisaMascot(
-                size: 64,
-                pose: _misaForArchetype(stats.archetype).$1,
-                expression: _misaForArchetype(stats.archetype).$2,
-                animation: MisaAnimation.auto,
-              ),
-              const SizedBox(width: 10),
+              if (context.shape.showsMisa) ...[
+                MisaMascot(
+                  size: 64,
+                  pose: _misaForArchetype(stats.archetype).$1,
+                  expression: _misaForArchetype(stats.archetype).$2,
+                  animation: MisaAnimation.auto,
+                ),
+                const SizedBox(width: 10),
+              ] else ...[
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: palette.accent.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    meta.icon,
+                    size: 22,
+                    color: palette.accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1595,10 +1626,27 @@ class _EmptyWrappedView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const DinoCharacterArt(
-              size: 108,
-              expression: DinoExpression.curious,
-            ),
+            if (context.shape.showsMisa)
+              const MisaMascot(
+                size: 108,
+                pose: MisaPose.sitting,
+                expression: MisaExpression.thinking,
+                animation: MisaAnimation.sway,
+              )
+            else
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: palette.accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  LucideIcons.sparkles,
+                  size: 26,
+                  color: palette.accent,
+                ),
+              ),
             const SizedBox(height: 16),
             Text(
               title,

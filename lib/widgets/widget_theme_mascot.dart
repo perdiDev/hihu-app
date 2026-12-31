@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/app_theme_preset.dart';
 import '../models/widget_config.dart';
 import 'dino_character_art.dart';
+import 'misa_mascot.dart';
 
 /// Distinct facial expression / botanical variant so every widget feels alive
 /// and unique rather than repeating the exact same stamp everywhere.
@@ -297,6 +298,36 @@ DinoExpression dinoExpressionForWidget(WidgetMascotExpression expression) {
   };
 }
 
+MisaExpression _misaExpressionForWidget(WidgetMascotExpression expression) {
+  return switch (expression) {
+    WidgetMascotExpression.happy ||
+    WidgetMascotExpression.sunny ||
+    WidgetMascotExpression.bright =>
+      MisaExpression.happy,
+    WidgetMascotExpression.playful ||
+    WidgetMascotExpression.groovy =>
+      MisaExpression.playful,
+    WidgetMascotExpression.proud ||
+    WidgetMascotExpression.vibing ||
+    WidgetMascotExpression.zippy =>
+      MisaExpression.winking,
+    WidgetMascotExpression.sleepy ||
+    WidgetMascotExpression.cozy ||
+    WidgetMascotExpression.serene =>
+      MisaExpression.sleepy,
+    WidgetMascotExpression.curious ||
+    WidgetMascotExpression.peeking ||
+    WidgetMascotExpression.dreamy =>
+      MisaExpression.thinking,
+    WidgetMascotExpression.focused ||
+    WidgetMascotExpression.determined ||
+    WidgetMascotExpression.zen ||
+    WidgetMascotExpression.calm =>
+      MisaExpression.cool,
+    WidgetMascotExpression.cheerful => MisaExpression.celebrating,
+  };
+}
+
 /// Draws a soft, high-craft theme mascot (dino, neko cat, mochi dumpling,
 /// bloom blossom, or petal sprout) with varied expressions positioned calmly
 /// inside a widget preview surface.
@@ -370,12 +401,11 @@ class WidgetThemeMascotArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (preset == AppThemePreset.dino) {
-      return DinoCharacterArt(
+      return MisaMascot(
         size: size,
-        expression: dinoExpressionForWidget(expression),
-        showFlair: expression == WidgetMascotExpression.proud ||
-            expression == WidgetMascotExpression.cheerful ||
-            expression == WidgetMascotExpression.sunny,
+        pose: MisaPose.standing,
+        expression: _misaExpressionForWidget(expression),
+        animation: MisaAnimation.idle,
       );
     }
     return SizedBox(

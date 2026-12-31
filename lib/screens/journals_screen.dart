@@ -209,12 +209,27 @@ class _JournalsScreenState extends State<JournalsScreen> {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  const MisaMascot(
-                    size: 136,
-                    pose: MisaPose.lyingBelly,
-                    expression: MisaExpression.daydreaming,
-                    animation: MisaAnimation.breathe,
-                  ),
+                  if (context.shape.showsMisa)
+                    const MisaMascot(
+                      size: 136,
+                      pose: MisaPose.lyingBelly,
+                      expression: MisaExpression.daydreaming,
+                      animation: MisaAnimation.breathe,
+                    )
+                  else
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: palette.accent.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.bookOpen,
+                        size: 26,
+                        color: palette.accent,
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Text(
                     'Belum ada journal',

@@ -827,7 +827,6 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: _searching ? l10n.homeCloseSearchTooltip : l10n.commonSearch,
             icon: Icon(
               _searching ? LucideIcons.x : LucideIcons.search,
-              size: 21,
             ),
             onPressed: () {
               setState(() {
@@ -850,12 +849,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: palette.textSecondary,
                     ),
                   )
-                : const Icon(LucideIcons.refreshCw, size: 20),
+                : const Icon(LucideIcons.refreshCw),
             onPressed: controller.isSyncing ? null : controller.refreshAll,
           ),
           if (activeList != null)
             PopupMenuButton<String>(
-              icon: const Icon(LucideIcons.ellipsis, size: 22),
+              icon: const Icon(LucideIcons.ellipsis),
               onSelected: (value) {
                 if (value == 'rename') {
                   _showListNameDialog(controller, existing: activeList);
@@ -1094,16 +1093,34 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        MisaMascot(
-                                          size: _searching ? 124 : 132,
-                                          pose: MisaPose.sitting,
-                                          expression: _searching
-                                              ? MisaExpression.thinking
-                                              : MisaExpression.happy,
-                                          animation: _searching
-                                              ? MisaAnimation.sway
-                                              : MisaAnimation.idle,
-                                        ),
+                                        if (shape.showsMisa)
+                                          MisaMascot(
+                                            size: _searching ? 124 : 132,
+                                            pose: MisaPose.sitting,
+                                            expression: _searching
+                                                ? MisaExpression.thinking
+                                                : MisaExpression.happy,
+                                            animation: _searching
+                                                ? MisaAnimation.sway
+                                                : MisaAnimation.idle,
+                                          )
+                                        else
+                                          Container(
+                                            width: 56,
+                                            height: 56,
+                                            decoration: BoxDecoration(
+                                              color: palette.accent
+                                                  .withValues(alpha: 0.1),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              _searching
+                                                  ? LucideIcons.searchX
+                                                  : LucideIcons.circleCheck,
+                                              size: 26,
+                                              color: palette.accent,
+                                            ),
+                                          ),
                                         const SizedBox(height: 10),
                                         Text(
                                           _searching
@@ -1252,7 +1269,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ] else ...[
                                         if (pending.isEmpty &&
                                             completed.isNotEmpty &&
-                                            !_searching)
+                                            !_searching &&
+                                            shape.showsMisa)
                                           const Padding(
                                             padding: EdgeInsets.only(
                                               bottom: 12,
@@ -1622,7 +1640,8 @@ class _ListTabChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: chipRadius,

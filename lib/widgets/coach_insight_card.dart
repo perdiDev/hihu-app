@@ -80,16 +80,23 @@ class FocusCoachCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              MisaMascot(
-                size: 52,
-                pose: MisaPose.peeking,
-                expression: !report.hasEnoughData
-                    ? MisaExpression.thinking
-                    : report.trendDirection == CoachTrendDirection.up
-                        ? MisaExpression.proud
-                        : MisaExpression.winking,
-                animation: MisaAnimation.idle,
-              ),
+              if (shape.showsMisa)
+                MisaMascot(
+                  size: 52,
+                  pose: MisaPose.peeking,
+                  expression: !report.hasEnoughData
+                      ? MisaExpression.thinking
+                      : report.trendDirection == CoachTrendDirection.up
+                          ? MisaExpression.proud
+                          : MisaExpression.winking,
+                  animation: MisaAnimation.idle,
+                )
+              else
+                Icon(
+                  LucideIcons.sparkles,
+                  size: 18,
+                  color: palette.accent,
+                ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
