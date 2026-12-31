@@ -1022,5 +1022,18 @@
   "coachHabitActionCheckIn": "Check-in",
   "coachHabitActionStartFocus": "Fokus",
   "coachHabitActionMoveSlot": "Pindah ke {slot}",
-  "coachHabitSlotMovedSnackbar": "\"{title}\" dipindah ke waktu {slot}."
+  "coachHabitSlotMovedSnackbar": "\"{title}\" dipindah ke waktu {slot}.",
+
+  "dashboardActivitiesTitle": "Kegiatan",
+  "dashboardWritingsTitle": "Tulisan",
+  "dashboardFilterAll": "Semua",
+  "dashboardFilterEvents": "Acara",
+  "dashboardFilterJournal": "Journal",
+  "dashboardNoActivities": "Tidak ada kegiatan untuk hari ini",
+  "dashboardNoActivitiesHint": "Ketuk tombol + di bawah untuk menambah acara, todo, atau habit.",
+  "dashboardNoWritings": "Belum ada catatan atau journal",
+  "dashboardNoWritingsHint": "Ketuk tombol + di bawah untuk mulai menulis.",
+  "dashboardJournalLocked": "Journal terkunci",
+  "dashboardNoJournalForDate": "Belum ada journal tanggal ini",
+  "dashboardWriteJournal": "Tulis"
 }

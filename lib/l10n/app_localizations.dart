@@ -6053,6 +6053,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moved \"{title}\" to {slot}.'**
   String coachHabitSlotMovedSnackbar(String title, String slot);
+
+  /// No description provided for @dashboardActivitiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get dashboardActivitiesTitle;
+
+  /// No description provided for @dashboardWritingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Writings'**
+  String get dashboardWritingsTitle;
+
+  /// No description provided for @dashboardFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dashboardFilterAll;
+
+  /// No description provided for @dashboardFilterEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get dashboardFilterEvents;
+
+  /// No description provided for @dashboardFilterJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get dashboardFilterJournal;
+
+  /// No description provided for @dashboardNoActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities for this day'**
+  String get dashboardNoActivities;
+
+  /// No description provided for @dashboardNoActivitiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button below to add an event, task, or habit.'**
+  String get dashboardNoActivitiesHint;
+
+  /// No description provided for @dashboardNoWritings.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes or journal entries yet'**
+  String get dashboardNoWritings;
+
+  /// No description provided for @dashboardNoWritingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button below to start writing.'**
+  String get dashboardNoWritingsHint;
+
+  /// No description provided for @dashboardJournalLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal locked'**
+  String get dashboardJournalLocked;
+
+  /// No description provided for @dashboardNoJournalForDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No journal entry for this date'**
+  String get dashboardNoJournalForDate;
+
+  /// No description provided for @dashboardWriteJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get dashboardWriteJournal;
 }
 
 class _AppLocalizationsDelegate

@@ -16,13 +16,9 @@ import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar_event_sheet.dart';
-import '../widgets/dashboard/daily_overview_card.dart';
-import '../widgets/dashboard/dashboard_events_section.dart';
-import '../widgets/dashboard/dashboard_habits_section.dart';
-import '../widgets/dashboard/dashboard_journal_section.dart';
-import '../widgets/dashboard/dashboard_todos_section.dart';
+import '../widgets/dashboard/dashboard_activities_section.dart';
+import '../widgets/dashboard/dashboard_writings_section.dart';
 import '../widgets/dashboard/focus_quick_card.dart';
-import '../widgets/dashboard/recent_notes_section.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
@@ -38,10 +34,9 @@ import 'settings_screen.dart';
 /// Beranda (Home Dashboard):
 /// - Refined greeting header with Search & Settings quick buttons
 /// - 1-week interactive calendar strip with swipe gesture
-/// - At-a-glance Daily Overview ring & tappable stat pills
 /// - Quick Focus start / live progress timer card
-/// - Google Calendar events, Todos, Habits, and Journal for the selected date
-/// - Up to 3 most recent active unlocked Notes
+/// - Activities section combining Calendar events, Todos, and Habits for the selected date
+/// - Writings section combining recent unlocked Notes and Journal entries for the selected date
 /// - Weekly/Monthly Wrapped recap card
 /// - Animated speed-dial Floating Action Button (Todo, Habit, Journal, Note, Event)
 class DashboardScreen extends StatefulWidget {
@@ -392,6 +387,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 14),
           ],
           FloatingActionButton(
+            heroTag: 'dashboard_fab',
             tooltip: l10n.dashboardNewTodoTooltip,
             onPressed: _toggleDial,
             child: AnimatedRotation(
@@ -423,19 +419,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       _hasMarkerOn(date, tasks, habits, calendar, journals),
                 ),
                 const SizedBox(height: 12),
-                DailyOverviewCard(selectedDate: _selectedDate),
-                const SizedBox(height: 12),
                 const FocusQuickCard(),
                 const SizedBox(height: 22),
-                DashboardEventsSection(selectedDate: _selectedDate),
+                DashboardActivitiesSection(selectedDate: _selectedDate),
                 const SizedBox(height: 22),
-                DashboardTodosSection(selectedDate: _selectedDate),
-                const SizedBox(height: 22),
-                DashboardHabitsSection(selectedDate: _selectedDate),
-                const SizedBox(height: 22),
-                DashboardJournalSection(selectedDate: _selectedDate),
-                const SizedBox(height: 22),
-                const RecentNotesSection(),
+                DashboardWritingsSection(selectedDate: _selectedDate),
                 const SizedBox(height: 22),
                 const WrappedEntryCard(),
               ],

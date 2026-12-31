@@ -3339,4 +3339,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String coachHabitSlotMovedSnackbar(String title, String slot) {
     return 'Moved \"$title\" to $slot.';
   }
+
+  @override
+  String get dashboardActivitiesTitle => 'Activities';
+
+  @override
+  String get dashboardWritingsTitle => 'Writings';
+
+  @override
+  String get dashboardFilterAll => 'All';
+
+  @override
+  String get dashboardFilterEvents => 'Events';
+
+  @override
+  String get dashboardFilterJournal => 'Journal';
+
+  @override
+  String get dashboardNoActivities => 'No activities for this day';
+
+  @override
+  String get dashboardNoActivitiesHint =>
+      'Tap the + button below to add an event, task, or habit.';
+
+  @override
+  String get dashboardNoWritings => 'No notes or journal entries yet';
+
+  @override
+  String get dashboardNoWritingsHint =>
+      'Tap the + button below to start writing.';
+
+  @override
+  String get dashboardJournalLocked => 'Journal locked';
+
+  @override
+  String get dashboardNoJournalForDate => 'No journal entry for this date';
+
+  @override
+  String get dashboardWriteJournal => 'Write';
 }

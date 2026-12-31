@@ -1609,5 +1609,18 @@
       "title": { "type": "String" },
       "slot": { "type": "String" }
     }
-  }
+  },
+
+  "dashboardActivitiesTitle": "Activities",
+  "dashboardWritingsTitle": "Writings",
+  "dashboardFilterAll": "All",
+  "dashboardFilterEvents": "Events",
+  "dashboardFilterJournal": "Journal",
+  "dashboardNoActivities": "No activities for this day",
+  "dashboardNoActivitiesHint": "Tap the + button below to add an event, task, or habit.",
+  "dashboardNoWritings": "No notes or journal entries yet",
+  "dashboardNoWritingsHint": "Tap the + button below to start writing.",
+  "dashboardJournalLocked": "Journal locked",
+  "dashboardNoJournalForDate": "No journal entry for this date",
+  "dashboardWriteJournal": "Write"
 }
