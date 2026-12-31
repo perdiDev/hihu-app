@@ -61,6 +61,7 @@ class JournalTemplatesScreen extends StatelessWidget {
         title: const Text('Template Journal'),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'journal_templates_fab',
         onPressed: () => _openEditor(context),
         icon: const Icon(LucideIcons.plus),
         label: const Text('Template Baru'),

@@ -121,6 +121,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'journals_fab',
         onPressed: () => _createWithTemplate(
           controller.selectedDateFilter ?? _selectedDate,
         ),

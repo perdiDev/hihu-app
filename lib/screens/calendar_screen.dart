@@ -380,6 +380,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'calendar_fab',
         tooltip: calController.needsPermission
             ? l10n.calendarGrantAccess
             : l10n.calendarNewEventTooltip,
