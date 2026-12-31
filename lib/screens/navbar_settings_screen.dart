@@ -14,7 +14,7 @@ class NavbarSettingsScreen extends StatelessWidget {
   IconData _iconFor(AppNavTab tab) => switch (tab) {
         AppNavTab.home => LucideIcons.house,
         AppNavTab.todo => LucideIcons.circleCheck,
-        AppNavTab.habits => LucideIcons.repeat,
+        AppNavTab.habits => LucideIcons.flame,
         AppNavTab.calendar => LucideIcons.calendar,
         AppNavTab.notes => LucideIcons.stickyNote,
         AppNavTab.journal => LucideIcons.bookOpen,

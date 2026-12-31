@@ -76,8 +76,8 @@ class _MainShellState extends State<MainShell> {
       AppNavTab.habits => _NavItemData(
           tab: tab,
           label: l10n.navHabits,
-          icon: LucideIcons.repeat,
-          activeIcon: LucideIcons.repeat,
+          icon: LucideIcons.flame,
+          activeIcon: LucideIcons.flame,
         ),
       AppNavTab.calendar => _NavItemData(
           tab: tab,
