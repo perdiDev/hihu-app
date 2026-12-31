@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -218,19 +217,6 @@ class SettingsScreen extends StatelessWidget {
     final initial = (displayName.isNotEmpty ? displayName : email)
         .substring(0, 1)
         .toUpperCase();
-
-    final tasksSynced = tasks.lastSyncedAt != null
-        ? l10n.syncSyncedAt(DateFormat('HH:mm').format(tasks.lastSyncedAt!))
-        : l10n.settingsConnected;
-    final calendarStatus = calendar.needsPermission
-        ? l10n.settingsPermissionNeeded
-        : calendar.lastSyncedAt != null
-            ? l10n.syncSyncedAt(
-                DateFormat('HH:mm').format(calendar.lastSyncedAt!),
-              )
-            : calendar.calendars.length == 1
-                ? l10n.settingsCalendarCount(calendar.calendars.length)
-                : l10n.settingsCalendarsCount(calendar.calendars.length);
 
     final alarmNeedsPerm = !tasks.alarmPermissions.allGranted;
     final alarmSubtitle = alarmNeedsPerm
@@ -472,7 +458,7 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
 
-          // 3. SYNC & SERVICES (connected accounts + compact metrics)
+          // 3. SYNC & SERVICES (single entry point for optional integrations + core sync metrics)
           _SettingsSection(
             title: l10n.settingsSyncOverviewSection,
             banner: tasks.needsReauth
@@ -483,34 +469,18 @@ class SettingsScreen extends StatelessWidget {
                   )
                 : null,
             children: [
-              _ServiceRow(
-                icon: LucideIcons.circleCheck,
-                title: 'Google Tasks',
-                subtitle: tasksSynced,
-                statusColor: palette.success,
-                isSyncing: tasks.isSyncing,
-                syncTooltip: l10n.settingsSyncTasksTooltip,
-                onSync: tasks.refreshAll,
-              ),
-              _ServiceRow(
-                icon: LucideIcons.calendar,
-                title: 'Google Calendar',
-                subtitle: calendarStatus,
-                statusColor: calendar.needsPermission
-                    ? palette.warning
-                    : palette.success,
-                isSyncing: calendar.isSyncing,
-                syncTooltip: l10n.settingsSyncCalendarTooltip,
-                onSync: calendar.needsPermission ? null : calendar.refresh,
-                actionWidget: calendar.needsPermission
-                    ? TextButton(
-                        onPressed: calendar.isLoading
-                            ? null
-                            : calendar.grantCalendarAccess,
-                        child: Text(l10n.settingsConnect),
-                      )
-                    : null,
-              ),
+              if (tasks.isBackendAuthEnabled)
+                _SettingsTile(
+                  icon: LucideIcons.plug,
+                  iconTone: _IconBadgeTone.accent,
+                  title: 'Integrasi',
+                  subtitle: 'Google Tasks & Google Calendar (opsional)',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const IntegrationsScreen(),
+                    ),
+                  ),
+                ),
               _SyncMetricsStrip(
                 items: [
                   (
@@ -567,17 +537,6 @@ class SettingsScreen extends StatelessWidget {
           _SettingsSection(
             title: l10n.settingsDataBackupSection,
             children: [
-              if (tasks.isBackendAuthEnabled)
-                _SettingsTile(
-                  icon: LucideIcons.plug,
-                  title: 'Integrasi',
-                  subtitle: 'Google Tasks & Google Calendar (opsional)',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const IntegrationsScreen(),
-                    ),
-                  ),
-                ),
               _SettingsTile(
                 icon: LucideIcons.cloudCheck,
                 title: l10n.backupRestoreTitle,
@@ -1005,107 +964,6 @@ class _ReauthBanner extends StatelessWidget {
             onPressed: onAction,
             child: Text(actionLabel),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ServiceRow extends StatelessWidget {
-  const _ServiceRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.statusColor,
-    required this.isSyncing,
-    required this.syncTooltip,
-    this.onSync,
-    this.actionWidget,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color statusColor;
-  final bool isSyncing;
-  final String syncTooltip;
-  final VoidCallback? onSync;
-  final Widget? actionWidget;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 11, 8, 11),
-      child: Row(
-        children: [
-          _SettingsIconBadge(icon: icon),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: palette.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                          fontSize: 12,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (actionWidget != null)
-            actionWidget!
-          else
-            IconButton(
-              tooltip: syncTooltip,
-              icon: isSyncing
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: palette.accent,
-                      ),
-                    )
-                  : Icon(
-                      LucideIcons.refreshCw,
-                      size: 19,
-                      color: palette.textSecondary,
-                    ),
-              onPressed: isSyncing ? null : onSync,
-            ),
         ],
       ),
     );
