@@ -289,6 +289,23 @@ class BackendWorkspaceClient {
     return calendars;
   }
 
+  Future<CalendarInfoModel> createCalendar(CalendarInfoModel calendar) async {
+    final res = await _http.post(
+      _uri('/v1/calendar/calendars'),
+      headers: await _headers(jsonBody: true),
+      body: jsonEncode({
+        'id': calendar.id,
+        'summary': calendar.summary,
+        'isPrimary': calendar.primary,
+        'backgroundColorHex': calendar.backgroundColorHex,
+        'isReadOnly': !calendar.isWritable,
+      }),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal membuat kalender.');
+    return _parseCalendar(_asMap(body['calendar']));
+  }
+
   Future<List<CalendarEventModel>> fetchEvents({
     required CalendarInfoModel calendar,
     required DateTime timeMin,
@@ -318,20 +335,24 @@ class BackendWorkspaceClient {
     required DateTime start,
     required DateTime end,
     required bool isAllDay,
+    String? id,
     String description = '',
     String location = '',
   }) async {
+    final payload = <String, Object?>{
+      'title': title,
+      'description': description,
+      'location': location,
+      'startAt':
+          isAllDay ? _formatDateOnly(start) : start.toUtc().toIso8601String(),
+      'endAt': isAllDay ? _formatDateOnly(end) : end.toUtc().toIso8601String(),
+      'isAllDay': isAllDay,
+      if (id != null && id.isNotEmpty) 'id': id,
+    };
     final res = await _http.post(
       _uri('/v1/calendar/${Uri.encodeComponent(calendar.id)}/events'),
       headers: await _headers(jsonBody: true),
-      body: jsonEncode({
-        'title': title,
-        'description': description,
-        'location': location,
-        'startAt': isAllDay ? _formatDateOnly(start) : start.toUtc().toIso8601String(),
-        'endAt': isAllDay ? _formatDateOnly(end) : end.toUtc().toIso8601String(),
-        'isAllDay': isAllDay,
-      }),
+      body: jsonEncode(payload),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal membuat event kalender.');

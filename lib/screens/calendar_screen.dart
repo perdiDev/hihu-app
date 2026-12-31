@@ -4,22 +4,19 @@ import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
+import '../models/journal_entry_model.dart';
 import '../models/task_item_model.dart';
 import '../providers/calendar_controller.dart';
-import '../providers/habits_controller.dart';
 import '../providers/journals_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/misa_mascot.dart';
 import '../utils/week_utils.dart';
-import '../widgets/app_feedback.dart';
 import '../widgets/calendar/calendar_components.dart';
 import '../widgets/calendar_event_sheet.dart';
+import '../widgets/dashboard/dashboard_activities_section.dart';
+import '../widgets/dashboard/dashboard_section_header.dart';
 import '../widgets/journal/journal_entry_card.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
-import '../widgets/recurring_delete_dialog.dart';
-import '../widgets/task_editor_sheet.dart';
-import 'habit_detail_screen.dart';
 import 'journal_editor_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -33,7 +30,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   int _monthSlideDirection = 1;
   bool _isWeekView = false;
   bool _isTimelineView = false;
+  bool _showEventsLayer = true;
+  bool _showTasksLayer = true;
   bool _showHabitsLayer = true;
+  bool _showJournalsLayer = true;
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -41,21 +41,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _today() {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
-  }
-
-  List<TaskItemModel> _tasksDueOn(
-    List<TaskItemModel> allTasks,
-    DateTime day,
-  ) {
-    final matching = allTasks.where((t) => t.isVisibleOnDate(day)).toList();
-    matching.sort((a, b) {
-      final aDone = a.isCompletedOnDate(day);
-      final bDone = b.isCompletedOnDate(day);
-      if (aDone != bDone) return aDone ? 1 : -1;
-      if (a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
-      return 0;
-    });
-    return matching;
   }
 
   bool _hasTaskDueOn(List<TaskItemModel> allTasks, DateTime day) {
@@ -82,11 +67,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
     CalendarEventModel? existing,
   }) async {
     final l10n = AppLocalizations.of(context);
-    if (existing == null && calController.needsPermission) {
-      AppFeedback.showInfo(context, l10n.calendarPermissionNeededForEvent);
-      await calController.grantCalendarAccess();
-      return;
-    }
     final writable = calController.writableCalendars;
     final available = existing != null && existing.isReadOnly
         ? calController.calendars
@@ -142,114 +122,47 @@ class _CalendarScreenState extends State<CalendarScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => Consumer<CalendarController>(
-        builder: (_, cal, __) => CalendarLayerFilterSheet(
-          calendars: cal.calendars,
-          visibleCalendarIds: cal.visibleCalendarIds,
-          onToggleCalendar: cal.toggleCalendarVisibility,
-          onSetAllVisible: cal.setAllCalendarsVisible,
+      builder: (_) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Consumer<CalendarController>(
+          builder: (_, cal, __) => CalendarLayerFilterSheet(
+            calendars: cal.calendars,
+            visibleCalendarIds: cal.visibleCalendarIds,
+            onToggleCalendar: cal.toggleCalendarVisibility,
+            onSetAllVisible: cal.setAllCalendarsVisible,
+            showEvents: _showEventsLayer,
+            onToggleEvents: () {
+              setState(() => _showEventsLayer = !_showEventsLayer);
+              setSheetState(() {});
+            },
+            showTasks: _showTasksLayer,
+            onToggleTasks: () {
+              setState(() => _showTasksLayer = !_showTasksLayer);
+              setSheetState(() {});
+            },
+            showHabits: _showHabitsLayer,
+            onToggleHabits: () {
+              setState(() => _showHabitsLayer = !_showHabitsLayer);
+              setSheetState(() {});
+            },
+            showJournals: _showJournalsLayer,
+            onToggleJournals: () {
+              setState(() => _showJournalsLayer = !_showJournalsLayer);
+              setSheetState(() {});
+            },
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _openTaskEditor(
-    TasksController tasksController,
-    TaskItemModel task,
-    DateTime selectedDate,
-  ) async {
-    final result = await TaskEditorSheet.show(
+  Future<void> _openCreateJournal(DateTime selectedDate) async {
+    final tpl = await JournalTemplatePickerSheet.show(context);
+    if (tpl == null || !mounted) return;
+    await JournalEditorScreen.open(
       context,
-      taskLists: tasksController.taskLists,
-      initialListId: task.taskListId,
-      existingTask: task,
-      deleteAnchorDate: selectedDate,
+      template: tpl,
+      initialDate: selectedDate,
     );
-    if (result == null || !mounted) return;
-
-    await TaskEditorSheet.applyExistingResult(
-      context,
-      tasksController,
-      existing: task,
-      result: result,
-    );
-  }
-
-  Future<bool> _confirmOrHandleCalendarTaskDelete(
-    TasksController tasksController,
-    TaskItemModel task,
-    DateTime selectedDate,
-  ) async {
-    if (!task.hasRepeat) return true;
-    final scope = await showRecurringDeleteDialog(
-      context,
-      taskTitle: task.title,
-      anchorDate: selectedDate,
-    );
-    if (scope == null || !mounted) return false;
-    switch (scope) {
-      case RecurringDeleteScope.thisOnly:
-        await tasksController.deleteRecurringTask(
-          task,
-          anchorDate: selectedDate,
-          mode: 'thisOnly',
-        );
-        if (mounted) {
-          final l10n = AppLocalizations.of(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.homeSkippedDate(
-                  DateFormatCache.format(
-                    'EEE, d MMM',
-                    selectedDate,
-                    Localizations.localeOf(context).toLanguageTag(),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-        return false;
-      case RecurringDeleteScope.thisAndFollowing:
-        await tasksController.deleteRecurringTask(
-          task,
-          anchorDate: selectedDate,
-          mode: 'thisAndFollowing',
-        );
-        if (mounted) {
-          final l10n = AppLocalizations.of(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.homeStoppedRepeating)),
-          );
-        }
-        return false;
-      case RecurringDeleteScope.allIncludingPrevious:
-        return true;
-    }
-  }
-
-  String _agendaCountLabel(
-    AppLocalizations l10n,
-    int eventsCount,
-    int tasksCount,
-  ) {
-    final parts = <String>[];
-    if (eventsCount > 0) {
-      parts.add(
-        eventsCount == 1
-            ? l10n.calendarEventSingular(eventsCount)
-            : l10n.calendarEventPlural(eventsCount),
-      );
-    }
-    if (tasksCount > 0) {
-      parts.add(
-        tasksCount == 1
-            ? l10n.calendarTaskSingular(tasksCount)
-            : l10n.calendarTaskPlural(tasksCount),
-      );
-    }
-    return parts.join(' · ');
   }
 
   @override
@@ -260,30 +173,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final shape = context.shape;
     final calController = context.watch<CalendarController>();
     final tasksController = context.watch<TasksController>();
-    final habitsController = context.watch<HabitsController>();
     final journalsController = context.watch<JournalsController>();
 
     final today = _today();
     final selectedDate = calController.selectedDate;
-    final dayHabits = _showHabitsLayer
-        ? habitsController.habitsForDate(selectedDate)
-        : const [];
-    final dayJournals = journalsController.entriesForDate(selectedDate);
+    final dayJournals = _showJournalsLayer
+        ? journalsController.entriesForDate(selectedDate)
+        : const <JournalEntryModel>[];
     final focusedMonth = calController.focusedMonth;
     final isTodaySelected = _isSameDay(selectedDate, today);
     final isCurrentMonth =
         focusedMonth.year == today.year && focusedMonth.month == today.month;
     final isViewingToday = isTodaySelected && isCurrentMonth;
 
-    final dayEvents = calController.eventsForDay(selectedDate);
-    final allDayEvents =
-        dayEvents.where((e) => e.isAllDay).toList(growable: false);
+    final dayEvents = _showEventsLayer
+        ? calController.eventsForDay(selectedDate)
+        : const <CalendarEventModel>[];
     final timedEvents =
         dayEvents.where((e) => !e.isAllDay).toList(growable: false);
-    final dayTasks = _tasksDueOn(tasksController.allTasks, selectedDate);
-    final hasHiddenCalendars = calController.calendars.isNotEmpty &&
-        calController.visibleCalendarIds.length <
-            calController.calendars.length;
+    final showActivitiesSection =
+        _showEventsLayer || _showTasksLayer || _showHabitsLayer;
+    final hasHiddenCalendars = (calController.calendars.isNotEmpty &&
+            calController.visibleCalendarIds.length <
+                calController.calendars.length) ||
+        !_showEventsLayer ||
+        !_showTasksLayer ||
+        !_showHabitsLayer ||
+        !_showJournalsLayer;
 
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final monthName = DateFormatCache.format('MMMM', focusedMonth, localeTag);
@@ -300,7 +216,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
               .toUpperCase(),
         )
         .toList(growable: false);
-    final showCalendarName = calController.visibleCalendarIds.length > 1;
 
     return Scaffold(
       appBar: AppBar(
@@ -341,7 +256,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 tooltip: l10n.calendarFilterTooltip,
                 icon: Icon(
                   LucideIcons.layers,
-                  size: 20,
                   color: hasHiddenCalendars
                       ? palette.textPrimary
                       : palette.textSecondary,
@@ -374,7 +288,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       color: palette.textSecondary,
                     ),
                   )
-                : const Icon(LucideIcons.refreshCw, size: 20),
+                : const Icon(LucideIcons.refreshCw),
             onPressed: calController.isSyncing ? null : calController.refresh,
           ),
           const SizedBox(width: 6),
@@ -382,9 +296,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'calendar_fab',
-        tooltip: calController.needsPermission
-            ? l10n.calendarGrantAccess
-            : l10n.calendarNewEventTooltip,
+        tooltip: l10n.calendarNewEventTooltip,
         onPressed: () => _openEventSheet(calController),
         child: const Icon(LucideIcons.plus, size: 24),
       ),
@@ -562,8 +474,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             days: weekDays,
                             selectedDate: selectedDate,
                             today: today,
-                            eventsForDay: calController.previewEventsForDay,
+                            eventsForDay: _showEventsLayer
+                                ? calController.previewEventsForDay
+                                : (_) => const [],
                             hasTaskDue: (day) =>
+                                _showTasksLayer &&
                                 _hasTaskDueOn(tasksController.allTasks, day),
                             onSelectDate: calController.selectDate,
                           )
@@ -573,8 +488,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                             focusedMonth: focusedMonth,
                             selectedDate: selectedDate,
-                            eventsForDay: calController.previewEventsForDay,
+                            eventsForDay: _showEventsLayer
+                                ? calController.previewEventsForDay
+                                : (_) => const [],
                             hasTaskDue: (day) =>
+                                _showTasksLayer &&
                                 _hasTaskDueOn(tasksController.allTasks, day),
                             onSelectDate: calController.selectDate,
                           ),
@@ -672,7 +590,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 children: [
                   // Selected date header
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
                     child: Row(
                       children: [
                         Text(
@@ -683,6 +601,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ).toUpperCase(),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: palette.textSecondary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
                         if (isTodaySelected) ...[
@@ -706,176 +626,173 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           ),
                         ],
-                        const Spacer(),
-                        if (dayEvents.isNotEmpty || dayTasks.isNotEmpty) ...[
-                          Text(
-                            _agendaCountLabel(
-                              l10n,
-                              dayEvents.length,
-                              dayTasks.length,
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 11.5,
-                              color: palette.textMuted,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          if (timedEvents.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            CalendarCompactIconButton(
-                              tooltip: _isTimelineView
-                                  ? l10n.calendarAgendaList
-                                  : l10n.calendarAgendaTimeline,
-                              icon: _isTimelineView
-                                  ? LucideIcons.rows3
-                                  : LucideIcons.clock,
-                              color: _isTimelineView
-                                  ? palette.accent
-                                  : palette.textSecondary,
-                              onPressed: () => setState(
-                                () => _isTimelineView = !_isTimelineView,
-                              ),
-                            ),
-                          ],
-                        ],
                       ],
                     ),
                   ),
 
-                  if (dayEvents.isEmpty && dayTasks.isEmpty)
-                    Padding(
+                  if (!showActivitiesSection && !_showJournalsLayer)
+                    Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 36,
+                        horizontal: 16,
+                        vertical: 24,
                       ),
+                      decoration: shape.cardDecoration(palette),
                       child: Column(
                         children: [
-                          MisaMascot(
-                            size: 120,
-                            pose: MisaPose.lyingBack,
-                            expression: DateTime.now().hour >= 21 ||
-                                    DateTime.now().hour < 5
-                                ? MisaExpression.sleepy
-                                : MisaExpression.happy,
-                            animation: MisaAnimation.breathe,
+                          Icon(
+                            LucideIcons.layers,
+                            size: 24,
+                            color: palette.textMuted,
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            l10n.calendarEmptyTitle,
+                            'Semua layer disembunyikan',
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: palette.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            l10n.calendarEmptySubtitle,
+                            'Aktifkan kembali Acara, To-do, Habit, atau Journal dari filter layer.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: palette.textMuted,
                             ),
                           ),
-                          if (!calController.needsPermission) ...[
-                            const SizedBox(height: 14),
-                            TextButton.icon(
-                              onPressed: () => _openEventSheet(calController),
-                              icon: const Icon(LucideIcons.plus, size: 17),
-                              label: Text(l10n.calendarAddEvent),
-                              style: TextButton.styleFrom(
-                                foregroundColor: palette.accent,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                              ),
-                            ),
-                          ],
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: () =>
+                                _showCalendarFilterSheet(calController),
+                            icon: const Icon(LucideIcons.layers, size: 16),
+                            label: Text(l10n.calendarFilterTooltip),
+                          ),
                         ],
                       ),
                     ),
 
-                  // All-day events strip
-                  if (allDayEvents.isNotEmpty) ...[
-                    Container(
-                      decoration: shape.cardDecoration(palette),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < allDayEvents.length; i++) ...[
-                            CalendarAllDayEventRow(
-                              event: allDayEvents[i],
-                              onTap: () => _openEventSheet(
-                                calController,
-                                existing: allDayEvents[i],
-                              ),
-                            ),
-                            if (i < allDayEvents.length - 1)
-                              Divider(
-                                height: 1,
-                                indent: 14,
-                                endIndent: 14,
-                                color: palette.hairline,
-                              ),
-                          ],
-                        ],
-                      ),
+                  if (showActivitiesSection) ...[
+                    DashboardActivitiesSection(
+                      selectedDate: selectedDate,
+                      maxVisible: null,
+                      showEvents: _showEventsLayer,
+                      showTasks: _showTasksLayer,
+                      showHabits: _showHabitsLayer,
+                      useUnscheduledFallbackOnToday: false,
+                      emptyMessage: l10n.calendarEmptyTitle,
+                      emptySubtitle: l10n.calendarEmptySubtitle,
+                      headerTrailingExtra:
+                          _showEventsLayer && timedEvents.isNotEmpty
+                              ? CalendarCompactIconButton(
+                                  tooltip: _isTimelineView
+                                      ? l10n.calendarAgendaList
+                                      : l10n.calendarAgendaTimeline,
+                                  icon: _isTimelineView
+                                      ? LucideIcons.rows3
+                                      : LucideIcons.clock,
+                                  color: _isTimelineView
+                                      ? palette.accent
+                                      : palette.textSecondary,
+                                  onPressed: () => setState(
+                                    () => _isTimelineView = !_isTimelineView,
+                                  ),
+                                )
+                              : null,
+                      timelineBuilder: _isTimelineView
+                          ? (_, events) => _CalendarHourlyTimeline(
+                                events: events,
+                                onTapEvent: (ev) => _openEventSheet(
+                                  calController,
+                                  existing: ev,
+                                ),
+                              )
+                          : null,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 22),
                   ],
 
-                  // Timed events grouped card or hourly timeline
-                  if (timedEvents.isNotEmpty) ...[
-                    if (_isTimelineView)
-                      _CalendarHourlyTimeline(
-                        events: timedEvents,
-                        onTapEvent: (ev) =>
-                            _openEventSheet(calController, existing: ev),
-                      )
-                    else
-                      Container(
-                        decoration: shape.cardDecoration(palette),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < timedEvents.length; i++) ...[
-                              CalendarTimedEventRow(
-                                event: timedEvents[i],
-                                showCalendarName: showCalendarName,
-                                onTap: () => _openEventSheet(
-                                  calController,
-                                  existing: timedEvents[i],
-                                ),
-                              ),
-                              if (i < timedEvents.length - 1)
-                                Divider(
-                                  height: 1,
-                                  indent: 74,
-                                  endIndent: 14,
-                                  color: palette.hairline,
-                                ),
-                            ],
-                          ],
+                  if (_showJournalsLayer)
+                    _CalendarJournalSection(
+                      selectedDate: selectedDate,
+                      isTodaySelected: isTodaySelected,
+                      entries: dayJournals,
+                      onCreateJournal: () => _openCreateJournal(selectedDate),
+                      onOpenEntry: (entry) => JournalEditorScreen.open(
+                        context,
+                        existingEntry: entry,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarJournalSection extends StatelessWidget {
+  const _CalendarJournalSection({
+    required this.selectedDate,
+    required this.isTodaySelected,
+    required this.entries,
+    required this.onCreateJournal,
+    required this.onOpenEntry,
+  });
+
+  final DateTime selectedDate;
+  final bool isTodaySelected;
+  final List<JournalEntryModel> entries;
+  final VoidCallback onCreateJournal;
+  final ValueChanged<JournalEntryModel> onOpenEntry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+    final theme = Theme.of(context);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    final dateLabel = DateFormatCache.format('d MMM', selectedDate, localeTag);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DashboardSectionHeader(
+          icon: LucideIcons.bookOpen,
+          title: l10n.dashboardFilterJournal,
+          trailing: entries.isNotEmpty
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.success.withValues(
+                          alpha: palette.isDark ? 0.16 : 0.1,
+                        ),
+                        borderRadius: BorderRadius.circular(
+                          shape.chipRadius.clamp(8.0, 999.0),
                         ),
                       ),
-                  ],
-
-                  // Due tasks grouped card
-                  if (dayTasks.isNotEmpty) ...[
-                    SizedBox(height: dayEvents.isNotEmpty ? 20 : 0),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            l10n.calendarTasksDueSection,
-                            style: theme.textTheme.labelSmall,
+                          Icon(
+                            LucideIcons.check,
+                            size: 12.5,
+                            color: palette.success,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 4),
                           Text(
-                            '${dayTasks.length}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textSecondary,
+                            '${entries.length}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: palette.success,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -884,244 +801,155 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ],
                       ),
                     ),
-                    Container(
-                      decoration: shape.cardDecoration(palette),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < dayTasks.length; i++) ...[
-                            CalendarDueTaskRow(
-                              task: dayTasks[i],
-                              completedOnDay:
-                                  dayTasks[i].isCompletedOnDate(selectedDate),
-                              showOverdueBadge: isTodaySelected &&
-                                  !dayTasks[i].isCompletedOnDate(selectedDate) &&
-                                  dayTasks[i].isOverdue,
-                              onToggle: () => tasksController
-                                  .toggleTaskCompletion(dayTasks[i]),
-                              onEdit: () => _openTaskEditor(
-                                tasksController,
-                                dayTasks[i],
-                                selectedDate,
-                              ),
-                              confirmDelete: dayTasks[i].hasRepeat
-                                  ? () => _confirmOrHandleCalendarTaskDelete(
-                                        tasksController,
-                                        dayTasks[i],
-                                        selectedDate,
-                                      )
-                                  : null,
-                              onDelete: () =>
-                                  tasksController.deleteTask(dayTasks[i]),
-                            ),
-                            if (i < dayTasks.length - 1)
-                              Divider(
-                                height: 1,
-                                indent: 44,
-                                endIndent: 14,
-                                color: palette.hairline,
-                              ),
-                          ],
-                        ],
+                    const SizedBox(width: 6),
+                    Material(
+                      color: palette.accent.withValues(
+                        alpha: palette.isDark ? 0.18 : 0.12,
                       ),
-                    ),
-                  ],
-                  if (habitsController.activeHabits.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.repeat,
-                            size: 14,
-                            color: palette.textMuted,
+                      borderRadius: BorderRadius.circular(
+                        shape.chipRadius.clamp(8.0, 999.0),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          shape.chipRadius.clamp(8.0, 999.0),
+                        ),
+                        onTap: onCreateJournal,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.calendarHabitsLayerTitle,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textSecondary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const Spacer(),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: () => setState(
-                              () => _showHabitsLayer = !_showHabitsLayer,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.plus,
+                                size: 13.5,
+                                color: palette.accent,
                               ),
-                              child: Text(
-                                _showHabitsLayer
-                                    ? l10n.calendarHabitsHide
-                                    : l10n.calendarHabitsShow,
+                              const SizedBox(width: 4),
+                              Text(
+                                'Tulis',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: palette.accent,
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    if (_showHabitsLayer && dayHabits.isNotEmpty)
-                      Container(
-                        decoration: shape.cardDecoration(palette),
-                        clipBehavior: Clip.antiAlias,
-                        child: Material(
-                          type: MaterialType.transparency,
+                  ],
+                )
+              : null,
+        ),
+        const SizedBox(height: 10),
+        if (entries.isEmpty)
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(shape.cardRadius),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onCreateJournal,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: palette.accent.withValues(
+                    alpha: palette.isDark ? 0.14 : 0.08,
+                  ),
+                  borderRadius: BorderRadius.circular(shape.cardRadius),
+                  border: Border.all(
+                    color: palette.accent.withValues(alpha: 0.35),
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: palette.accent,
+                            borderRadius: BorderRadius.circular(
+                              shape.chipRadius.clamp(10.0, 14.0),
+                            ),
+                          ),
+                          child: Icon(
+                            LucideIcons.feather,
+                            size: 19,
+                            color: palette.onAccent,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                            for (var i = 0; i < dayHabits.length; i++) ...[
-                              if (i > 0)
-                                Divider(
-                                  height: 1,
-                                  indent: 44,
-                                  endIndent: 14,
-                                  color: palette.hairline,
+                              Text(
+                                isTodaySelected
+                                    ? 'Tulis journal hari ini'
+                                    : 'Tulis journal untuk $dateLabel',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.textPrimary,
                                 ),
-                              Builder(
-                                builder: (_) {
-                                  final h = dayHabits[i];
-                                  final done = habitsController.isCompletedOn(
-                                    h.id,
-                                    selectedDate,
-                                  );
-                                  final c = h.color;
-                                  return ListTile(
-                                    dense: true,
-                                    onTap: () => HabitDetailScreen.open(
-                                      context,
-                                      habitId: h.id,
-                                      initialDate: selectedDate,
-                                    ),
-                                    leading: InkWell(
-                                      borderRadius: BorderRadius.circular(999),
-                                      onTap: () => habitsController
-                                          .toggleOrIncrementHabit(
-                                        h.id,
-                                        selectedDate,
-                                      ),
-                                      child: Container(
-                                        width: 24,
-                                        height: 24,
-                                        decoration: BoxDecoration(
-                                          color: done
-                                              ? c
-                                              : palette.surfaceSubtle,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: done ? c : palette.hairline,
-                                            width: 1.5,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: done
-                                            ? const Icon(
-                                                LucideIcons.check,
-                                                size: 14,
-                                                color: Colors.white,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                    title: Text(
-                                      h.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: done
-                                            ? palette.textMuted
-                                            : palette.textPrimary,
-                                        decoration: done
-                                            ? TextDecoration.lineThrough
-                                            : null,
-                                      ),
-                                    ),
-                                    trailing: Icon(
-                                      h.icon,
-                                      size: 16,
-                                      color: c,
-                                    ),
-                                  );
-                                },
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Catat pikiran, momen, atau refleksimu pada tanggal ini.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.textSecondary,
+                                  height: 1.35,
+                                ),
                               ),
                             ],
-                          ],
+                          ),
                         ),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 2, bottom: 8),
-                      child: Row(
-                        children: [
-                          Text(
-                            'Journal',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.textMuted,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: onCreateJournal,
+                        icon: const Icon(LucideIcons.penLine, size: 16),
+                        label: const Text('Tulis Journal'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: palette.accent,
+                          foregroundColor: palette.onAccent,
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              shape.chipRadius.clamp(10.0, 14.0),
                             ),
                           ),
-                          const Spacer(),
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () async {
-                              final tpl = await JournalTemplatePickerSheet.show(
-                                context,
-                              );
-                              if (tpl == null || !context.mounted) return;
-                              await JournalEditorScreen.open(
-                                context,
-                                template: tpl,
-                                initialDate: selectedDate,
-                              );
-                            },
-                            icon: const Icon(LucideIcons.plus, size: 15),
-                            label: const Text(
-                              'Tulis Journal',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                    if (dayJournals.isNotEmpty) ...[
-                      for (final entry in dayJournals) ...[
-                        JournalEntryCard(
-                          entry: entry,
-                          onTap: () => JournalEditorScreen.open(
-                            context,
-                            existingEntry: entry,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ],
                   ],
-                ],
+                ),
               ),
             ),
+          )
+        else
+          Column(
+            children: [
+              for (var i = 0; i < entries.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                JournalEntryCard(
+                  entry: entries[i],
+                  onTap: () => onOpenEntry(entries[i]),
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
+      ],
     );
   }
 }

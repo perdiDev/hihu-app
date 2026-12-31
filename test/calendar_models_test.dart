@@ -56,5 +56,29 @@ void main() {
       expect(event.occursOn(DateTime(2026, 12, 19)), isTrue);
       expect(event.occursOn(DateTime(2026, 12, 20)), isFalse);
     });
+
+    test('identifies local calendar and local events as writable', () {
+      final localCal = CalendarInfoModel.localCalendar();
+      expect(localCal.isLocal, isTrue);
+      expect(localCal.isWritable, isTrue);
+      expect(localCal.id, CalendarInfoModel.localCalendarId);
+
+      final localEvent = CalendarEventModel(
+        id: 'local_12345',
+        calendarId: localCal.id,
+        title: 'Local Meeting',
+        start: DateTime(2026, 12, 20, 10, 0),
+        end: DateTime(2026, 12, 20, 11, 0),
+        isAllDay: false,
+      );
+      expect(localEvent.isLocal, isTrue);
+      expect(localEvent.isReadOnly, isFalse);
+
+      final remoteEvent = localEvent.copyWith(
+        id: 'gcal_999',
+        calendarId: 'primary',
+      );
+      expect(remoteEvent.isLocal, isFalse);
+    });
   });
 }

@@ -184,4 +184,66 @@ void main() {
 
     expect(find.text('15 dari 16 ditampilkan'), findsOneWidget);
   });
+
+  testWidgets('toggles agenda layers (Events, To-do, Habit, Journal)',
+      (tester) async {
+    var showEvents = true;
+    var showTasks = true;
+    var showHabits = true;
+    var showJournals = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.fromConfig(
+          const AppThemeConfig(preset: AppThemePreset.minimal),
+          brightness: Brightness.light,
+        ),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                child: CalendarLayerFilterSheet(
+                  calendars: const [],
+                  visibleCalendarIds: const {},
+                  onToggleCalendar: (_) {},
+                  onSetAllVisible: (_) {},
+                  showEvents: showEvents,
+                  onToggleEvents: () => setState(() => showEvents = !showEvents),
+                  showTasks: showTasks,
+                  onToggleTasks: () => setState(() => showTasks = !showTasks),
+                  showHabits: showHabits,
+                  onToggleHabits: () => setState(() => showHabits = !showHabits),
+                  showJournals: showJournals,
+                  onToggleJournals: () =>
+                      setState(() => showJournals = !showJournals),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LAYER AGENDA'), findsOneWidget);
+    expect(find.text('Acara'), findsOneWidget);
+    expect(find.text('To-do'), findsOneWidget);
+    expect(find.text('Habit'), findsOneWidget);
+    expect(find.text('Journal'), findsOneWidget);
+
+    await tester.tap(find.text('Acara'));
+    await tester.tap(find.text('To-do'));
+    await tester.tap(find.text('Habit'));
+    await tester.tap(find.text('Journal'));
+    await tester.pumpAndSettle();
+
+    expect(showEvents, isFalse);
+    expect(showTasks, isFalse);
+    expect(showHabits, isFalse);
+    expect(showJournals, isFalse);
+  });
 }

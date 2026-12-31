@@ -25,6 +25,29 @@ extension AppDatabaseCalendarDao on AppDatabase {
     }).toList();
   }
 
+  Future<void> upsertCalendar(
+    String userId,
+    CalendarInfoModel calendar, {
+    DateTime? syncedAt,
+  }) async {
+    final db = await database;
+    final syncIso = (syncedAt ?? DateTime.now()).toIso8601String();
+    await db.insert(
+      'calendars',
+      {
+        'id': calendar.id,
+        'user_id': userId,
+        'summary': calendar.summary,
+        'is_primary': calendar.primary ? 1 : 0,
+        'background_color_hex': calendar.backgroundColorHex,
+        'access_role': calendar.accessRole,
+        'selected': calendar.selected ? 1 : 0,
+        'synced_at': syncIso,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> replaceCalendars(
     String userId,
     List<CalendarInfoModel> calendars, {
@@ -36,13 +59,17 @@ extension AppDatabaseCalendarDao on AppDatabase {
 
     await db.transaction((txn) async {
       if (keepIds.isEmpty) {
-        await txn.delete('calendars', where: 'user_id = ?', whereArgs: [userId]);
+        await txn.delete(
+          'calendars',
+          where: 'user_id = ? AND id != ?',
+          whereArgs: [userId, CalendarInfoModel.localCalendarId],
+        );
       } else {
         final placeholders = List.filled(keepIds.length, '?').join(',');
         await txn.delete(
           'calendars',
-          where: 'user_id = ? AND id NOT IN ($placeholders)',
-          whereArgs: [userId, ...keepIds],
+          where: 'user_id = ? AND id != ? AND id NOT IN ($placeholders)',
+          whereArgs: [userId, CalendarInfoModel.localCalendarId, ...keepIds],
         );
       }
 
@@ -108,11 +135,13 @@ extension AppDatabaseCalendarDao on AppDatabase {
     await db.transaction((txn) async {
       await txn.delete(
         'calendar_events',
-        where: 'user_id = ? AND start_at < ? AND end_at >= ?',
+        where:
+            "user_id = ? AND start_at < ? AND end_at >= ? AND calendar_id != ? AND id NOT LIKE 'local_%'",
         whereArgs: [
           userId,
           timeMax.toIso8601String(),
           timeMin.toIso8601String(),
+          CalendarInfoModel.localCalendarId,
         ],
       );
       final batch = txn.batch();

@@ -13,6 +13,14 @@ class GoogleCalendarService {
   final BackendWorkspaceClient _backend;
 
   bool get _useBackend => _backend.isConfigured;
+  bool get usesBackend => _useBackend;
+
+  Future<CalendarInfoModel> ensureBackendCalendar(
+    CalendarInfoModel calendar,
+  ) async {
+    if (!_useBackend) return calendar;
+    return _backend.createCalendar(calendar);
+  }
 
   Future<T> _withApi<T>(Future<T> Function(gcal.CalendarApi api) action) async {
     final client = _authService.createAuthClient(
@@ -92,6 +100,7 @@ class GoogleCalendarService {
     required DateTime start,
     required DateTime end,
     required bool isAllDay,
+    String? id,
     String description = '',
     String location = '',
   }) async {
@@ -102,6 +111,7 @@ class GoogleCalendarService {
         start: start,
         end: end,
         isAllDay: isAllDay,
+        id: id,
         description: description,
         location: location,
       );

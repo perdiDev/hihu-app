@@ -45,8 +45,13 @@ class CalendarController extends ChangeNotifier {
 
   // Getters
   List<CalendarInfoModel> get calendars => List.unmodifiable(_calendars);
-  List<CalendarInfoModel> get writableCalendars =>
-      _calendars.where((c) => c.isWritable).toList(growable: false);
+  List<CalendarInfoModel> get writableCalendars {
+    final writable =
+        _calendars.where((c) => c.isWritable).toList(growable: false);
+    if (writable.isNotEmpty) return writable;
+    return [CalendarInfoModel.localCalendar()];
+  }
+  bool get hasRemoteCalendars => _calendars.any((c) => !c.isLocal);
   List<CalendarEventModel> get events => List.unmodifiable(_events);
   DateTime get focusedMonth => _focusedMonth;
   DateTime get selectedDate => _selectedDate;
@@ -345,7 +350,13 @@ class CalendarController extends ChangeNotifier {
 
     try {
       final fetchedCalendars = await _calendarService.fetchCalendars();
-      _calendars = fetchedCalendars.map((c) {
+      final existingLocal = _calendars.where((c) => c.isLocal).toList();
+      final mergedCalendars = <CalendarInfoModel>[
+        ...fetchedCalendars,
+        for (final local in existingLocal)
+          if (!fetchedCalendars.any((c) => c.id == local.id)) local,
+      ];
+      _calendars = mergedCalendars.map((c) {
         return c.copyWith(selected: !_hiddenCalendarIds.contains(c.id));
       }).toList();
       _needsPermission = false;
@@ -395,6 +406,10 @@ class CalendarController extends ChangeNotifier {
       }
     }
 
+    if (!hasRemoteCalendars) {
+      return;
+    }
+
     _isSyncing = true;
     _errorMessage = null;
     notifyListeners();
@@ -416,9 +431,12 @@ class CalendarController extends ChangeNotifier {
     String? userId,
   }) async {
     final bounds = _monthBounds(month);
+    final calendarsToFetch = _calendarService.usesBackend
+        ? _calendars
+        : _calendars.where((cal) => !cal.isLocal).toList(growable: false);
 
     final results = await Future.wait(
-      _calendars.map((cal) async {
+      calendarsToFetch.map((cal) async {
         try {
           return await _calendarService.fetchEvents(
             calendar: cal,
@@ -433,8 +451,12 @@ class CalendarController extends ChangeNotifier {
       }),
     );
 
-    final merged = results.expand((list) => list).toList();
-    _events = merged;
+    final fetchedMerged = results.expand((list) => list).toList();
+    final fetchedIds = fetchedMerged.map((e) => e.id).toSet();
+    final localOnly = _events
+        .where((e) => e.isLocal && !fetchedIds.contains(e.id))
+        .toList();
+    _events = [...fetchedMerged, ...localOnly];
 
     if (userId != null) {
       unawaited(
@@ -442,10 +464,20 @@ class CalendarController extends ChangeNotifier {
           userId,
           timeMin: bounds.timeMin,
           timeMax: bounds.timeMax,
-          events: merged,
+          events: fetchedMerged,
         ),
       );
     }
+  }
+
+  CalendarInfoModel _ensureLocalCalendarInMemory() {
+    final existing = _findCalendar(CalendarInfoModel.localCalendarId);
+    if (existing != null) return existing;
+    final local = CalendarInfoModel.localCalendar().copyWith(
+      selected: !_hiddenCalendarIds.contains(CalendarInfoModel.localCalendarId),
+    );
+    _calendars = [..._calendars, local];
+    return local;
   }
 
   Future<bool> createEvent({
@@ -457,8 +489,67 @@ class CalendarController extends ChangeNotifier {
     String description = '',
     String location = '',
   }) async {
+    if (title.trim().isEmpty) return false;
+
+    if (calendarId == CalendarInfoModel.localCalendarId) {
+      final localCal = _ensureLocalCalendarInMemory();
+      final created = CalendarEventModel(
+        id: 'local_${DateTime.now().microsecondsSinceEpoch}',
+        calendarId: localCal.id,
+        title: title.trim(),
+        start: start,
+        end: end,
+        isAllDay: isAllDay,
+        description: description.trim(),
+        location: location.trim(),
+        calendarSummary: localCal.summary,
+        colorHex: localCal.backgroundColorHex,
+        isReadOnly: false,
+      );
+      _events = [..._events, created];
+      _hasLoadedOnce = true;
+      notifyListeners();
+
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        try {
+          await _db.upsertCalendar(userId, localCal);
+          await _db.upsertCalendarEvent(userId, created);
+        } catch (e) {
+          debugPrint('Could not persist local calendar event: $e');
+        }
+      }
+
+      if (_calendarService.usesBackend) {
+        try {
+          await _calendarService.ensureBackendCalendar(localCal);
+          final saved = await _calendarService.createEvent(
+            calendar: localCal,
+            id: created.id,
+            title: created.title,
+            start: created.start,
+            end: created.end,
+            isAllDay: created.isAllDay,
+            description: created.description,
+            location: created.location,
+          );
+          _events = [
+            for (final e in _events) e.id == created.id ? saved : e,
+          ];
+          _lastSyncedAt = DateTime.now();
+          if (userId != null) {
+            unawaited(_db.upsertCalendarEvent(userId, saved));
+          }
+          notifyListeners();
+        } catch (e) {
+          debugPrint('Could not sync local calendar event to backend: $e');
+        }
+      }
+      return true;
+    }
+
     final cal = _findCalendar(calendarId);
-    if (cal == null || title.trim().isEmpty) return false;
+    if (cal == null) return false;
 
     _isSyncing = true;
     _errorMessage = null;
@@ -490,6 +581,72 @@ class CalendarController extends ChangeNotifier {
   }
 
   Future<bool> updateEvent(CalendarEventModel updatedEvent) async {
+    if (updatedEvent.isLocal) {
+      _events = [
+        for (final e in _events) e.id == updatedEvent.id ? updatedEvent : e,
+      ];
+      notifyListeners();
+      final userId = await _resolveUserId();
+      final localCal = _ensureLocalCalendarInMemory();
+      if (userId != null) {
+        try {
+          await _db.upsertCalendar(userId, localCal);
+          await _db.upsertCalendarEvent(userId, updatedEvent);
+        } catch (e) {
+          debugPrint('Could not update local calendar event: $e');
+        }
+      }
+
+      if (_calendarService.usesBackend) {
+        try {
+          await _calendarService.ensureBackendCalendar(localCal);
+          final saved = await _calendarService.updateEvent(
+            calendar: localCal,
+            event: updatedEvent,
+          );
+          _events = [
+            for (final e in _events) e.id == saved.id ? saved : e,
+          ];
+          _lastSyncedAt = DateTime.now();
+          if (userId != null) {
+            unawaited(_db.upsertCalendarEvent(userId, saved));
+          }
+          notifyListeners();
+        } catch (e) {
+          // If the event was originally created offline, create it now with the same ID.
+          if (e.toString().toLowerCase().contains('not found')) {
+            try {
+              final saved = await _calendarService.createEvent(
+                calendar: localCal,
+                id: updatedEvent.id,
+                title: updatedEvent.title,
+                start: updatedEvent.start,
+                end: updatedEvent.end,
+                isAllDay: updatedEvent.isAllDay,
+                description: updatedEvent.description,
+                location: updatedEvent.location,
+              );
+              _events = [
+                for (final e in _events) e.id == saved.id ? saved : e,
+              ];
+              _lastSyncedAt = DateTime.now();
+              if (userId != null) {
+                unawaited(_db.upsertCalendarEvent(userId, saved));
+              }
+              notifyListeners();
+            } catch (createErr) {
+              debugPrint(
+                'Could not backfill local calendar event to backend: $createErr',
+              );
+            }
+          } else {
+            debugPrint('Could not sync updated local event to backend: $e');
+          }
+        }
+      }
+      return true;
+    }
+
     final cal = _findCalendar(updatedEvent.calendarId);
     if (cal == null) return false;
 
@@ -526,6 +683,36 @@ class CalendarController extends ChangeNotifier {
   }
 
   Future<bool> deleteEvent(CalendarEventModel event) async {
+    if (event.isLocal) {
+      _events = _events.where((e) => e.id != event.id).toList();
+      notifyListeners();
+      final userId = await _resolveUserId();
+      if (userId != null) {
+        try {
+          await _db.deleteCalendarEvent(
+            userId,
+            calendarId: event.calendarId,
+            eventId: event.id,
+          );
+        } catch (e) {
+          debugPrint('Could not delete local calendar event: $e');
+        }
+      }
+
+      if (_calendarService.usesBackend) {
+        try {
+          await _calendarService.deleteEvent(
+            calendarId: event.calendarId,
+            eventId: event.id,
+          );
+          _lastSyncedAt = DateTime.now();
+        } catch (e) {
+          debugPrint('Could not delete local calendar event from backend: $e');
+        }
+      }
+      return true;
+    }
+
     final previous = _events;
     _events = _events.where((e) => e.id != event.id).toList();
     _isSyncing = true;

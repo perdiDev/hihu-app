@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 /// Represents one of the user's Google Calendars.
 @immutable
 class CalendarInfoModel {
+  static const String localCalendarId = 'local_calendar';
+
   const CalendarInfoModel({
     required this.id,
     required this.summary,
@@ -14,12 +16,25 @@ class CalendarInfoModel {
     this.selected = true,
   });
 
+  factory CalendarInfoModel.localCalendar({String summary = 'Hihuu Lokal'}) {
+    return CalendarInfoModel(
+      id: localCalendarId,
+      summary: summary,
+      primary: false,
+      backgroundColorHex: '#4F8CFF',
+      accessRole: 'owner',
+      selected: true,
+    );
+  }
+
   final String id;
   final String summary;
   final bool primary;
   final String? backgroundColorHex;
   final String accessRole;
   final bool selected;
+
+  bool get isLocal => id == localCalendarId;
 
   bool get isWritable =>
       accessRole == 'owner' || accessRole == 'writer';
@@ -86,6 +101,10 @@ class CalendarEventModel {
   final String? colorHex;
   final String? htmlLink;
   final bool isReadOnly;
+
+  bool get isLocal =>
+      calendarId == CalendarInfoModel.localCalendarId ||
+      id.startsWith('local_');
 
   Color get accentColor => _parseHexColor(colorHex) ?? const Color(0xFF4F8CFF);
 

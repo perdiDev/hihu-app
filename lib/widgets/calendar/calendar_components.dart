@@ -578,12 +578,34 @@ class CalendarLayerFilterSheet extends StatelessWidget {
     required this.visibleCalendarIds,
     required this.onToggleCalendar,
     required this.onSetAllVisible,
+    this.showEvents,
+    this.onToggleEvents,
+    this.showTasks,
+    this.onToggleTasks,
+    this.showHabits,
+    this.onToggleHabits,
+    this.showJournals,
+    this.onToggleJournals,
   });
 
   final List<CalendarInfoModel> calendars;
   final Set<String> visibleCalendarIds;
   final ValueChanged<String> onToggleCalendar;
   final ValueChanged<bool> onSetAllVisible;
+  final bool? showEvents;
+  final VoidCallback? onToggleEvents;
+  final bool? showTasks;
+  final VoidCallback? onToggleTasks;
+  final bool? showHabits;
+  final VoidCallback? onToggleHabits;
+  final bool? showJournals;
+  final VoidCallback? onToggleJournals;
+
+  bool get _hasAgendaLayers =>
+      onToggleEvents != null ||
+      onToggleTasks != null ||
+      onToggleHabits != null ||
+      onToggleJournals != null;
 
   @override
   Widget build(BuildContext context) {
@@ -595,7 +617,7 @@ class CalendarLayerFilterSheet extends StatelessWidget {
         calendars.where((c) => visibleCalendarIds.contains(c.id)).length;
     final allVisible = total > 0 && visibleCount == total;
     final noneVisible = total > 0 && visibleCount == 0;
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.78;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return ConstrainedBox(
@@ -627,8 +649,67 @@ class CalendarLayerFilterSheet extends StatelessWidget {
                     letterSpacing: -0.2,
                   ),
                 ),
+                if (_hasAgendaLayers) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'LAYER AGENDA',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (onToggleEvents != null)
+                        _AgendaLayerToggleChip(
+                          icon: LucideIcons.calendar,
+                          label: l10n.dashboardFilterEvents,
+                          selected: showEvents ?? true,
+                          onTap: onToggleEvents!,
+                        ),
+                      if (onToggleTasks != null)
+                        _AgendaLayerToggleChip(
+                          icon: LucideIcons.circleCheck,
+                          label: 'To-do',
+                          selected: showTasks ?? true,
+                          onTap: onToggleTasks!,
+                        ),
+                      if (onToggleHabits != null)
+                        _AgendaLayerToggleChip(
+                          icon: LucideIcons.repeat,
+                          label: 'Habit',
+                          selected: showHabits ?? true,
+                          onTap: onToggleHabits!,
+                        ),
+                      if (onToggleJournals != null)
+                        _AgendaLayerToggleChip(
+                          icon: LucideIcons.bookOpen,
+                          label: l10n.dashboardFilterJournal,
+                          selected: showJournals ?? true,
+                          onTap: onToggleJournals!,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 if (total > 0) ...[
-                  const SizedBox(height: 2),
+                  if (_hasAgendaLayers) ...[
+                    Text(
+                      l10n.calendarEventCalendarSection,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
                     l10n.calendarLayersVisibleCount(visibleCount, total),
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -700,6 +781,68 @@ class CalendarLayerFilterSheet extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _AgendaLayerToggleChip extends StatelessWidget {
+  const _AgendaLayerToggleChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final radius = shape.chipRadius.clamp(8.0, 999.0);
+
+    return Material(
+      color: selected
+          ? palette.accent.withValues(alpha: palette.isDark ? 0.2 : 0.12)
+          : palette.surfaceSubtle,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(
+          color: selected
+              ? palette.accent.withValues(alpha: 0.45)
+              : palette.hairline,
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14.5,
+                color: selected ? palette.accent : palette.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? palette.accent : palette.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
