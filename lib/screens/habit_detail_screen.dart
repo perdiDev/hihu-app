@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -7,8 +7,10 @@ import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
 import '../providers/habits_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/misa_mascot.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/habit_editor_sheet.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import 'focus_screen.dart';
 
 class HabitDetailScreen extends StatefulWidget {
@@ -166,6 +168,12 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         reminderTime: result.reminderTime,
         clearReminderTime: result.reminderTime == null,
         timeOfDay: result.timeOfDay,
+        startDate: result.startDate,
+        endMode: result.endMode,
+        endDate: result.endDate,
+        clearEndDate: result.endDate == null,
+        endRepetitions: result.endRepetitions,
+        clearEndRepetitions: result.endRepetitions == null,
       ),
     );
   }
@@ -339,6 +347,36 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             ),
           ),
           const SizedBox(height: 12),
+
+          if (currentStreak == 0 && bestStreak > 0) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: shape.cardDecoration(palette),
+              child: Row(
+                children: [
+                  const MisaMascot(
+                    size: 76,
+                    pose: MisaPose.sitting,
+                    expression: MisaExpression.sad,
+                    animation: MisaAnimation.droop,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      Localizations.localeOf(context).languageCode == 'id'
+                          ? 'Streak sempat terputus — nggak apa-apa, yuk mulai bangun lagi bareng Misa!'
+                          : 'Your streak paused — no worries, let\'s rebuild it together!',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Key metrics 2x2 grid
           Row(
@@ -773,10 +811,11 @@ class _YearlyHeatmapCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            controller: scrollController,
-            scrollDirection: Axis.horizontal,
-            child: Column(
+          HorizontalScrollEdgeFade(
+            child: SingleChildScrollView(
+              controller: scrollController,
+              scrollDirection: Axis.horizontal,
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Month label strip
@@ -795,7 +834,11 @@ class _YearlyHeatmapCard extends StatelessWidget {
                             width: _cellSize + _cellGap,
                             child: showLabel
                                 ? Text(
-                                    DateFormat('MMM', locale).format(weekStart),
+                                    DateFormatCache.format(
+                                      'MMM',
+                                      weekStart,
+                                      locale,
+                                    ),
                                     softWrap: false,
                                     overflow: TextOverflow.visible,
                                     style: TextStyle(
@@ -866,6 +909,7 @@ class _YearlyHeatmapCard extends StatelessWidget {
                 ),
               ],
             ),
+            ),
           ),
         ],
       ),
@@ -910,7 +954,11 @@ class _MonthlyCalendarCard extends StatelessWidget {
     // Mon..Sun short headers
     final mondayRef = DateTime(2024, 1, 1); // Monday
     final weekdayHeaders = List<String>.generate(7, (i) {
-      final raw = DateFormat('E', locale).format(mondayRef.add(Duration(days: i)));
+      final raw = DateFormatCache.format(
+        'E',
+        mondayRef.add(Duration(days: i)),
+        locale,
+      );
       return raw.length > 2 ? raw.substring(0, 2) : raw;
     });
 
@@ -965,7 +1013,7 @@ class _MonthlyCalendarCard extends StatelessWidget {
                 ),
               ),
               Text(
-                DateFormat('MMMM yyyy', locale).format(displayedMonth),
+                DateFormatCache.format('MMMM yyyy', displayedMonth, locale),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: palette.textPrimary,
@@ -1156,8 +1204,11 @@ class _WeekdayPatternCard extends StatelessWidget {
                         final rate = (rates[wd] ?? 0.0).clamp(0.0, 1.0);
                         final pct = (rate * 100).round();
                         final isBest = maxRate > 0 && rate == maxRate;
-                        final rawLabel = DateFormat('E', locale)
-                            .format(mondayRef.add(Duration(days: wd - 1)));
+                        final rawLabel = DateFormatCache.format(
+                          'E',
+                          mondayRef.add(Duration(days: wd - 1)),
+                          locale,
+                        );
                         final shortLabel = rawLabel.length > 2
                             ? rawLabel.substring(0, 2)
                             : rawLabel;
@@ -1249,7 +1300,9 @@ class _NoteLogRow extends StatelessWidget {
     final theme = Theme.of(context);
     final dt = HabitLogModel.parseDateKey(log.dateKey);
     final dateLabel =
-        dt != null ? DateFormat('EEE, d MMM yyyy', locale).format(dt) : log.dateKey;
+        dt != null
+            ? DateFormatCache.format('EEE, d MMM yyyy', dt, locale)
+            : log.dateKey;
     final target = habit.safeTargetCount;
     final isDone = log.completedCount >= target || log.isCompleted;
 
@@ -1401,8 +1454,11 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                         ),
                       ),
                       Text(
-                        DateFormat('EEEE, d MMMM yyyy', locale)
-                            .format(widget.date),
+                        DateFormatCache.format(
+                          'EEEE, d MMMM yyyy',
+                          widget.date,
+                          locale,
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textMuted,
                         ),

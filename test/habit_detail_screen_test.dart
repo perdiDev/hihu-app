@@ -110,7 +110,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Read Book'), findsOneWidget);
     expect(find.text('20 pages before bed'), findsOneWidget);
@@ -118,6 +119,11 @@ void main() {
     expect(find.text('21:30'), findsOneWidget);
     expect(find.text('Current streak'), findsOneWidget);
     expect(find.text('Consistency'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Activity heatmap'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Activity heatmap'), findsOneWidget);
 
     await tester.scrollUntilVisible(

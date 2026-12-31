@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -11,12 +10,26 @@ import '../models/habit_model.dart';
 import '../providers/habits_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_format_cache.dart';
+import '../widgets/app_date_picker.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/coach_insight_card.dart';
+import '../widgets/freeform_gradient_backdrop.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/habit_milestone_dialog.dart';
+import '../widgets/misa_mascot.dart';
 import 'focus_screen.dart';
 import 'habit_detail_screen.dart';
+
+enum _HabitCompletionFilter { all, done, remaining }
+
+enum _HabitSortMode {
+  timeOfDay,
+  manual,
+  nameAsc,
+  streakDesc,
+  remainingFirst,
+}
 
 class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key});
@@ -29,9 +42,563 @@ class _HabitsScreenState extends State<HabitsScreen> {
   bool _showArchived = false;
   bool _isReordering = false;
   bool _showRestDayHabits = false;
-  String? _selectedCategory;
+  HabitTimeOfDay? _filterTimeOfDay;
+  HabitType? _filterType;
+  String? _filterCategory;
+  _HabitCompletionFilter _filterStatus = _HabitCompletionFilter.all;
+  _HabitSortMode _sortMode = _HabitSortMode.timeOfDay;
   final Set<String> _dismissedCoachKeys = {};
   late DateTime _selectedDate;
+
+  bool get _hasActiveFilters =>
+      _filterTimeOfDay != null ||
+      _filterType != null ||
+      _filterCategory != null ||
+      _filterStatus != _HabitCompletionFilter.all ||
+      _sortMode != _HabitSortMode.timeOfDay;
+
+  Future<void> _pickJumpDate() async {
+    final now = DateTime.now();
+    final picked = await showAppDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(now.year - 5, 1, 1),
+      lastDate: DateTime(now.year + 5, 12, 31),
+    );
+    if (picked == null || !mounted) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedDate = DateTime(picked.year, picked.month, picked.day);
+    });
+  }
+
+  List<HabitModel> _applyFiltersAndSort(
+    HabitsController controller,
+    List<HabitModel> source,
+  ) {
+    final filtered = source.where((habit) {
+      if (_filterTimeOfDay != null && habit.timeOfDay != _filterTimeOfDay) {
+        return false;
+      }
+      if (_filterType != null && habit.habitType != _filterType) {
+        return false;
+      }
+      if (_filterCategory != null && habit.category != _filterCategory) {
+        return false;
+      }
+      if (_filterStatus != _HabitCompletionFilter.all) {
+        final done = controller.isCompletedOn(habit.id, _selectedDate);
+        if (_filterStatus == _HabitCompletionFilter.done && !done) return false;
+        if (_filterStatus == _HabitCompletionFilter.remaining && done) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    switch (_sortMode) {
+      case _HabitSortMode.timeOfDay:
+      case _HabitSortMode.manual:
+        return filtered;
+      case _HabitSortMode.nameAsc:
+        filtered.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
+        return filtered;
+      case _HabitSortMode.streakDesc:
+        filtered.sort((a, b) {
+          final sa =
+              controller.currentStreak(a.id, referenceDate: _selectedDate);
+          final sb =
+              controller.currentStreak(b.id, referenceDate: _selectedDate);
+          final cmp = sb.compareTo(sa);
+          if (cmp != 0) return cmp;
+          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
+        return filtered;
+      case _HabitSortMode.remainingFirst:
+        filtered.sort((a, b) {
+          final da = controller.isCompletedOn(a.id, _selectedDate) ? 1 : 0;
+          final db = controller.isCompletedOn(b.id, _selectedDate) ? 1 : 0;
+          final cmp = da.compareTo(db);
+          if (cmp != 0) return cmp;
+          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
+        return filtered;
+    }
+  }
+
+  String _sortModeLabel(_HabitSortMode mode, bool isId) {
+    switch (mode) {
+      case _HabitSortMode.timeOfDay:
+        return isId ? 'Waktu' : 'Time of day';
+      case _HabitSortMode.manual:
+        return isId ? 'Manual' : 'Manual';
+      case _HabitSortMode.nameAsc:
+        return isId ? 'Nama A–Z' : 'Name A–Z';
+      case _HabitSortMode.streakDesc:
+        return isId ? 'Streak tertinggi' : 'Top streak';
+      case _HabitSortMode.remainingFirst:
+        return isId ? 'Belum selesai' : 'Remaining first';
+    }
+  }
+
+  IconData _sortModeIcon(_HabitSortMode mode) {
+    switch (mode) {
+      case _HabitSortMode.timeOfDay:
+        return LucideIcons.clock;
+      case _HabitSortMode.manual:
+        return LucideIcons.gripVertical;
+      case _HabitSortMode.nameAsc:
+        return LucideIcons.arrowDownAZ;
+      case _HabitSortMode.streakDesc:
+        return LucideIcons.flame;
+      case _HabitSortMode.remainingFirst:
+        return LucideIcons.circleDashed;
+    }
+  }
+
+  Future<void> _openFilterSheet(HabitsController habits) async {
+    final l10n = AppLocalizations.of(context);
+    final isId =
+        Localizations.localeOf(context).languageCode.toLowerCase() == 'id';
+    final categories = habits.categories;
+    final canReorder = !_showArchived && habits.activeHabits.length > 1;
+
+    var tempTime = _filterTimeOfDay;
+    var tempType = _filterType;
+    var tempCategory =
+        (_filterCategory != null && categories.contains(_filterCategory))
+            ? _filterCategory
+            : null;
+    var tempStatus = _filterStatus;
+    var tempSort = _sortMode;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final palette = sheetContext.palette;
+        final accent = theme.colorScheme.primary;
+
+        Widget sectionLabel(String text, {IconData? icon}) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: palette.textMuted),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  text.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        Widget pill({
+          required String label,
+          required bool selected,
+          required VoidCallback onTap,
+          IconData? icon,
+        }) {
+          return Material(
+            color: selected
+                ? accent.withValues(alpha: 0.14)
+                : palette.surfaceSubtle,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onTap();
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: selected
+                        ? accent.withValues(alpha: 0.55)
+                        : palette.hairline,
+                    width: selected ? 1.2 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        icon,
+                        size: 14,
+                        color: selected ? accent : palette.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected ? accent : palette.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final hasChanges = tempTime != null ||
+                tempType != null ||
+                tempCategory != null ||
+                tempStatus != _HabitCompletionFilter.all ||
+                tempSort != _HabitSortMode.timeOfDay;
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  10,
+                  20,
+                  MediaQuery.viewInsetsOf(context).bottom + 20,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: palette.hairline,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            isId ? 'Filter & Urutan' : 'Filter & Sort',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: hasChanges
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setSheetState(() {
+                                      tempTime = null;
+                                      tempType = null;
+                                      tempCategory = null;
+                                      tempStatus = _HabitCompletionFilter.all;
+                                      tempSort = _HabitSortMode.timeOfDay;
+                                    });
+                                  }
+                                : null,
+                            child: Text(isId ? 'Reset' : 'Reset'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Sort section
+                      sectionLabel(
+                        isId ? 'Urutkan berdasarkan' : 'Sort by',
+                        icon: LucideIcons.arrowUpDown,
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final mode in _HabitSortMode.values)
+                            pill(
+                              label: _sortModeLabel(mode, isId),
+                              icon: _sortModeIcon(mode),
+                              selected: tempSort == mode,
+                              onTap: () => setSheetState(() => tempSort = mode),
+                            ),
+                        ],
+                      ),
+                      if (canReorder) ...[
+                        const SizedBox(height: 10),
+                        Material(
+                          color: palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              Navigator.of(sheetContext).pop();
+                              setState(() {
+                                _sortMode = _HabitSortMode.manual;
+                                _isReordering = true;
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: palette.hairline),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.gripVertical,
+                                    size: 16,
+                                    color: palette.textSecondary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isId
+                                          ? 'Atur urutan manual (drag & drop)'
+                                          : 'Arrange manual order (drag & drop)',
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    LucideIcons.chevronRight,
+                                    size: 16,
+                                    color: palette.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+
+                      // Status section
+                      sectionLabel(
+                        isId ? 'Status' : 'Status',
+                        icon: LucideIcons.circleCheck,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.hairline),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final entry in [
+                              (
+                                _HabitCompletionFilter.all,
+                                isId ? 'Semua' : 'All'
+                              ),
+                              (
+                                _HabitCompletionFilter.done,
+                                isId ? 'Selesai' : 'Done'
+                              ),
+                              (
+                                _HabitCompletionFilter.remaining,
+                                isId ? 'Tersisa' : 'Remaining'
+                              ),
+                            ])
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setSheetState(
+                                      () => tempStatus = entry.$1,
+                                    );
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: tempStatus == entry.$1
+                                          ? palette.surface
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                      border: tempStatus == entry.$1
+                                          ? Border.all(color: palette.hairline)
+                                          : null,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      entry.$2,
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        fontWeight: tempStatus == entry.$1
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: tempStatus == entry.$1
+                                            ? accent
+                                            : palette.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Time of day section
+                      sectionLabel(
+                        isId ? 'Waktu' : 'Time of day',
+                        icon: LucideIcons.sun,
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          pill(
+                            label: isId ? 'Semua' : 'All',
+                            selected: tempTime == null,
+                            onTap: () => setSheetState(() => tempTime = null),
+                          ),
+                          for (final slot in HabitTimeOfDay.values)
+                            pill(
+                              label: _timeOfDayLabel(l10n, slot),
+                              icon: slot.icon,
+                              selected: tempTime == slot,
+                              onTap: () => setSheetState(() {
+                                tempTime = tempTime == slot ? null : slot;
+                              }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Habit type section
+                      sectionLabel(
+                        isId ? 'Tipe habit' : 'Habit type',
+                        icon: LucideIcons.sparkles,
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          pill(
+                            label: isId ? 'Semua' : 'All',
+                            selected: tempType == null,
+                            onTap: () => setSheetState(() => tempType = null),
+                          ),
+                          pill(
+                            label: isId ? 'Bangun' : 'Build',
+                            icon: LucideIcons.trendingUp,
+                            selected: tempType == HabitType.build,
+                            onTap: () => setSheetState(() {
+                              tempType = tempType == HabitType.build
+                                  ? null
+                                  : HabitType.build;
+                            }),
+                          ),
+                          pill(
+                            label: isId ? 'Hentikan' : 'Quit',
+                            icon: LucideIcons.ban,
+                            selected: tempType == HabitType.quit,
+                            onTap: () => setSheetState(() {
+                              tempType = tempType == HabitType.quit
+                                  ? null
+                                  : HabitType.quit;
+                            }),
+                          ),
+                        ],
+                      ),
+                      if (categories.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        sectionLabel(
+                          isId ? 'Kategori' : 'Category',
+                          icon: LucideIcons.tag,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            pill(
+                              label: l10n.habitsCategoryAll,
+                              selected: tempCategory == null,
+                              onTap: () =>
+                                  setSheetState(() => tempCategory = null),
+                            ),
+                            for (final cat in categories)
+                              pill(
+                                label: cat,
+                                selected: tempCategory == cat,
+                                onTap: () => setSheetState(() {
+                                  tempCategory =
+                                      tempCategory == cat ? null : cat;
+                                }),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _filterTimeOfDay = tempTime;
+                              _filterType = tempType;
+                              _filterCategory = tempCategory;
+                              _filterStatus = tempStatus;
+                              _sortMode = tempSort;
+                            });
+                            Navigator.of(sheetContext).pop();
+                          },
+                          child: Text(
+                            isId ? 'Terapkan' : 'Apply',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -201,6 +768,12 @@ class _HabitsScreenState extends State<HabitsScreen> {
           reminderTime: result.reminderTime,
           clearReminderTime: result.reminderTime == null,
           timeOfDay: result.timeOfDay,
+          startDate: result.startDate,
+          endMode: result.endMode,
+          endDate: result.endDate,
+          clearEndDate: result.endDate == null,
+          endRepetitions: result.endRepetitions,
+          clearEndRepetitions: result.endRepetitions == null,
         ),
       );
       return;
@@ -222,6 +795,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
       weeklyTarget: result.weeklyTarget,
       reminderTime: result.reminderTime,
       timeOfDay: result.timeOfDay,
+      startDate: result.startDate,
+      endMode: result.endMode,
+      endDate: result.endDate,
+      endRepetitions: result.endRepetitions,
     );
   }
 
@@ -335,7 +912,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final hasSpecificSlots =
         scheduledHabits.any((h) => h.timeOfDay != HabitTimeOfDay.anytime);
 
-    if (!hasSpecificSlots) {
+    if (_sortMode != _HabitSortMode.timeOfDay || !hasSpecificSlots) {
       return [
         for (var i = 0; i < scheduledHabits.length; i++) ...[
           if (i > 0) const SizedBox(height: 10),
@@ -515,23 +1092,23 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final isTodaySelected = _isSameDay(_selectedDate, today);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final stripCenter = _selectedDate.difference(today).inDays.abs() > 3
+        ? _selectedDate
+        : today;
     final centeredDays = List<DateTime>.generate(
       7,
-      (i) => DateTime(today.year, today.month, today.day + (i - 3)),
+      (i) => DateTime(
+        stripCenter.year,
+        stripCenter.month,
+        stripCenter.day + (i - 3),
+      ),
     );
-    final categories = habits.categories;
-    final activeCategory =
-        (_selectedCategory != null && categories.contains(_selectedCategory))
-            ? _selectedCategory
-            : null;
     final scheduledAllForDate = habits.habitsForDate(_selectedDate);
-    final scheduledForDate = scheduledAllForDate
-        .where((h) => activeCategory == null || h.category == activeCategory)
-        .toList();
-    final restDayForDate = habits
-        .unscheduledHabitsForDate(_selectedDate)
-        .where((h) => activeCategory == null || h.category == activeCategory)
-        .toList();
+    final scheduledForDate = _applyFiltersAndSort(habits, scheduledAllForDate);
+    final restDayForDate = _applyFiltersAndSort(
+      habits,
+      habits.unscheduledHabitsForDate(_selectedDate),
+    );
     final doneForDate = habits.completedCountForDate(_selectedDate);
     final totalScheduledAll = scheduledAllForDate.length;
     final progress = totalScheduledAll == 0
@@ -566,11 +1143,35 @@ class _HabitsScreenState extends State<HabitsScreen> {
               ),
             )
           else ...[
-            if (canReorder)
+            if (!_showArchived)
               IconButton(
-                tooltip: l10n.habitsReorderTooltip,
-                icon: const Icon(LucideIcons.arrowUpDown, size: 20),
-                onPressed: () => setState(() => _isReordering = true),
+                tooltip: 'Calendar',
+                icon: const Icon(LucideIcons.calendarDays, size: 20),
+                onPressed: _pickJumpDate,
+              ),
+            if (!_showArchived)
+              IconButton(
+                tooltip: 'Filter',
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(LucideIcons.slidersHorizontal, size: 20),
+                    if (_hasActiveFilters)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                onPressed: () => _openFilterSheet(habits),
               ),
             if (habits.archivedHabits.isNotEmpty || _showArchived)
               IconButton(
@@ -630,18 +1231,6 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  if (categories.isNotEmpty) ...[
-                    _CategoryFilterBar(
-                      categories: categories,
-                      selectedCategory: activeCategory,
-                      allLabel: l10n.habitsCategoryAll,
-                      onSelected: (cat) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedCategory = cat);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                 ] else ...[
                   Padding(
                     padding: const EdgeInsets.only(left: 2, bottom: 12),
@@ -722,6 +1311,21 @@ class _HabitsScreenState extends State<HabitsScreen> {
                               setState(() => _dismissedCoachKeys.add(key)),
                         );
                       },
+                    ),
+                  if (scheduledForDate.isNotEmpty &&
+                      scheduledForDate.every(
+                        (h) => habits.isCompletedOn(h.id, _selectedDate),
+                      ))
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Center(
+                        child: MisaMascot(
+                          size: 112,
+                          pose: MisaPose.flying,
+                          expression: MisaExpression.loved,
+                          animation: MisaAnimation.float,
+                        ),
+                      ),
                     ),
                   ..._buildScheduledSectionWidgets(habits, scheduledForDate),
                   if (restDayForDate.isNotEmpty) ...[
@@ -824,21 +1428,15 @@ class _HabitsScreenState extends State<HabitsScreen> {
       decoration: shape.cardDecoration(palette),
       child: Column(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: palette.hairline),
-            ),
-            child: Icon(
-              isArchived ? LucideIcons.archive : LucideIcons.repeat,
-              size: 20,
-              color: palette.textSecondary,
-            ),
+          MisaMascot(
+            size: 132,
+            pose: MisaPose.sitting,
+            expression: isArchived
+                ? MisaExpression.daydreaming
+                : MisaExpression.thinking,
+            animation: isArchived ? MisaAnimation.breathe : MisaAnimation.sway,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Text(
             isArchived ? l10n.habitsEmptyArchived : l10n.habitsEmptyTitle,
             textAlign: TextAlign.center,
@@ -932,8 +1530,14 @@ class _HabitsHeroCard extends StatelessWidget {
 
     return Container(
       decoration: shape.cardDecoration(palette),
-      child: Column(
-        children: [
+      child: FreeformGradientBackdrop(
+        borderRadius: BorderRadius.circular(shape.cardRadius),
+        primaryColor: isAllDone ? palette.success : palette.accent,
+        secondaryColor: isAllDone ? palette.accent : null,
+        tertiaryColor: palette.warning,
+        intensity: isAllDone ? 0.95 : 0.85,
+        child: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Row(
@@ -995,8 +1599,11 @@ class _HabitsHeroCard extends StatelessWidget {
                               isTodaySelected
                                   ? l10n.habitsTodayProgressTitle
                                   : l10n.habitsSelectedDayProgressTitle(
-                                      DateFormat('EEE, d MMM', locale)
-                                          .format(selectedDate),
+                                      DateFormatCache.format(
+                                        'EEE, d MMM',
+                                        selectedDate,
+                                        locale,
+                                      ),
                                     ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1130,7 +1737,8 @@ class _HabitsHeroCard extends StatelessWidget {
                             : (done / scheduled.length).clamp(0.0, 1.0);
                         final allDone =
                             scheduled.isNotEmpty && done >= scheduled.length;
-                        final rawLabel = DateFormat('E', locale).format(day);
+                        final rawLabel =
+                            DateFormatCache.format('E', day, locale);
                         final shortLabel = rawLabel.length > 2
                             ? rawLabel.substring(0, 2).toUpperCase()
                             : rawLabel.toUpperCase();
@@ -1230,6 +1838,7 @@ class _HabitsHeroCard extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -1297,98 +1906,6 @@ class _HeroStatColumn extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CategoryFilterBar extends StatelessWidget {
-  const _CategoryFilterBar({
-    required this.categories,
-    required this.selectedCategory,
-    required this.allLabel,
-    required this.onSelected,
-  });
-
-  final List<String> categories;
-  final String? selectedCategory;
-  final String allLabel;
-  final ValueChanged<String?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final shape = context.shape;
-
-    return SizedBox(
-      height: 34,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _FilterPill(
-            label: allLabel,
-            selected: selectedCategory == null,
-            radius: shape.chipRadius,
-            palette: palette,
-            onTap: () => onSelected(null),
-          ),
-          for (final cat in categories) ...[
-            const SizedBox(width: 8),
-            _FilterPill(
-              label: cat,
-              selected: selectedCategory == cat,
-              radius: shape.chipRadius,
-              palette: palette,
-              onTap: () => onSelected(selectedCategory == cat ? null : cat),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.radius,
-    required this.palette,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final double radius;
-  final AppPalette palette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(radius),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: selected ? palette.accent : palette.surface,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: selected ? palette.accent : palette.hairline,
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? palette.onAccent : palette.textSecondary,
-          ),
-        ),
       ),
     );
   }

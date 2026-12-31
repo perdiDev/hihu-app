@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
 import '../theme/app_theme.dart';
+import 'misa_mascot.dart';
 
 /// Celebratory modal dialog displayed when a user reaches a habit streak
 /// milestone (7, 14, 21, 30, 60, 100, 365 days/weeks).
@@ -47,24 +47,15 @@ class HabitMilestoneDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: color.withValues(alpha: 0.35),
-                  width: 2,
-                ),
-              ),
-              child: Icon(
-                LucideIcons.flame,
-                size: 38,
-                color: color,
-              ),
+            MisaMascot(
+              size: 148,
+              pose: MisaPose.cheering,
+              expression: streak >= 30
+                  ? MisaExpression.amazed
+                  : MisaExpression.celebrating,
+              animation: MisaAnimation.jump,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               l10n.habitMilestoneTitle,
               textAlign: TextAlign.center,

@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 import '../models/habit_model.dart';
 import '../models/habit_templates.dart';
 import '../theme/app_theme.dart';
+import 'app_date_picker.dart';
+import 'horizontal_scroll_edge_fade.dart';
 
 class HabitEditorResult {
   const HabitEditorResult({
@@ -24,6 +26,10 @@ class HabitEditorResult {
     this.weeklyTarget = 0,
     this.reminderTime,
     this.timeOfDay = HabitTimeOfDay.anytime,
+    this.startDate,
+    this.endMode = HabitEndMode.none,
+    this.endDate,
+    this.endRepetitions,
     this.deleteRequested = false,
     this.archiveToggled = false,
   });
@@ -43,6 +49,10 @@ class HabitEditorResult {
   final int weeklyTarget;
   final String? reminderTime;
   final HabitTimeOfDay timeOfDay;
+  final DateTime? startDate;
+  final HabitEndMode endMode;
+  final DateTime? endDate;
+  final int? endRepetitions;
   final bool deleteRequested;
   final bool archiveToggled;
 }
@@ -77,6 +87,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
   late final TextEditingController _unitController;
   late final TextEditingController _stepController;
   late final TextEditingController _categoryController;
+  late final TextEditingController _endRepsController;
   late String _iconKey;
   late String _colorHex;
   late HabitType _habitType;
@@ -87,7 +98,13 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
   late int _focusDurationMinutes;
   late int _weeklyTarget;
   late HabitTimeOfDay _timeOfDay;
+  late DateTime _startDate;
+  late HabitEndMode _endMode;
+  DateTime? _endDate;
+  late int _endRepetitions;
   String? _reminderTime;
+
+  static const List<int> _endRepPresets = [7, 14, 21, 30, 60, 100];
 
   static const List<int> _focusPresets = [0, 10, 15, 20, 25, 30, 45, 60];
 
@@ -139,11 +156,39 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
     _focusDurationMinutes = habit?.focusDurationMinutes ?? 0;
     _weeklyTarget = (habit?.weeklyTarget ?? 0) > 0 ? habit!.weeklyTarget : 3;
     _timeOfDay = habit?.timeOfDay ?? HabitTimeOfDay.anytime;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final fallbackStart = habit != null
+        ? DateTime(
+            habit.createdAt.year,
+            habit.createdAt.month,
+            habit.createdAt.day,
+          )
+        : today;
+    _startDate = habit?.startDate != null
+        ? DateTime(
+            habit!.startDate!.year,
+            habit.startDate!.month,
+            habit.startDate!.day,
+          )
+        : fallbackStart;
+    _endMode = habit?.endMode ?? HabitEndMode.none;
+    _endDate = habit?.endDate != null
+        ? DateTime(
+            habit!.endDate!.year,
+            habit.endDate!.month,
+            habit.endDate!.day,
+          )
+        : null;
+    _endRepetitions = (habit?.endRepetitions ?? 0) > 0
+        ? habit!.endRepetitions!
+        : 21;
     _reminderTime = habit?.reminderTime;
     _targetController = TextEditingController(text: '$_targetCount');
     _unitController = TextEditingController(text: habit?.unit ?? '');
     _stepController = TextEditingController(text: '$_stepSize');
     _categoryController = TextEditingController(text: habit?.category ?? '');
+    _endRepsController = TextEditingController(text: '$_endRepetitions');
   }
 
   @override
@@ -154,6 +199,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
     _unitController.dispose();
     _stepController.dispose();
     _categoryController.dispose();
+    _endRepsController.dispose();
     super.dispose();
   }
 
@@ -207,6 +253,11 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
       _unitController.text = tpl.unit;
       _stepController.text = '$_stepSize';
       _categoryController.text = tpl.category(isId);
+      final now = DateTime.now();
+      _startDate = DateTime(now.year, now.month, now.day);
+      if (_endDate != null && _endDate!.isBefore(_startDate)) {
+        _endDate = _startDate.add(const Duration(days: 30));
+      }
     });
   }
 
@@ -278,8 +329,77 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
             _frequency == HabitFrequency.weeklyTarget ? _weeklyTarget : 0,
         reminderTime: _reminderTime,
         timeOfDay: _timeOfDay,
+        startDate: _startDate,
+        endMode: _endMode,
+        endDate: _endMode == HabitEndMode.date
+            ? (_endDate ?? _startDate.add(const Duration(days: 30)))
+            : null,
+        endRepetitions: _endMode == HabitEndMode.repetitions
+            ? ((int.tryParse(_endRepsController.text.trim()) ?? _endRepetitions)
+                .clamp(1, 9999))
+            : null,
       ),
     );
+  }
+
+  String _formatShortDate(DateTime date, bool isId) {
+    const monthsId = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+    const monthsEn = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final m = (isId ? monthsId : monthsEn)[date.month - 1];
+    return '${date.day} $m ${date.year}';
+  }
+
+  String? _relativeDateTag(DateTime date, bool isId) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final d = DateTime(date.year, date.month, date.day);
+    final diff = d.difference(today).inDays;
+    if (diff == 0) return isId ? 'Hari ini' : 'Today';
+    if (diff == 1) return isId ? 'Besok' : 'Tomorrow';
+    if (diff == -1) return isId ? 'Kemarin' : 'Yesterday';
+    return null;
+  }
+
+  String _formatDateLabel(DateTime date, bool isId) {
+    return _formatShortDate(date, isId);
+  }
+
+  Future<void> _pickStartDate() async {
+    final picked = await showAppDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime(2020, 1, 1),
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _startDate = DateTime(picked.year, picked.month, picked.day);
+      if (_endDate != null && _endDate!.isBefore(_startDate)) {
+        _endDate = _startDate;
+      }
+    });
+  }
+
+  Future<void> _pickEndDate() async {
+    final initial = _endDate != null && !_endDate!.isBefore(_startDate)
+        ? _endDate!
+        : _startDate.add(const Duration(days: 30));
+    final picked = await showAppDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: _startDate,
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _endDate = DateTime(picked.year, picked.month, picked.day);
+    });
   }
 
   String _timeOfDayLabel(AppLocalizations l10n, HabitTimeOfDay slot) {
@@ -586,9 +706,11 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                 final swatches = isCustom
                                     ? [_colorHex, ...HabitColors.palette]
                                     : HabitColors.palette;
-                                return ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: swatches.length,
+                                return HorizontalScrollEdgeFade(
+                                  fadeWidth: 20,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: swatches.length,
                                   separatorBuilder: (_, __) =>
                                       const SizedBox(width: 8),
                                   itemBuilder: (_, i) {
@@ -630,6 +752,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                       ),
                                     );
                                   },
+                                  ),
                                 );
                               },
                             ),
@@ -686,9 +809,10 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: HabitTemplates.all.length,
+                  child: HorizontalScrollEdgeFade(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: HabitTemplates.all.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
                       final tpl = HabitTemplates.all[i];
@@ -736,6 +860,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
               ],
@@ -969,24 +1094,26 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                   const SizedBox(height: 8),
                   SizedBox(
                     height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: HabitTimeOfDay.values.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final slot = HabitTimeOfDay.values[i];
-                        final selected = _timeOfDay == slot;
-                        return _SelectablePill(
-                          icon: slot.icon,
-                          label: _timeOfDayLabel(l10n, slot),
-                          selected: selected,
-                          accentColor: selectedColor,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(() => _timeOfDay = slot);
-                          },
-                        );
-                      },
+                    child: HorizontalScrollEdgeFade(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: HabitTimeOfDay.values.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) {
+                          final slot = HabitTimeOfDay.values[i];
+                          final selected = _timeOfDay == slot;
+                          return _SelectablePill(
+                            icon: slot.icon,
+                            label: _timeOfDayLabel(l10n, slot),
+                            selected: selected,
+                            accentColor: selectedColor,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _timeOfDay = slot);
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],
@@ -1094,31 +1221,33 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                               const SizedBox(height: 8),
                               SizedBox(
                                 height: 30,
-                                child: ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: unitSuggestions.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(width: 6),
-                                  itemBuilder: (_, i) {
-                                    final u = unitSuggestions[i];
-                                    final selected = _unitController.text
-                                            .trim()
-                                            .toLowerCase() ==
-                                        u.toLowerCase();
-                                    return _SelectablePill(
-                                      label: u,
-                                      selected: selected,
-                                      accentColor: selectedColor,
-                                      compact: true,
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        setState(() {
-                                          _unitController.text =
-                                              selected ? '' : u;
-                                        });
-                                      },
-                                    );
-                                  },
+                                child: HorizontalScrollEdgeFade(
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: unitSuggestions.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(width: 6),
+                                    itemBuilder: (_, i) {
+                                      final u = unitSuggestions[i];
+                                      final selected = _unitController.text
+                                              .trim()
+                                              .toLowerCase() ==
+                                          u.toLowerCase();
+                                      return _SelectablePill(
+                                        label: u,
+                                        selected: selected,
+                                        accentColor: selectedColor,
+                                        compact: true,
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          setState(() {
+                                            _unitController.text =
+                                                selected ? '' : u;
+                                          });
+                                        },
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                               AnimatedSize(
@@ -1204,34 +1333,282 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                               const SizedBox(height: 8),
                               SizedBox(
                                 height: 34,
-                                child: ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: _focusPresets.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(width: 6),
-                                  itemBuilder: (_, i) {
-                                    final m = _focusPresets[i];
-                                    final selected = _focusDurationMinutes == m;
-                                    return _SelectablePill(
-                                      label: m == 0
-                                          ? l10n.habitFocusTimerOff
-                                          : '${m}m',
-                                      selected: selected,
-                                      accentColor: selectedColor,
-                                      compact: true,
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        setState(
-                                            () => _focusDurationMinutes = m);
-                                      },
-                                    );
-                                  },
+                                child: HorizontalScrollEdgeFade(
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: _focusPresets.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(width: 6),
+                                    itemBuilder: (_, i) {
+                                      final m = _focusPresets[i];
+                                      final selected =
+                                          _focusDurationMinutes == m;
+                                      return _SelectablePill(
+                                        label: m == 0
+                                            ? l10n.habitFocusTimerOff
+                                            : '${m}m',
+                                        selected: selected,
+                                        accentColor: selectedColor,
+                                        compact: true,
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          setState(
+                                              () => _focusDurationMinutes = m);
+                                        },
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ],
                       ),
+              ),
+
+              // ── Section 3.5: Date Range / Duration ─────────────────────────
+              const SizedBox(height: 20),
+              _SectionHeader(
+                icon: LucideIcons.calendarRange,
+                title: isId ? 'Periode & Durasi' : 'Period & Duration',
+              ),
+              const SizedBox(height: 8),
+              _FormSectionCard(
+                children: [
+                  Text(
+                    isId ? 'Tanggal mulai' : 'Start date',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _pickStartDate,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.hairline),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.calendar,
+                            size: 16,
+                            color: selectedColor,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Text(
+                                  _formatShortDate(_startDate, isId),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                                if (_relativeDateTag(_startDate, isId)
+                                    case final tag?) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          selectedColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: selectedColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: 16,
+                            color: palette.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    isId ? 'Berakhir' : 'Ends',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _SegmentedControl<HabitEndMode>(
+                    selected: _endMode,
+                    accentColor: selectedColor,
+                    onChanged: (mode) {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _endMode = mode;
+                        if (mode == HabitEndMode.date && _endDate == null) {
+                          _endDate = _startDate.add(const Duration(days: 30));
+                        }
+                      });
+                    },
+                    options: [
+                      _SegmentOption(
+                        value: HabitEndMode.none,
+                        icon: LucideIcons.infinity,
+                        label: isId ? 'Tidak ada' : 'Never',
+                      ),
+                      _SegmentOption(
+                        value: HabitEndMode.date,
+                        icon: LucideIcons.calendarCheck,
+                        label: isId ? 'Tanggal' : 'Date',
+                      ),
+                      _SegmentOption(
+                        value: HabitEndMode.repetitions,
+                        icon: LucideIcons.repeat,
+                        label: isId ? 'Ulangi' : 'Reps',
+                      ),
+                    ],
+                  ),
+                  if (_endMode == HabitEndMode.date) ...[
+                    const SizedBox(height: 10),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _pickEndDate,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.hairline),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.calendarCheck,
+                              size: 16,
+                              color: selectedColor,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _formatDateLabel(
+                                  _endDate ??
+                                      _startDate.add(const Duration(days: 30)),
+                                  isId,
+                                ),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.textPrimary,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              LucideIcons.chevronRight,
+                              size: 16,
+                              color: palette.textMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_endMode == HabitEndMode.repetitions) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 34,
+                      child: HorizontalScrollEdgeFade(
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _endRepPresets.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 6),
+                          itemBuilder: (_, i) {
+                            final preset = _endRepPresets[i];
+                            final selected = _endRepetitions == preset;
+                            return _SelectablePill(
+                              label: isId ? '$preset kali' : '${preset}x',
+                              selected: selected,
+                              accentColor: selectedColor,
+                              compact: true,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _endRepetitions = preset;
+                                  _endRepsController.text = '$preset';
+                                });
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _endRepsController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      onChanged: (v) {
+                        final parsed = int.tryParse(v);
+                        if (parsed != null && parsed > 0) {
+                          setState(() => _endRepetitions = parsed);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixIcon: Icon(
+                          LucideIcons.repeat,
+                          size: 16,
+                          color: palette.textMuted,
+                        ),
+                        labelText: isId
+                            ? 'Jumlah pengulangan selesai'
+                            : 'Completed repetitions',
+                        suffixText: isId ? 'kali' : 'times',
+                        filled: true,
+                        fillColor: palette.surfaceSubtle,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: palette.hairline),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              BorderSide(color: selectedColor, width: 1.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
 
               // ── Section 4: Category & Reminder ─────────────────────────────
@@ -1253,29 +1630,31 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                   const SizedBox(height: 8),
                   SizedBox(
                     height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (_, i) {
-                        final cat = categories[i];
-                        final selected =
-                            _categoryController.text.trim().toLowerCase() ==
-                                cat.toLowerCase();
-                        return _SelectablePill(
-                          label: cat,
-                          selected: selected,
-                          accentColor: selectedColor,
-                          compact: true,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setState(
-                              () =>
-                                  _categoryController.text = selected ? '' : cat,
-                            );
-                          },
-                        );
-                      },
+                    child: HorizontalScrollEdgeFade(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categories.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (_, i) {
+                          final cat = categories[i];
+                          final selected =
+                              _categoryController.text.trim().toLowerCase() ==
+                                  cat.toLowerCase();
+                          return _SelectablePill(
+                            label: cat,
+                            selected: selected,
+                            accentColor: selectedColor,
+                            compact: true,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(
+                                () => _categoryController.text =
+                                    selected ? '' : cat,
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
