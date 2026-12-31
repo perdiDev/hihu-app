@@ -1124,13 +1124,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSlide1Title.
   ///
   /// In en, this message translates to:
-  /// **'Todo & Home Widget'**
+  /// **'Todo & Calendar'**
   String get onboardingSlide1Title;
 
   /// No description provided for @onboardingSlide1Desc.
   ///
   /// In en, this message translates to:
-  /// **'Manage tasks, subtasks, priorities, and tags across lists with Google Tasks sync and an interactive home screen widget.'**
+  /// **'Plan tasks, subtasks, and priorities right beside your calendar schedule, with interactive home screen widgets.'**
   String get onboardingSlide1Desc;
 
   /// No description provided for @onboardingSlide2Title.
@@ -2324,13 +2324,13 @@ abstract class AppLocalizations {
   /// No description provided for @authHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Tasks that live\non your home screen.'**
+  /// **'Your whole day,\nquietly in sync.'**
   String get authHeadline;
 
   /// No description provided for @authSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.'**
+  /// **'One calm space for your day.'**
   String get authSubtitle;
 
   /// No description provided for @authContinueWithGoogle.
@@ -2342,7 +2342,7 @@ abstract class AppLocalizations {
   /// No description provided for @authPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Uses Google Tasks access only. No third-party servers.'**
+  /// **'Your workspace stays private and encrypted in transit.'**
   String get authPrivacyNote;
 
   /// No description provided for @authTeaserTask1.
@@ -3062,13 +3062,13 @@ abstract class AppLocalizations {
   /// No description provided for @themeDinoMascotTitle.
   ///
   /// In en, this message translates to:
-  /// **'Dino Mascot'**
+  /// **'Misa Mascot'**
   String get themeDinoMascotTitle;
 
   /// No description provided for @themeDinoMascotSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Show the default Dino character on non-character themes & widgets'**
+  /// **'Show the Misa character in empty states, focus timer, dynamic indicators & widgets'**
   String get themeDinoMascotSubtitle;
 
   /// No description provided for @themeCustomizerTitle.
@@ -3569,6 +3569,18 @@ abstract class AppLocalizations {
   /// **'When hidden, Focus is still reachable from Home'**
   String get navbarShowFocusSubtitle;
 
+  /// No description provided for @navbarShowLabelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show labels in navbar'**
+  String get navbarShowLabelsTitle;
+
+  /// No description provided for @navbarShowLabelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display tab names below icons in the navigation bar'**
+  String get navbarShowLabelsSubtitle;
+
   /// No description provided for @navbarOrderSection.
   ///
   /// In en, this message translates to:
@@ -4010,8 +4022,14 @@ abstract class AppLocalizations {
   /// No description provided for @authContinueLocal.
   ///
   /// In en, this message translates to:
-  /// **'Continue without account (Local)'**
+  /// **'Continue without account'**
   String get authContinueLocal;
+
+  /// No description provided for @authContinueLocalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Local only'**
+  String get authContinueLocalBadge;
 
   /// No description provided for @settingsLocalModeBadge.
   ///
@@ -4220,38 +4238,158 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSlide4Title.
   ///
   /// In en, this message translates to:
-  /// **'Focus, Offline & Cloud Backup'**
+  /// **'Focus, Sync & Offline'**
   String get onboardingSlide4Title;
 
   /// No description provided for @onboardingSlide4Desc.
   ///
   /// In en, this message translates to:
-  /// **'Stay in the zone with Pomodoro & Focus Shield, work offline in Local Mode, and protect your data with encrypted cloud snapshots.'**
+  /// **'Stay deep with Pomodoro & Focus Shield, work offline in Local Mode, and keep your data synced across devices.'**
   String get onboardingSlide4Desc;
 
   /// No description provided for @onboardingSlide2NewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Habits & Google Calendar'**
+  /// **'Habits & Streaks'**
   String get onboardingSlide2NewTitle;
 
   /// No description provided for @onboardingSlide2NewDesc.
   ///
   /// In en, this message translates to:
-  /// **'Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.'**
+  /// **'Build daily routines with weekly targets, gentle reminders, and streak freeze to keep momentum steady.'**
   String get onboardingSlide2NewDesc;
 
   /// No description provided for @onboardingSlide3NewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Notes, Wikilinks & Lock'**
+  /// **'Notes & Journaling'**
   String get onboardingSlide3NewTitle;
 
   /// No description provided for @onboardingSlide3NewDesc.
   ///
   /// In en, this message translates to:
-  /// **'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.'**
+  /// **'Write Markdown notes with [[wikilinks]] and PIN lock, or reflect daily with guided journal templates and mood tracking.'**
   String get onboardingSlide3NewDesc;
+
+  /// No description provided for @onboardingLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get onboardingLanguageTitle;
+
+  /// No description provided for @onboardingLanguageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the language that feels most like home. You can always switch it later in Settings.'**
+  String get onboardingLanguageSubtitle;
+
+  /// No description provided for @onboardingIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey, I\'m Misa!'**
+  String get onboardingIntroTitle;
+
+  /// No description provided for @onboardingIntroDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dino buddy, full name Misaurus. Ooh, what\'s that in your hand? hihuu...'**
+  String get onboardingIntroDesc;
+
+  /// No description provided for @authDeckTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Todo'**
+  String get authDeckTodo;
+
+  /// No description provided for @authDeckCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get authDeckCalendar;
+
+  /// No description provided for @authDeckHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get authDeckHabits;
+
+  /// No description provided for @authDeckNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get authDeckNotes;
+
+  /// No description provided for @authDeckJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get authDeckJournal;
+
+  /// No description provided for @authDeckEvent1.
+  ///
+  /// In en, this message translates to:
+  /// **'Product design sync'**
+  String get authDeckEvent1;
+
+  /// No description provided for @authDeckEvent2.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep work block'**
+  String get authDeckEvent2;
+
+  /// No description provided for @authDeckEvent3.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening walk'**
+  String get authDeckEvent3;
+
+  /// No description provided for @authDeckHabit1.
+  ///
+  /// In en, this message translates to:
+  /// **'Read 20 pages'**
+  String get authDeckHabit1;
+
+  /// No description provided for @authDeckHabit2.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning stretch'**
+  String get authDeckHabit2;
+
+  /// No description provided for @authDeckNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly plan'**
+  String get authDeckNoteTitle;
+
+  /// No description provided for @authDeckNoteLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize launch checklist'**
+  String get authDeckNoteLine1;
+
+  /// No description provided for @authDeckNoteTag.
+  ///
+  /// In en, this message translates to:
+  /// **'[[Launch]]'**
+  String get authDeckNoteTag;
+
+  /// No description provided for @authDeckJournalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reflection'**
+  String get authDeckJournalTitle;
+
+  /// No description provided for @authDeckJournalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept focus calm today. One small habit at a time adds up.'**
+  String get authDeckJournalBody;
+
+  /// No description provided for @authDeckJournalMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get authDeckJournalMood;
 
   /// No description provided for @settingsGeneralSection.
   ///

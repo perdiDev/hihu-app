@@ -577,11 +577,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingNext => 'Next';
 
   @override
-  String get onboardingSlide1Title => 'Todo & Home Widget';
+  String get onboardingSlide1Title => 'Todo & Calendar';
 
   @override
   String get onboardingSlide1Desc =>
-      'Manage tasks, subtasks, priorities, and tags across lists with Google Tasks sync and an interactive home screen widget.';
+      'Plan tasks, subtasks, and priorities right beside your calendar schedule, with interactive home screen widgets.';
 
   @override
   String get onboardingSlide2Title => 'Notes, Checklist & Links';
@@ -1257,18 +1257,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateTomorrow => 'Tomorrow';
 
   @override
-  String get authHeadline => 'Tasks that live\non your home screen.';
+  String get authHeadline => 'Your whole day,\nquietly in sync.';
 
   @override
-  String get authSubtitle =>
-      'Fast two-way sync with Google Tasks and a quiet, customizable Android widget.';
+  String get authSubtitle => 'One calm space for your day.';
 
   @override
   String get authContinueWithGoogle => 'Continue with Google';
 
   @override
   String get authPrivacyNote =>
-      'Uses Google Tasks access only. No third-party servers.';
+      'Your workspace stays private and encrypted in transit.';
 
   @override
   String get authTeaserTask1 => 'Send Q4 roadmap notes';
@@ -1649,11 +1648,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeMascotSection => 'MASCOT';
 
   @override
-  String get themeDinoMascotTitle => 'Dino Mascot';
+  String get themeDinoMascotTitle => 'Misa Mascot';
 
   @override
   String get themeDinoMascotSubtitle =>
-      'Show the default Dino character on non-character themes & widgets';
+      'Show the Misa character in empty states, focus timer, dynamic indicators & widgets';
 
   @override
   String themeCustomizerTitle(String name) {
@@ -1917,6 +1916,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'When hidden, Focus is still reachable from Home';
 
   @override
+  String get navbarShowLabelsTitle => 'Show labels in navbar';
+
+  @override
+  String get navbarShowLabelsSubtitle =>
+      'Display tab names below icons in the navigation bar';
+
+  @override
   String get navbarOrderSection => 'TAB ORDER';
 
   @override
@@ -2157,7 +2163,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Select a backup file from device storage';
 
   @override
-  String get authContinueLocal => 'Continue without account (Local)';
+  String get authContinueLocal => 'Continue without account';
+
+  @override
+  String get authContinueLocalBadge => 'Local only';
 
   @override
   String get settingsLocalModeBadge => 'Local Mode (Offline)';
@@ -2271,25 +2280,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeQuickChipTag => '#work';
 
   @override
-  String get onboardingSlide4Title => 'Focus, Offline & Cloud Backup';
+  String get onboardingSlide4Title => 'Focus, Sync & Offline';
 
   @override
   String get onboardingSlide4Desc =>
-      'Stay in the zone with Pomodoro & Focus Shield, work offline in Local Mode, and protect your data with encrypted cloud snapshots.';
+      'Stay deep with Pomodoro & Focus Shield, work offline in Local Mode, and keep your data synced across devices.';
 
   @override
-  String get onboardingSlide2NewTitle => 'Habits & Google Calendar';
+  String get onboardingSlide2NewTitle => 'Habits & Streaks';
 
   @override
   String get onboardingSlide2NewDesc =>
-      'Build routines with weekly targets, reminders, streak freeze, and see your synced Google Calendar schedule side by side.';
+      'Build daily routines with weekly targets, gentle reminders, and streak freeze to keep momentum steady.';
 
   @override
-  String get onboardingSlide3NewTitle => 'Notes, Wikilinks & Lock';
+  String get onboardingSlide3NewTitle => 'Notes & Journaling';
 
   @override
   String get onboardingSlide3NewDesc =>
-      'Write with a Markdown toolbar, reorderable checklists, [[links]] to tasks, and keep private notes hidden with per-note PIN/biometric lock.';
+      'Write Markdown notes with [[wikilinks]] and PIN lock, or reflect daily with guided journal templates and mood tracking.';
+
+  @override
+  String get onboardingLanguageTitle => 'Choose your language';
+
+  @override
+  String get onboardingLanguageSubtitle =>
+      'Pick the language that feels most like home. You can always switch it later in Settings.';
+
+  @override
+  String get onboardingIntroTitle => 'Hey, I\'m Misa!';
+
+  @override
+  String get onboardingIntroDesc =>
+      'Your dino buddy, full name Misaurus. Ooh, what\'s that in your hand? hihuu...';
+
+  @override
+  String get authDeckTodo => 'Todo';
+
+  @override
+  String get authDeckCalendar => 'Calendar';
+
+  @override
+  String get authDeckHabits => 'Habits';
+
+  @override
+  String get authDeckNotes => 'Notes';
+
+  @override
+  String get authDeckJournal => 'Journal';
+
+  @override
+  String get authDeckEvent1 => 'Product design sync';
+
+  @override
+  String get authDeckEvent2 => 'Deep work block';
+
+  @override
+  String get authDeckEvent3 => 'Evening walk';
+
+  @override
+  String get authDeckHabit1 => 'Read 20 pages';
+
+  @override
+  String get authDeckHabit2 => 'Morning stretch';
+
+  @override
+  String get authDeckNoteTitle => 'Weekly plan';
+
+  @override
+  String get authDeckNoteLine1 => 'Finalize launch checklist';
+
+  @override
+  String get authDeckNoteTag => '[[Launch]]';
+
+  @override
+  String get authDeckJournalTitle => 'Daily reflection';
+
+  @override
+  String get authDeckJournalBody =>
+      'Kept focus calm today. One small habit at a time adds up.';
+
+  @override
+  String get authDeckJournalMood => 'Calm';
 
   @override
   String get settingsGeneralSection => 'GENERAL & REMINDERS';

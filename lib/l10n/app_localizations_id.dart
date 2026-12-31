@@ -579,11 +579,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get onboardingNext => 'Lanjut';
 
   @override
-  String get onboardingSlide1Title => 'Todo & Home Widget';
+  String get onboardingSlide1Title => 'Todo & Kalender';
 
   @override
   String get onboardingSlide1Desc =>
-      'Kelola task, subtask, prioritas, dan tag lintas list dengan sinkronisasi Google Tasks serta widget interaktif di layar utama.';
+      'Atur tugas, subtask, dan prioritas berdampingan dengan jadwal kalender, lengkap dengan widget layar utama.';
 
   @override
   String get onboardingSlide2Title => 'Notes, Checklist & Link';
@@ -1261,18 +1261,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get dateTomorrow => 'Besok';
 
   @override
-  String get authHeadline => 'Tugas yang hidup\ndi layar utama Anda.';
+  String get authHeadline => 'Seluruh harimu,\ntenang & selaras.';
 
   @override
-  String get authSubtitle =>
-      'Sinkronisasi dua arah cepat dengan Google Tasks dan widget Android yang tenang & dapat dikustomisasi.';
+  String get authSubtitle => 'Satu ruang tenang untuk harimu.';
 
   @override
   String get authContinueWithGoogle => 'Lanjutkan dengan Google';
 
   @override
   String get authPrivacyNote =>
-      'Hanya menggunakan akses Google Tasks. Tanpa server pihak ketiga.';
+      'Ruang kerjamu tetap privat dan terenkripsi saat disinkronkan.';
 
   @override
   String get authTeaserTask1 => 'Kirim catatan roadmap Q4';
@@ -1657,11 +1656,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeMascotSection => 'MASKOT';
 
   @override
-  String get themeDinoMascotTitle => 'Maskot Dino';
+  String get themeDinoMascotTitle => 'Maskot Misa';
 
   @override
   String get themeDinoMascotSubtitle =>
-      'Tampilkan karakter Dino default pada tema non-karakter & widget';
+      'Tampilkan karakter Misa di empty state, timer fokus, indikator dinamis & widget';
 
   @override
   String themeCustomizerTitle(String name) {
@@ -1926,6 +1925,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Saat disembunyikan, Fokus tetap bisa dibuka dari Beranda';
 
   @override
+  String get navbarShowLabelsTitle => 'Tampilkan label di navbar';
+
+  @override
+  String get navbarShowLabelsSubtitle =>
+      'Tampilkan nama tab di bawah ikon pada navigasi bawah';
+
+  @override
   String get navbarOrderSection => 'URUTAN TAB';
 
   @override
@@ -2166,7 +2172,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Pilih file backup dari penyimpanan perangkat';
 
   @override
-  String get authContinueLocal => 'Mulai tanpa akun (Lokal)';
+  String get authContinueLocal => 'Mulai tanpa akun';
+
+  @override
+  String get authContinueLocalBadge => 'Hanya lokal';
 
   @override
   String get settingsLocalModeBadge => 'Mode Lokal (Offline)';
@@ -2280,25 +2289,88 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeQuickChipTag => '#kerja';
 
   @override
-  String get onboardingSlide4Title => 'Fokus, Offline & Backup Cloud';
+  String get onboardingSlide4Title => 'Fokus, Sinkron & Offline';
 
   @override
   String get onboardingSlide4Desc =>
-      'Tetap fokus dengan Pomodoro & Focus Shield, gunakan Mode Lokal tanpa akun, dan amankan data dengan snapshot terenkripsi di cloud.';
+      'Tetap fokus dengan Pomodoro & Focus Shield, pakai offline di Mode Lokal, dan sinkronkan datamu lintas perangkat.';
 
   @override
-  String get onboardingSlide2NewTitle => 'Habits & Google Calendar';
+  String get onboardingSlide2NewTitle => 'Kebiasaan & Streak';
 
   @override
   String get onboardingSlide2NewDesc =>
-      'Bangun rutinitas dengan target mingguan, pengingat, streak freeze, dan pantau jadwal Google Calendar langsung berdampingan.';
+      'Bangun rutinitas dengan target mingguan, pengingat lembut, dan streak freeze agar konsistensi tetap terjaga.';
 
   @override
-  String get onboardingSlide3NewTitle => 'Catatan, Wikilink & Kunci';
+  String get onboardingSlide3NewTitle => 'Catatan & Jurnal';
 
   @override
   String get onboardingSlide3NewDesc =>
-      'Tulis dengan toolbar Markdown, checklist geser-urut, tautan [[wikilink]] ke tugas, dan lindungi catatan pribadi dengan kunci PIN/biometrik per catatan.';
+      'Tulis catatan Markdown dengan [[wikilink]] dan kunci PIN, atau refleksi harian lewat template jurnal dan pelacak mood.';
+
+  @override
+  String get onboardingLanguageTitle => 'Pilih bahasamu';
+
+  @override
+  String get onboardingLanguageSubtitle =>
+      'Biar obrolan kita makin nyaman sejak awal. Tenang saja, kamu selalu bisa menggantinya nanti di Pengaturan.';
+
+  @override
+  String get onboardingIntroTitle => 'Hai, aku Misa!';
+
+  @override
+  String get onboardingIntroDesc =>
+      'Teman dinomu, lengkapnya Misaurus. Eh, apa itu di tanganmu? hihuu...';
+
+  @override
+  String get authDeckTodo => 'Todo';
+
+  @override
+  String get authDeckCalendar => 'Kalender';
+
+  @override
+  String get authDeckHabits => 'Kebiasaan';
+
+  @override
+  String get authDeckNotes => 'Catatan';
+
+  @override
+  String get authDeckJournal => 'Jurnal';
+
+  @override
+  String get authDeckEvent1 => 'Diskusi desain produk';
+
+  @override
+  String get authDeckEvent2 => 'Sesi fokus mendalam';
+
+  @override
+  String get authDeckEvent3 => 'Jalan sore';
+
+  @override
+  String get authDeckHabit1 => 'Baca 20 halaman';
+
+  @override
+  String get authDeckHabit2 => 'Peregangan pagi';
+
+  @override
+  String get authDeckNoteTitle => 'Rencana mingguan';
+
+  @override
+  String get authDeckNoteLine1 => 'Finalisasi daftar rilis';
+
+  @override
+  String get authDeckNoteTag => '[[Rilis]]';
+
+  @override
+  String get authDeckJournalTitle => 'Refleksi harian';
+
+  @override
+  String get authDeckJournalBody =>
+      'Hari ini fokus terasa tenang. Kebiasaan kecil pelan-pelan terasa besar.';
+
+  @override
+  String get authDeckJournalMood => 'Tenang';
 
   @override
   String get settingsGeneralSection => 'UMUM & PENGINGAT';
