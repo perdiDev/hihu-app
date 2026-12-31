@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:http/http.dart' as http;
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_recurrence.dart';
 import '../models/task_status.dart';
 import 'app_database.dart';
+import 'backend_workspace_client.dart';
 import 'google_tasks_service.dart';
 
 /// Result returned after replaying queued offline mutations.
@@ -13,11 +15,13 @@ class OfflineSyncReplayResult {
   const OfflineSyncReplayResult({
     required this.replayedCount,
     required this.remainingCount,
+    this.deadLetterCount = 0,
     this.stoppedByNetworkError = false,
   });
 
   final int replayedCount;
   final int remainingCount;
+  final int deadLetterCount;
   final bool stoppedByNetworkError;
 }
 
@@ -31,16 +35,39 @@ class OfflineSyncQueue {
   OfflineSyncQueue._();
 
   static const String localIdPrefix = 'local_';
+  static const String localListIdPrefix = 'local_list_';
   static int _localSeq = 0;
+  static final Random _secureRandom = Random.secure();
+
+  /// Generates a standard RFC 4122 UUIDv4 (zero external dependencies) for
+  /// backend-owned entities and idempotency keys.
+  static String newUuidV4() {
+    final bytes = List<int>.generate(16, (_) => _secureRandom.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10
+    String hex(int start, int end) => bytes
+        .sublist(start, end)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
+  }
 
   static String newLocalTaskId() {
     _localSeq += 1;
     return '$localIdPrefix${DateTime.now().microsecondsSinceEpoch}_$_localSeq';
   }
 
+  static String newLocalListId() {
+    _localSeq += 1;
+    return '$localListIdPrefix${DateTime.now().microsecondsSinceEpoch}_$_localSeq';
+  }
+
   static bool isLocalId(String id) => id.startsWith(localIdPrefix);
 
   static bool isRetryableNetworkError(Object error) {
+    if (error is BackendHttpException) {
+      return error.isRetryable;
+    }
     if (error is SocketException ||
         error is TimeoutException ||
         error is HandshakeException ||
@@ -57,6 +84,91 @@ class OfflineSyncQueue {
         msg.contains('timed out') ||
         msg.contains('no address associated with hostname') ||
         msg.contains('network_error');
+  }
+
+  /// Returns `true` for non-retryable client errors (e.g. 400, 401, 403, 404,
+  /// 409, 422) that should be moved to dead-letter instead of stalling FIFO.
+  static bool isPermanentError(Object error) {
+    if (error is BackendHttpException) {
+      return error.isPermanent;
+    }
+    final msg = error.toString().toLowerCase();
+    return msg.contains('400') ||
+        msg.contains('403') ||
+        msg.contains('404') ||
+        msg.contains('422') ||
+        msg.contains('not found');
+  }
+
+  /// Exponential backoff delay capped at 5 minutes (`2s, 4s, 8s, ...`).
+  static Duration backoffDelay(int retryCount) {
+    final shift = retryCount.clamp(0, 8);
+    final seconds = (2 << shift).clamp(2, 300);
+    return Duration(seconds: seconds);
+  }
+
+  /// Returns the Unix epoch timestamp in whole seconds (matching backend LWW).
+  static int epochSeconds(DateTime dt) =>
+      dt.toUtc().millisecondsSinceEpoch ~/ 1000;
+
+  static String? _formatDateOnly(DateTime? dt) {
+    if (dt == null) return null;
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// Computes a sparse backend PATCH map containing only the fields that
+  /// changed between [previous] and [next] so per-field LWW never overwrites
+  /// concurrent offline edits to untouched fields.
+  static Map<String, Object?> diffTaskFields(
+    TaskItemModel previous,
+    TaskItemModel next,
+  ) {
+    final patch = <String, Object?>{};
+    final prevTitle = previous.title.trim();
+    final nextTitle = next.title.trim();
+    if (prevTitle != nextTitle) patch['title'] = nextTitle;
+    if (previous.notes != next.notes) patch['notes'] = next.notes;
+    if (previous.priority != next.priority) patch['priority'] = next.priority.name;
+    if (previous.status != next.status) patch['status'] = next.status.name;
+    if (previous.isCompleted != next.isCompleted) {
+      patch['isCompleted'] = next.isCompleted;
+    }
+    final prevDueDate = _formatDateOnly(previous.due);
+    final nextDueDate = _formatDateOnly(next.due);
+    if (prevDueDate != nextDueDate) patch['dueDate'] = nextDueDate;
+    final prevDueTime = previous.due != null ? previous.dueTime : null;
+    final nextDueTime = next.due != null ? next.dueTime : null;
+    if (prevDueTime != nextDueTime) patch['dueTime'] = nextDueTime;
+    final prevRec = previous.recurrence?.toJsonString();
+    final nextRec = next.recurrence?.toJsonString();
+    if (prevRec != nextRec) patch['recurrenceJson'] = nextRec;
+    if (previous.isStarred != next.isStarred) patch['isStarred'] = next.isStarred;
+    if (previous.remindBeforeMinutes != next.remindBeforeMinutes) {
+      patch['remindBeforeMinutes'] = next.remindBeforeMinutes;
+    }
+    if (previous.parent != next.parent) patch['parentId'] = next.parent;
+    if (previous.position != next.position) patch['position'] = next.position;
+    return patch;
+  }
+
+  static Map<String, int>? _parseFieldUpdatedAt(Object? raw) {
+    if (raw is! Map) return null;
+    final result = <String, int>{};
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value is num && value > 0) {
+        result[entry.key.toString()] = value.toInt();
+      }
+    }
+    return result.isEmpty ? null : result;
+  }
+
+  static int? _parseClientUpdatedAt(Object? raw) {
+    if (raw is num && raw > 0) return raw.toInt();
+    return null;
   }
 
   static Map<String, Object?> serializeTask(TaskItemModel task) {
@@ -136,17 +248,29 @@ class OfflineSyncQueue {
   }) async {
     final initial = await db.getPendingMutations(userId);
     if (initial.isEmpty) {
-      return const OfflineSyncReplayResult(replayedCount: 0, remainingCount: 0);
+      final deadLetters = await db.getFailedMutationCount(userId);
+      return OfflineSyncReplayResult(
+        replayedCount: 0,
+        remainingCount: 0,
+        deadLetterCount: deadLetters,
+      );
     }
 
     var replayed = 0;
     var stoppedByNetwork = false;
+    final now = DateTime.now();
 
     for (final mutation in initial) {
       // Re-read in case an earlier `create` remapped this mutation's entityId/payload.
       final freshList = await db.getPendingMutations(userId);
       final current = freshList.where((m) => m.id == mutation.id).firstOrNull;
       if (current == null) continue;
+
+      // Respect exponential backoff window for previously failed mutations.
+      if (current.nextRetryAt != null && current.nextRetryAt!.isAfter(now)) {
+        stoppedByNetwork = true;
+        break;
+      }
 
       try {
         await _executeMutation(
@@ -159,26 +283,35 @@ class OfflineSyncQueue {
         replayed += 1;
       } catch (e) {
         if (isRetryableNetworkError(e)) {
-          await db.markPendingMutationFailed(current.id, e.toString());
+          await db.markPendingMutationFailed(
+            current.id,
+            e.toString(),
+            nextRetryAt: DateTime.now().add(backoffDelay(current.retryCount)),
+          );
           stoppedByNetwork = true;
           break;
         }
-        // Drop permanent errors (e.g. deleted task 404 or exceeded max retries)
-        // so one bad item never permanently stalls the entire queue.
-        final msg = e.toString().toLowerCase();
-        final isNotFound = msg.contains('404') || msg.contains('not found');
-        if (isNotFound || current.retryCount + 1 >= maxRetries) {
-          await db.deletePendingMutation(current.id);
-        } else {
-          await db.markPendingMutationFailed(current.id, e.toString());
-        }
+        // Move permanent errors (400/403/404/422 or exhausted retries) to
+        // dead-letter so one bad item never stalls the rest of the FIFO queue.
+        final shouldDeadLetter =
+            isPermanentError(e) || current.retryCount + 1 >= maxRetries;
+        await db.markPendingMutationFailed(
+          current.id,
+          e.toString(),
+          nextRetryAt: shouldDeadLetter
+              ? null
+              : DateTime.now().add(backoffDelay(current.retryCount)),
+          deadLetter: shouldDeadLetter,
+        );
       }
     }
 
     final remaining = await db.getPendingMutationCount(userId);
+    final deadLetters = await db.getFailedMutationCount(userId);
     return OfflineSyncReplayResult(
       replayedCount: replayed,
       remainingCount: remaining,
+      deadLetterCount: deadLetters,
       stoppedByNetworkError: stoppedByNetwork,
     );
   }
@@ -190,10 +323,45 @@ class OfflineSyncQueue {
     required PendingMutation mutation,
   }) async {
     final payload = mutation.decodePayload();
+    final idempotencyKey = mutation.mutationId;
     switch (mutation.operation) {
+      case 'create_list':
+        final title = (payload['title'] as String? ?? '').trim();
+        if (title.isEmpty) return;
+        final created = await tasksService.createTaskList(
+          title,
+          id: tasksService.isUsingBackend ? mutation.entityId : null,
+          idempotencyKey: idempotencyKey,
+        );
+        if (created.id != mutation.entityId) {
+          await db.replaceLocalTaskListId(userId, mutation.entityId, created);
+          await db.remapPendingMutationTaskListId(
+            userId,
+            mutation.entityId,
+            created.id,
+          );
+        } else {
+          await db.upsertTaskList(userId, created);
+        }
+      case 'rename_list':
+        final title = (payload['title'] as String? ?? '').trim();
+        if (title.isEmpty) return;
+        final updated = await tasksService.renameTaskList(
+          mutation.entityId,
+          title,
+          idempotencyKey: idempotencyKey,
+        );
+        await db.upsertTaskList(userId, updated);
+      case 'delete_list':
+        await tasksService.deleteTaskList(
+          mutation.entityId,
+          idempotencyKey: idempotencyKey,
+        );
+        await db.deleteTaskListById(userId, mutation.entityId);
       case 'create':
         final task = deserializeTask(payload);
         var created = await tasksService.createTask(
+          id: tasksService.isUsingBackend ? mutation.entityId : null,
           taskListId: mutation.taskListId,
           title: task.title,
           notes: task.notes,
@@ -206,6 +374,7 @@ class OfflineSyncQueue {
           isStarred: task.isStarred,
           remindBeforeMinutes: task.remindBeforeMinutes,
           parentId: task.parent,
+          idempotencyKey: idempotencyKey,
         );
         if (task.isCompleted) {
           created = await tasksService.toggleTaskCompletion(
@@ -214,31 +383,77 @@ class OfflineSyncQueue {
             completed: true,
           );
         }
-        await db.deleteTaskById(userId, mutation.entityId);
-        await db.upsertTask(userId, created);
-        await db.remapPendingMutationEntityId(
-          userId,
-          mutation.entityId,
-          created.id,
-        );
+        if (created.id != mutation.entityId) {
+          await db.deleteTaskById(userId, mutation.entityId);
+          await db.upsertTask(userId, created);
+          await db.remapPendingMutationEntityId(
+            userId,
+            mutation.entityId,
+            created.id,
+          );
+        } else {
+          await db.upsertTask(userId, created);
+        }
       case 'update':
-        final task = deserializeTask(payload);
-        final updated = await tasksService.updateTask(
-          task.copyWith(id: mutation.entityId, taskListId: mutation.taskListId),
-        );
-        await db.upsertTask(userId, updated);
+        final fallbackTs = epochSeconds(mutation.updatedAt);
+        final clientUpdatedAt =
+            _parseClientUpdatedAt(payload['clientUpdatedAt']) ?? fallbackTs;
+        final fieldUpdatedAt = _parseFieldUpdatedAt(payload['fieldUpdatedAt']);
+        final patchFieldsRaw = payload['patchFields'];
+        if (patchFieldsRaw is Map && patchFieldsRaw.isNotEmpty) {
+          final fields = patchFieldsRaw.map(
+            (k, v) => MapEntry(k.toString(), v),
+          );
+          final resolvedFieldTs = fieldUpdatedAt ??
+              <String, int>{
+                for (final key in fields.keys) key: clientUpdatedAt,
+              };
+          final updated = await tasksService.patchTaskFields(
+            taskListId: mutation.taskListId,
+            taskId: mutation.entityId,
+            fields: fields,
+            idempotencyKey: idempotencyKey,
+            clientUpdatedAt: clientUpdatedAt,
+            fieldUpdatedAt: resolvedFieldTs,
+          );
+          await db.upsertTask(userId, updated);
+        } else {
+          final task = deserializeTask(payload);
+          final updated = await tasksService.updateTask(
+            task.copyWith(
+              id: mutation.entityId,
+              taskListId: mutation.taskListId,
+            ),
+            idempotencyKey: idempotencyKey,
+            clientUpdatedAt: clientUpdatedAt,
+            fieldUpdatedAt: fieldUpdatedAt,
+          );
+          await db.upsertTask(userId, updated);
+        }
       case 'toggle':
         final completed = payload['completed'] as bool? ?? false;
+        final fallbackTs = epochSeconds(mutation.updatedAt);
+        final clientUpdatedAt =
+            _parseClientUpdatedAt(payload['clientUpdatedAt']) ?? fallbackTs;
+        final fieldUpdatedAt = _parseFieldUpdatedAt(payload['fieldUpdatedAt']) ??
+            <String, int>{
+              'isCompleted': clientUpdatedAt,
+              'status': clientUpdatedAt,
+            };
         final updated = await tasksService.toggleTaskCompletion(
           taskListId: mutation.taskListId,
           taskId: mutation.entityId,
           completed: completed,
+          idempotencyKey: idempotencyKey,
+          clientUpdatedAt: clientUpdatedAt,
+          fieldUpdatedAt: fieldUpdatedAt,
         );
         await db.upsertTask(userId, updated);
       case 'delete':
         await tasksService.deleteTask(
           taskListId: mutation.taskListId,
           taskId: mutation.entityId,
+          idempotencyKey: idempotencyKey,
         );
         await db.deleteTaskById(userId, mutation.entityId);
       case 'advance_repeat':

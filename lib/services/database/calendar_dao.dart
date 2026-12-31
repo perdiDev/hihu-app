@@ -32,19 +32,34 @@ extension AppDatabaseCalendarDao on AppDatabase {
   }) async {
     final db = await database;
     final syncIso = (syncedAt ?? DateTime.now()).toIso8601String();
-    await db.insert(
-      'calendars',
-      {
-        'id': calendar.id,
-        'user_id': userId,
-        'summary': calendar.summary,
-        'is_primary': calendar.primary ? 1 : 0,
-        'background_color_hex': calendar.backgroundColorHex,
-        'access_role': calendar.accessRole,
-        'selected': calendar.selected ? 1 : 0,
-        'synced_at': syncIso,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    // Use INSERT ... ON CONFLICT DO UPDATE instead of ConflictAlgorithm.replace
+    // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `calendar_events`.
+    await db.rawInsert(
+      '''
+      INSERT INTO calendars (
+        id, user_id, summary, is_primary, background_color_hex,
+        access_role, selected, synced_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        user_id = excluded.user_id,
+        summary = excluded.summary,
+        is_primary = excluded.is_primary,
+        background_color_hex = excluded.background_color_hex,
+        access_role = excluded.access_role,
+        selected = excluded.selected,
+        synced_at = excluded.synced_at
+      ''',
+      [
+        calendar.id,
+        userId,
+        calendar.summary,
+        calendar.primary ? 1 : 0,
+        calendar.backgroundColorHex,
+        calendar.accessRole,
+        calendar.selected ? 1 : 0,
+        syncIso,
+      ],
     );
   }
 
@@ -75,19 +90,34 @@ extension AppDatabaseCalendarDao on AppDatabase {
 
       final batch = txn.batch();
       for (final cal in calendars) {
-        batch.insert(
-          'calendars',
-          {
-            'id': cal.id,
-            'user_id': userId,
-            'summary': cal.summary,
-            'is_primary': cal.primary ? 1 : 0,
-            'background_color_hex': cal.backgroundColorHex,
-            'access_role': cal.accessRole,
-            'selected': cal.selected ? 1 : 0,
-            'synced_at': syncIso,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+        // Use INSERT ... ON CONFLICT DO UPDATE instead of ConflictAlgorithm.replace
+        // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `calendar_events`.
+        batch.rawInsert(
+          '''
+          INSERT INTO calendars (
+            id, user_id, summary, is_primary, background_color_hex,
+            access_role, selected, synced_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            user_id = excluded.user_id,
+            summary = excluded.summary,
+            is_primary = excluded.is_primary,
+            background_color_hex = excluded.background_color_hex,
+            access_role = excluded.access_role,
+            selected = excluded.selected,
+            synced_at = excluded.synced_at
+          ''',
+          [
+            cal.id,
+            userId,
+            cal.summary,
+            cal.primary ? 1 : 0,
+            cal.backgroundColorHex,
+            cal.accessRole,
+            cal.selected ? 1 : 0,
+            syncIso,
+          ],
         );
       }
       batch.insert(

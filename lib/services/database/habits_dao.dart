@@ -14,10 +14,22 @@ extension AppDatabaseHabitsDao on AppDatabase {
 
   Future<void> upsertHabit(HabitModel habit) async {
     final db = await database;
-    await db.insert(
-      'habits',
-      habit.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    final map = habit.toMap();
+    final columns = map.keys.toList(growable: false);
+    final placeholders = List.filled(columns.length, '?').join(', ');
+    final updateAssignments = columns
+        .where((c) => c != 'id')
+        .map((c) => '$c = excluded.$c')
+        .join(', ');
+    // Use INSERT ... ON CONFLICT DO UPDATE instead of ConflictAlgorithm.replace
+    // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `habit_logs`.
+    await db.rawInsert(
+      '''
+      INSERT INTO habits (${columns.join(', ')})
+      VALUES ($placeholders)
+      ON CONFLICT(id) DO UPDATE SET $updateAssignments
+      ''',
+      columns.map((c) => map[c]).toList(growable: false),
     );
   }
 

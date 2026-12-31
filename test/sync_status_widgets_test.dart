@@ -15,12 +15,43 @@ class _FakePendingStore implements SyncStatusPendingStore {
   final List<PendingMutation> mutations = [];
 
   @override
-  Future<List<PendingMutation>> getPendingMutations(String userId) async =>
-      mutations.where((m) => m.userId == userId).toList();
+  Future<List<PendingMutation>> getPendingMutations(
+    String userId, {
+    bool includeFailed = false,
+  }) async =>
+      mutations
+          .where((m) => m.userId == userId && (includeFailed || !m.isFailed))
+          .toList();
 
   @override
   Future<void> clearAllPendingMutations(String userId) async {
     mutations.removeWhere((m) => m.userId == userId);
+  }
+
+  @override
+  Future<void> retryFailedMutation(int id) async {
+    final idx = mutations.indexWhere((m) => m.id == id);
+    if (idx == -1) return;
+    final m = mutations[idx];
+    mutations[idx] = PendingMutation(
+      id: m.id,
+      userId: m.userId,
+      mutationId: m.mutationId,
+      operation: m.operation,
+      entityId: m.entityId,
+      taskListId: m.taskListId,
+      payloadJson: m.payloadJson,
+      status: 'pending',
+      retryCount: 0,
+      lastError: m.lastError,
+      createdAt: m.createdAt,
+      updatedAt: m.updatedAt,
+    );
+  }
+
+  @override
+  Future<void> deletePendingMutation(int id) async {
+    mutations.removeWhere((m) => m.id == id);
   }
 }
 

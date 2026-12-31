@@ -14,15 +14,21 @@ class SyncStatusSheet extends StatelessWidget {
     super.key,
     required this.onSyncNow,
     this.onClearQueue,
+    this.onRetryFailedMutation,
+    this.onDismissFailedMutation,
   });
 
   final Future<void> Function() onSyncNow;
   final Future<void> Function()? onClearQueue;
+  final Future<void> Function(int mutationId)? onRetryFailedMutation;
+  final Future<void> Function(int mutationId)? onDismissFailedMutation;
 
   static Future<void> show(
     BuildContext context, {
     required Future<void> Function() onSyncNow,
     Future<void> Function()? onClearQueue,
+    Future<void> Function(int mutationId)? onRetryFailedMutation,
+    Future<void> Function(int mutationId)? onDismissFailedMutation,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -35,6 +41,8 @@ class SyncStatusSheet extends StatelessWidget {
       builder: (_) => SyncStatusSheet(
         onSyncNow: onSyncNow,
         onClearQueue: onClearQueue,
+        onRetryFailedMutation: onRetryFailedMutation,
+        onDismissFailedMutation: onDismissFailedMutation,
       ),
     );
   }
@@ -214,6 +222,14 @@ class SyncStatusSheet extends StatelessWidget {
                         ? palette.warning
                         : palette.textPrimary,
                   ),
+                  if (sync.deadLetterCount > 0) ...[
+                    const SizedBox(height: 8),
+                    _DetailRow(
+                      label: 'Gagal permanen',
+                      value: '${sync.deadLetterCount} item',
+                      valueColor: palette.danger,
+                    ),
+                  ],
                   if (breakdown.isNotEmpty) ...[
                     Divider(height: 18, color: palette.hairline),
                     for (final entry in breakdown)
@@ -231,7 +247,11 @@ class SyncStatusSheet extends StatelessWidget {
             ),
             if (sync.pendingItems.isNotEmpty) ...[
               const SizedBox(height: 12),
-              _PendingQueueDetails(items: sync.pendingItems),
+              _PendingQueueDetails(
+                items: sync.pendingItems,
+                onRetryFailedMutation: onRetryFailedMutation,
+                onDismissFailedMutation: onDismissFailedMutation,
+              ),
             ],
             if (sync.lastError != null && sync.lastError!.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -338,9 +358,15 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _PendingQueueDetails extends StatelessWidget {
-  const _PendingQueueDetails({required this.items});
+  const _PendingQueueDetails({
+    required this.items,
+    this.onRetryFailedMutation,
+    this.onDismissFailedMutation,
+  });
 
   final List<PendingMutation> items;
+  final Future<void> Function(int mutationId)? onRetryFailedMutation;
+  final Future<void> Function(int mutationId)? onDismissFailedMutation;
 
   static bool _isValidationError(String error) {
     final lower = error.toLowerCase();
@@ -382,7 +408,11 @@ class _PendingQueueDetails extends StatelessWidget {
           const SizedBox(height: 8),
           for (var i = 0; i < visible.length; i++) ...[
             if (i > 0) Divider(height: 14, color: palette.hairline),
-            _PendingItemTile(item: visible[i]),
+            _PendingItemTile(
+              item: visible[i],
+              onRetry: onRetryFailedMutation,
+              onDismiss: onDismissFailedMutation,
+            ),
           ],
           if (overflow > 0) ...[
             const SizedBox(height: 6),
@@ -400,9 +430,15 @@ class _PendingQueueDetails extends StatelessWidget {
 }
 
 class _PendingItemTile extends StatelessWidget {
-  const _PendingItemTile({required this.item});
+  const _PendingItemTile({
+    required this.item,
+    this.onRetry,
+    this.onDismiss,
+  });
 
   final PendingMutation item;
+  final Future<void> Function(int mutationId)? onRetry;
+  final Future<void> Function(int mutationId)? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -411,9 +447,15 @@ class _PendingItemTile extends StatelessWidget {
     final domain = SyncStatusController.domainLabelForBucket(item.taskListId);
     final err = item.lastError;
     final hasError = err != null && err.isNotEmpty;
-    final isValidation = hasError && _PendingQueueDetails._isValidationError(err);
+    final isDeadLetter = item.isFailed;
+    final isValidation =
+        isDeadLetter || (hasError && _PendingQueueDetails._isValidationError(err));
     final badgeColor = isValidation ? palette.danger : palette.warning;
-    final badgeLabel = isValidation ? 'Validasi (4xx)' : 'Jaringan';
+    final badgeLabel = isDeadLetter
+        ? 'Gagal permanen'
+        : isValidation
+            ? 'Validasi (4xx)'
+            : 'Jaringan';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,6 +511,34 @@ class _PendingItemTile extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: palette.textSecondary,
             ),
+          ),
+        ],
+        if (isDeadLetter && (onRetry != null || onDismiss != null)) ...[
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (onDismiss != null)
+                TextButton.icon(
+                  onPressed: () => onDismiss!(item.id),
+                  icon: const Icon(LucideIcons.x, size: 14),
+                  label: const Text('Abaikan'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: palette.textMuted,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              if (onRetry != null)
+                TextButton.icon(
+                  onPressed: () => onRetry!(item.id),
+                  icon: const Icon(LucideIcons.rotateCw, size: 14),
+                  label: const Text('Coba lagi'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: palette.accent,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+            ],
           ),
         ],
       ],

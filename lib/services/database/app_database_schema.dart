@@ -129,12 +129,15 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
     CREATE TABLE pending_mutations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id TEXT NOT NULL,
+      mutation_id TEXT,
       operation TEXT NOT NULL,
       entity_id TEXT NOT NULL,
       task_list_id TEXT NOT NULL,
       payload_json TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
       retry_count INTEGER NOT NULL DEFAULT 0,
       last_error TEXT,
+      next_retry_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )
@@ -517,5 +520,12 @@ Future<void> _upgradeAppDatabaseSchema(
     );
     await db.execute('ALTER TABLE habits ADD COLUMN end_date TEXT');
     await db.execute('ALTER TABLE habits ADD COLUMN end_repetitions INTEGER');
+  }
+  if (oldVersion < 15) {
+    await db.execute('ALTER TABLE pending_mutations ADD COLUMN mutation_id TEXT');
+    await db.execute(
+      "ALTER TABLE pending_mutations ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'",
+    );
+    await db.execute('ALTER TABLE pending_mutations ADD COLUMN next_retry_at TEXT');
   }
 }

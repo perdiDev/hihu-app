@@ -51,7 +51,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const String databaseName = 'hihuu.db';
-  static const int schemaVersion = 14;
+  static const int schemaVersion = 15;
 
   final DatabaseFactory? _factory;
   final String? _customPath;

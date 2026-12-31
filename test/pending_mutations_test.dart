@@ -34,6 +34,17 @@ void main() {
       );
     });
 
+    test('generates unique UUIDv4 IDs', () {
+      final a = OfflineSyncQueue.newUuidV4();
+      final b = OfflineSyncQueue.newUuidV4();
+      final uuidV4 = RegExp(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      );
+      expect(a, isNot(equals(b)));
+      expect(uuidV4.hasMatch(a), isTrue);
+      expect(uuidV4.hasMatch(b), isTrue);
+    });
+
     test('generates unique local IDs and identifies them', () {
       final a = OfflineSyncQueue.newLocalTaskId();
       final b = OfflineSyncQueue.newLocalTaskId();
@@ -113,6 +124,34 @@ void main() {
       expect(
         remapped,
         '{"id":"remote_999","parent":"remote_999","title":"Ref local_42 note","notes":"Keep local_42_extra","task":{"id":"remote_999","parent":"remote_999","title":"local_42"}}',
+      );
+    });
+
+    test('diffTaskFields emits only modified fields for per-field LWW', () {
+      final base = TaskItemModel(
+        id: 't1',
+        taskListId: 'l1',
+        title: 'Beli susu',
+        notes: 'Catatan lama',
+        priority: TaskPriority.low,
+        isCompleted: false,
+        due: DateTime(2027, 1, 2),
+        dueTime: '09:00',
+      );
+      final edited = base.copyWith(
+        title: 'Beli susu oat',
+      );
+
+      final diff = OfflineSyncQueue.diffTaskFields(base, edited);
+      expect(diff, {'title': 'Beli susu oat'});
+
+      final noChange = OfflineSyncQueue.diffTaskFields(base, base);
+      expect(noChange, isEmpty);
+
+      final toggled = base.copyWith(isCompleted: true);
+      expect(
+        OfflineSyncQueue.diffTaskFields(base, toggled),
+        {'status': 'done', 'isCompleted': true},
       );
     });
   });

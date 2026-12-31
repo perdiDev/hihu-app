@@ -87,7 +87,7 @@ extension TasksControllerCrud on TasksController {
           targetListId != null &&
           OfflineSyncQueue.isRetryableNetworkError(e)) {
         final localTask = TaskItemModel(
-          id: OfflineSyncQueue.newLocalTaskId(),
+          id: OfflineSyncQueue.newUuidV4(),
           taskListId: targetListId,
           title: title.trim(),
           notes: notes,
@@ -131,8 +131,20 @@ extension TasksControllerCrud on TasksController {
     }
   }
 
+  TaskItemModel? _findTaskInList(List<TaskItemModel> items, String taskId) {
+    for (final item in items) {
+      if (item.id == taskId) return item;
+      if (item.subtasks.isNotEmpty) {
+        final match = _findTaskInList(item.subtasks, taskId);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
   Future<void> updateTask(TaskItemModel task) async {
     final previousTasks = _tasks;
+    final previousTask = _findTaskInList(previousTasks, task.id);
     _replaceTaskInMemory(task);
     _notify();
 
@@ -150,13 +162,27 @@ extension TasksControllerCrud on TasksController {
       unawaited(_syncAlarms());
     } catch (e) {
       if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final nowSec = OfflineSyncQueue.epochSeconds(DateTime.now());
+        final patchFields = previousTask != null
+            ? OfflineSyncQueue.diffTaskFields(previousTask, task)
+            : const <String, Object?>{};
+        final payload = <String, Object?>{
+          ...OfflineSyncQueue.serializeTask(task),
+          'clientUpdatedAt': nowSec,
+          if (patchFields.isNotEmpty) ...{
+            'patchFields': patchFields,
+            'fieldUpdatedAt': <String, int>{
+              for (final key in patchFields.keys) key: nowSec,
+            },
+          },
+        };
         await _db.upsertTask(userId, task);
         await _db.enqueuePendingMutation(
           userId: userId,
           operation: 'update',
           entityId: task.id,
           taskListId: task.taskListId,
-          payload: OfflineSyncQueue.serializeTask(task),
+          payload: payload,
         );
         _pendingSyncCount = await _db.getPendingMutationCount(userId);
         _notify();
@@ -272,11 +298,11 @@ extension TasksControllerCrud on TasksController {
       return movedTask;
     } catch (e) {
       if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
-        final localTaskId = OfflineSyncQueue.newLocalTaskId();
+        final localTaskId = OfflineSyncQueue.newUuidV4();
         final localSubtasks = <TaskItemModel>[
           for (final sub in task.subtasks)
             sub.copyWith(
-              id: OfflineSyncQueue.newLocalTaskId(),
+              id: OfflineSyncQueue.newUuidV4(),
               taskListId: targetListId,
               parent: localTaskId,
               updated: DateTime.now(),
@@ -551,12 +577,20 @@ extension TasksControllerCrud on TasksController {
       return null;
     } catch (e) {
       if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final nowSec = OfflineSyncQueue.epochSeconds(DateTime.now());
         await _db.enqueuePendingMutation(
           userId: userId,
           operation: 'toggle',
           entityId: task.id,
           taskListId: task.taskListId,
-          payload: <String, Object?>{'completed': nextCompleted},
+          payload: <String, Object?>{
+            'completed': nextCompleted,
+            'clientUpdatedAt': nowSec,
+            'fieldUpdatedAt': <String, int>{
+              'isCompleted': nowSec,
+              'status': nowSec,
+            },
+          },
         );
         _pendingSyncCount = await _db.getPendingMutationCount(userId);
         _notify();
@@ -642,7 +676,9 @@ extension TasksControllerCrud on TasksController {
     } catch (e) {
       if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
         await _db.deleteTaskById(userId, task.id);
-        if (OfflineSyncQueue.isLocalId(task.id)) {
+        final isUnsyncedCreate = OfflineSyncQueue.isLocalId(task.id) ||
+            await _db.hasPendingCreateMutation(userId, task.id);
+        if (isUnsyncedCreate) {
           await _db.clearPendingMutationsForEntity(userId, task.id);
         } else {
           await _db.enqueuePendingMutation(
@@ -686,11 +722,11 @@ extension TasksControllerCrud on TasksController {
     final source = entry.task;
 
     if (isLocalGuest) {
-      final localId = OfflineSyncQueue.newLocalTaskId();
+      final localId = OfflineSyncQueue.newUuidV4();
       final localSubs = <TaskItemModel>[
         for (final sub in source.subtasks)
           sub.copyWith(
-            id: OfflineSyncQueue.newLocalTaskId(),
+            id: OfflineSyncQueue.newUuidV4(),
             taskListId: targetListId,
             parent: localId,
             updated: DateTime.now(),
@@ -784,11 +820,11 @@ extension TasksControllerCrud on TasksController {
       return fullRestored;
     } catch (e) {
       if (OfflineSyncQueue.isRetryableNetworkError(e)) {
-        final localId = OfflineSyncQueue.newLocalTaskId();
+        final localId = OfflineSyncQueue.newUuidV4();
         final localSubs = <TaskItemModel>[
           for (final sub in source.subtasks)
             sub.copyWith(
-              id: OfflineSyncQueue.newLocalTaskId(),
+              id: OfflineSyncQueue.newUuidV4(),
               taskListId: targetListId,
               parent: localId,
               updated: DateTime.now(),

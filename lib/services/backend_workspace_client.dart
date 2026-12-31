@@ -9,6 +9,29 @@ import '../models/task_status.dart';
 import 'google_auth_service.dart';
 import 'secure_token_store.dart';
 
+/// HTTP error thrown by [BackendWorkspaceClient] carrying the numeric status
+/// code so the offline outbox can distinguish retryable errors (408/429/5xx)
+/// from permanent client errors (400/401/403/404/409/422).
+class BackendHttpException implements Exception {
+  const BackendHttpException({
+    required this.statusCode,
+    required this.message,
+    this.code,
+  });
+
+  final int statusCode;
+  final String message;
+  final String? code;
+
+  bool get isRetryable =>
+      statusCode == 408 || statusCode == 429 || statusCode >= 500;
+
+  bool get isPermanent => statusCode >= 400 && !isRetryable;
+
+  @override
+  String toString() => 'HTTP $statusCode: $message';
+}
+
 /// Incremental delta response from `GET /v1/tasks` when querying with
 /// `includeDeleted=true` and optional `updatedSince`.
 class WorkspaceTasksDelta {
@@ -48,7 +71,10 @@ class BackendWorkspaceClient {
     return uri.replace(queryParameters: query);
   }
 
-  Future<Map<String, String>> _headers({bool jsonBody = false}) async {
+  Future<Map<String, String>> _headers({
+    bool jsonBody = false,
+    String? idempotencyKey,
+  }) async {
     final token = await _tokenStore.readSessionToken();
     if (token == null || token.isEmpty) {
       throw StateError('Belum login ke Hihuu backend.');
@@ -56,6 +82,8 @@ class BackendWorkspaceClient {
     return {
       'Authorization': 'Bearer $token',
       if (jsonBody) 'Content-Type': 'application/json',
+      if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+        'X-Idempotency-Key': idempotencyKey,
     };
   }
 
@@ -75,21 +103,32 @@ class BackendWorkspaceClient {
     return raw.whereType<Map>().map(_parseTaskList).toList();
   }
 
-  Future<TaskListModel> createTaskList(String title) async {
+  Future<TaskListModel> createTaskList(
+    String title, {
+    String? id,
+    String? idempotencyKey,
+  }) async {
     final res = await _http.post(
       _uri('/v1/tasks/lists'),
-      headers: await _headers(jsonBody: true),
-      body: jsonEncode({'title': title}),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
+      body: jsonEncode({
+        if (id != null && id.isNotEmpty) 'id': id,
+        'title': title,
+      }),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal membuat daftar task.');
     return _parseTaskList(_asMap(body['list']));
   }
 
-  Future<TaskListModel> renameTaskList(String listId, String newTitle) async {
+  Future<TaskListModel> renameTaskList(
+    String listId,
+    String newTitle, {
+    String? idempotencyKey,
+  }) async {
     final res = await _http.patch(
       _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
-      headers: await _headers(jsonBody: true),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
       body: jsonEncode({'title': newTitle}),
     );
     final body = _decodeJson(res);
@@ -97,10 +136,13 @@ class BackendWorkspaceClient {
     return _parseTaskList(_asMap(body['list']));
   }
 
-  Future<void> deleteTaskList(String listId) async {
+  Future<void> deleteTaskList(
+    String listId, {
+    String? idempotencyKey,
+  }) async {
     final res = await _http.delete(
       _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
-      headers: await _headers(),
+      headers: await _headers(idempotencyKey: idempotencyKey),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal menghapus daftar task.');
@@ -170,6 +212,7 @@ class BackendWorkspaceClient {
   }
 
   Future<TaskItemModel> createTask({
+    String? id,
     required String taskListId,
     required String title,
     String notes = '',
@@ -181,8 +224,10 @@ class BackendWorkspaceClient {
     bool isStarred = false,
     int remindBeforeMinutes = 60,
     String? parentId,
+    String? idempotencyKey,
   }) async {
     final payload = <String, Object?>{
+      if (id != null && id.isNotEmpty) 'id': id,
       'title': title.trim(),
       'notes': notes,
       'priority': priority.name,
@@ -197,7 +242,7 @@ class BackendWorkspaceClient {
     };
     final res = await _http.post(
       _uri('/v1/tasks/${Uri.encodeComponent(taskListId)}'),
-      headers: await _headers(jsonBody: true),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
       body: jsonEncode(payload),
     );
     final body = _decodeJson(res);
@@ -205,7 +250,12 @@ class BackendWorkspaceClient {
     return _parseTask(_asMap(body['task']));
   }
 
-  Future<TaskItemModel> updateTask(TaskItemModel task) async {
+  Future<TaskItemModel> updateTask(
+    TaskItemModel task, {
+    String? idempotencyKey,
+    int? clientUpdatedAt,
+    Map<String, int>? fieldUpdatedAt,
+  }) async {
     final payload = <String, Object?>{
       'title': task.title.trim(),
       'notes': task.notes,
@@ -221,12 +271,16 @@ class BackendWorkspaceClient {
       'remindBeforeMinutes': task.remindBeforeMinutes,
       'parentId': task.parent,
       'position': task.position,
+      if (clientUpdatedAt != null && clientUpdatedAt > 0)
+        'clientUpdatedAt': clientUpdatedAt,
+      if (fieldUpdatedAt != null && fieldUpdatedAt.isNotEmpty)
+        'fieldUpdatedAt': fieldUpdatedAt,
     };
     final res = await _http.patch(
       _uri(
         '/v1/tasks/${Uri.encodeComponent(task.taskListId)}/${Uri.encodeComponent(task.id)}',
       ),
-      headers: await _headers(jsonBody: true),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
       body: jsonEncode(payload),
     );
     final body = _decodeJson(res);
@@ -234,20 +288,57 @@ class BackendWorkspaceClient {
     return _parseTask(_asMap(body['task'])).copyWith(subtasks: task.subtasks);
   }
 
-  Future<TaskItemModel> toggleTaskCompletion({
+  /// Sends a sparse PATCH containing only the modified task fields along with
+  /// per-field LWW timestamps so concurrent offline edits merge cleanly.
+  Future<TaskItemModel> patchTaskFields({
     required String taskListId,
     required String taskId,
-    required bool completed,
+    required Map<String, Object?> fields,
+    String? idempotencyKey,
+    int? clientUpdatedAt,
+    Map<String, int>? fieldUpdatedAt,
   }) async {
+    final payload = <String, Object?>{
+      ...fields,
+      if (clientUpdatedAt != null && clientUpdatedAt > 0)
+        'clientUpdatedAt': clientUpdatedAt,
+      if (fieldUpdatedAt != null && fieldUpdatedAt.isNotEmpty)
+        'fieldUpdatedAt': fieldUpdatedAt,
+    };
     final res = await _http.patch(
       _uri(
         '/v1/tasks/${Uri.encodeComponent(taskListId)}/${Uri.encodeComponent(taskId)}',
       ),
-      headers: await _headers(jsonBody: true),
-      body: jsonEncode({
-        'isCompleted': completed,
-        'status': completed ? 'done' : 'todo',
-      }),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
+      body: jsonEncode(payload),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(res, body, 'Gagal memperbarui task.');
+    return _parseTask(_asMap(body['task']));
+  }
+
+  Future<TaskItemModel> toggleTaskCompletion({
+    required String taskListId,
+    required String taskId,
+    required bool completed,
+    String? idempotencyKey,
+    int? clientUpdatedAt,
+    Map<String, int>? fieldUpdatedAt,
+  }) async {
+    final payload = <String, Object?>{
+      'isCompleted': completed,
+      'status': completed ? 'done' : 'todo',
+      if (clientUpdatedAt != null && clientUpdatedAt > 0)
+        'clientUpdatedAt': clientUpdatedAt,
+      if (fieldUpdatedAt != null && fieldUpdatedAt.isNotEmpty)
+        'fieldUpdatedAt': fieldUpdatedAt,
+    };
+    final res = await _http.patch(
+      _uri(
+        '/v1/tasks/${Uri.encodeComponent(taskListId)}/${Uri.encodeComponent(taskId)}',
+      ),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
+      body: jsonEncode(payload),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal mengubah status task.');
@@ -257,12 +348,13 @@ class BackendWorkspaceClient {
   Future<void> deleteTask({
     required String taskListId,
     required String taskId,
+    String? idempotencyKey,
   }) async {
     final res = await _http.delete(
       _uri(
         '/v1/tasks/${Uri.encodeComponent(taskListId)}/${Uri.encodeComponent(taskId)}',
       ),
-      headers: await _headers(),
+      headers: await _headers(idempotencyKey: idempotencyKey),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal menghapus task.');
@@ -545,8 +637,12 @@ class BackendWorkspaceClient {
     if (res.statusCode < 400) return;
     final err = body['error'];
     if (err is Map && err['message'] is String) {
-      throw Exception(err['message'] as String);
+      throw BackendHttpException(
+        statusCode: res.statusCode,
+        message: err['message'] as String,
+        code: err['code'] as String?,
+      );
     }
-    throw Exception(fallback);
+    throw BackendHttpException(statusCode: res.statusCode, message: fallback);
   }
 }

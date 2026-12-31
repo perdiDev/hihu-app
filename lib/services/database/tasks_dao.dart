@@ -27,6 +27,7 @@ extension AppDatabaseTasksDao on AppDatabase {
     String userId,
     List<TaskListModel> lists, {
     DateTime? syncedAt,
+    bool preserveLocalLists = true,
   }) async {
     final db = await database;
     final syncIso = (syncedAt ?? DateTime.now()).toIso8601String();
@@ -34,28 +35,47 @@ extension AppDatabaseTasksDao on AppDatabase {
 
     await db.transaction((txn) async {
       if (keepIds.isEmpty) {
-        await txn.delete('task_lists', where: 'user_id = ?', whereArgs: [userId]);
+        await txn.delete(
+          'task_lists',
+          where: preserveLocalLists
+              ? "user_id = ? AND id NOT LIKE 'local_%' AND id NOT IN (SELECT task_list_id FROM pending_mutations WHERE user_id = ? AND status = 'pending')"
+              : 'user_id = ?',
+          whereArgs: preserveLocalLists ? [userId, userId] : [userId],
+        );
       } else {
         final placeholders = List.filled(keepIds.length, '?').join(',');
         await txn.delete(
           'task_lists',
-          where: 'user_id = ? AND id NOT IN ($placeholders)',
-          whereArgs: [userId, ...keepIds],
+          where: preserveLocalLists
+              ? "user_id = ? AND id NOT LIKE 'local_%' AND id NOT IN ($placeholders) AND id NOT IN (SELECT task_list_id FROM pending_mutations WHERE user_id = ? AND status = 'pending')"
+              : 'user_id = ? AND id NOT IN ($placeholders)',
+          whereArgs: preserveLocalLists
+              ? [userId, ...keepIds, userId]
+              : [userId, ...keepIds],
         );
       }
 
       final batch = txn.batch();
       for (final list in lists) {
-        batch.insert(
-          'task_lists',
-          {
-            'id': list.id,
-            'user_id': userId,
-            'title': list.title,
-            'updated_at': list.updated?.toIso8601String(),
-            'synced_at': syncIso,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+        // Use INSERT ... ON CONFLICT DO UPDATE instead of ConflictAlgorithm.replace
+        // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `tasks`.
+        batch.rawInsert(
+          '''
+          INSERT INTO task_lists (id, user_id, title, updated_at, synced_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            user_id = excluded.user_id,
+            title = excluded.title,
+            updated_at = excluded.updated_at,
+            synced_at = excluded.synced_at
+          ''',
+          [
+            list.id,
+            userId,
+            list.title,
+            list.updated?.toIso8601String(),
+            syncIso,
+          ],
         );
       }
       batch.insert(
@@ -74,16 +94,25 @@ extension AppDatabaseTasksDao on AppDatabase {
   Future<void> upsertTaskList(String userId, TaskListModel list) async {
     final db = await database;
     final syncIso = DateTime.now().toIso8601String();
-    await db.insert(
-      'task_lists',
-      {
-        'id': list.id,
-        'user_id': userId,
-        'title': list.title,
-        'updated_at': list.updated?.toIso8601String(),
-        'synced_at': syncIso,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    // Use INSERT ... ON CONFLICT DO UPDATE instead of ConflictAlgorithm.replace
+    // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `tasks`.
+    await db.rawInsert(
+      '''
+      INSERT INTO task_lists (id, user_id, title, updated_at, synced_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        user_id = excluded.user_id,
+        title = excluded.title,
+        updated_at = excluded.updated_at,
+        synced_at = excluded.synced_at
+      ''',
+      [
+        list.id,
+        userId,
+        list.title,
+        list.updated?.toIso8601String(),
+        syncIso,
+      ],
     );
   }
 
@@ -94,6 +123,64 @@ extension AppDatabaseTasksDao on AppDatabase {
       where: 'user_id = ? AND id = ?',
       whereArgs: [userId, listId],
     );
+  }
+
+  /// Replaces a temporary offline list ID (`local_list_*`) with the confirmed
+  /// remote [created] list without triggering `ON DELETE CASCADE` on `tasks`.
+  Future<void> replaceLocalTaskListId(
+    String userId,
+    String oldListId,
+    TaskListModel created,
+  ) async {
+    if (oldListId == created.id) {
+      await upsertTaskList(userId, created);
+      return;
+    }
+    final db = await database;
+    final syncIso = DateTime.now().toIso8601String();
+    await db.transaction((txn) async {
+      await txn.rawInsert(
+        '''
+        INSERT INTO task_lists (id, user_id, title, updated_at, synced_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          user_id = excluded.user_id,
+          title = excluded.title,
+          updated_at = excluded.updated_at,
+          synced_at = excluded.synced_at
+        ''',
+        [
+          created.id,
+          userId,
+          created.title,
+          created.updated?.toIso8601String(),
+          syncIso,
+        ],
+      );
+      await txn.update(
+        'tasks',
+        {'task_list_id': created.id},
+        where: 'user_id = ? AND task_list_id = ?',
+        whereArgs: [userId, oldListId],
+      );
+      await txn.update(
+        'trashed_tasks',
+        {'task_list_id': created.id, 'task_list_title': created.title},
+        where: 'user_id = ? AND task_list_id = ?',
+        whereArgs: [userId, oldListId],
+      );
+      await txn.update(
+        'sessions',
+        {'last_active_list_id': created.id},
+        where: 'user_id = ? AND last_active_list_id = ?',
+        whereArgs: [userId, oldListId],
+      );
+      await txn.delete(
+        'task_lists',
+        where: 'user_id = ? AND id = ?',
+        whereArgs: [userId, oldListId],
+      );
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -154,9 +241,11 @@ extension AppDatabaseTasksDao on AppDatabase {
       await txn.delete(
         'tasks',
         where: preserveLocalTasks
-            ? "user_id = ? AND task_list_id = ? AND id NOT LIKE 'local_%'"
+            ? "user_id = ? AND task_list_id = ? AND id NOT LIKE 'local_%' AND id NOT IN (SELECT entity_id FROM pending_mutations WHERE user_id = ? AND task_list_id = ? AND status = 'pending')"
             : 'user_id = ? AND task_list_id = ?',
-        whereArgs: [userId, taskListId],
+        whereArgs: preserveLocalTasks
+            ? [userId, taskListId, userId, taskListId]
+            : [userId, taskListId],
       );
       final batch = txn.batch();
       for (final task in flat) {

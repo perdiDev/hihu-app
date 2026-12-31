@@ -388,7 +388,8 @@ extension TasksControllerAuthAndSync on TasksController {
 
       final now = DateTime.now();
       if (userId != null) {
-        unawaited(_db.replaceTaskLists(userId, _taskLists, syncedAt: now));
+        // Await list persistence before writing tasks so ordering is deterministic.
+        await _db.replaceTaskLists(userId, _taskLists, syncedAt: now);
       }
 
       if (_taskLists.isEmpty) {
@@ -429,20 +430,52 @@ extension TasksControllerAuthAndSync on TasksController {
               syncedAt: now,
             ),
           );
+          final otherListIds = _taskLists
+              .map((l) => l.id)
+              .where((id) => id != activeId)
+              .toList(growable: false);
+          if (otherListIds.isNotEmpty) {
+            unawaited(_cacheOtherTaskLists(userId, otherListIds, now));
+          }
         }
       }
       _lastSyncedAt = now;
+      _errorMessage = null;
       _notify();
 
       unawaited(pushCurrentToWidget());
       unawaited(_syncAlarms());
     } catch (e) {
-      if (!silent || _tasks.isEmpty) {
+      final isOfflineError = OfflineSyncQueue.isRetryableNetworkError(e);
+      if (!isOfflineError && (!silent || _tasks.isEmpty)) {
         _errorMessage = 'Could not sync with Google Tasks: $e';
       }
     } finally {
       _isSyncing = false;
       _notify();
+    }
+  }
+
+  Future<void> _cacheOtherTaskLists(
+    String userId,
+    List<String> listIds,
+    DateTime syncedAt,
+  ) async {
+    for (final listId in listIds) {
+      try {
+        final fetched = await _silentTasksService.fetchTasks(
+          listId,
+          showCompleted: true,
+        );
+        await _db.replaceTasksForList(
+          userId,
+          listId,
+          fetched,
+          syncedAt: syncedAt,
+        );
+      } catch (_) {
+        // Best-effort offline cache warming; keep any existing cached rows.
+      }
     }
   }
 
@@ -472,6 +505,7 @@ extension TasksControllerAuthAndSync on TasksController {
       _taskOrderByListId[listId] = order;
       _tasks = TasksController.applyTaskOrder(fetched, order);
       _lastSyncedAt = now;
+      _errorMessage = null;
 
       if (userId != null) {
         unawaited(
@@ -485,7 +519,8 @@ extension TasksControllerAuthAndSync on TasksController {
       }
       unawaited(_syncAlarms());
     } catch (e) {
-      if (!silent || _tasks.isEmpty) {
+      final isOfflineError = OfflineSyncQueue.isRetryableNetworkError(e);
+      if (!isOfflineError && (!silent || _tasks.isEmpty)) {
         _errorMessage = 'Failed to load tasks: $e';
       }
     } finally {
@@ -499,12 +534,12 @@ extension TasksControllerAuthAndSync on TasksController {
     if (trimmed.isEmpty) return;
     _isSyncing = true;
     _notify();
+    final userId = currentUserId;
     try {
       final created = await _tasksService.createTaskList(trimmed);
       _taskLists = [..._taskLists, created];
       _activeListId = created.id;
       _tasks = [];
-      final userId = currentUserId;
       if (userId != null) {
         unawaited(_db.upsertTaskList(userId, created));
         unawaited(_sessionService.setLastActiveList(userId, created.id));
@@ -512,7 +547,30 @@ extension TasksControllerAuthAndSync on TasksController {
       }
       unawaited(pushCurrentToWidget());
     } catch (e) {
-      _errorMessage = 'Failed to create list: $e';
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final localList = TaskListModel(
+          id: OfflineSyncQueue.newUuidV4(),
+          title: trimmed,
+          updated: DateTime.now(),
+        );
+        _taskLists = [..._taskLists, localList];
+        _activeListId = localList.id;
+        _tasks = [];
+        await _db.upsertTaskList(userId, localList);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'create_list',
+          entityId: localList.id,
+          taskListId: localList.id,
+          payload: <String, Object?>{'title': trimmed},
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        unawaited(_sessionService.setLastActiveList(userId, localList.id));
+        _session = _session?.copyWith(lastActiveListId: localList.id);
+        unawaited(pushCurrentToWidget());
+      } else {
+        _errorMessage = 'Failed to create list: $e';
+      }
     } finally {
       _isSyncing = false;
       _notify();
@@ -522,20 +580,46 @@ extension TasksControllerAuthAndSync on TasksController {
   Future<void> renameTaskList(String listId, String newTitle) async {
     final trimmed = newTitle.trim();
     if (trimmed.isEmpty) return;
+    final userId = currentUserId;
     try {
       final updated = await _tasksService.renameTaskList(listId, trimmed);
       _taskLists = [
         for (final list in _taskLists) list.id == listId ? updated : list,
       ];
-      final userId = currentUserId;
       if (userId != null) {
         unawaited(_db.upsertTaskList(userId, updated));
       }
       _notify();
       unawaited(pushCurrentToWidget());
     } catch (e) {
-      _errorMessage = 'Failed to rename list: $e';
-      _notify();
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final existing = _taskLists.where((l) => l.id == listId).firstOrNull;
+        final updated = TaskListModel(
+          id: listId,
+          title: trimmed,
+          updated: DateTime.now(),
+        );
+        _taskLists = [
+          for (final list in _taskLists) list.id == listId ? updated : list,
+        ];
+        await _db.upsertTaskList(userId, updated);
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'rename_list',
+          entityId: listId,
+          taskListId: listId,
+          payload: <String, Object?>{
+            'title': trimmed,
+            if (existing != null) 'previousTitle': existing.title,
+          },
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        _notify();
+        unawaited(pushCurrentToWidget());
+      } else {
+        _errorMessage = 'Failed to rename list: $e';
+        _notify();
+      }
     }
   }
 
@@ -626,14 +710,14 @@ extension TasksControllerAuthAndSync on TasksController {
       _notify();
       return;
     }
-    try {
-      await _tasksService.deleteTaskList(listId);
+    final userId = currentUserId;
+
+    Future<void> finalizeLocalDelete() async {
       _taskLists = _taskLists.where((l) => l.id != listId).toList();
       _taskListOrder = _taskListOrder.where((id) => id != listId).toList();
       _taskOrderByListId.remove(listId);
-      final userId = currentUserId;
       if (userId != null) {
-        unawaited(_db.deleteTaskListById(userId, listId));
+        await _db.deleteTaskListById(userId, listId);
         unawaited(
           _db.setIdOrder(TasksController._listOrderKey(userId), _taskListOrder),
         );
@@ -670,9 +754,32 @@ extension TasksControllerAuthAndSync on TasksController {
         _notify();
         unawaited(pushCurrentToWidget());
       }
+    }
+
+    try {
+      await _tasksService.deleteTaskList(listId);
+      await finalizeLocalDelete();
     } catch (e) {
-      _errorMessage = 'Failed to delete list: $e';
-      _notify();
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        final isUnsyncedCreate = OfflineSyncQueue.isLocalId(listId) ||
+            await _db.hasPendingCreateMutation(userId, listId);
+        if (isUnsyncedCreate) {
+          await _db.clearPendingMutationsForTaskList(userId, listId);
+        } else {
+          await _db.enqueuePendingMutation(
+            userId: userId,
+            operation: 'delete_list',
+            entityId: listId,
+            taskListId: listId,
+            payload: const <String, Object?>{},
+          );
+        }
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        await finalizeLocalDelete();
+      } else {
+        _errorMessage = 'Failed to delete list: $e';
+        _notify();
+      }
     }
   }
 }

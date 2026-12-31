@@ -106,6 +106,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           : () async {
               await syncStatus?.clearPendingQueue(uid);
             },
+      onRetryFailedMutation: uid == null
+          ? null
+          : (mutationId) async {
+              await syncStatus?.retryFailedMutation(uid, mutationId);
+            },
+      onDismissFailedMutation: uid == null
+          ? null
+          : (mutationId) async {
+              await syncStatus?.dismissFailedMutation(uid, mutationId);
+            },
     );
   }
 

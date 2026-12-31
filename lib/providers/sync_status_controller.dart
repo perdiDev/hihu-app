@@ -15,8 +15,13 @@ enum AppSyncStatus {
 /// pure-Dart unit tests without SQLite FFI (since [AppDatabase] DAOs are
 /// extension methods).
 abstract interface class SyncStatusPendingStore {
-  Future<List<PendingMutation>> getPendingMutations(String userId);
+  Future<List<PendingMutation>> getPendingMutations(
+    String userId, {
+    bool includeFailed = false,
+  });
   Future<void> clearAllPendingMutations(String userId);
+  Future<void> retryFailedMutation(int id);
+  Future<void> deletePendingMutation(int id);
 }
 
 class _AppDatabaseSyncStatusStore implements SyncStatusPendingStore {
@@ -24,12 +29,21 @@ class _AppDatabaseSyncStatusStore implements SyncStatusPendingStore {
   final AppDatabase _db;
 
   @override
-  Future<List<PendingMutation>> getPendingMutations(String userId) =>
-      _db.getPendingMutations(userId);
+  Future<List<PendingMutation>> getPendingMutations(
+    String userId, {
+    bool includeFailed = false,
+  }) =>
+      _db.getPendingMutations(userId, includeFailed: includeFailed);
 
   @override
   Future<void> clearAllPendingMutations(String userId) =>
       _db.clearAllPendingMutations(userId);
+
+  @override
+  Future<void> retryFailedMutation(int id) => _db.retryFailedMutation(id);
+
+  @override
+  Future<void> deletePendingMutation(int id) => _db.deletePendingMutation(id);
 }
 
 /// Tracks the overall native cloud sync state (WebSocket connectivity, active
@@ -58,6 +72,9 @@ class SyncStatusController extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   int get pendingCount => _pendingCount;
   List<PendingMutation> get pendingItems => _pendingItems;
+  List<PendingMutation> get deadLetterItems =>
+      _pendingItems.where((m) => m.isFailed).toList(growable: false);
+  int get deadLetterCount => _pendingItems.where((m) => m.isFailed).length;
   int get failedPendingCount =>
       _pendingItems.where((m) => m.lastError != null && m.lastError!.isNotEmpty).length;
   Map<String, int> get pendingByDomain => _pendingByDomain;
@@ -67,6 +84,7 @@ class SyncStatusController extends ChangeNotifier {
   AppSyncStatus get status {
     if (!_isCloudEnabled) return AppSyncStatus.localOnly;
     if (_isSyncing) return AppSyncStatus.syncing;
+    if (deadLetterCount > 0) return AppSyncStatus.error;
     if (_pendingCount > 0) return AppSyncStatus.pending;
     if (_lastError != null && _lastError!.isNotEmpty) {
       return AppSyncStatus.error;
@@ -139,17 +157,20 @@ class SyncStatusController extends ChangeNotifier {
       return;
     }
     try {
-      final all = await _db.getPendingMutations(userId);
+      final all = await _db.getPendingMutations(userId, includeFailed: true);
       final breakdown = <String, int>{};
+      var activePending = 0;
       for (final m in all) {
         final label = domainLabelForBucket(m.taskListId);
         breakdown[label] = (breakdown[label] ?? 0) + 1;
+        if (!m.isFailed) {
+          activePending += 1;
+        }
       }
-      final count = all.length;
-      if (count != _pendingCount ||
+      if (activePending != _pendingCount ||
           !mapEquals(breakdown, _pendingByDomain) ||
           !_samePendingSnapshots(all, _pendingItems)) {
-        _pendingCount = count;
+        _pendingCount = activePending;
         _pendingItems = List.unmodifiable(all);
         _pendingByDomain = Map.unmodifiable(breakdown);
         notifyListeners();
@@ -166,12 +187,23 @@ class SyncStatusController extends ChangeNotifier {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i].id != b[i].id ||
+          a[i].status != b[i].status ||
           a[i].retryCount != b[i].retryCount ||
           a[i].lastError != b[i].lastError) {
         return false;
       }
     }
     return true;
+  }
+
+  Future<void> retryFailedMutation(String? userId, int mutationId) async {
+    await _db.retryFailedMutation(mutationId);
+    await refreshPendingCount(userId);
+  }
+
+  Future<void> dismissFailedMutation(String? userId, int mutationId) async {
+    await _db.deletePendingMutation(mutationId);
+    await refreshPendingCount(userId);
   }
 
   Future<void> clearPendingQueue(String? userId) async {
