@@ -73,7 +73,8 @@ void main() {
       expect(petal.navStyle, AppNavStyle.floatingPill);
       expect(dino.checkShape, AppCheckShape.dinoFoot);
       expect(dino.navStyle, AppNavStyle.floatingPill);
-      expect(dino.showsDino, isTrue);
+      expect(dino.showsDino, isFalse);
+      expect(dino.showsMisa, isFalse);
       expect(aurora.cardStyle, AppCardStyle.aurora);
       expect(aurora.checkShape, AppCheckShape.star);
       expect(aurora.navStyle, AppNavStyle.floatingPill);
@@ -88,13 +89,15 @@ void main() {
 
       final minimalOff = AppShapeTokens.forPreset(AppThemePreset.minimal);
       expect(minimalOff.showsDino, isFalse);
+      expect(minimalOff.showsMisa, isFalse);
       expect(minimalOff.activeMascotPreset, isNull);
 
       final minimalOn = AppShapeTokens.forPreset(
         AppThemePreset.minimal,
         showDefaultMascot: true,
       );
-      expect(minimalOn.showsDino, isTrue);
+      expect(minimalOn.showsDino, isFalse);
+      expect(minimalOn.showsMisa, isTrue);
       expect(minimalOn.activeMascotPreset, AppThemePreset.dino);
 
       // Character themes keep their own mascot even if showDefaultMascot is true.
