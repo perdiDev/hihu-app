@@ -116,7 +116,7 @@ void main() {
       expect(tapped, 1);
     });
 
-    testWidgets('OnboardingScreen shows interactive MisaMascot on first slide', (
+    testWidgets('OnboardingScreen shows language picker then interactive MisaMascot', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -129,6 +129,13 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Bahasa Indonesia'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+
+      await tester.tap(find.text('Lanjut'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       final initialMascot = tester.widget<MisaMascot>(find.byType(MisaMascot));
       expect(initialMascot.expression, MisaExpression.happy);
