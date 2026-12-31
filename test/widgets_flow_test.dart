@@ -169,6 +169,12 @@ void main() {
 
     testWidgets('NoteLockDialog validates mismatch and unlocks with right PIN',
         (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
       bool? setResult;
       await tester.pumpWidget(
         _wrapWithTheme(
@@ -216,6 +222,12 @@ void main() {
 
     testWidgets('NotesScreen shows locked screen when PIN lock is enabled',
         (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
       await NoteLockService.setPin('2468');
       NoteLockService.lockSession();
 
@@ -264,6 +276,12 @@ void main() {
     testWidgets(
         'NotesScreen falls back to PIN dialog when biometric fails or cancels',
         (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
       biometrics
         ..available = true
         ..shouldSucceed = false;

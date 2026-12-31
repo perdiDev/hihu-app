@@ -5,6 +5,7 @@ import '../models/coach_insight_model.dart';
 import '../models/habit_model.dart';
 import '../services/adaptive_coach_service.dart';
 import '../theme/app_theme.dart';
+import 'misa_mascot.dart';
 
 /// Card displaying on-device adaptive coaching insights for the Focus Timer.
 class FocusCoachCard extends StatelessWidget {
@@ -79,19 +80,17 @@ class FocusCoachCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  LucideIcons.sparkles,
-                  size: 16,
-                  color: palette.accent,
-                ),
+              MisaMascot(
+                size: 52,
+                pose: MisaPose.peeking,
+                expression: !report.hasEnoughData
+                    ? MisaExpression.thinking
+                    : report.trendDirection == CoachTrendDirection.up
+                        ? MisaExpression.proud
+                        : MisaExpression.winking,
+                animation: MisaAnimation.idle,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   l10n.coachFocusTitle,

@@ -15,6 +15,8 @@ import '../providers/tasks_controller.dart';
 import '../services/app_database.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_skeleton.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
+import '../widgets/misa_mascot.dart';
 import '../utils/link_and_tag_utils.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_tile.dart';
@@ -253,10 +255,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         children: [
           SizedBox(
             height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: [
+            child: HorizontalScrollEdgeFade(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                children: [
                 _FilterPill(
                   label: l10n.searchFilterToday,
                   count: todayTasks.length,
@@ -299,6 +303,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ),
               ],
             ),
+            ),
           ),
           Divider(height: 1, color: palette.hairline),
           Expanded(
@@ -306,11 +311,33 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ? const AppSkeletonList(count: 5, itemHeight: 64)
                 : isEmpty
                     ? Center(
-                        child: Text(
-                          q.isEmpty
-                              ? l10n.searchEmptyView
-                              : l10n.searchEmptyQuery(_query),
-                          style: TextStyle(color: palette.textMuted),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              MisaMascot(
+                                size: q.isEmpty ? 104 : 124,
+                                pose: q.isEmpty
+                                    ? MisaPose.peeking
+                                    : MisaPose.sitting,
+                                expression: q.isEmpty
+                                    ? MisaExpression.winking
+                                    : MisaExpression.thinking,
+                                animation: q.isEmpty
+                                    ? MisaAnimation.idle
+                                    : MisaAnimation.sway,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                q.isEmpty
+                                    ? l10n.searchEmptyView
+                                    : l10n.searchEmptyQuery(_query),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: palette.textMuted),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     : ListView(

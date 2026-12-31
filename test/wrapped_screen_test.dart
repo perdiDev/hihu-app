@@ -111,18 +111,21 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Minggu yang penuh cerita!'), findsOneWidget);
 
     // Switch to monthly period
     await tester.tap(find.text('Bulanan'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Sebulan yang luar biasa!'), findsOneWidget);
 
     // Toggle overview mode
     await tester.tap(find.byIcon(LucideIcons.layoutDashboard));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Tugas & Fokus'), findsOneWidget);
   });
 
@@ -146,7 +149,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Tugas & Fokus'), findsOneWidget);
     await tester.scrollUntilVisible(

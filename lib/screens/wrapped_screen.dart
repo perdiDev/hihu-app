@@ -12,6 +12,7 @@ import '../services/wrapped_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/dino_character_art.dart';
+import '../widgets/misa_mascot.dart';
 
 /// Interactive Weekly & Monthly Hihuu Wrapped recap screen.
 ///
@@ -464,11 +465,40 @@ class _WrappedScreenState extends State<WrappedScreen> {
   // Slides
   // ---------------------------------------------------------------------------
 
+  (MisaPose, MisaExpression) _misaForArchetype(WrappedArchetype archetype) =>
+      switch (archetype) {
+        WrappedArchetype.focusMaster => (
+            MisaPose.meditating,
+            MisaExpression.proud,
+          ),
+        WrappedArchetype.taskCrusher => (
+            MisaPose.cheering,
+            MisaExpression.celebrating,
+          ),
+        WrappedArchetype.habitBuilder => (
+            MisaPose.flying,
+            MisaExpression.amazed,
+          ),
+        WrappedArchetype.reflectiveSoul => (
+            MisaPose.lyingBelly,
+            MisaExpression.daydreaming,
+          ),
+        WrappedArchetype.allRounder => (
+            MisaPose.standing,
+            MisaExpression.cool,
+          ),
+        WrappedArchetype.starter => (
+            MisaPose.standing,
+            MisaExpression.happy,
+          ),
+      };
+
   Widget _buildIntroSlide(WrappedStats stats, {bool compact = false}) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final theme = Theme.of(context);
     final meta = _archetypeMeta(l10n, stats.archetype);
+    final (misaPose, misaExpression) = _misaForArchetype(stats.archetype);
     final headline = stats.period == WrappedPeriod.weekly
         ? l10n.wrappedIntroHeadlineWeekly
         : l10n.wrappedIntroHeadlineMonthly;
@@ -498,13 +528,14 @@ class _WrappedScreenState extends State<WrappedScreen> {
               ),
             ),
           ),
-          SizedBox(height: compact ? 14 : 24),
-          DinoCharacterArt(
-            size: compact ? 92 : 132,
-            expression: meta.expression,
-            showFlair: true,
-          ),
           SizedBox(height: compact ? 12 : 20),
+          MisaMascot(
+            size: compact ? 104 : 156,
+            pose: misaPose,
+            expression: misaExpression,
+            animation: MisaAnimation.auto,
+          ),
+          SizedBox(height: compact ? 10 : 18),
           Text(
             headline,
             textAlign: TextAlign.center,
@@ -969,12 +1000,13 @@ class _WrappedScreenState extends State<WrappedScreen> {
         children: [
           Row(
             children: [
-              DinoCharacterArt(
-                size: 56,
-                expression: meta.expression,
-                showFlair: true,
+              MisaMascot(
+                size: 64,
+                pose: _misaForArchetype(stats.archetype).$1,
+                expression: _misaForArchetype(stats.archetype).$2,
+                animation: MisaAnimation.auto,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

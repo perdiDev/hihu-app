@@ -177,7 +177,8 @@ void main() {
       );
 
       await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Status Sinkronisasi'), findsOneWidget);
       expect(find.text('2 perubahan menunggu'), findsOneWidget);
@@ -192,25 +193,31 @@ void main() {
 
       // Cancel confirmation dialog does not clear the queue.
       await tester.tap(find.text('Hapus antrean'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Hapus antrean offline?'), findsOneWidget);
 
       await tester.tap(find.text('Batal'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(cleared, 0);
 
       // Confirming clears the queue and closes the sheet.
       await tester.tap(find.text('Hapus antrean'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Hapus'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(cleared, 1);
 
       // Re-open and trigger manual sync.
       await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(find.text('Sync sekarang'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(synced, 1);
     });
   });

@@ -1,6 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -14,6 +14,7 @@ import '../widgets/app_feedback.dart';
 import '../widgets/coach_insight_card.dart';
 import '../widgets/dino_character_art.dart';
 import '../widgets/focus_shield_sheet.dart';
+import '../widgets/misa_mascot.dart';
 import 'dino_jump_game_screen.dart';
 import 'game_2048_screen.dart';
 import 'whack_meteor_game_screen.dart';
@@ -113,6 +114,48 @@ class _FocusScreenState extends State<FocusScreen>
       focus.refreshShieldState();
       focus.syncWithClock();
     }
+  }
+
+  Widget _buildFocusMascot(FocusController focus) {
+    final bool isBreak = focus.mode != FocusTimerMode.focus;
+    if (isBreak) {
+      return const MisaMascot(
+        size: 128,
+        pose: MisaPose.lyingBack,
+        expression: MisaExpression.happy,
+        animation: MisaAnimation.breathe,
+      );
+    }
+    if (focus.isRunning) {
+      return const MisaMascot(
+        size: 132,
+        pose: MisaPose.meditating,
+        expression: MisaExpression.daydreaming,
+        animation: MisaAnimation.float,
+      );
+    }
+    if (focus.progress > 0) {
+      return const MisaMascot(
+        size: 120,
+        pose: MisaPose.sitting,
+        expression: MisaExpression.sulking,
+        animation: MisaAnimation.droop,
+      );
+    }
+    if (focus.completedPomodorosInCycle > 0) {
+      return const MisaMascot(
+        size: 132,
+        pose: MisaPose.cheering,
+        expression: MisaExpression.celebrating,
+        animation: MisaAnimation.jump,
+      );
+    }
+    return const MisaMascot(
+      size: 124,
+      pose: MisaPose.standing,
+      expression: MisaExpression.happy,
+      animation: MisaAnimation.idle,
+    );
   }
 
   String _formatClock(int totalSeconds) {
@@ -421,7 +464,11 @@ class _FocusScreenState extends State<FocusScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+
+                      // Contextual Misa companion reacting to focus state
+                      _buildFocusMascot(focus),
+                      const SizedBox(height: 12),
 
                       // Circular timer ring
                       SizedBox(
@@ -790,8 +837,10 @@ class _FocusScreenState extends State<FocusScreen>
                                   ),
                                 ),
                                 Text(
-                                  DateFormat('d MMM · HH:mm')
-                                      .format(s.completedAt),
+                                  DateFormatCache.format(
+                                    'd MMM · HH:mm',
+                                    s.completedAt,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: palette.textMuted,
@@ -1048,7 +1097,7 @@ class _WeeklyBarChart extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  DateFormat('E').format(p.date).substring(0, 2),
+                  DateFormatCache.format('E', p.date).substring(0, 2),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,

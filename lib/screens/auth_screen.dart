@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/misa_mascot.dart';
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({super.key});
@@ -26,8 +27,19 @@ class AuthScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const _BrandMark(),
-                  const SizedBox(height: 28),
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: _BrandMark()),
+                      MisaMascot(
+                        size: 96,
+                        pose: MisaPose.standing,
+                        expression: MisaExpression.happy,
+                        animation: MisaAnimation.wave,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     l10n.authHeadline,
                     style: theme.textTheme.headlineLarge,

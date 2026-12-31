@@ -10,6 +10,7 @@ import '../providers/habits_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/widget_preview_card.dart';
 import 'widget_customizer_screen.dart';
 
@@ -47,7 +48,8 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
     final controller = context.watch<TasksController>();
     final notesController = context.watch<NotesController>();
     final habitsController = context.watch<HabitsController>();
-    final focusController = context.watch<FocusController>();
+    final focusController = context.read<FocusController>();
+    context.select<FocusController, int>((f) => f.stats.todayFocusMinutes);
     final config = controller.widgetConfig;
     final targetList = controller.widgetTargetList;
     final focusList = controller.focusTargetList;
@@ -92,29 +94,32 @@ class _WidgetSettingsScreenState extends State<WidgetSettingsScreen> {
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              children: [
-                for (final category in categories) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _CategoryFilterChip(
-                      label: _categoryLabel(l10n, category),
-                      count: category == null
-                          ? WidgetKind.values.length
-                          : WidgetKind.values
-                              .where((k) => k.category == category)
-                              .length,
-                      selected: _selectedCategory == category,
-                      palette: palette,
-                      shape: shape,
-                      onTap: () => setState(() => _selectedCategory = category),
+          HorizontalScrollEdgeFade(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                children: [
+                  for (final category in categories) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _CategoryFilterChip(
+                        label: _categoryLabel(l10n, category),
+                        count: category == null
+                            ? WidgetKind.values.length
+                            : WidgetKind.values
+                                .where((k) => k.category == category)
+                                .length,
+                        selected: _selectedCategory == category,
+                        palette: palette,
+                        shape: shape,
+                        onTap: () =>
+                            setState(() => _selectedCategory = category),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           GridView.builder(

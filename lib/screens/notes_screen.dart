@@ -11,8 +11,10 @@ import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/misa_mascot.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/journal/journal_entry_card.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/note_card.dart';
@@ -624,33 +626,35 @@ class _NotesScreenState extends State<NotesScreen>
           // View filter strip (includes Journal chip)
           SizedBox(
             height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _FilterPill(
-                  label: 'Journal',
-                  count: journalsController.activeCount,
-                  selected: _showingJournalChip,
-                  onTap: () => setState(() => _showingJournalChip = true),
-                ),
-                const SizedBox(width: 8),
-                for (final filter in NoteViewFilter.values) ...[
+            child: HorizontalScrollEdgeFade(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
                   _FilterPill(
-                    label: filter == NoteViewFilter.locked
-                        ? l10n.notesFilterLocked
-                        : filter.label,
-                    count: _countForFilter(controller, filter),
-                    selected:
-                        !_showingJournalChip && controller.viewFilter == filter,
-                    onTap: () {
-                      setState(() => _showingJournalChip = false);
-                      controller.setViewFilter(filter);
-                    },
+                    label: 'Journal',
+                    count: journalsController.activeCount,
+                    selected: _showingJournalChip,
+                    onTap: () => setState(() => _showingJournalChip = true),
                   ),
                   const SizedBox(width: 8),
+                  for (final filter in NoteViewFilter.values) ...[
+                    _FilterPill(
+                      label: filter == NoteViewFilter.locked
+                          ? l10n.notesFilterLocked
+                          : filter.label,
+                      count: _countForFilter(controller, filter),
+                      selected: !_showingJournalChip &&
+                          controller.viewFilter == filter,
+                      onTap: () {
+                        setState(() => _showingJournalChip = false);
+                        controller.setViewFilter(filter);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
 
@@ -690,20 +694,22 @@ class _NotesScreenState extends State<NotesScreen>
               padding: const EdgeInsets.only(top: 8),
               child: SizedBox(
                 height: 30,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    for (final tag in tags) ...[
-                      _TagChip(
-                        tag: tag,
-                        selected: controller.selectedTag?.toLowerCase() ==
-                            tag.toLowerCase(),
-                        onTap: () => controller.setSelectedTag(tag),
-                      ),
-                      const SizedBox(width: 6),
+                child: HorizontalScrollEdgeFade(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      for (final tag in tags) ...[
+                        _TagChip(
+                          tag: tag,
+                          selected: controller.selectedTag?.toLowerCase() ==
+                              tag.toLowerCase(),
+                          onTap: () => controller.setSelectedTag(tag),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1247,7 +1253,6 @@ class _EmptyNotesState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
-    final shape = context.shape;
     final theme = Theme.of(context);
 
     final (IconData icon, String title, String subtitle) = hasFilters
@@ -1295,17 +1300,19 @@ class _EmptyNotesState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: shape.cardDecoration(
-                palette,
-                radiusOverride: shape.cardRadius.clamp(4, 18),
-                showShadow: false,
-              ),
-              child: Icon(icon, size: 24, color: palette.textSecondary),
+            MisaMascot(
+              size: 120,
+              pose: MisaPose.peeking,
+              expression: hasFilters
+                  ? MisaExpression.thinking
+                  : filter == NoteViewFilter.locked
+                      ? MisaExpression.cool
+                      : filter == NoteViewFilter.trashed
+                          ? MisaExpression.proud
+                          : MisaExpression.thinking,
+              animation: MisaAnimation.sway,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,

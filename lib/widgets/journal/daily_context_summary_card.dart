@@ -51,7 +51,6 @@ class _DailyContextSummaryCardState extends State<DailyContextSummaryCard> {
 
     final tasksCtrl = context.watch<TasksController>();
     final habitsCtrl = context.watch<HabitsController>();
-    final focusCtrl = context.watch<FocusController>();
     final notesCtrl = context.watch<NotesController>();
 
     final completedTasks = tasksCtrl.allTasks
@@ -62,13 +61,15 @@ class _DailyContextSummaryCardState extends State<DailyContextSummaryCard> {
         .where((h) => habitsCtrl.isCompletedOn(h.id, day))
         .toList();
 
-    final focusMinutes = focusCtrl.stats.recentSessions
-        .where(
-          (s) =>
-              s.mode == FocusTimerMode.focus &&
-              _isSameDay(s.completedAt, day),
-        )
-        .fold<int>(0, (sum, s) => sum + s.durationMinutes);
+    final focusMinutes = context.select<FocusController, int>(
+      (f) => f.stats.recentSessions
+          .where(
+            (s) =>
+                s.mode == FocusTimerMode.focus &&
+                _isSameDay(s.completedAt, day),
+          )
+          .fold<int>(0, (sum, s) => sum + s.durationMinutes),
+    );
 
     final notesEditedToday = notesCtrl.unlockedNotes
         .where((n) => !n.isTrashed && _isSameDay(n.updatedAt, day))

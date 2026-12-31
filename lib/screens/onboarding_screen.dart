@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../widgets/misa_mascot.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.onFinish});
@@ -42,30 +42,71 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const List<MisaExpression> _greetingExpressions = [
+    MisaExpression.happy,
+    MisaExpression.celebrating,
+    MisaExpression.winking,
+    MisaExpression.playful,
+    MisaExpression.amazed,
+    MisaExpression.cool,
+    MisaExpression.loved,
+  ];
+
   final PageController _pageController = PageController();
   int _pageIndex = 0;
+  int _expressionIndex = 0;
 
-  List<_OnboardingSlideData> _buildSlides(AppLocalizations l10n) => [
+  void _cycleMisaExpression() {
+    setState(() {
+      _expressionIndex = (_expressionIndex + 1) % _greetingExpressions.length;
+    });
+  }
+
+  List<_OnboardingSlideData> _buildSlides(
+    AppLocalizations l10n,
+    bool isIndonesian,
+  ) => [
     _OnboardingSlideData(
-      icon: LucideIcons.circleCheck,
+      isMascot: true,
+      isInteractiveMascot: true,
+      pose: MisaPose.standing,
+      expression: MisaExpression.happy,
+      accentHex: 0xFF10B981,
+      title: isIndonesian
+          ? 'Hai, aku Misa!'
+          : 'Hi, I\'m Misa!',
+      description: isIndonesian
+          ? 'Nama lengkapku Misaurus, teman dinomu di hihuu. Aku bakal nemenin kamu atur tugas, kebiasaan, dan catatan setiap hari.'
+          : 'My full name is Misaurus, your dino buddy in hihuu. I\'ll help you stay on top of your tasks, habits, and notes every day.',
+    ),
+    _OnboardingSlideData(
+      isMascot: true,
+      pose: MisaPose.cheering,
+      expression: MisaExpression.proud,
       accentHex: 0xFF6366F1,
       title: l10n.onboardingSlide1Title,
       description: l10n.onboardingSlide1Desc,
     ),
     _OnboardingSlideData(
-      icon: LucideIcons.calendar,
+      isMascot: true,
+      pose: MisaPose.flying,
+      expression: MisaExpression.amazed,
       accentHex: 0xFF0EA5E9,
       title: l10n.onboardingSlide2NewTitle,
       description: l10n.onboardingSlide2NewDesc,
     ),
     _OnboardingSlideData(
-      icon: LucideIcons.stickyNote,
+      isMascot: true,
+      pose: MisaPose.lyingBelly,
+      expression: MisaExpression.daydreaming,
       accentHex: 0xFF10B981,
       title: l10n.onboardingSlide3NewTitle,
       description: l10n.onboardingSlide3NewDesc,
     ),
     _OnboardingSlideData(
-      icon: LucideIcons.shield,
+      isMascot: true,
+      pose: MisaPose.standing,
+      expression: MisaExpression.cool,
       accentHex: 0xFFF97316,
       title: l10n.onboardingSlide4Title,
       description: l10n.onboardingSlide4Desc,
@@ -91,7 +132,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final slides = _buildSlides(l10n);
+    final isIndonesian = Localizations.localeOf(context).languageCode == 'id';
+    final slides = _buildSlides(l10n, isIndonesian);
     final palette = context.palette;
     final isLast = _pageIndex == slides.length - 1;
 
@@ -120,19 +162,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Container(
-                          width: 92,
-                          height: 92,
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(28),
+                        if (slide.isMascot)
+                          Container(
+                            width: slide.isInteractiveMascot ? 216 : 180,
+                            height: slide.isInteractiveMascot ? 216 : 180,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  accent.withValues(alpha: 0.16),
+                                  accent.withValues(alpha: 0.04),
+                                  accent.withValues(alpha: 0.0),
+                                ],
+                                stops: const [0.0, 0.62, 1.0],
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: MisaMascot(
+                              size: slide.isInteractiveMascot ? 204 : 164,
+                              pose: slide.pose,
+                              expression: slide.isInteractiveMascot
+                                  ? _greetingExpressions[_expressionIndex]
+                                  : slide.expression,
+                              animation: MisaAnimation.auto,
+                              onTap: slide.isInteractiveMascot
+                                  ? _cycleMisaExpression
+                                  : null,
+                            ),
+                          )
+                        else
+                          Container(
+                            width: 92,
+                            height: 92,
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: Icon(
+                              slide.icon,
+                              size: 46,
+                              color: accent,
+                            ),
                           ),
-                          child: Icon(
-                            slide.icon,
-                            size: 46,
-                            color: accent,
-                          ),
-                        ),
                         const SizedBox(height: 28),
                         Text(
                           slide.title,
@@ -202,13 +273,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 class _OnboardingSlideData {
   const _OnboardingSlideData({
-    required this.icon,
+    this.icon,
+    this.isMascot = false,
+    this.isInteractiveMascot = false,
+    this.pose = MisaPose.standing,
+    this.expression = MisaExpression.happy,
     required this.accentHex,
     required this.title,
     required this.description,
-  });
+  }) : assert(icon != null || isMascot);
 
-  final IconData icon;
+  final IconData? icon;
+  final bool isMascot;
+  final bool isInteractiveMascot;
+  final MisaPose pose;
+  final MisaExpression expression;
   final int accentHex;
   final String title;
   final String description;

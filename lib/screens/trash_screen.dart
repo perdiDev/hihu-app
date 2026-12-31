@@ -13,6 +13,8 @@ import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/misa_mascot.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 
 /// Unified 30-day Trash Bin for Notes, Todos, Habits, and Journals with
 /// category filter chips, remaining-days countdown, restore, and permanent delete.
@@ -287,6 +289,12 @@ class _TrashScreenState extends State<TrashScreen> {
       message: l10n.trashEmptyConfirmMessage(visibleCount),
       confirmLabel: l10n.trashEmptyAction,
       isDestructive: true,
+      header: const MisaMascot(
+        size: 108,
+        pose: MisaPose.standing,
+        expression: MisaExpression.crying,
+        animation: MisaAnimation.tremble,
+      ),
     );
     if (!confirmed || !mounted) return;
 
@@ -422,21 +430,23 @@ class _TrashScreenState extends State<TrashScreen> {
           // Category filter chips
           SizedBox(
             height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final category in TrashCategory.values) ...[
-                  _TrashCategoryChip(
-                    icon: _categoryIcon(category),
-                    label: _categoryLabel(l10n, category),
-                    count: counts[category] ?? 0,
-                    selected: _selectedCategory == category,
-                    onTap: () => setState(() => _selectedCategory = category),
-                  ),
-                  const SizedBox(width: 8),
+            child: HorizontalScrollEdgeFade(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final category in TrashCategory.values) ...[
+                    _TrashCategoryChip(
+                      icon: _categoryIcon(category),
+                      label: _categoryLabel(l10n, category),
+                      count: counts[category] ?? 0,
+                      selected: _selectedCategory == category,
+                      onTap: () => setState(() => _selectedCategory = category),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
 
@@ -451,20 +461,13 @@ class _TrashScreenState extends State<TrashScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 60,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              color: palette.surfaceSubtle,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              _categoryIcon(_selectedCategory),
-                              size: 28,
-                              color: palette.textMuted,
-                            ),
+                          const MisaMascot(
+                            size: 128,
+                            pose: MisaPose.standing,
+                            expression: MisaExpression.proud,
+                            animation: MisaAnimation.idle,
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           Text(
                             _selectedCategory == TrashCategory.all
                                 ? l10n.trashEmptyStateTitle

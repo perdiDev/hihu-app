@@ -64,7 +64,7 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
     final l10n = AppLocalizations.of(context);
     final controller = context.watch<TasksController>();
     final habitsController = context.watch<HabitsController>();
-    final focusController = context.watch<FocusController>();
+    final focusController = context.read<FocusController>();
     final config = controller.widgetConfig;
     final kind = widget.kind;
     final lists = controller.taskLists;
@@ -139,20 +139,53 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          WidgetPreviewCard(
-            kind: kind,
-            listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
-            tasks: controller.allTasks,
-            config: config,
-            focusListTitle: focusList?.title ?? targetList?.title,
-            focusTask: controller.focusTask,
-            focusQueueCount: controller.focusQueue.length,
-            quietFocusEntry: controller.quietFocusTopEntry,
-            quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
-            notes: context.watch<NotesController>().unlockedNotes,
-            habitsController: habitsController,
-            focusController: focusController,
-          ),
+          if (kind == WidgetKind.focusTimer || kind == WidgetKind.dailyBrief)
+            Selector<
+                FocusController,
+                ({
+                  int todayFocusMinutes,
+                  bool isRunning,
+                  int remainingSeconds,
+                  String? activeTaskTitle,
+                })>(
+              selector: (_, f) => (
+                todayFocusMinutes: f.stats.todayFocusMinutes,
+                isRunning: f.isRunning,
+                remainingSeconds: kind == WidgetKind.focusTimer
+                    ? f.remainingSeconds
+                    : 0,
+                activeTaskTitle: f.activeTaskTitle,
+              ),
+              builder: (context, _, __) => WidgetPreviewCard(
+                kind: kind,
+                listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
+                tasks: controller.allTasks,
+                config: config,
+                focusListTitle: focusList?.title ?? targetList?.title,
+                focusTask: controller.focusTask,
+                focusQueueCount: controller.focusQueue.length,
+                quietFocusEntry: controller.quietFocusTopEntry,
+                quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
+                notes: context.watch<NotesController>().unlockedNotes,
+                habitsController: habitsController,
+                focusController: focusController,
+              ),
+            )
+          else
+            WidgetPreviewCard(
+              kind: kind,
+              listTitle: targetList?.title ?? l10n.widgetDefaultListTitle,
+              tasks: controller.allTasks,
+              config: config,
+              focusListTitle: focusList?.title ?? targetList?.title,
+              focusTask: controller.focusTask,
+              focusQueueCount: controller.focusQueue.length,
+              quietFocusEntry: controller.quietFocusTopEntry,
+              quietFocusCategoryTitle: controller.quietFocusCategoryTitle,
+              notes: context.watch<NotesController>().unlockedNotes,
+              habitsController: habitsController,
+              focusController: focusController,
+            ),
           const SizedBox(height: 12),
           SizedBox(
             height: 46,

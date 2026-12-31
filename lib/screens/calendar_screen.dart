@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -10,6 +10,7 @@ import '../providers/habits_controller.dart';
 import '../providers/journals_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/misa_mascot.dart';
 import '../utils/week_utils.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/calendar/calendar_components.dart';
@@ -199,10 +200,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
             SnackBar(
               content: Text(
                 l10n.homeSkippedDate(
-                  DateFormat(
+                  DateFormatCache.format(
                     'EEE, d MMM',
+                    selectedDate,
                     Localizations.localeOf(context).toLanguageTag(),
-                  ).format(selectedDate),
+                  ),
                 ),
               ),
             ),
@@ -284,16 +286,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
             calController.calendars.length;
 
     final localeTag = Localizations.localeOf(context).toLanguageTag();
-    final monthName = DateFormat('MMMM', localeTag).format(focusedMonth);
-    final yearText = DateFormat('yyyy', localeTag).format(focusedMonth);
+    final monthName = DateFormatCache.format('MMMM', focusedMonth, localeTag);
+    final yearText = DateFormatCache.format('yyyy', focusedMonth, localeTag);
     final weekDays = centeredWeekDays(selectedDate, today);
     final headerDates = _isWeekView
         ? weekDays
         : List<DateTime>.generate(7, (i) => DateTime(2024, 1, 1 + i));
     final weekdayLabels = headerDates
         .map(
-          (d) => DateFormat('E', localeTag)
-              .format(d)
+          (d) => DateFormatCache.format('E', d, localeTag)
               .characters
               .first
               .toUpperCase(),
@@ -391,7 +392,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         children: [
           // Open-canvas minimalist month grid
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
                 // Compact month controls row
@@ -675,9 +676,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Row(
                       children: [
                         Text(
-                          DateFormat('EEEE, d MMM', localeTag)
-                              .format(selectedDate)
-                              .toUpperCase(),
+                          DateFormatCache.format(
+                            'EEEE, d MMM',
+                            selectedDate,
+                            localeTag,
+                          ).toUpperCase(),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: palette.textSecondary,
                           ),
@@ -749,12 +752,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                       child: Column(
                         children: [
-                          Icon(
-                            LucideIcons.calendarCheck,
-                            size: 24,
-                            color: palette.textMuted.withValues(alpha: 0.7),
+                          MisaMascot(
+                            size: 120,
+                            pose: MisaPose.lyingBack,
+                            expression: DateTime.now().hour >= 21 ||
+                                    DateTime.now().hour < 5
+                                ? MisaExpression.sleepy
+                                : MisaExpression.happy,
+                            animation: MisaAnimation.breathe,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             l10n.calendarEmptyTitle,
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -1273,7 +1280,7 @@ class _CalendarHourlyTimeline extends StatelessWidget {
       if (endH > endHour) endHour = endH.clamp(0, 23);
     }
 
-    final fmt = DateFormat('HH:mm');
+    final fmt = DateFormatCache.get('HH:mm');
 
     return Container(
       decoration: shape.cardDecoration(palette),

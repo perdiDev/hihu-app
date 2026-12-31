@@ -57,6 +57,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   late AppNavTab _currentTab;
+  late final Set<AppNavTab> _visitedTabs;
   bool _nicknamePromptInFlight = false;
 
   static _NavItemData _itemFor(AppNavTab tab, AppLocalizations l10n) {
@@ -125,15 +126,10 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    _visitedTabs = {widget.initialTab};
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _initializeTabDependencies(_currentTab);
-      final uid = context.read<TasksController>().currentUserId;
-      context.read<CalendarController>().initializeIfNeeded(userId: uid);
-      context.read<HabitsController>().initializeIfNeeded(userId: uid);
-      context.read<NotesController>().initializeIfNeeded(userId: uid);
-      context.read<JournalsController>().initializeIfNeeded(userId: uid);
-      context.read<FocusController>().initializeIfNeeded(userId: uid);
     });
   }
 
@@ -171,7 +167,10 @@ class _MainShellState extends State<MainShell> {
 
   void _onSelectTab(AppNavTab tab) {
     if (tab == _currentTab) return;
-    setState(() => _currentTab = tab);
+    setState(() {
+      _currentTab = tab;
+      _visitedTabs.add(tab);
+    });
     _initializeTabDependencies(tab);
   }
 
@@ -222,10 +221,13 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final navController = context.watch<NavigationController>();
-    final tasksController = context.watch<TasksController>();
+    final authMeta = context
+        .select<TasksController, ({String? userId, bool isLocalGuest})>(
+      (c) => (userId: c.currentUserId, isLocalGuest: c.isLocalGuest),
+    );
     final nicknameController = NicknameController.maybeOf(context);
-    final userId = tasksController.currentUserId;
-    final isLocalGuest = tasksController.isLocalGuest;
+    final userId = authMeta.userId;
+    final isLocalGuest = authMeta.isLocalGuest;
     if (nicknameController != null &&
         userId != null &&
         nicknameController.needsRemoteSync(userId, isLocalGuest: isLocalGuest) &&
@@ -444,9 +446,19 @@ class _MainShellState extends State<MainShell> {
       extendBody: isFloating,
       body: Builder(
         builder: (bodyContext) {
-          final content = IndexedStack(
-            index: effectiveIndex,
-            children: visibleTabs.map(_screenFor).toList(),
+          final content = RepaintBoundary(
+            child: IndexedStack(
+              index: effectiveIndex,
+              children: [
+                for (final tab in visibleTabs)
+                  TickerMode(
+                    enabled: tab == effectiveTab,
+                    child: _visitedTabs.contains(tab)
+                        ? _screenFor(tab)
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            ),
           );
           // Flutter's Scaffold._BodyBuilder only adds bottomNavigationBar
           // height to padding.bottom (not viewPadding.bottom) when
@@ -469,7 +481,7 @@ class _MainShellState extends State<MainShell> {
           );
         },
       ),
-      bottomNavigationBar: navBar,
+      bottomNavigationBar: RepaintBoundary(child: navBar),
     );
   }
 }

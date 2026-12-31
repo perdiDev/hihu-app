@@ -14,6 +14,7 @@ import '../utils/link_and_tag_utils.dart';
 import '../utils/markdown_text_controller.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/entity_links_bar.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_copy_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
@@ -1053,45 +1054,47 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   color: palette.surface.withValues(alpha: 0.72),
                   border: Border(top: BorderSide(color: palette.hairline)),
                 ),
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _MarkdownChip(
-                      label: 'B',
-                      bold: true,
-                      onTap: () => _wrapSelectionWithMarkdown('**', '**'),
-                    ),
-                    _MarkdownChip(
-                      label: 'I',
-                      italic: true,
-                      onTap: () => _wrapSelectionWithMarkdown('*', '*'),
-                    ),
-                    _MarkdownChip(
-                      label: 'H',
-                      bold: true,
-                      onTap: _toggleHeading,
-                    ),
-                    _MarkdownChip(
-                      label: '</>',
-                      onTap: () => _wrapSelectionWithMarkdown('`', '`'),
-                    ),
-                    _MarkdownChip(
-                      label: '[[ ]]',
-                      onTap: () async {
-                        final picked = await showEntityLinkPicker(
-                          context,
-                          excludeNoteId: _noteId,
-                        );
-                        if (picked == null || !mounted) return;
-                        _contentController.text = LinkAndTagUtils.appendLink(
-                          _contentController.text,
-                          picked,
-                        );
-                        _prevContentText = _contentController.text;
-                        _markDirty();
-                      },
-                    ),
-                  ],
+                child: HorizontalScrollEdgeFade(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _MarkdownChip(
+                        label: 'B',
+                        bold: true,
+                        onTap: () => _wrapSelectionWithMarkdown('**', '**'),
+                      ),
+                      _MarkdownChip(
+                        label: 'I',
+                        italic: true,
+                        onTap: () => _wrapSelectionWithMarkdown('*', '*'),
+                      ),
+                      _MarkdownChip(
+                        label: 'H',
+                        bold: true,
+                        onTap: _toggleHeading,
+                      ),
+                      _MarkdownChip(
+                        label: '</>',
+                        onTap: () => _wrapSelectionWithMarkdown('`', '`'),
+                      ),
+                      _MarkdownChip(
+                        label: '[[ ]]',
+                        onTap: () async {
+                          final picked = await showEntityLinkPicker(
+                            context,
+                            excludeNoteId: _noteId,
+                          );
+                          if (picked == null || !mounted) return;
+                          _contentController.text = LinkAndTagUtils.appendLink(
+                            _contentController.text,
+                            picked,
+                          );
+                          _prevContentText = _contentController.text;
+                          _markDirty();
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
 

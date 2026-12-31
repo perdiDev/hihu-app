@@ -5,9 +5,11 @@ import '../providers/journals_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/journal/daily_context_summary_card.dart';
 import '../widgets/journal/journal_entry_card.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
+import '../widgets/misa_mascot.dart';
 import 'journal_editor_screen.dart';
 import 'journal_templates_screen.dart';
 import 'note_editor_screen.dart';
@@ -158,35 +160,37 @@ class _JournalsScreenState extends State<JournalsScreen> {
           ],
 
           // Template filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: const Text('Semua'),
-                    selected: controller.selectedTemplateId == null,
-                    onSelected: (_) => controller.setTemplateFilter(null),
-                  ),
-                ),
-                for (final tpl in templates)
+          HorizontalScrollEdgeFade(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(tpl.name),
-                      selected: controller.selectedTemplateId == tpl.id,
-                      onSelected: (selected) => controller.setTemplateFilter(
-                        selected ? tpl.id : null,
-                      ),
+                      label: const Text('Semua'),
+                      selected: controller.selectedTemplateId == null,
+                      onSelected: (_) => controller.setTemplateFilter(null),
                     ),
                   ),
-                ActionChip(
-                  avatar: const Icon(LucideIcons.plus, size: 16),
-                  label: const Text('Template'),
-                  onPressed: () => JournalTemplatesScreen.open(context),
-                ),
-              ],
+                  for (final tpl in templates)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(tpl.name),
+                        selected: controller.selectedTemplateId == tpl.id,
+                        onSelected: (selected) => controller.setTemplateFilter(
+                          selected ? tpl.id : null,
+                        ),
+                      ),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(LucideIcons.plus, size: 16),
+                    label: const Text('Template'),
+                    onPressed: () => JournalTemplatesScreen.open(context),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -205,12 +209,13 @@ class _JournalsScreenState extends State<JournalsScreen> {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(
-                    LucideIcons.bookOpen,
-                    size: 40,
-                    color: palette.textMuted,
+                  const MisaMascot(
+                    size: 136,
+                    pose: MisaPose.lyingBelly,
+                    expression: MisaExpression.daydreaming,
+                    animation: MisaAnimation.breathe,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text(
                     'Belum ada journal',
                     style: theme.textTheme.titleSmall?.copyWith(

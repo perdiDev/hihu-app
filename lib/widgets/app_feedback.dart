@@ -151,14 +151,27 @@ class AppFeedback {
     required String confirmLabel,
     String? cancelLabel,
     bool isDestructive = false,
+    Widget? header,
   }) async {
     final l10n = AppLocalizations.of(context);
     final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
+        title: header == null
+            ? Text(title)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  header,
+                  const SizedBox(height: 8),
+                  Text(title, textAlign: TextAlign.center),
+                ],
+              ),
+        content: Text(
+          message,
+          textAlign: header == null ? TextAlign.start : TextAlign.center,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

@@ -236,17 +236,19 @@ void main() {
       );
 
       await tester.tap(find.text('Buka'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Panggil kamu siapa nih?'), findsOneWidget);
       expect(find.text('Lewati'), findsOneWidget);
       expect(find.text('Pakai "Raka"'), findsOneWidget);
 
       await tester.tap(find.text('Pakai "Raka"'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       await tester.tap(find.byKey(const ValueKey('nickname_save_btn')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(captured, isNotNull);
       expect(captured!.nickname, 'Raka');

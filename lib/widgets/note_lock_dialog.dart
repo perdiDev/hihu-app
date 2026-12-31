@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import 'misa_mascot.dart';
 
 class NoteLockDialog {
   NoteLockDialog._();
@@ -430,18 +431,15 @@ class _PinSheetContainer extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: isCompactHeight ? 38 : 46,
-                          height: isCompactHeight ? 38 : 46,
-                          decoration: BoxDecoration(
-                            color: palette.accent.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            icon,
-                            size: isCompactHeight ? 19 : 22,
-                            color: palette.accent,
-                          ),
+                        MisaMascot(
+                          size: isCompactHeight ? 68 : 84,
+                          pose: MisaPose.peeking,
+                          expression: error != null
+                              ? MisaExpression.surprised
+                              : MisaExpression.cool,
+                          animation: error != null
+                              ? MisaAnimation.shake
+                              : MisaAnimation.idle,
                         ),
                       ],
                     ),

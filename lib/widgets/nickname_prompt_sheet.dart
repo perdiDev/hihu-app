@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/nickname_controller.dart';
 import '../theme/app_theme.dart';
+import 'misa_mascot.dart';
 
 /// Result returned by [NicknamePromptSheet.show].
 ///
@@ -100,23 +101,16 @@ class _NicknamePromptSheetState extends State<NicknamePromptSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.14),
-                  borderRadius: context.shape.borderRadiusOf(12),
-                ),
-                child: Icon(
-                  LucideIcons.hand,
-                  size: 20,
-                  color: palette.accent,
-                ),
+              const MisaMascot(
+                size: 76,
+                pose: MisaPose.peeking,
+                expression: MisaExpression.happy,
+                animation: MisaAnimation.wave,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   widget.isFirstTime

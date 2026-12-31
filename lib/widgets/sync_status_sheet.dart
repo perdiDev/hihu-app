@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/sync_status_controller.dart';
 import '../services/app_database.dart';
 import '../theme/app_theme.dart';
+import 'misa_mascot.dart';
 
 /// Compact bottom sheet showing native cloud sync status, WebSocket state,
 /// last synced timestamp, per-domain pending offline queue counts, and actions
@@ -118,6 +119,15 @@ class SyncStatusSheet extends StatelessWidget {
         ),
     };
 
+    final (MisaPose misaPose, MisaExpression misaExpression) = switch (status) {
+      AppSyncStatus.syncing => (MisaPose.flying, MisaExpression.happy),
+      AppSyncStatus.synced => (MisaPose.standing, MisaExpression.cool),
+      AppSyncStatus.pending => (MisaPose.sitting, MisaExpression.thinking),
+      AppSyncStatus.error => (MisaPose.standing, MisaExpression.surprised),
+      AppSyncStatus.offline => (MisaPose.sitting, MisaExpression.sad),
+      AppSyncStatus.localOnly => (MisaPose.standing, MisaExpression.winking),
+    };
+
     final breakdown = sync.pendingByDomain.entries.toList(growable: false);
 
     return SafeArea(
@@ -129,16 +139,13 @@ class SyncStatusSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 19, color: accent),
+                MisaMascot(
+                  size: 68,
+                  pose: misaPose,
+                  expression: misaExpression,
+                  animation: MisaAnimation.auto,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

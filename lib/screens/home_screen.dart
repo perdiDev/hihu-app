@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -13,6 +13,8 @@ import '../providers/tasks_controller.dart';
 import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
+import '../widgets/misa_mascot.dart';
 import '../utils/smart_quick_add_parser.dart';
 import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
@@ -199,7 +201,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                l10n.homeSkippedDate(DateFormat('EEE, d MMM').format(anchor)),
+                l10n.homeSkippedDate(
+                  DateFormatCache.format('EEE, d MMM', anchor),
+                ),
               ),
             ),
           );
@@ -413,7 +417,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final nextDue = await controller.toggleTaskCompletion(task);
     if (!mounted || nextDue == null) return;
     final l10n = AppLocalizations.of(context);
-    final label = DateFormat('EEE, d MMM').format(nextDue);
+    final label = DateFormatCache.format('EEE, d MMM', nextDue);
     AppFeedback.showUndo(
       context,
       message: l10n.homeDoneNext(label),
@@ -435,7 +439,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final nextDue = await controller.setTaskStatus(task, newStatus);
     if (!mounted || nextDue == null) return;
     final l10n = AppLocalizations.of(context);
-    final label = DateFormat('EEE, d MMM').format(nextDue);
+    final label = DateFormatCache.format('EEE, d MMM', nextDue);
     AppFeedback.showUndo(
       context,
       message: l10n.homeDoneNext(label),
@@ -941,34 +945,37 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Expanded(
-                  child: ReorderableListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    buildDefaultDragHandles: false,
-                    padding: const EdgeInsets.only(left: 6, top: 6, bottom: 6),
-                    itemCount: controller.taskLists.length,
-                    proxyDecorator: _buildReorderProxy,
-                    onReorderStart: (_) => HapticFeedback.lightImpact(),
-                    onReorderItem: (oldIndex, newIndex) =>
-                        controller.reorderTaskLists(
-                      oldIndex,
-                      newIndex,
-                      adjustNewIndex: false,
-                    ),
-                    itemBuilder: (context, index) {
-                      final list = controller.taskLists[index];
-                      return ReorderableDelayedDragStartListener(
-                        key: ValueKey('tab_list_${list.id}'),
-                        index: index,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: _ListTabChip(
-                            label: list.title,
-                            selected: list.id == activeList?.id,
-                            onTap: () => controller.selectTaskList(list.id),
+                  child: HorizontalScrollEdgeFade(
+                    child: ReorderableListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      buildDefaultDragHandles: false,
+                      padding:
+                          const EdgeInsets.only(left: 6, top: 6, bottom: 6),
+                      itemCount: controller.taskLists.length,
+                      proxyDecorator: _buildReorderProxy,
+                      onReorderStart: (_) => HapticFeedback.lightImpact(),
+                      onReorderItem: (oldIndex, newIndex) =>
+                          controller.reorderTaskLists(
+                        oldIndex,
+                        newIndex,
+                        adjustNewIndex: false,
+                      ),
+                      itemBuilder: (context, index) {
+                        final list = controller.taskLists[index];
+                        return ReorderableDelayedDragStartListener(
+                          key: ValueKey('tab_list_${list.id}'),
+                          index: index,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: _ListTabChip(
+                              label: list.title,
+                              selected: list.id == activeList?.id,
+                              onTap: () => controller.selectTaskList(list.id),
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
                 Padding(
@@ -1087,24 +1094,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          decoration: shape.cardDecoration(
-                                            palette,
-                                            radiusOverride:
-                                                shape.cardRadius.clamp(4, 16),
-                                            showShadow: false,
-                                          ),
-                                          child: Icon(
-                                            _searching
-                                                ? LucideIcons.searchX
-                                                : LucideIcons.check,
-                                            size: 20,
-                                            color: palette.textMuted,
-                                          ),
+                                        MisaMascot(
+                                          size: _searching ? 124 : 132,
+                                          pose: MisaPose.sitting,
+                                          expression: _searching
+                                              ? MisaExpression.thinking
+                                              : MisaExpression.happy,
+                                          animation: _searching
+                                              ? MisaAnimation.sway
+                                              : MisaAnimation.idle,
                                         ),
-                                        const SizedBox(height: 14),
+                                        const SizedBox(height: 10),
                                         Text(
                                           _searching
                                               ? l10n.homeEmptySearchTitle
@@ -1250,6 +1250,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                       ] else ...[
+                                        if (pending.isEmpty &&
+                                            completed.isNotEmpty &&
+                                            !_searching)
+                                          const Padding(
+                                            padding: EdgeInsets.only(
+                                              bottom: 12,
+                                            ),
+                                            child: Center(
+                                              child: MisaMascot(
+                                                size: 120,
+                                                pose: MisaPose.cheering,
+                                                expression:
+                                                    MisaExpression.celebrating,
+                                                animation: MisaAnimation.jump,
+                                              ),
+                                            ),
+                                          ),
                                         for (final task in pending)
                                           _buildTaskTile(controller, task),
                                       ],
@@ -1357,48 +1374,51 @@ class _HomeScreenState extends State<HomeScreen> {
                           !preview.hasMetadata) ...[
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final token in <String>[
-                                  l10n.homeQuickChipToday,
-                                  l10n.homeQuickChipTomorrow,
-                                  '14:00',
-                                  '!doing',
-                                  '!p1',
-                                  '!p2',
-                                  '!star',
-                                  l10n.homeQuickChipTag,
-                                ]) ...[
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(8),
-                                    onTap: () => _insertQuickToken(token),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: palette.surfaceSubtle,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: palette.hairline,
+                          child: HorizontalScrollEdgeFade(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final token in <String>[
+                                    l10n.homeQuickChipToday,
+                                    l10n.homeQuickChipTomorrow,
+                                    '14:00',
+                                    '!doing',
+                                    '!p1',
+                                    '!p2',
+                                    '!star',
+                                    l10n.homeQuickChipTag,
+                                  ]) ...[
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => _insertQuickToken(token),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
                                         ),
-                                      ),
-                                      child: Text(
-                                        token,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w500,
-                                          color: palette.textSecondary,
+                                        decoration: BoxDecoration(
+                                          color: palette.surfaceSubtle,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: palette.hairline,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          token,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                            color: palette.textSecondary,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
+                                    const SizedBox(width: 6),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1413,8 +1433,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (preview.due != null)
                                 _QuickAddChip(
                                   icon: LucideIcons.calendar,
-                                  label: DateFormat('EEE, d MMM')
-                                      .format(preview.due!),
+                                  label: DateFormatCache.format(
+                                    'EEE, d MMM',
+                                    preview.due!,
+                                  ),
                                   color: palette.accent,
                                 ),
                               if (preview.dueTime != null)

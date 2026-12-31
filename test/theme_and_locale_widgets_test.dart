@@ -86,6 +86,12 @@ void main() {
 
     testWidgets('NotesScreen lock gate and NoteLockDialog work in Indonesian',
         (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
       NoteLockService.configureForTesting(
         store: InMemoryNoteLockStore(),
         biometrics: _FakeBiometrics(),

@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -8,6 +8,7 @@ import '../models/task_priority.dart';
 import '../models/task_status.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
+import 'horizontal_scroll_edge_fade.dart';
 import 'task_status_badge.dart';
 
 /// Horizontal 4-column Kanban board (`To Do`, `In Progress`, `Blocked`, `Done`)
@@ -52,27 +53,30 @@ class TaskKanbanBoard extends StatelessWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final columnWidth = (screenWidth * 0.76).clamp(248.0, 304.0);
 
-    return ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      itemCount: TaskStatus.values.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 12),
-      itemBuilder: (context, index) {
-        final status = TaskStatus.values[index];
-        final tasks = _tasksFor(status);
-        return SizedBox(
-          width: columnWidth,
-          child: _KanbanColumn(
-            status: status,
-            tasks: tasks,
-            cardWidth: columnWidth - 20,
-            onChangeStatus: onChangeStatus,
-            onToggleTask: onToggleTask,
-            onEditTask: onEditTask,
-            onAddTask: () => onAddTaskWithStatus(status),
-          ),
-        );
-      },
+    return HorizontalScrollEdgeFade(
+      fadeWidth: 24,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        itemCount: TaskStatus.values.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final status = TaskStatus.values[index];
+          final tasks = _tasksFor(status);
+          return SizedBox(
+            width: columnWidth,
+            child: _KanbanColumn(
+              status: status,
+              tasks: tasks,
+              cardWidth: columnWidth - 20,
+              onChangeStatus: onChangeStatus,
+              onToggleTask: onToggleTask,
+              onEditTask: onEditTask,
+              onAddTask: () => onAddTaskWithStatus(status),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -294,7 +298,7 @@ class _KanbanTaskCard extends StatelessWidget {
       0 => l10n.commonToday,
       1 => l10n.commonTomorrow,
       -1 => l10n.commonYesterday,
-      _ => DateFormat('d MMM').format(task.due!),
+      _ => DateFormatCache.format('d MMM', task.due!),
     };
     return task.hasDueTime ? '$datePart · ${task.dueTime}' : datePart;
   }

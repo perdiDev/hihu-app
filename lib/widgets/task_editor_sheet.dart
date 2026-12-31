@@ -10,6 +10,7 @@ import '../models/task_status.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
+import 'app_date_picker.dart';
 import 'entity_links_bar.dart';
 import 'modern_dropdown_field.dart';
 import 'recurring_delete_dialog.dart';
@@ -465,7 +466,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
   Future<void> _pickRepeatStartDate() async {
     final now = DateTime.now();
     final initial = _repeatStartDate ?? _dueDate ?? now;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(now.year - 2),
@@ -488,7 +489,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     final initial = (_repeatEndDate != null && !_repeatEndDate!.isBefore(start))
         ? _repeatEndDate!
         : start.add(const Duration(days: 30));
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: initial,
       firstDate: start,
@@ -533,7 +534,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
 
   Future<void> _pickDueDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _dueDate ?? now,
       firstDate: DateTime(now.year - 1),

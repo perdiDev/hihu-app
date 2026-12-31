@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
+import '../utils/date_format_cache.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
@@ -308,7 +308,7 @@ String formatNoteTimestamp(DateTime dateTime, {AppLocalizations? l10n}) {
       dateTime.day == now.day &&
       dateTime.month == now.month &&
       dateTime.year == now.year) {
-    return DateFormat('HH:mm').format(dateTime);
+    return DateFormatCache.format('HH:mm', dateTime);
   }
   if (diff.inDays < 2 &&
       dateTime.day == now.subtract(const Duration(days: 1)).day &&
@@ -317,7 +317,7 @@ String formatNoteTimestamp(DateTime dateTime, {AppLocalizations? l10n}) {
     return l10n?.timeYesterday ?? 'Yesterday';
   }
   if (dateTime.year == now.year) {
-    return DateFormat('MMM d').format(dateTime);
+    return DateFormatCache.format('MMM d', dateTime);
   }
-  return DateFormat('MMM d, y').format(dateTime);
+  return DateFormatCache.format('MMM d, y', dateTime);
 }

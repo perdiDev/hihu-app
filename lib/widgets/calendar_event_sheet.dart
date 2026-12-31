@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/calendar_event_model.dart';
 import '../theme/app_theme.dart';
+import 'app_date_picker.dart';
 import 'modern_dropdown_field.dart';
 
 enum CalendarSheetAction { save, delete }
@@ -134,7 +135,7 @@ class _CalendarEventSheetState extends State<CalendarEventSheet> {
   Future<void> _pickDate({required bool isStart}) async {
     if (_isReadOnly) return;
     final current = isStart ? _startDate : _endDate;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: current,
       firstDate: DateTime(2020),

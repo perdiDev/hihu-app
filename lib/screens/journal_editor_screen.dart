@@ -10,8 +10,10 @@ import '../providers/journals_controller.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
+import '../widgets/app_date_picker.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/entity_links_bar.dart';
+import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/journal/daily_context_summary_card.dart';
 import '../widgets/note_lock_dialog.dart';
 import 'note_editor_screen.dart';
@@ -192,7 +194,7 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
@@ -362,26 +364,29 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
             const SizedBox(height: 12),
 
             // Mood picker
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final mood in JournalMood.values)
-                    if (mood != JournalMood.none)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text('${mood.emoji} ${mood.label}'),
-                          selected: _mood == mood,
-                          onSelected: (selected) {
-                            setState(
-                              () => _mood = selected ? mood : JournalMood.none,
-                            );
-                            _markDirty();
-                          },
+            HorizontalScrollEdgeFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final mood in JournalMood.values)
+                      if (mood != JournalMood.none)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text('${mood.emoji} ${mood.label}'),
+                            selected: _mood == mood,
+                            onSelected: (selected) {
+                              setState(
+                                () =>
+                                    _mood = selected ? mood : JournalMood.none,
+                              );
+                              _markDirty();
+                            },
+                          ),
                         ),
-                      ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 14),

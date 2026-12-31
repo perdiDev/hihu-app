@@ -192,14 +192,22 @@ class SettingsScreen extends StatelessWidget {
     final palette = context.palette;
     final shape = context.shape;
     final tasks = context.watch<TasksController>();
-    final calendar = context.watch<CalendarController>();
-    final notes = context.watch<NotesController>();
-    final habits = context.watch<HabitsController>();
-    final journals = context.watch<JournalsController>();
+    final calendarCount = context.select<CalendarController, int>(
+      (c) => c.calendars.length,
+    );
+    final notesTrashedCount = context.select<NotesController, int>(
+      (c) => c.trashedCount,
+    );
+    final habitsTrashedCount = context.select<HabitsController, int>(
+      (c) => c.trashedCount,
+    );
+    final journalsTrashedCount = context.select<JournalsController, int>(
+      (c) => c.trashedCount,
+    );
     final totalTrashCount = tasks.trashedCount +
-        notes.trashedCount +
-        habits.trashedCount +
-        journals.trashedCount;
+        notesTrashedCount +
+        habitsTrashedCount +
+        journalsTrashedCount;
     final localeController = context.watch<LocaleController>();
     final nicknameController = NicknameController.maybeOf(context);
     final themeController = context.watch<ThemeController>();
@@ -495,7 +503,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   (
                     l10n.settingsCalendarsShort,
-                    '${calendar.calendars.length}',
+                    '$calendarCount',
                   ),
                 ],
               ),
@@ -596,7 +604,11 @@ class SettingsScreen extends StatelessWidget {
               ),
               icon: const Icon(LucideIcons.logOut, size: 18),
               label: Text(l10n.settingsSignOut),
-              onPressed: () => _confirmSignOut(context, tasks, calendar),
+              onPressed: () => _confirmSignOut(
+                context,
+                tasks,
+                context.read<CalendarController>(),
+              ),
             ),
           ),
         ],
