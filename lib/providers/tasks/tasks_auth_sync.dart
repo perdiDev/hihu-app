@@ -73,13 +73,22 @@ extension TasksControllerAuthAndSync on TasksController {
   Future<void> _hydrateFromDatabase(UserSession session) async {
     try {
       final userId = session.userId;
-      await _db.purgeExpiredTrashedTasks(userId, TrashRetention.cutoffDate());
-      _trashedTasks = await _db.getTrashedTasks(userId);
-      _taskListOrder =
-          await _db.getIdOrder(TasksController._listOrderKey(userId));
-      _pendingSyncCount = await _db.getPendingMutationCount(userId);
+      // Purge expired trash asynchronously so it never blocks cold start.
+      unawaited(
+        _db.purgeExpiredTrashedTasks(userId, TrashRetention.cutoffDate()),
+      );
+
+      final results = await Future.wait<Object?>([
+        _db.getTrashedTasks(userId),
+        _db.getIdOrder(TasksController._listOrderKey(userId)),
+        _db.getPendingMutationCount(userId),
+        _db.getTaskLists(userId),
+      ]);
+      _trashedTasks = results[0] as List<TrashedTaskModel>;
+      _taskListOrder = results[1] as List<String>;
+      _pendingSyncCount = results[2] as int;
       final lists = TasksController.applyTaskListOrder(
-        await _db.getTaskLists(userId),
+        results[3] as List<TaskListModel>,
         _taskListOrder,
       );
       _taskLists = lists;
@@ -91,26 +100,30 @@ extension TasksControllerAuthAndSync on TasksController {
             ? preferredListId
             : lists.first.id;
 
-        final activeOrder = await _db.getIdOrder(
-          TasksController._taskOrderKey(userId, _activeListId!),
-        );
+        final activeResults = await Future.wait<Object?>([
+          _db.getIdOrder(TasksController._taskOrderKey(userId, _activeListId!)),
+          _db.getTasksForList(userId, _activeListId!),
+          _db.getLastSyncTime('$userId:tasks:$_activeListId'),
+          _db.getLastSyncTime('$userId:task_lists'),
+        ]);
+        final activeOrder = activeResults[0] as List<String>;
         _taskOrderByListId[_activeListId!] = activeOrder;
         _tasks = TasksController.applyTaskOrder(
-          await _db.getTasksForList(userId, _activeListId!),
+          activeResults[1] as List<TaskItemModel>,
           activeOrder,
         );
-        _lastSyncedAt =
-            await _db.getLastSyncTime('$userId:tasks:$_activeListId') ??
-                await _db.getLastSyncTime('$userId:task_lists');
+        _lastSyncedAt = (activeResults[2] ?? activeResults[3]) as DateTime?;
 
         final focusId = focusTargetList?.id;
         if (focusId != null && focusId != _activeListId) {
-          final focusOrder = await _db.getIdOrder(
-            TasksController._taskOrderKey(userId, focusId),
-          );
+          final focusResults = await Future.wait<Object?>([
+            _db.getIdOrder(TasksController._taskOrderKey(userId, focusId)),
+            _db.getTasksForList(userId, focusId),
+          ]);
+          final focusOrder = focusResults[0] as List<String>;
           _taskOrderByListId[focusId] = focusOrder;
           _focusListTasks = TasksController.applyTaskOrder(
-            await _db.getTasksForList(userId, focusId),
+            focusResults[1] as List<TaskItemModel>,
             focusOrder,
           );
         } else {

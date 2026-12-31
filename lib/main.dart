@@ -32,13 +32,23 @@ import 'widgets/calendar_event_sheet.dart';
 import 'widgets/habit_editor_sheet.dart';
 import 'widgets/task_editor_sheet.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([
-    Workmanager().initialize(workmanagerCallbackDispatcher),
-    registerWidgetBackgroundHandlers(),
-  ]);
   runApp(const GTaskWidgetApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initBackgroundServices());
+  });
+}
+
+Future<void> _initBackgroundServices() async {
+  try {
+    await Future.wait([
+      Workmanager().initialize(workmanagerCallbackDispatcher),
+      registerWidgetBackgroundHandlers(),
+    ]);
+  } catch (e) {
+    debugPrint('_initBackgroundServices failed: $e');
+  }
 }
 
 class GTaskWidgetApp extends StatefulWidget {
@@ -650,9 +660,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
               ),
               builder: (_, authState, __) {
                 if (authState.isInitializing || !_onboardingChecked) {
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
+                  return const _StartupSplashView();
                 }
                 if (!_hasSeenOnboarding) {
                   return OnboardingScreen(
@@ -669,6 +677,45 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _StartupSplashView extends StatelessWidget {
+  const _StartupSplashView();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final bgColor =
+        palette.isDark ? const Color(0xFF161C24) : const Color(0xFFF6F6F3);
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'hihuu',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.8,
+                color: palette.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: palette.accent,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
