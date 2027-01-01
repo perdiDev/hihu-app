@@ -66,6 +66,8 @@ class _FakeHabitsDb implements HabitsSyncStore {
   Future<void> markPendingMutationFailed(
     int id,
     String error, {
+    DateTime? nextRetryAt,
+    bool deadLetter = false,
     DateTime? now,
   }) async {
     final idx = mutations.indexWhere((m) => m.id == id);
@@ -73,13 +75,16 @@ class _FakeHabitsDb implements HabitsSyncStore {
     final m = mutations[idx];
     mutations[idx] = PendingMutation(
       id: m.id,
+      mutationId: m.mutationId,
       userId: m.userId,
       operation: m.operation,
       entityId: m.entityId,
       taskListId: m.taskListId,
       payloadJson: m.payloadJson,
+      status: deadLetter ? 'failed' : 'pending',
       retryCount: m.retryCount + 1,
       lastError: error,
+      nextRetryAt: deadLetter ? null : nextRetryAt,
       createdAt: m.createdAt,
       updatedAt: now ?? DateTime.now(),
     );
