@@ -6,6 +6,7 @@ import '../services/app_database.dart';
 import '../services/backend_integrations_client.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_calendar_service.dart';
+import '../services/offline_sync_queue.dart';
 
 class CalendarController extends ChangeNotifier {
   CalendarController({
@@ -22,6 +23,9 @@ class CalendarController extends ChangeNotifier {
   }
 
   static const String _hiddenCalendarsPrefKey = 'hidden_calendar_ids_v1';
+  static const String calendarEventsBucket = '__calendar_events__';
+  static const String _opCalUpsert = 'cal_event_upsert';
+  static const String _opCalDelete = 'cal_event_delete';
 
   final GoogleAuthService _authService;
   final GoogleCalendarService _calendarService;
@@ -349,6 +353,9 @@ class CalendarController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (userId != null && _calendarService.usesBackend) {
+        await _replayPendingCalendarMutations(userId);
+      }
       final fetchedCalendars = await _calendarService.fetchCalendars();
       final existingLocal = _calendars.where((c) => c.isLocal).toList();
       final mergedCalendars = <CalendarInfoModel>[
@@ -397,10 +404,8 @@ class CalendarController extends ChangeNotifier {
           timeMin: bounds.timeMin,
           timeMax: bounds.timeMax,
         );
-        if (cached.isNotEmpty) {
-          _events = cached;
-          notifyListeners();
-        }
+        _events = cached;
+        notifyListeners();
       } catch (_) {
         // Non-fatal cache read failure.
       }
@@ -543,6 +548,9 @@ class CalendarController extends ChangeNotifier {
           notifyListeners();
         } catch (e) {
           debugPrint('Could not sync local calendar event to backend: $e');
+          if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+            await _enqueueCalendarUpsert(userId, created);
+          }
         }
       }
       return true;
@@ -638,9 +646,16 @@ class CalendarController extends ChangeNotifier {
               debugPrint(
                 'Could not backfill local calendar event to backend: $createErr',
               );
+              if (userId != null &&
+                  OfflineSyncQueue.isRetryableNetworkError(createErr)) {
+                await _enqueueCalendarUpsert(userId, updatedEvent);
+              }
             }
           } else {
             debugPrint('Could not sync updated local event to backend: $e');
+            if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+              await _enqueueCalendarUpsert(userId, updatedEvent);
+            }
           }
         }
       }
@@ -708,6 +723,9 @@ class CalendarController extends ChangeNotifier {
           _lastSyncedAt = DateTime.now();
         } catch (e) {
           debugPrint('Could not delete local calendar event from backend: $e');
+          if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+            await _enqueueCalendarDelete(userId, event.calendarId, event.id);
+          }
         }
       }
       return true;
@@ -743,6 +761,159 @@ class CalendarController extends ChangeNotifier {
     } finally {
       _isSyncing = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _enqueueCalendarUpsert(
+    String userId,
+    CalendarEventModel event,
+  ) async {
+    try {
+      await _db.clearPendingMutationsForEntity(userId, event.id);
+      await _db.enqueuePendingMutation(
+        userId: userId,
+        operation: _opCalUpsert,
+        entityId: event.id,
+        taskListId: calendarEventsBucket,
+        payload: <String, Object?>{
+          'id': event.id,
+          'calendarId': event.calendarId,
+          'title': event.title,
+          'description': event.description,
+          'location': event.location,
+          'start': event.start.toUtc().toIso8601String(),
+          'end': event.end.toUtc().toIso8601String(),
+          'isAllDay': event.isAllDay,
+        },
+      );
+    } catch (e) {
+      debugPrint('Could not enqueue calendar upsert mutation: $e');
+    }
+  }
+
+  Future<void> _enqueueCalendarDelete(
+    String userId,
+    String calendarId,
+    String eventId,
+  ) async {
+    try {
+      await _db.clearPendingMutationsForEntity(userId, eventId);
+      await _db.enqueuePendingMutation(
+        userId: userId,
+        operation: _opCalDelete,
+        entityId: eventId,
+        taskListId: calendarEventsBucket,
+        payload: <String, Object?>{
+          'calendarId': calendarId,
+          'eventId': eventId,
+        },
+      );
+    } catch (e) {
+      debugPrint('Could not enqueue calendar delete mutation: $e');
+    }
+  }
+
+  Future<void> _replayPendingCalendarMutations(String userId) async {
+    final allQueued = await _db.getPendingMutations(userId);
+    final queued = allQueued
+        .where((m) => m.taskListId == calendarEventsBucket)
+        .toList(growable: false);
+    if (queued.isEmpty) return;
+
+    final now = DateTime.now();
+    const maxRetries = 5;
+    final localCal = _ensureLocalCalendarInMemory();
+
+    for (final m in queued) {
+      if (m.nextRetryAt != null && m.nextRetryAt!.isAfter(now)) {
+        continue;
+      }
+      try {
+        final payload = m.decodePayload();
+        switch (m.operation) {
+          case _opCalUpsert:
+            final calId =
+                (payload['calendarId'] as String?) ?? localCal.id;
+            final cal = _findCalendar(calId) ?? localCal;
+            if (cal.isLocal) {
+              await _calendarService.ensureBackendCalendar(cal);
+            }
+            final start = DateTime.tryParse(payload['start'] as String? ?? '')
+                    ?.toLocal() ??
+                DateTime.now();
+            final end = DateTime.tryParse(payload['end'] as String? ?? '')
+                    ?.toLocal() ??
+                start.add(const Duration(hours: 1));
+            final evt = CalendarEventModel(
+              id: m.entityId,
+              calendarId: cal.id,
+              title: payload['title'] as String? ?? '',
+              description: payload['description'] as String? ?? '',
+              location: payload['location'] as String? ?? '',
+              start: start,
+              end: end,
+              isAllDay: payload['isAllDay'] as bool? ?? false,
+              colorHex: cal.backgroundColorHex,
+            );
+            try {
+              final saved = await _calendarService.updateEvent(
+                calendar: cal,
+                event: evt,
+              );
+              await _db.upsertCalendarEvent(userId, saved);
+            } catch (e) {
+              if (e.toString().toLowerCase().contains('not found')) {
+                final saved = await _calendarService.createEvent(
+                  calendar: cal,
+                  id: evt.id,
+                  title: evt.title,
+                  start: evt.start,
+                  end: evt.end,
+                  isAllDay: evt.isAllDay,
+                  description: evt.description,
+                  location: evt.location,
+                );
+                await _db.upsertCalendarEvent(userId, saved);
+              } else {
+                rethrow;
+              }
+            }
+          case _opCalDelete:
+            final calId =
+                (payload['calendarId'] as String?) ?? localCal.id;
+            try {
+              await _calendarService.deleteEvent(
+                calendarId: calId,
+                eventId: m.entityId,
+              );
+            } catch (e) {
+              if (!e.toString().toLowerCase().contains('not found')) rethrow;
+            }
+          default:
+            continue;
+        }
+        await _db.deletePendingMutation(m.id);
+      } catch (e) {
+        if (OfflineSyncQueue.isRetryableNetworkError(e)) {
+          await _db.markPendingMutationFailed(
+            m.id,
+            e.toString(),
+            nextRetryAt:
+                DateTime.now().add(OfflineSyncQueue.backoffDelay(m.retryCount)),
+          );
+          break;
+        }
+        final shouldDeadLetter = OfflineSyncQueue.isPermanentError(e) ||
+            m.retryCount + 1 >= maxRetries;
+        await _db.markPendingMutationFailed(
+          m.id,
+          e.toString(),
+          nextRetryAt: shouldDeadLetter
+              ? null
+              : DateTime.now().add(OfflineSyncQueue.backoffDelay(m.retryCount)),
+          deadLetter: shouldDeadLetter,
+        );
+      }
     }
   }
 
