@@ -458,7 +458,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCompletedSection.
   ///
   /// In en, this message translates to:
-  /// **'COMPLETED'**
+  /// **'Completed'**
   String get homeCompletedSection;
 
   /// No description provided for @homeUpcomingSection.

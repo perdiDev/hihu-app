@@ -205,7 +205,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeStoppedRepeating => 'Pengulangan dihentikan mulai tanggal ini';
 
   @override
-  String get homeCompletedSection => 'SELESAI';
+  String get homeCompletedSection => 'Selesai';
 
   @override
   String get homeUpcomingSection => 'MENDATANG';

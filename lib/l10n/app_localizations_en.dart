@@ -205,7 +205,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeStoppedRepeating => 'Stopped repeating from this date';
 
   @override
-  String get homeCompletedSection => 'COMPLETED';
+  String get homeCompletedSection => 'Completed';
 
   @override
   String get homeUpcomingSection => 'UPCOMING';

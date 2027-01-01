@@ -136,7 +136,7 @@
     }
   },
   "homeStoppedRepeating": "Stopped repeating from this date",
-  "homeCompletedSection": "COMPLETED",
+  "homeCompletedSection": "Completed",
   "homeUpcomingSection": "UPCOMING",
   "homeEmptySearchTitle": "No matching tasks",
   "homeEmptySearchSubtitle": "Try a different keyword.",
