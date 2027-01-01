@@ -319,18 +319,34 @@ Future<void> _syncNativeWorkspaceToWidget({
   final updatedSince = prefs.getInt(cursorKey);
   final nextCursor = (now.toUtc().millisecondsSinceEpoch ~/ 1000) - 2;
 
+  // Protect any tasks that have unsynced local mutations in the outbox so
+  // background pulls never overwrite offline user edits.
+  final pendingTaskIds = (await db.getPendingMutations(accountId, includeFailed: true))
+      .where((m) => !m.taskListId.startsWith('__'))
+      .map((m) => m.entityId)
+      .toSet();
+
   final tasksByListId = <String, List<TaskItemModel>>{};
   if (updatedSince == null) {
     for (final list in lists) {
       final listTasks =
           await workspace.fetchTasks(list.id, showCompleted: true);
-      tasksByListId[list.id] = listTasks;
-      await db.replaceTasksForList(
-        accountId,
-        list.id,
-        listTasks,
-        syncedAt: now,
-      );
+      if (pendingTaskIds.isEmpty) {
+        tasksByListId[list.id] = listTasks;
+        await db.replaceTasksForList(
+          accountId,
+          list.id,
+          listTasks,
+          syncedAt: now,
+        );
+      } else {
+        for (final task in listTasks) {
+          if (!pendingTaskIds.contains(task.id)) {
+            await db.upsertTask(accountId, task);
+          }
+        }
+        tasksByListId[list.id] = await db.getTasksForList(accountId, list.id);
+      }
     }
   } else {
     final delta = await workspace.fetchTasksDelta(
@@ -339,10 +355,14 @@ Future<void> _syncNativeWorkspaceToWidget({
       updatedSince: updatedSince,
     );
     for (final task in delta.tasks) {
-      await db.upsertTask(accountId, task);
+      if (!pendingTaskIds.contains(task.id)) {
+        await db.upsertTask(accountId, task);
+      }
     }
     for (final deletedId in delta.deletedIds) {
-      await db.deleteTaskById(accountId, deletedId);
+      if (!pendingTaskIds.contains(deletedId)) {
+        await db.deleteTaskById(accountId, deletedId);
+      }
     }
     for (final list in lists) {
       tasksByListId[list.id] = await db.getTasksForList(accountId, list.id);
