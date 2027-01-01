@@ -171,6 +171,27 @@ class BackendWorkspaceClient {
     return _parseTaskList(_asMap(body['list']));
   }
 
+  Future<TaskListModel> setTaskListArchived(
+    String listId,
+    bool isArchived, {
+    String? idempotencyKey,
+  }) async {
+    final res = await _http.patch(
+      _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
+      headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
+      body: jsonEncode({'isArchived': isArchived}),
+    );
+    final body = _decodeJson(res);
+    _throwIfError(
+      res,
+      body,
+      isArchived
+          ? 'Gagal mengarsipkan daftar task.'
+          : 'Gagal memulihkan daftar task.',
+    );
+    return _parseTaskList(_asMap(body['list']));
+  }
+
   Future<void> deleteTaskList(
     String listId, {
     String? idempotencyKey,
@@ -540,6 +561,7 @@ class BackendWorkspaceClient {
           ? DateTime.fromMillisecondsSinceEpoch(updatedEpoch * 1000, isUtc: true)
               .toLocal()
           : null,
+      isArchived: raw['isArchived'] as bool? ?? false,
     );
   }
 

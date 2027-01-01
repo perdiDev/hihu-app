@@ -62,6 +62,17 @@ class GoogleTasksService {
         idempotencyKey: idempotencyKey,
       );
 
+  Future<TaskListModel> setTaskListArchived(
+    String listId,
+    bool isArchived, {
+    String? idempotencyKey,
+  }) =>
+      _requireBackend().setTaskListArchived(
+        listId,
+        isArchived,
+        idempotencyKey: idempotencyKey,
+      );
+
   Future<void> deleteTaskList(
     String listId, {
     String? idempotencyKey,

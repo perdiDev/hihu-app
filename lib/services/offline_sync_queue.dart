@@ -248,6 +248,7 @@ class OfflineSyncQueue {
   static const Set<String> taskOperations = {
     'create_list',
     'rename_list',
+    'archive_list',
     'delete_list',
     'create',
     'update',
@@ -382,6 +383,14 @@ class OfflineSyncQueue {
         final updated = await tasksService.renameTaskList(
           mutation.entityId,
           title,
+          idempotencyKey: idempotencyKey,
+        );
+        await db.upsertTaskList(userId, updated);
+      case 'archive_list':
+        final isArchived = payload['isArchived'] as bool? ?? true;
+        final updated = await tasksService.setTaskListArchived(
+          mutation.entityId,
+          isArchived,
           idempotencyKey: idempotencyKey,
         );
         await db.upsertTaskList(userId, updated);
