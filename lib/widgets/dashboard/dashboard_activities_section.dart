@@ -5,13 +5,11 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/calendar_event_model.dart';
 import '../../models/habit_model.dart';
-import '../../models/nav_tab.dart';
 import '../../models/task_item_model.dart';
 import '../../models/task_priority.dart';
 import '../../providers/calendar_controller.dart';
 import '../../providers/habits_controller.dart';
 import '../../providers/tasks_controller.dart';
-import '../../screens/main_shell.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/date_format_cache.dart';
 import '../calendar_event_sheet.dart';
@@ -74,7 +72,7 @@ class DashboardActivitiesSection extends StatelessWidget {
   final String? emptySubtitle;
   final bool useUnscheduledFallbackOnToday;
 
-  static const int _maxAllVisible = 6;
+  static const int _maxAllVisible = 5;
 
   static bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -151,6 +149,27 @@ class DashboardActivitiesSection extends StatelessWidget {
       controller,
       existing: existing,
       result: result,
+    );
+  }
+
+  void _openAllActivitiesSheet(BuildContext context) {
+    HapticService.action();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _AllActivitiesSheet(
+        selectedDate: selectedDate,
+        showEvents: showEvents,
+        showTasks: showTasks,
+        showHabits: showHabits,
+        useUnscheduledFallbackOnToday: useUnscheduledFallbackOnToday,
+        tasksForDay: _tasksForDay,
+        buildEntries: _buildEntries,
+        onOpenEvent: _openEvent,
+        onEditTask: _editTask,
+      ),
     );
   }
 
@@ -336,8 +355,7 @@ class DashboardActivitiesSection extends StatelessWidget {
                     if (remaining > 0) ...[
                       Divider(height: 1, color: palette.hairline),
                       InkWell(
-                        onTap: () =>
-                            MainShell.switchToTab(context, AppNavTab.todo),
+                        onTap: () => _openAllActivitiesSheet(context),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           child: Center(
@@ -359,6 +377,235 @@ class DashboardActivitiesSection extends StatelessWidget {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _AllActivitiesSheet extends StatelessWidget {
+  const _AllActivitiesSheet({
+    required this.selectedDate,
+    required this.showEvents,
+    required this.showTasks,
+    required this.showHabits,
+    required this.useUnscheduledFallbackOnToday,
+    required this.tasksForDay,
+    required this.buildEntries,
+    required this.onOpenEvent,
+    required this.onEditTask,
+  });
+
+  final DateTime selectedDate;
+  final bool showEvents;
+  final bool showTasks;
+  final bool showHabits;
+  final bool useUnscheduledFallbackOnToday;
+  final List<TaskItemModel> Function(List<TaskItemModel>, DateTime) tasksForDay;
+  final List<_ActivityEntry> Function({
+    required List<CalendarEventModel> events,
+    required List<TaskItemModel> todos,
+    required List<HabitModel> habits,
+    required HabitsController habitsController,
+  }) buildEntries;
+  final Future<void> Function(
+    BuildContext context,
+    CalendarController calController,
+    CalendarEventModel event,
+  ) onOpenEvent;
+  final Future<void> Function(
+    BuildContext context,
+    TasksController controller,
+    TaskItemModel existing,
+  ) onEditTask;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final shape = context.shape;
+    final theme = Theme.of(context);
+    final localeCode = Localizations.localeOf(context).toString();
+
+    final cal = context.watch<CalendarController>();
+    final tasks = context.watch<TasksController>();
+    final habitsController = context.watch<HabitsController>();
+
+    final events = showEvents
+        ? cal.eventsForDay(selectedDate)
+        : const <CalendarEventModel>[];
+    final todos = showTasks
+        ? tasksForDay(tasks.allTasks, selectedDate)
+        : const <TaskItemModel>[];
+    final habits = showHabits
+        ? habitsController.habitsForDate(selectedDate)
+        : const <HabitModel>[];
+
+    final doneTodos =
+        todos.where((t) => t.isCompletedOnDate(selectedDate)).length;
+    final doneHabits = habits
+        .where((h) => habitsController.isCompletedOn(h.id, selectedDate))
+        .length;
+    final trackableTotal = todos.length + habits.length;
+    final trackableDone = doneTodos + doneHabits;
+
+    final entries = buildEntries(
+      events: events,
+      todos: todos,
+      habits: habits,
+      habitsController: habitsController,
+    );
+
+    final dateLabel = DateFormatCache.format(
+      'EEEE, d MMM y',
+      selectedDate,
+      localeCode,
+    );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(shape.cardRadius.clamp(20.0, 28.0)),
+          ),
+          border: Border(
+            top: BorderSide(color: palette.hairline),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: palette.hairline,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 12, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: palette.accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(
+                          shape.chipRadius.clamp(8.0, 12.0),
+                        ),
+                      ),
+                      child: Icon(
+                        LucideIcons.calendarCheck,
+                        size: 17,
+                        color: palette.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.dashboardActivitiesTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            dateLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (trackableTotal > 0) ...[
+                      DashboardProgressPill(
+                        done: trackableDone,
+                        total: trackableTotal,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 18,
+                        color: palette.textMuted,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: palette.hairline),
+              Flexible(
+                child: entries.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 28,
+                        ),
+                        child: DashboardEmptyState(
+                          icon: LucideIcons.calendarCheck,
+                          message: l10n.dashboardNoActivities,
+                          subtitle: l10n.dashboardNoActivitiesHint,
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        itemCount: entries.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          indent: 49,
+                          endIndent: 14,
+                          color: palette.hairline,
+                        ),
+                        itemBuilder: (context, index) {
+                          final entry = entries[index];
+                          return switch (entry.kind) {
+                            _ActivityKind.event => _CompactEventRow(
+                                event: entry.event!,
+                                onTap: () =>
+                                    onOpenEvent(context, cal, entry.event!),
+                              ),
+                            _ActivityKind.todo => _CompactTodoRow(
+                                task: entry.task!,
+                                selectedDate: selectedDate,
+                                onToggle: () {
+                                  HapticService.completion();
+                                  tasks.toggleTaskCompletion(entry.task!);
+                                },
+                                onTap: () =>
+                                    onEditTask(context, tasks, entry.task!),
+                              ),
+                            _ActivityKind.habit => _CompactHabitRow(
+                                habit: entry.habit!,
+                                controller: habitsController,
+                                date: selectedDate,
+                              ),
+                          };
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
