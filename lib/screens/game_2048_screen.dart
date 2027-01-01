@@ -1,6 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -81,7 +81,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
   }
 
   void _startNewGame({bool saveImmediately = true}) {
-    HapticFeedback.lightImpact();
+    HapticService.game();
     final next = List<int>.filled(_cellCount, 0);
     final first = _spawnRandomTile(next);
     _spawnRandomTile(next);
@@ -206,7 +206,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     }
     if (!changed) return;
 
-    HapticFeedback.selectionClick();
+    HapticService.game();
     final prevBoard = List<int>.from(_board);
     final prevScore = _score;
     final spawned = _spawnRandomTile(nextBoard);
@@ -216,7 +216,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     final gameOver = !_canMove(nextBoard);
 
     if (reached2048 || gameOver) {
-      HapticFeedback.mediumImpact();
+      HapticService.game();
     }
 
     setState(() {
@@ -239,7 +239,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
   void _undo() {
     final prev = _previousBoard;
     if (prev == null) return;
-    HapticFeedback.lightImpact();
+    HapticService.game();
     setState(() {
       _board = prev;
       _score = _previousScore;

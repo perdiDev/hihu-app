@@ -1,5 +1,6 @@
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
@@ -235,7 +236,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
   }
 
   void _applyTemplate(HabitTemplate tpl, bool isId) {
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _titleController.text = tpl.title(isId);
       _descController.text = tpl.description(isId);
@@ -720,7 +721,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                         _colorHex.toLowerCase();
                                     return GestureDetector(
                                       onTap: () {
-                                        HapticFeedback.selectionClick();
+                                        HapticService.selection();
                                         setState(() => _colorHex = hex);
                                       },
                                       child: AnimatedContainer(
@@ -878,7 +879,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                     selected: _habitType,
                     accentColor: selectedColor,
                     onChanged: (val) {
-                      HapticFeedback.selectionClick();
+                      HapticService.selection();
                       setState(() => _habitType = val);
                     },
                     options: [
@@ -976,7 +977,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                     selected: _frequency,
                     accentColor: selectedColor,
                     onChanged: (val) {
-                      HapticFeedback.selectionClick();
+                      HapticService.selection();
                       setState(() => _frequency = val);
                     },
                     options: [
@@ -1013,7 +1014,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                         borderRadius:
                                             BorderRadius.circular(999),
                                         onTap: () {
-                                          HapticFeedback.selectionClick();
+                                          HapticService.selection();
                                           setState(() {
                                             if (selected &&
                                                 _selectedDays.length > 1) {
@@ -1108,7 +1109,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                             selected: selected,
                             accentColor: selectedColor,
                             onTap: () {
-                              HapticFeedback.selectionClick();
+                              HapticService.selection();
                               setState(() => _timeOfDay = slot);
                             },
                           );
@@ -1239,7 +1240,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                         accentColor: selectedColor,
                                         compact: true,
                                         onTap: () {
-                                          HapticFeedback.selectionClick();
+                                          HapticService.selection();
                                           setState(() {
                                             _unitController.text =
                                                 selected ? '' : u;
@@ -1351,7 +1352,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                                         accentColor: selectedColor,
                                         compact: true,
                                         onTap: () {
-                                          HapticFeedback.selectionClick();
+                                          HapticService.selection();
                                           setState(
                                               () => _focusDurationMinutes = m);
                                         },
@@ -1463,7 +1464,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                     selected: _endMode,
                     accentColor: selectedColor,
                     onChanged: (mode) {
-                      HapticFeedback.selectionClick();
+                      HapticService.selection();
                       setState(() {
                         _endMode = mode;
                         if (mode == HabitEndMode.date && _endDate == null) {
@@ -1555,7 +1556,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                               accentColor: selectedColor,
                               compact: true,
                               onTap: () {
-                                HapticFeedback.selectionClick();
+                                HapticService.selection();
                                 setState(() {
                                   _endRepetitions = preset;
                                   _endRepsController.text = '$preset';
@@ -1646,7 +1647,7 @@ class _HabitEditorSheetState extends State<HabitEditorSheet> {
                             accentColor: selectedColor,
                             compact: true,
                             onTap: () {
-                              HapticFeedback.selectionClick();
+                              HapticService.selection();
                               setState(
                                 () => _categoryController.text =
                                     selected ? '' : cat,
@@ -2226,7 +2227,7 @@ class _StepperButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onTap: enabled
           ? () {
-              HapticFeedback.selectionClick();
+              HapticService.selection();
               onTap();
             }
           : null,
@@ -2533,7 +2534,7 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                               hex.toLowerCase() == _colorHex.toLowerCase();
                           return GestureDetector(
                             onTap: () {
-                              HapticFeedback.selectionClick();
+                              HapticService.selection();
                               setState(() => _colorHex = hex);
                             },
                             child: AnimatedContainer(
@@ -2601,7 +2602,7 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                         return InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () {
-                            HapticFeedback.selectionClick();
+                            HapticService.selection();
                             setState(() => _iconKey = entry.key);
                           },
                           child: AnimatedContainer(

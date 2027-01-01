@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -75,7 +75,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
     final l10n = AppLocalizations.of(context);
     await controller.setTaskListArchived(list.id, true);
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    HapticService.action();
     AppFeedback.showUndo(
       context,
       message: l10n.homeArchivedListToast(list.title),
@@ -93,7 +93,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
     final l10n = AppLocalizations.of(context);
     await controller.setTaskListArchived(list.id, false);
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    HapticService.action();
     AppFeedback.showUndo(
       context,
       message: l10n.homeRestoredListToast(list.title),
@@ -216,7 +216,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                         count: activeLists.length,
                         selected: _selectedTab == 0,
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          HapticService.navigation();
                           setState(() => _selectedTab = 0);
                         },
                       ),
@@ -229,7 +229,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                         count: archivedLists.length,
                         selected: _selectedTab == 1,
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          HapticService.navigation();
                           setState(() => _selectedTab = 1);
                         },
                       ),
@@ -293,7 +293,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
           ),
         );
       },
-      onReorderStart: (_) => HapticFeedback.lightImpact(),
+      onReorderStart: (_) => HapticService.action(),
       onReorderItem: (oldIndex, newIndex) => controller.reorderTaskLists(
         oldIndex,
         newIndex,

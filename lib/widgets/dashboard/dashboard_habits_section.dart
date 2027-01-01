@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -135,7 +135,7 @@ class _CompactHabitRow extends StatelessWidget {
 
     return InkWell(
       onTap: () {
-        HapticFeedback.lightImpact();
+        HapticService.completion();
         controller.toggleOrIncrementHabit(habit.id, date);
       },
       child: Padding(

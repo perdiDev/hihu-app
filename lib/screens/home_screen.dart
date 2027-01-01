@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import '../utils/date_format_cache.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -748,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       tooltip: l10n.homeViewBoardTooltip,
                       selected: _isBoardView,
                       onTap: () {
-                        HapticFeedback.selectionClick();
+                        HapticService.selection();
                         setState(() => _isBoardView = !_isBoardView);
                       },
                     ),
@@ -762,7 +762,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
                       itemCount: controller.taskLists.length,
                       proxyDecorator: _buildReorderProxy,
-                      onReorderStart: (_) => HapticFeedback.lightImpact(),
+                      onReorderStart: (_) => HapticService.action(),
                       onReorderItem: (oldIndex, newIndex) =>
                           controller.reorderTaskLists(
                         oldIndex,
@@ -1126,7 +1126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     itemCount: pending.length,
                                     proxyDecorator: _buildReorderProxy,
                                     onReorderStart: (_) =>
-                                        HapticFeedback.lightImpact(),
+                                        HapticService.action(),
                                     onReorderItem: (oldIndex, newIndex) =>
                                         controller.reorderPendingTasks(
                                       oldIndex,

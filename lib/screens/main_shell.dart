@@ -13,6 +13,7 @@ import '../providers/navigation_controller.dart';
 import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/nickname_prompt_sheet.dart';
@@ -183,6 +184,7 @@ class _MainShellState extends State<MainShell> {
 
   void _onSelectTab(AppNavTab tab) {
     if (tab == _currentTab) return;
+    HapticService.navigation();
     setState(() {
       _currentTab = tab;
       _visitedTabs.add(tab);

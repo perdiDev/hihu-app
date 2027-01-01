@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
@@ -25,7 +25,7 @@ class WeeklyCalendarStrip extends StatelessWidget {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   void _select(DateTime date) {
-    HapticFeedback.selectionClick();
+    HapticService.navigation();
     onSelectDate(date);
   }
 

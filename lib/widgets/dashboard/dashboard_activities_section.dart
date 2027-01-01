@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../../services/haptic_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -320,7 +320,7 @@ class DashboardActivitiesSection extends StatelessWidget {
                             task: shown[i].task!,
                             selectedDate: selectedDate,
                             onToggle: () {
-                              HapticFeedback.lightImpact();
+                              HapticService.completion();
                               tasks.toggleTaskCompletion(shown[i].task!);
                             },
                             onTap: () =>
@@ -604,7 +604,7 @@ class _CompactHabitRow extends StatelessWidget {
 
     return InkWell(
       onTap: () {
-        HapticFeedback.lightImpact();
+        HapticService.completion();
         controller.toggleOrIncrementHabit(habit.id, date);
       },
       child: Padding(

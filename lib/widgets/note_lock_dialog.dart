@@ -1,6 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../services/note_lock_service.dart';
@@ -80,7 +80,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
   String get _activePin => _isConfirmStep ? _confirmPin : _firstPin;
 
   void _triggerError(String message, {bool clearActive = false}) {
-    HapticFeedback.heavyImpact();
+    HapticService.warning();
     setState(() {
       _error = message;
       if (clearActive) {
@@ -97,7 +97,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
   void _onDigit(String digit) {
     if (_saving) return;
     if (_activePin.length >= NoteLockDialog.maxPinLength) return;
-    HapticFeedback.lightImpact();
+    HapticService.selection();
     setState(() {
       _error = null;
       if (_isConfirmStep) {
@@ -110,7 +110,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
 
   void _onBackspace() {
     if (_saving || _activePin.isEmpty) return;
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _error = null;
       if (_isConfirmStep) {
@@ -123,7 +123,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
 
   void _onClear() {
     if (_saving || _activePin.isEmpty) return;
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _error = null;
       if (_isConfirmStep) {
@@ -135,7 +135,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
   }
 
   void _goBackToFirstStep() {
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _isConfirmStep = false;
       _confirmPin = '';
@@ -152,7 +152,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
         _triggerError(l10n.pinMinDigitsError);
         return;
       }
-      HapticFeedback.selectionClick();
+      HapticService.selection();
       setState(() {
         _isConfirmStep = true;
         _confirmPin = '';
@@ -168,7 +168,7 @@ class _SetPinSheetState extends State<_SetPinSheet>
 
     setState(() => _saving = true);
     await NoteLockService.setPin(_firstPin);
-    HapticFeedback.mediumImpact();
+    HapticService.completion();
     if (mounted) Navigator.of(context).pop(true);
   }
 
@@ -248,7 +248,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
   }
 
   void _triggerError(String message, {bool clearPin = true}) {
-    HapticFeedback.heavyImpact();
+    HapticService.warning();
     setState(() {
       _error = message;
       if (clearPin) _pin = '';
@@ -259,7 +259,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
   void _onDigit(String digit) {
     if (_verifying) return;
     if (_pin.length >= NoteLockDialog.maxPinLength) return;
-    HapticFeedback.lightImpact();
+    HapticService.selection();
     setState(() {
       _error = null;
       _pin += digit;
@@ -268,7 +268,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
 
   void _onBackspace() {
     if (_verifying || _pin.isEmpty) return;
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _error = null;
       _pin = _pin.substring(0, _pin.length - 1);
@@ -277,7 +277,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
 
   void _onClear() {
     if (_verifying || _pin.isEmpty) return;
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _error = null;
       _pin = '';
@@ -287,7 +287,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
   Future<void> _tryBiometric() async {
     final ok = await NoteLockService.authenticateWithBiometrics();
     if (ok && mounted) {
-      HapticFeedback.mediumImpact();
+      HapticService.completion();
       Navigator.of(context).pop(true);
     }
   }
@@ -301,7 +301,7 @@ class _VerifyPinSheetState extends State<_VerifyPinSheet>
     setState(() => _verifying = false);
 
     if (result.isSuccess) {
-      HapticFeedback.mediumImpact();
+      HapticService.completion();
       Navigator.of(context).pop(true);
       return;
     }

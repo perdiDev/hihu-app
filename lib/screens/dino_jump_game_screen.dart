@@ -1,7 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -127,7 +127,7 @@ class _DinoJumpGameScreenState extends State<DinoJumpGameScreen>
   }
 
   void _startGame() {
-    HapticFeedback.lightImpact();
+    HapticService.game();
     setState(() {
       _phase = _DinoJumpPhase.playing;
       _dinoY = 0;
@@ -153,14 +153,14 @@ class _DinoJumpGameScreenState extends State<DinoJumpGameScreen>
     }
     // Only allow jump when on or very close to the ground (coyote forgiveness).
     if (_dinoY <= 6) {
-      HapticFeedback.selectionClick();
+      HapticService.game();
       _dinoVy = _jumpVelocity;
       _dinoY = math.max(_dinoY, 1);
     }
   }
 
   Future<void> _handleGameOver() async {
-    HapticFeedback.mediumImpact();
+    HapticService.game();
     final finalScore = _score;
     final previousBest = _bestScore;
     final savedBest = await BreakGameScoreService.saveDinoJumpScore(finalScore);

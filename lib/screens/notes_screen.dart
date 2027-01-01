@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -121,7 +122,7 @@ class _NotesScreenState extends State<NotesScreen>
     NoteModel note,
   ) async {
     final l10n = AppLocalizations.of(context);
-    HapticFeedback.mediumImpact();
+    HapticService.action();
     final palette = context.palette;
 
     await showModalBottomSheet<void>(

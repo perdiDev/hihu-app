@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -66,7 +66,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
       lastDate: DateTime(now.year + 5, 12, 31),
     );
     if (picked == null || !mounted) return;
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     setState(() {
       _selectedDate = DateTime(picked.year, picked.month, picked.day);
     });
@@ -222,7 +222,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () {
-                HapticFeedback.selectionClick();
+                HapticService.selection();
                 onTap();
               },
               child: AnimatedContainer(
@@ -311,7 +311,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                           TextButton(
                             onPressed: hasChanges
                                 ? () {
-                                    HapticFeedback.selectionClick();
+                                    HapticService.selection();
                                     setSheetState(() {
                                       tempTime = null;
                                       tempType = null;
@@ -353,7 +353,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(12),
                             onTap: () {
-                              HapticFeedback.selectionClick();
+                              HapticService.selection();
                               Navigator.of(sheetContext).pop();
                               setState(() {
                                 _sortMode = _HabitSortMode.manual;
@@ -433,7 +433,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
                               Expanded(
                                 child: GestureDetector(
                                   onTap: () {
-                                    HapticFeedback.selectionClick();
+                                    HapticService.selection();
                                     setSheetState(
                                       () => tempStatus = entry.$1,
                                     );
@@ -658,7 +658,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final prevCount = controller.completedCountFor(habit.id, date);
     final wasSkipped = controller.isSkippedOn(habit.id, date);
     final wasDone = controller.isCompletedOn(habit.id, date);
-    HapticFeedback.lightImpact();
+    HapticService.completion();
     await controller.toggleOrIncrementHabit(habit.id, date);
     if (!mounted) return;
     final nextCount = controller.completedCountFor(habit.id, date);
@@ -696,7 +696,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
     final l10n = AppLocalizations.of(context);
     final prevCount = controller.completedCountFor(habit.id, date);
     final wasSkipped = controller.isSkippedOn(habit.id, date);
-    HapticFeedback.selectionClick();
+    HapticService.selection();
     await controller.toggleSkipDay(habit.id, date);
     if (!mounted) return;
     final msg = wasSkipped
@@ -1221,11 +1221,11 @@ class _HabitsScreenState extends State<HabitsScreen> {
                     progress: progress,
                     topStreak: topStreak,
                     onSelectDay: (day) {
-                      HapticFeedback.selectionClick();
+                      HapticService.navigation();
                       setState(() => _selectedDate = day);
                     },
                     onBackToToday: () {
-                      HapticFeedback.selectionClick();
+                      HapticService.navigation();
                       setState(() => _selectedDate = today);
                     },
                   ),
@@ -2285,7 +2285,7 @@ class _HabitCard extends StatelessWidget {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(999),
                               onTap: () {
-                                HapticFeedback.selectionClick();
+                                HapticService.selection();
                                 controller.decrementHabit(habit.id, date);
                               },
                               child: SizedBox(
@@ -2316,7 +2316,7 @@ class _HabitCard extends StatelessWidget {
                           onTap: () async {
                             final wasDone =
                                 controller.isCompletedOn(habit.id, date);
-                            HapticFeedback.lightImpact();
+                            HapticService.completion();
                             await controller.toggleOrIncrementHabit(
                               habit.id,
                               date,

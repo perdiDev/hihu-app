@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -152,7 +152,7 @@ class FocusQuickCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          HapticService.action();
                           context.read<FocusController>().startOrPause();
                         },
                         icon: Icon(
@@ -177,7 +177,7 @@ class FocusQuickCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                         ),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          HapticService.action();
                           context.read<FocusController>().startOrPause();
                           MainShell.switchToTab(context, AppNavTab.focus);
                         },

@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -130,7 +130,7 @@ class AppFeedback {
           actionIcon: actionIcon,
           onAction: hasAction
               ? () {
-                  HapticFeedback.lightImpact();
+                  HapticService.action();
                   messenger.hideCurrentSnackBar(
                     reason: SnackBarClosedReason.action,
                   );

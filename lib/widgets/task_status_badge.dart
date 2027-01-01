@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -63,7 +63,7 @@ class TaskStatusBadge extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: () {
-        HapticFeedback.selectionClick();
+        HapticService.selection();
         onTap!();
       },
       child: child,
@@ -121,7 +121,7 @@ Future<TaskStatus?> showTaskStatusPickerSheet(
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () {
-                        HapticFeedback.selectionClick();
+                        HapticService.selection();
                         Navigator.of(ctx).pop(status);
                       },
                       child: Container(

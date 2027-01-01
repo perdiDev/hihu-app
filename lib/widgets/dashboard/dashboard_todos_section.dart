@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -153,7 +153,7 @@ class DashboardTodosSection extends StatelessWidget {
                       _CompactTodoRow(
                         task: shown[i],
                         onToggle: () {
-                          HapticFeedback.lightImpact();
+                          HapticService.completion();
                           tasks.toggleTaskCompletion(shown[i]);
                         },
                         onTap: () => _editTask(context, tasks, shown[i]),

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
@@ -74,7 +75,7 @@ Future<void> copyNoteWithFormatPicker(
       : note.toPlainText();
   if (payload.isEmpty) return;
 
-  await HapticFeedback.selectionClick();
+  await HapticService.selection();
   await Clipboard.setData(ClipboardData(text: payload));
 
   final message = format == NoteCopyFormat.markdown

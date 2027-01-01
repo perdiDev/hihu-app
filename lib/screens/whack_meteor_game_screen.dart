@@ -1,7 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -120,7 +120,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
   }
 
   void _startGame() {
-    HapticFeedback.lightImpact();
+    HapticService.game();
     setState(() {
       _phase = _MeteorPhase.playing;
       _timeLeft = _roundDurationSeconds;
@@ -186,7 +186,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
       final dy = pos.dy - item.y;
       final hitRadius = item.radius + 18;
       if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-        HapticFeedback.lightImpact();
+        HapticService.game();
         _items.removeAt(i);
         _combo += 1;
         final base = item.isStar ? 3 : 1;
@@ -269,7 +269,7 @@ class _WhackMeteorGameScreenState extends State<WhackMeteorGameScreen>
     }
 
     if (lostLife) {
-      HapticFeedback.heavyImpact();
+      HapticService.game();
     }
 
     if (_lives <= 0 || _timeLeft <= 0) {
