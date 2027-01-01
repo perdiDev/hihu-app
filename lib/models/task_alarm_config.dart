@@ -101,6 +101,21 @@ class TaskAlarmConfig {
     return const TaskAlarmConfig();
   }
 
+  /// Safely parses an `HH:mm` string into `(hour, minute)`, or `null` if
+  /// malformed or out of range (`0..23`, `0..59`).
+  static (int, int)? parseDueTime(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final parts = trimmed.split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0].trim());
+    final minute = int.tryParse(parts[1].trim());
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return (hour, minute);
+  }
+
   /// Computes the local trigger [DateTime] for [task] under this configuration,
   /// or `null` if no alarm should be scheduled.
   DateTime? calculateTriggerTime(TaskItemModel task, {DateTime? now}) {
@@ -109,16 +124,25 @@ class TaskAlarmConfig {
 
     final DateTime dueAnchor;
     if (task.hasDueTime) {
-      final parts = task.dueTime!.trim().split(':');
-      final hour = int.parse(parts[0]);
-      final minute = int.parse(parts[1]);
-      dueAnchor = DateTime(
-        task.due!.year,
-        task.due!.month,
-        task.due!.day,
-        hour,
-        minute,
-      );
+      final parsed = parseDueTime(task.dueTime);
+      if (parsed == null) {
+        if (onlyTimedTasks) return null;
+        dueAnchor = DateTime(
+          task.due!.year,
+          task.due!.month,
+          task.due!.day,
+          defaultHour,
+          defaultMinute,
+        );
+      } else {
+        dueAnchor = DateTime(
+          task.due!.year,
+          task.due!.month,
+          task.due!.day,
+          parsed.$1,
+          parsed.$2,
+        );
+      }
     } else {
       dueAnchor = DateTime(
         task.due!.year,
@@ -182,6 +206,11 @@ class ScheduledTaskAlarm {
         'title': title,
         'body': body,
         'triggerAtMillis': triggerAt.millisecondsSinceEpoch,
+        'triggerYear': triggerAt.year,
+        'triggerMonth': triggerAt.month,
+        'triggerDay': triggerAt.day,
+        'triggerHour': triggerAt.hour,
+        'triggerMinute': triggerAt.minute,
         'priority': priority,
         'snoozeMinutes': snoozeMinutes,
         'useAlarmClock': useAlarmClock,
