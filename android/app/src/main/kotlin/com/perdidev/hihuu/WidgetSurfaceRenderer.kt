@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import kotlin.math.roundToInt
@@ -211,6 +212,37 @@ object WidgetSurfaceRenderer {
             )
         }
         canvas.drawRoundRect(rect, radius, radius, bgPaint)
+
+        val radialGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                width * 0.22f,
+                height * 0.14f,
+                maxOf(width, height) * 0.92f,
+                intArrayOf(
+                    Color.argb(38, 255, 255, 255),
+                    Color.argb(12, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255),
+                ),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRoundRect(rect, radius, radius, radialGlowPaint)
+
+        val radialShadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                width * 0.85f,
+                height * 0.92f,
+                maxOf(width, height) * 0.85f,
+                intArrayOf(
+                    Color.argb(24, 15, 23, 42),
+                    Color.argb(0, 15, 23, 42),
+                ),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRoundRect(rect, radius, radius, radialShadePaint)
 
         val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
