@@ -284,6 +284,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
           )
           .firstOrNull;
       if (match == null || _isDeepLinkSheetOpen) return;
+      _navKey.currentState?.popUntil((route) => route.isFirst);
+      _navigationController.requestTab(AppNavTab.todo);
       _isDeepLinkSheetOpen = true;
       try {
         final result = await TaskEditorSheet.show(
@@ -496,6 +498,8 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
             );
 
       if (_isDeepLinkSheetOpen) return;
+      _navKey.currentState?.popUntil((route) => route.isFirst);
+      _navigationController.requestTab(AppNavTab.todo);
       _isDeepLinkSheetOpen = true;
       try {
         final result = await TaskEditorSheet.show(

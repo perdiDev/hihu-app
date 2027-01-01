@@ -19,8 +19,21 @@ class NavigationController extends ChangeNotifier {
   bool _showJournalInNavbar = false;
   bool _showLabelsInNavbar = false;
   bool _loaded = false;
+  AppNavTab? _pendingTab;
 
   bool get isLoaded => _loaded;
+  AppNavTab? get pendingTab => _pendingTab;
+
+  void requestTab(AppNavTab tab) {
+    _pendingTab = tab;
+    notifyListeners();
+  }
+
+  AppNavTab? consumePendingTab() {
+    final tab = _pendingTab;
+    _pendingTab = null;
+    return tab;
+  }
   bool get showFocusInNavbar => _showFocusInNavbar;
   bool get showJournalInNavbar => _showJournalInNavbar;
   bool get showLabelsInNavbar => _showLabelsInNavbar;

@@ -58,6 +58,7 @@ class _MainShellState extends State<MainShell> {
   late AppNavTab _currentTab;
   late final Set<AppNavTab> _visitedTabs;
   bool _nicknamePromptInFlight = false;
+  NavigationController? _navController;
 
   static _NavItemData _itemFor(AppNavTab tab, AppLocalizations l10n) {
     return switch (tab) {
@@ -126,10 +127,26 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _currentTab = widget.initialTab;
     _visitedTabs = {widget.initialTab};
+    _navController = context.read<NavigationController>()
+      ..addListener(_handlePendingTabRequest);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _initializeTabDependencies(_currentTab);
+      _handlePendingTabRequest();
     });
+  }
+
+  void _handlePendingTabRequest() {
+    final requested = _navController?.consumePendingTab();
+    if (requested != null && mounted) {
+      _switchOrOpenTab(requested);
+    }
+  }
+
+  @override
+  void dispose() {
+    _navController?.removeListener(_handlePendingTabRequest);
+    super.dispose();
   }
 
   void _initializeTabDependencies(AppNavTab tab) {
