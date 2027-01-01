@@ -13,12 +13,14 @@ class SyncStatusSheet extends StatelessWidget {
   const SyncStatusSheet({
     super.key,
     required this.onSyncNow,
+    this.onConnectAccount,
     this.onClearQueue,
     this.onRetryFailedMutation,
     this.onDismissFailedMutation,
   });
 
   final Future<void> Function() onSyncNow;
+  final Future<void> Function()? onConnectAccount;
   final Future<void> Function()? onClearQueue;
   final Future<void> Function(int mutationId)? onRetryFailedMutation;
   final Future<void> Function(int mutationId)? onDismissFailedMutation;
@@ -26,6 +28,7 @@ class SyncStatusSheet extends StatelessWidget {
   static Future<void> show(
     BuildContext context, {
     required Future<void> Function() onSyncNow,
+    Future<void> Function()? onConnectAccount,
     Future<void> Function()? onClearQueue,
     Future<void> Function(int mutationId)? onRetryFailedMutation,
     Future<void> Function(int mutationId)? onDismissFailedMutation,
@@ -40,6 +43,7 @@ class SyncStatusSheet extends StatelessWidget {
       ),
       builder: (_) => SyncStatusSheet(
         onSyncNow: onSyncNow,
+        onConnectAccount: onConnectAccount,
         onClearQueue: onClearQueue,
         onRetryFailedMutation: onRetryFailedMutation,
         onDismissFailedMutation: onDismissFailedMutation,
@@ -272,6 +276,19 @@ class SyncStatusSheet extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
+            if (status == AppSyncStatus.localOnly && onConnectAccount != null)
+              FilledButton.icon(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await onConnectAccount!();
+                },
+                icon: const Icon(LucideIcons.cloudUpload, size: 16),
+                label: const Text('Masuk & Sinkronkan'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                ),
+              )
+            else
             Row(
               children: [
                 if (sync.pendingCount > 0 && onClearQueue != null) ...[
