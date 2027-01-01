@@ -13,7 +13,16 @@ data class StoredTaskAlarm(
     val priority: String = "none",
     val snoozeMinutes: Int = 10,
     val useAlarmClock: Boolean = true,
+    val triggerYear: Int = -1,
+    val triggerMonth: Int = -1,
+    val triggerDay: Int = -1,
+    val triggerHour: Int = -1,
+    val triggerMinute: Int = -1,
 ) {
+    val hasLocalWallClock: Boolean
+        get() = triggerYear > 0 && triggerMonth in 1..12 && triggerDay in 1..31 &&
+            triggerHour in 0..23 && triggerMinute in 0..59
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("taskId", taskId)
         put("taskListId", taskListId)
@@ -23,6 +32,13 @@ data class StoredTaskAlarm(
         put("priority", priority)
         put("snoozeMinutes", snoozeMinutes)
         put("useAlarmClock", useAlarmClock)
+        if (hasLocalWallClock) {
+            put("triggerYear", triggerYear)
+            put("triggerMonth", triggerMonth)
+            put("triggerDay", triggerDay)
+            put("triggerHour", triggerHour)
+            put("triggerMinute", triggerMinute)
+        }
     }
 
     companion object {
@@ -45,7 +61,19 @@ data class StoredTaskAlarm(
                 priority = priority,
                 snoozeMinutes = snoozeMinutes,
                 useAlarmClock = useAlarmClock,
+                triggerYear = obj.optInt("triggerYear", -1),
+                triggerMonth = obj.optInt("triggerMonth", -1),
+                triggerDay = obj.optInt("triggerDay", -1),
+                triggerHour = obj.optInt("triggerHour", -1),
+                triggerMinute = obj.optInt("triggerMinute", -1),
             )
+        }
+
+        private fun optIntFromMap(map: Map<*, *>, key: String): Int = when (val v = map[key]) {
+            is Int -> v
+            is Long -> v.toInt()
+            is Double -> v.toInt()
+            else -> -1
         }
 
         fun fromMap(map: Map<*, *>): StoredTaskAlarm? {
@@ -79,6 +107,11 @@ data class StoredTaskAlarm(
                 priority = priority,
                 snoozeMinutes = snoozeMinutes,
                 useAlarmClock = useAlarmClock,
+                triggerYear = optIntFromMap(map, "triggerYear"),
+                triggerMonth = optIntFromMap(map, "triggerMonth"),
+                triggerDay = optIntFromMap(map, "triggerDay"),
+                triggerHour = optIntFromMap(map, "triggerHour"),
+                triggerMinute = optIntFromMap(map, "triggerMinute"),
             )
         }
     }
