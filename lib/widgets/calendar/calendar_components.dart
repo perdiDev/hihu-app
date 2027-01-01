@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/calendar_event_model.dart';
 import '../../models/task_item_model.dart';
+import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../themed_checkmark.dart';
 
@@ -429,7 +430,12 @@ class CalendarDueTaskRow extends StatelessWidget {
             children: [
               // Split tap target: comfortable hit area for checkbox toggle.
               InkWell(
-                onTap: onToggle,
+                onTap: () {
+                  completedOnDay
+                      ? HapticService.selection()
+                      : HapticService.completion();
+                  onToggle();
+                },
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 11, 11, 11),
                   child: Center(
@@ -557,6 +563,9 @@ class CalendarDueTaskRow extends StatelessWidget {
       ),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
+          completedOnDay
+              ? HapticService.selection()
+              : HapticService.completion();
           onToggle();
           return false;
         }

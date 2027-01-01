@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import '../utils/date_format_cache.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -112,7 +112,7 @@ class _KanbanColumn extends StatelessWidget {
       onWillAcceptWithDetails: (details) =>
           details.data.effectiveStatus != status,
       onAcceptWithDetails: (details) {
-        HapticFeedback.mediumImpact();
+        HapticService.action();
         onChangeStatus(details.data, status);
       },
       builder: (context, candidateData, rejectedData) {
@@ -236,7 +236,12 @@ class _KanbanColumn extends StatelessWidget {
                           final card = _KanbanTaskCard(
                             task: task,
                             onTap: () => onEditTask(task),
-                            onToggle: () => onToggleTask(task),
+                            onToggle: () {
+                              task.isCompleted
+                                  ? HapticService.selection()
+                                  : HapticService.completion();
+                              onToggleTask(task);
+                            },
                             onChangeStatus: (next) =>
                                 onChangeStatus(task, next),
                           );
@@ -244,7 +249,7 @@ class _KanbanColumn extends StatelessWidget {
                             key: ValueKey('kanban_${status.name}_${task.id}'),
                             data: task,
                             delay: const Duration(milliseconds: 220),
-                            onDragStarted: () => HapticFeedback.lightImpact(),
+                            onDragStarted: () => HapticService.action(),
                             feedback: Material(
                               color: Colors.transparent,
                               child: SizedBox(

@@ -3,6 +3,7 @@ import '../utils/date_format_cache.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
+import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/markdown_text_controller.dart';
 
@@ -124,7 +125,12 @@ class NoteCard extends StatelessWidget {
                     _ChecklistPreviewRow(
                       item: item,
                       enabled: !note.isTrashed,
-                      onToggle: () => onToggleChecklistItem(item.id),
+                      onToggle: () {
+                        item.isDone
+                            ? HapticService.selection()
+                            : HapticService.completion();
+                        onToggleChecklistItem(item.id);
+                      },
                     ),
                   if (remainingChecklist > 0)
                     Padding(

@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../models/habit_log_model.dart';
 import '../models/habit_model.dart';
 import '../providers/habits_controller.dart';
+import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/misa_mascot.dart';
 import '../widgets/app_feedback.dart';
@@ -1515,11 +1516,14 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                     ),
                     IconButton.outlined(
                       onPressed: count > 0
-                          ? () => controller.setHabitCount(
+                          ? () {
+                              HapticService.selection();
+                              controller.setHabitCount(
                                 habit.id,
                                 widget.date,
                                 count - 1,
-                              )
+                              );
+                            }
                           : null,
                       icon: const Icon(LucideIcons.minus, size: 18),
                     ),
@@ -1534,11 +1538,17 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                       ),
                     ),
                     IconButton.outlined(
-                      onPressed: () => controller.setHabitCount(
-                        habit.id,
-                        widget.date,
-                        count + 1,
-                      ),
+                      onPressed: () {
+                        final nextCount = count + 1;
+                        (nextCount >= target && count < target)
+                            ? HapticService.completion()
+                            : HapticService.selection();
+                        controller.setHabitCount(
+                          habit.id,
+                          widget.date,
+                          nextCount,
+                        );
+                      },
                       icon: const Icon(LucideIcons.plus, size: 18),
                     ),
                   ],
@@ -1555,11 +1565,16 @@ class _DayLogEditorSheetState extends State<_DayLogEditorSheet> {
                         foregroundColor:
                             isDone ? palette.textPrimary : Colors.white,
                       ),
-                      onPressed: () => controller.setHabitCount(
-                        habit.id,
-                        widget.date,
-                        isDone ? 0 : target,
-                      ),
+                      onPressed: () {
+                        isDone
+                            ? HapticService.selection()
+                            : HapticService.completion();
+                        controller.setHabitCount(
+                          habit.id,
+                          widget.date,
+                          isDone ? 0 : target,
+                        );
+                      },
                       icon: Icon(
                         isDone ? LucideIcons.undo2 : LucideIcons.check,
                         size: 18,

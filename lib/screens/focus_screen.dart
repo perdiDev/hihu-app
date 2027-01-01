@@ -9,6 +9,7 @@ import '../providers/focus_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/break_game_score_service.dart';
 import '../services/focus_shield_service.dart';
+import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/coach_insight_card.dart';
@@ -656,6 +657,7 @@ class _FocusScreenState extends State<FocusScreen>
                             .where((t) => t.id == focus.activeTaskId)
                             .firstOrNull;
                         if (target != null && !target.isCompleted) {
+                          HapticService.completion();
                           await tasksCtrl.toggleTaskCompletion(target);
                         }
                         focus.detachTask();

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../services/haptic_service.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/note_model.dart';
@@ -295,10 +296,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isTrashed) return;
     final idx = _checklist.indexWhere((e) => e.id == id);
     if (idx == -1) return;
-    HapticFeedback.selectionClick();
+    final nextDone = !_checklist[idx].isDone;
+    nextDone ? HapticService.completion() : HapticService.selection();
     setState(() {
-      _checklist[idx] =
-          _checklist[idx].copyWith(isDone: !_checklist[idx].isDone);
+      _checklist[idx] = _checklist[idx].copyWith(isDone: nextDone);
     });
     _markDirty();
   }
@@ -583,7 +584,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   color: _isLocked ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () async {
-                  HapticFeedback.selectionClick();
+                  HapticService.selection();
                   if (!_isLocked && !await NoteLockService.isEnabled()) {
                     if (!context.mounted) return;
                     final ok = await NoteLockDialog.promptSetPin(context);
@@ -606,7 +607,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   color: _isPinned ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () {
-                  HapticFeedback.selectionClick();
+                  HapticService.selection();
                   setState(() {
                     _isPinned = !_isPinned;
                     if (_isPinned) _isArchived = false;
@@ -624,7 +625,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   color: _isArchived ? palette.accent : palette.textSecondary,
                 ),
                 onPressed: () {
-                  HapticFeedback.selectionClick();
+                  HapticService.selection();
                   setState(() {
                     _isArchived = !_isArchived;
                     if (_isArchived) _isPinned = false;
@@ -1035,7 +1036,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         color: c,
                         selected: c == _color,
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          HapticService.selection();
                           setState(() => _color = c);
                           _markDirty();
                         },

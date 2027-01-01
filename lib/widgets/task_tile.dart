@@ -6,6 +6,7 @@ import '../models/app_theme_preset.dart';
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_status.dart';
+import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/link_and_tag_utils.dart';
 import 'entity_links_bar.dart';
@@ -133,6 +134,9 @@ class _TaskTileState extends State<TaskTile> {
       ),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
+          isVisuallyCompleted
+              ? HapticService.selection()
+              : HapticService.completion();
           widget.onToggle();
           return false;
         }
@@ -187,7 +191,12 @@ class _TaskTileState extends State<TaskTile> {
                         fillColor: task.priority != TaskPriority.none
                             ? task.priority.color
                             : palette.accent,
-                        onTap: widget.onToggle,
+                        onTap: () {
+                          isVisuallyCompleted
+                              ? HapticService.selection()
+                              : HapticService.completion();
+                          widget.onToggle();
+                        },
                         size: widget.compact ? 18 : 20,
                       ),
                       const SizedBox(width: 6),
@@ -411,8 +420,12 @@ class _TaskTileState extends State<TaskTile> {
                                           checked: sub.isCompleted,
                                           ringColor: palette.textMuted,
                                           fillColor: palette.accent,
-                                          onTap: () =>
-                                              widget.onToggleSubtask(sub),
+                                          onTap: () {
+                                            sub.isCompleted
+                                                ? HapticService.selection()
+                                                : HapticService.completion();
+                                            widget.onToggleSubtask(sub);
+                                          },
                                           size: 16,
                                           padding: 4,
                                         ),
