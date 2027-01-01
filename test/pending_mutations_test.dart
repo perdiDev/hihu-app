@@ -154,5 +154,59 @@ void main() {
         {'status': 'done', 'isCompleted': true},
       );
     });
+
+    test('isTaskMutation isolates tasks from non-task domain buckets', () {
+      PendingMutation make(String op, String bucket) => PendingMutation(
+        id: 1,
+        mutationId: 'm-1',
+        userId: 'u-1',
+        operation: op,
+        entityId: 'e-1',
+        taskListId: bucket,
+        payloadJson: '{}',
+        status: 'pending',
+        retryCount: 0,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+
+      expect(OfflineSyncQueue.isTaskMutation(make('create', 'list-1')), isTrue);
+      expect(OfflineSyncQueue.isTaskMutation(make('update', 'list-1')), isTrue);
+      expect(OfflineSyncQueue.isTaskMutation(make('delete', 'list-1')), isTrue);
+      expect(
+        OfflineSyncQueue.isTaskMutation(make('create_list', 'local_1')),
+        isTrue,
+      );
+
+      // Non-task domain buckets must NEVER be touched by OfflineSyncQueue.
+      expect(
+        OfflineSyncQueue.isTaskMutation(make('note_upsert', '__notes__')),
+        isFalse,
+      );
+      expect(
+        OfflineSyncQueue.isTaskMutation(make('journal_upsert', '__journals__')),
+        isFalse,
+      );
+      expect(
+        OfflineSyncQueue.isTaskMutation(
+          make('habit_upsert', '__habits__'),
+        ),
+        isFalse,
+      );
+      expect(
+        OfflineSyncQueue.isTaskMutation(
+          make('focus_upsert', '__focus_sessions__'),
+        ),
+        isFalse,
+      );
+      expect(
+        OfflineSyncQueue.isTaskMutation(make('create', '__notes__')),
+        isFalse,
+      );
+      expect(
+        OfflineSyncQueue.isTaskMutation(make('unknown_op', 'list-1')),
+        isFalse,
+      );
+    });
   });
 }
