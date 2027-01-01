@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'backend_auth_client.dart';
+import 'backend_workspace_client.dart';
 import 'google_auth_service.dart';
 import 'secure_token_store.dart';
 
@@ -73,15 +74,22 @@ class BackendIntegrationsClient {
     String? baseUrl,
     SecureTokenStore? tokenStore,
     http.Client? httpClient,
+    Duration timeout = const Duration(seconds: 20),
   })  : _baseUrl = (baseUrl ?? GoogleAuthService.apiBaseUrl).trim(),
         _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
-        _http = httpClient ?? http.Client();
+        _http = TimeoutHttpClient(
+          httpClient ?? http.Client(),
+          timeout: timeout,
+          ownsInner: httpClient == null,
+        );
 
   final String _baseUrl;
   final SecureTokenStore _tokenStore;
   final http.Client _http;
 
   bool get isConfigured => _baseUrl.isNotEmpty;
+
+  void close() => _http.close();
 
   Uri _uri(String path) {
     final normalized = _baseUrl.endsWith('/')
@@ -118,7 +126,11 @@ class BackendIntegrationsClient {
       );
     }
     if (res.statusCode >= 400) {
-      throw Exception(_extractError(body, 'Gagal memuat status integrasi.'));
+      throw BackendHttpException(
+        statusCode: res.statusCode,
+        message: _extractError(body, 'Gagal memuat status integrasi.'),
+        code: _extractCode(body),
+      );
     }
     final raw = body['integrations'];
     if (raw is! List) return const [];
@@ -135,7 +147,7 @@ class BackendIntegrationsClient {
     bool enabled,
   ) async {
     final res = await _http.put(
-      _uri('/v1/integrations/$provider'),
+      _uri('/v1/integrations/${Uri.encodeComponent(provider)}'),
       headers: await _headers(jsonBody: true),
       body: jsonEncode({'enabled': enabled}),
     );
@@ -151,7 +163,11 @@ class BackendIntegrationsClient {
       );
     }
     if (res.statusCode >= 400) {
-      throw Exception(_extractError(body, 'Gagal mengubah status integrasi.'));
+      throw BackendHttpException(
+        statusCode: res.statusCode,
+        message: _extractError(body, 'Gagal mengubah status integrasi.'),
+        code: _extractCode(body),
+      );
     }
     final raw = body['integration'];
     if (raw is Map) {
@@ -167,7 +183,7 @@ class BackendIntegrationsClient {
     bool full = false,
   }) async {
     final res = await _http.post(
-      _uri('/v1/integrations/$provider/sync'),
+      _uri('/v1/integrations/${Uri.encodeComponent(provider)}/sync'),
       headers: await _headers(jsonBody: true),
       body: jsonEncode({'full': full}),
     );
@@ -183,18 +199,34 @@ class BackendIntegrationsClient {
       );
     }
     if (res.statusCode >= 400) {
-      throw Exception(_extractError(body, 'Gagal menyinkronkan integrasi.'));
+      throw BackendHttpException(
+        statusCode: res.statusCode,
+        message: _extractError(body, 'Gagal menyinkronkan integrasi.'),
+        code: _extractCode(body),
+      );
     }
     return BackendIntegrationSyncResult.fromJson(body);
   }
 
   Map<String, Object?> _decodeJson(http.Response res) {
     if (res.body.trim().isEmpty) return const {};
-    final decoded = jsonDecode(res.body);
-    if (decoded is Map) {
-      return decoded.map((k, v) => MapEntry(k.toString(), v));
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {
+      // Fall through to empty map on non-JSON proxy/HTML error pages.
     }
     return const {};
+  }
+
+  String? _extractCode(Map<String, Object?> body) {
+    final err = body['error'];
+    if (err is Map && err['code'] is String) {
+      return err['code'] as String;
+    }
+    return null;
   }
 
   String _extractError(Map<String, Object?> body, String fallback) {
