@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
@@ -34,6 +35,20 @@ import 'widgets/task_editor_sheet.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('Unhandled FlutterError: ${details.exceptionAsString()}');
+    if (details.stack != null) {
+      debugPrint(details.stack.toString());
+    }
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint('Unhandled async error: $error\n$stack');
+    return true;
+  };
+
   runApp(const GTaskWidgetApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_initBackgroundServices());
@@ -538,6 +553,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       if (_habitsController.isInitialized) {
         _habitsController.clear();
       }
+      _calendarController.clear();
       return;
     }
     final uid = _controller.currentUserId;
