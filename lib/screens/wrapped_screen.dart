@@ -528,27 +528,12 @@ class _WrappedScreenState extends State<WrappedScreen> {
             ),
           ),
           SizedBox(height: compact ? 12 : 20),
-          if (context.shape.showsMisa)
-            MisaMascot(
-              size: compact ? 104 : 156,
-              pose: misaPose,
-              expression: misaExpression,
-              animation: MisaAnimation.auto,
-            )
-          else
-            Container(
-              width: compact ? 64 : 80,
-              height: compact ? 64 : 80,
-              decoration: BoxDecoration(
-                color: palette.accent.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                meta.icon,
-                size: compact ? 30 : 38,
-                color: palette.accent,
-              ),
-            ),
+          MisaMascot(
+            size: compact ? 104 : 156,
+            pose: misaPose,
+            expression: misaExpression,
+            animation: MisaAnimation.auto,
+          ),
           SizedBox(height: compact ? 10 : 18),
           Text(
             headline,
@@ -1014,30 +999,13 @@ class _WrappedScreenState extends State<WrappedScreen> {
         children: [
           Row(
             children: [
-              if (context.shape.showsMisa) ...[
-                MisaMascot(
-                  size: 64,
-                  pose: _misaForArchetype(stats.archetype).$1,
-                  expression: _misaForArchetype(stats.archetype).$2,
-                  animation: MisaAnimation.auto,
-                ),
-                const SizedBox(width: 10),
-              ] else ...[
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: palette.accent.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    meta.icon,
-                    size: 22,
-                    color: palette.accent,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
+              MisaMascot(
+                size: 64,
+                pose: _misaForArchetype(stats.archetype).$1,
+                expression: _misaForArchetype(stats.archetype).$2,
+                animation: MisaAnimation.auto,
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1626,27 +1594,12 @@ class _EmptyWrappedView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (context.shape.showsMisa)
-              const MisaMascot(
-                size: 108,
-                pose: MisaPose.sitting,
-                expression: MisaExpression.thinking,
-                animation: MisaAnimation.sway,
-              )
-            else
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: palette.accent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  LucideIcons.sparkles,
-                  size: 26,
-                  color: palette.accent,
-                ),
-              ),
+            const MisaMascot(
+              size: 108,
+              pose: MisaPose.sitting,
+              expression: MisaExpression.thinking,
+              animation: MisaAnimation.sway,
+            ),
             const SizedBox(height: 16),
             Text(
               title,

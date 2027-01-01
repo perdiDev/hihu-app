@@ -1,4 +1,3 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/wrapped_stats.dart';
@@ -48,19 +47,13 @@ class WrappedEntryCard extends StatelessWidget {
                     color: palette.accent.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(iconRadius),
                   ),
-                  child: Center(
-                    child: shape.showsMisa
-                        ? const MisaMascot(
-                            size: 38,
-                            pose: MisaPose.standing,
-                            expression: MisaExpression.celebrating,
-                            animation: MisaAnimation.idle,
-                          )
-                        : Icon(
-                            LucideIcons.sparkles,
-                            size: 20,
-                            color: palette.accent,
-                          ),
+                  child: const Center(
+                    child: MisaMascot(
+                      size: 38,
+                      pose: MisaPose.standing,
+                      expression: MisaExpression.celebrating,
+                      animation: MisaAnimation.idle,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
