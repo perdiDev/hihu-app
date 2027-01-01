@@ -5,6 +5,7 @@ import 'package:hihuu/models/nav_tab.dart';
 import 'package:hihuu/providers/calendar_controller.dart';
 import 'package:hihuu/providers/focus_controller.dart';
 import 'package:hihuu/providers/habits_controller.dart';
+import 'package:hihuu/providers/haptic_controller.dart';
 import 'package:hihuu/providers/journals_controller.dart';
 import 'package:hihuu/providers/locale_controller.dart';
 import 'package:hihuu/providers/navigation_controller.dart';
@@ -36,6 +37,7 @@ Widget _wrapWithProviders({
       ),
       ChangeNotifierProvider<FocusController>(create: (_) => FocusController()),
       ChangeNotifierProvider<HabitsController>(create: (_) => HabitsController()),
+      ChangeNotifierProvider<HapticController>(create: (_) => HapticController()),
       ChangeNotifierProvider<JournalsController>(
         create: (_) => JournalsController(),
       ),
