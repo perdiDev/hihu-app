@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/calendar_event_model.dart';
@@ -44,6 +45,33 @@ class WorkspaceTasksDelta {
   final Set<String> deletedIds;
 }
 
+/// Wraps an [http.Client] with a strict per-request timeout so flaky mobile
+/// networks never stall sync locks indefinitely.
+class TimeoutHttpClient extends http.BaseClient {
+  TimeoutHttpClient(
+    this._inner, {
+    this.timeout = const Duration(seconds: 20),
+    this.ownsInner = false,
+  });
+
+  final http.Client _inner;
+  final Duration timeout;
+  final bool ownsInner;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    return _inner.send(request).timeout(timeout);
+  }
+
+  @override
+  void close() {
+    if (ownsInner) {
+      _inner.close();
+    }
+    super.close();
+  }
+}
+
 /// REST client for Hihuu-first native workspace endpoints (`/v1/tasks`,
 /// `/v1/calendar`). `hihuu-backend` is the Source of Truth and handles
 /// realtime WebSocket fan-out and optional 2-way Google sync transparently.
@@ -52,15 +80,22 @@ class BackendWorkspaceClient {
     String? baseUrl,
     SecureTokenStore? tokenStore,
     http.Client? httpClient,
+    Duration timeout = const Duration(seconds: 20),
   })  : _baseUrl = (baseUrl ?? GoogleAuthService.apiBaseUrl).trim(),
         _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
-        _http = httpClient ?? http.Client();
+        _http = TimeoutHttpClient(
+          httpClient ?? http.Client(),
+          timeout: timeout,
+          ownsInner: httpClient == null,
+        );
 
   final String _baseUrl;
   final SecureTokenStore _tokenStore;
   final http.Client _http;
 
   bool get isConfigured => _baseUrl.isNotEmpty;
+
+  void close() => _http.close();
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final normalized = _baseUrl.endsWith('/')
