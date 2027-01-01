@@ -6,24 +6,29 @@ class TaskListModel {
     required this.title,
     this.updated,
     this.isArchived = false,
+    this.icon,
   });
 
   final String id;
   final String title;
   final DateTime? updated;
   final bool isArchived;
+  final String? icon;
 
   TaskListModel copyWith({
     String? id,
     String? title,
     DateTime? updated,
     bool? isArchived,
+    String? icon,
+    bool clearIcon = false,
   }) {
     return TaskListModel(
       id: id ?? this.id,
       title: title ?? this.title,
       updated: updated ?? this.updated,
       isArchived: isArchived ?? this.isArchived,
+      icon: clearIcon ? null : (icon ?? this.icon),
     );
   }
 
@@ -40,6 +45,7 @@ class TaskListModel {
         'title': title,
         'updated': updated?.toIso8601String(),
         'isArchived': isArchived,
+        'icon': icon,
       };
 
   factory TaskListModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +56,7 @@ class TaskListModel {
           ? DateTime.tryParse(json['updated'] as String)
           : null,
       isArchived: json['isArchived'] as bool? ?? false,
+      icon: json['icon'] as String?,
     );
   }
 }
