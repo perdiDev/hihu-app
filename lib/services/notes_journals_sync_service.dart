@@ -196,6 +196,10 @@ class NotesJournalsSyncService {
         _isUnauthenticatedError(error);
   }
 
+  /// Serializes a [NoteModel] for backend sync and offline mutation replay.
+  static Map<String, Object?> serializeNote(NoteModel note) =>
+      _serializeNote(note);
+
   static Map<String, Object?> _serializeNote(NoteModel note) => {
         'id': note.id,
         'title': note.title,
@@ -250,6 +254,10 @@ class NotesJournalsSyncService {
           fallbackNow,
     );
   }
+
+  /// Serializes a [JournalEntryModel] for backend sync and offline mutation replay.
+  static Map<String, Object?> serializeJournal(JournalEntryModel entry) =>
+      _serializeJournal(entry);
 
   static Map<String, Object?> _serializeJournal(JournalEntryModel entry) => {
         'id': entry.id,
@@ -352,6 +360,12 @@ class NotesJournalsSyncService {
       if (!_isNotFoundError(e)) rethrow;
     }
   }
+
+  /// Serializes a [JournalTemplateModel] for backend sync and offline mutation replay.
+  static Map<String, Object?> serializeJournalTemplate(
+    JournalTemplateModel template,
+  ) =>
+      _serializeJournalTemplate(template);
 
   static Map<String, Object?> _serializeJournalTemplate(
     JournalTemplateModel template,
