@@ -569,20 +569,34 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     if (cloudEnabled) {
       _realtimeSync?.start();
     }
+    final reinitFutures = <Future<void>>[];
     if (uid != null && uid != _notesController.userId) {
-      _notesController.initializeIfNeeded(userId: uid);
+      reinitFutures.add(_notesController.initializeIfNeeded(userId: uid));
     }
     if (uid != null && uid != _journalsController.userId) {
-      _journalsController.initializeIfNeeded(userId: uid);
+      reinitFutures.add(_journalsController.initializeIfNeeded(userId: uid));
     }
     if (uid != null && uid != _focusController.userId) {
-      _focusController.initializeIfNeeded(userId: uid);
+      reinitFutures.add(_focusController.initializeIfNeeded(userId: uid));
     }
     if (uid != null && uid != _habitsController.userId) {
-      _habitsController.initializeIfNeeded(userId: uid);
+      reinitFutures.add(_habitsController.initializeIfNeeded(userId: uid));
     }
     if (cloudEnabled && !_initialPullDoneForSession) {
-      unawaited(_triggerFullNativeSync(includeTasksAndCalendar: false));
+      final includeTasks = _controller.lastMergedGuestItemCount > 0;
+      if (reinitFutures.isEmpty) {
+        unawaited(
+          _triggerFullNativeSync(includeTasksAndCalendar: includeTasks),
+        );
+      } else {
+        unawaited(
+          Future.wait(reinitFutures).then(
+            (_) => _triggerFullNativeSync(
+              includeTasksAndCalendar: includeTasks,
+            ),
+          ),
+        );
+      }
     }
   }
 
