@@ -112,6 +112,35 @@ void main() {
       );
     });
 
+    test('handles malformed dueTime gracefully without throwing', () {
+      final now = DateTime(2026, 12, 19, 8, 0);
+      const config = TaskAlarmConfig(
+        defaultHour: 9,
+        defaultMinute: 15,
+        defaultRemindBeforeMinutes: 15,
+      );
+
+      for (final bad in const ['invalid', '25:00', '10:99', '10', ':30', '10:30:00']) {
+        final task = TaskItemModel(
+          id: 'bad-$bad',
+          taskListId: 'l1',
+          title: 'Malformed time',
+          due: DateTime(2026, 12, 19),
+          dueTime: bad,
+        );
+        // Falls back to defaultHour:defaultMinute (09:15 - 15m = 09:00).
+        expect(
+          config.calculateTriggerTime(task, now: now),
+          DateTime(2026, 12, 19, 9, 0),
+        );
+        // Under onlyTimedTasks, malformed dueTime safely returns null.
+        expect(
+          config.copyWith(onlyTimedTasks: true).calculateTriggerTime(task, now: now),
+          isNull,
+        );
+      }
+    });
+
     test('uses starred remindBeforeMinutes when greater than zero', () {
       final now = DateTime(2026, 12, 19, 8, 0);
       const config = TaskAlarmConfig(defaultRemindBeforeMinutes: 0);
