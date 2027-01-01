@@ -24,6 +24,7 @@ import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
+import '../widgets/local_guest_migration_sheet.dart';
 import '../widgets/misa_mascot.dart';
 import '../widgets/sync_status_icon.dart';
 import '../widgets/sync_status_sheet.dart';
@@ -101,6 +102,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     SyncStatusSheet.show(
       context,
       onSyncNow: () => _handleManualSync(context),
+      onConnectAccount: () =>
+          LocalGuestMigrationSheet.runConnectFlow(context, tasks),
       onClearQueue: uid == null
           ? null
           : () async {

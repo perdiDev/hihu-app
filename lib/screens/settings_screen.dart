@@ -14,6 +14,7 @@ import '../providers/theme_controller.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_picker_sheet.dart';
+import '../widgets/local_guest_migration_sheet.dart';
 import '../widgets/font_picker_sheet.dart';
 import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
@@ -216,7 +217,8 @@ class SettingsScreen extends StatelessWidget {
             isLocalGuest: tasks.isLocalGuest,
             isLoading: tasks.isLoading,
             connectLabel: l10n.settingsConnectGoogle,
-            onConnect: () => tasks.signIn(),
+            onConnect: () =>
+                LocalGuestMigrationSheet.runConnectFlow(context, tasks),
           ),
 
           // 1. APPEARANCE (single cohesive inset card)
