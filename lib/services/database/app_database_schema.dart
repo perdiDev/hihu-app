@@ -536,8 +536,12 @@ Future<void> _upgradeAppDatabaseSchema(
     );
   }
   if (oldVersion < 17) {
-    await db.execute(
-      'ALTER TABLE task_lists ADD COLUMN icon TEXT',
-    );
+    final columns = await db.rawQuery("PRAGMA table_info('task_lists')");
+    final hasIcon = columns.any((c) => c['name'] == 'icon');
+    if (!hasIcon) {
+      await db.execute(
+        'ALTER TABLE task_lists ADD COLUMN icon TEXT',
+      );
+    }
   }
 }
