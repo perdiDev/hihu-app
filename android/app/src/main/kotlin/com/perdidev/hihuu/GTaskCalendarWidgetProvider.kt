@@ -174,10 +174,10 @@ class GTaskCalendarWidgetProvider : HomeWidgetProvider() {
             MainActivity::class.java,
             Uri.parse("hihuu://settings"),
         )
-        val noteIntent = HomeWidgetLaunchIntent.getActivity(
+        val noteIntent = QuickAddActivity.pendingIntent(
             context,
-            MainActivity::class.java,
             Uri.parse("hihuu://quick-add"),
+            requestCode = 4105,
         )
 
         for (appWidgetId in appWidgetIds) {

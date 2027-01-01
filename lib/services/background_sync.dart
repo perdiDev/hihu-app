@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 import '../models/calendar_event_model.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
+import '../models/task_priority.dart';
 import '../models/widget_config.dart';
 import '../providers/habits_controller.dart';
 import 'app_database.dart';
@@ -75,7 +76,41 @@ Future<void> widgetBackgroundCallback(Uri? uri) async {
   final tasksService = GoogleTasksService(auth);
 
   try {
-    if (uri.host == 'toggle') {
+    if (uri.host == 'add-task') {
+      final title = uri.queryParameters['title']?.trim() ?? '';
+      if (title.isNotEmpty) {
+        var listId = uri.queryParameters['listId']?.trim() ?? '';
+        if (listId.isEmpty) {
+          listId = config.selectedTaskListId ?? '';
+        }
+        if (listId.isEmpty) {
+          final lists = await tasksService.fetchTaskLists();
+          if (lists.isNotEmpty) {
+            listId = lists.first.id;
+          }
+        }
+        if (listId.isNotEmpty) {
+          final priorityParam = uri.queryParameters['priority'];
+          final priority = priorityParam == null
+              ? TaskPriority.none
+              : TaskPriority.values.firstWhere(
+                  (p) => p.name == priorityParam,
+                  orElse: () => TaskPriority.none,
+                );
+          final dueParam = uri.queryParameters['due'];
+          final parsedDue = dueParam == null ? null : DateTime.tryParse(dueParam);
+          final due = parsedDue == null
+              ? null
+              : DateTime(parsedDue.year, parsedDue.month, parsedDue.day);
+          await tasksService.createTask(
+            taskListId: listId,
+            title: title,
+            priority: priority,
+            due: due,
+          );
+        }
+      }
+    } else if (uri.host == 'toggle') {
       final listId = uri.queryParameters['listId'];
       final taskId = uri.queryParameters['taskId'];
       final nextCompleted = uri.queryParameters['completed'] == 'true';

@@ -158,12 +158,12 @@ class GTaskWidgetProvider : HomeWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_btn_refresh, refreshIntent)
 
-            // Quick-add button -> opens Flutter app straight into TaskEditorSheet
+            // Quick-add button -> opens floating translucent QuickAddActivity over home screen
             val quickAddUri = Uri.parse("hihuu://quick-add?listId=${snapshot.listId}")
-            val quickAddIntent = HomeWidgetLaunchIntent.getActivity(
+            val quickAddIntent = QuickAddActivity.pendingIntent(
                 context,
-                MainActivity::class.java,
-                quickAddUri
+                quickAddUri,
+                requestCode = 4103,
             )
             views.setOnClickPendingIntent(R.id.widget_btn_add, quickAddIntent)
 

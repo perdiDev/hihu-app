@@ -36,10 +36,10 @@ class GTaskQuickActionsWidgetProvider : HomeWidgetProvider() {
             accentColor = accentColor,
         )
 
-        val addTaskIntent = HomeWidgetLaunchIntent.getActivity(
+        val addTaskIntent = QuickAddActivity.pendingIntent(
             context,
-            MainActivity::class.java,
             Uri.parse("hihuu://quick-add"),
+            requestCode = 4104,
         )
         val addHabitIntent = HomeWidgetLaunchIntent.getActivity(
             context,

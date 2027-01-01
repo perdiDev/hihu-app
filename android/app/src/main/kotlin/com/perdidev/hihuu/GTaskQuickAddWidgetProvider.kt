@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
-import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 
 class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
@@ -39,15 +38,15 @@ class GTaskQuickAddWidgetProvider : HomeWidgetProvider() {
         val secondaryText = glassPalette.secondaryText
 
         val listParam = Uri.encode(snapshot.listId)
-        val addNormalIntent = HomeWidgetLaunchIntent.getActivity(
+        val addNormalIntent = QuickAddActivity.pendingIntent(
             context,
-            MainActivity::class.java,
-            Uri.parse("hihuu://quick-add?listId=$listParam")
+            Uri.parse("hihuu://quick-add?listId=$listParam"),
+            requestCode = 4101,
         )
-        val addUrgentIntent = HomeWidgetLaunchIntent.getActivity(
+        val addUrgentIntent = QuickAddActivity.pendingIntent(
             context,
-            MainActivity::class.java,
-            Uri.parse("hihuu://quick-add?listId=$listParam&priority=high")
+            Uri.parse("hihuu://quick-add?listId=$listParam&priority=high"),
+            requestCode = 4102,
         )
         val refreshIntent = HomeWidgetBackgroundIntent.getBroadcast(
             context,

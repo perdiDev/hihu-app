@@ -44,6 +44,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Floating translucent quick-add overlay launched from home screen widgets -->
+        <activity
+            android:name=".QuickAddActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@style/QuickAddOverlayTheme"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
         <!-- Dynamic App Icon Aliases -->
         <activity-alias
             android:name=".IconAlias_kedip_hitam"
