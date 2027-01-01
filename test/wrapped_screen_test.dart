@@ -50,7 +50,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Hihuu Wrapped'), findsOneWidget);
     expect(find.text('Belum ada data di periode ini'), findsOneWidget);
