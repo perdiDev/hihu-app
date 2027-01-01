@@ -20,6 +20,7 @@ import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_kanban_board.dart';
+import '../widgets/task_lists_drawer_sheet.dart';
 import '../widgets/task_tile.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -246,147 +247,12 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _showReorderListsSheet(TasksController controller) async {
-    final palette = context.palette;
-    final shape = context.shape;
-    final theme = Theme.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) {
-        return SafeArea(
-          child: Consumer<TasksController>(
-            builder: (context, ctrl, _) {
-              final lists = ctrl.taskLists;
-              final maxHeight = MediaQuery.of(ctx).size.height * 0.6;
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: palette.textMuted.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Row(
-                        children: [
-                          Text(
-                            AppLocalizations.of(ctx).homeReorderLists,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: Text(AppLocalizations.of(ctx).commonDone),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: maxHeight),
-                      child: ReorderableListView.builder(
-                        shrinkWrap: true,
-                        buildDefaultDragHandles: false,
-                        itemCount: lists.length,
-                        proxyDecorator: (child, index, animation) {
-                          return Material(
-                            color: Colors.transparent,
-                            elevation: 0,
-                            child: ScaleTransition(
-                              scale: animation.drive(
-                                Tween<double>(begin: 1.0, end: 1.02).chain(
-                                  CurveTween(curve: Curves.easeOutCubic),
-                                ),
-                              ),
-                              child: child,
-                            ),
-                          );
-                        },
-                        onReorderStart: (_) => HapticFeedback.lightImpact(),
-                        onReorderItem: (oldIndex, newIndex) =>
-                            ctrl.reorderTaskLists(
-                          oldIndex,
-                          newIndex,
-                          adjustNewIndex: false,
-                        ),
-                        itemBuilder: (context, index) {
-                          final list = lists[index];
-                          final isActive = list.id == ctrl.activeList?.id;
-                          return ReorderableDelayedDragStartListener(
-                            key: ValueKey('sheet_list_${list.id}'),
-                            index: index,
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: shape.cardDecoration(
-                                palette,
-                                radiusOverride: shape.cardRadius.clamp(4, 14),
-                                colorOverride: palette.canvas,
-                                borderColorOverride: isActive
-                                    ? palette.accent.withValues(alpha: 0.45)
-                                    : palette.hairline,
-                                showShadow: false,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    LucideIcons.list,
-                                    size: 18,
-                                    color: isActive
-                                        ? palette.accent
-                                        : palette.textMuted,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      list.title,
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: isActive
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: palette.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  ReorderableDragStartListener(
-                                    index: index,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 8),
-                                      child: Icon(
-                                        LucideIcons.gripVertical,
-                                        size: 20,
-                                        color: palette.textMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
+  Future<void> _openTaskListsDrawer(TasksController controller) async {
+    await TaskListsDrawerSheet.show(
+      context,
+      onCreateList: (ctrl) => _showListNameDialog(ctrl),
+      onRenameList: (ctrl, list) => _showListNameDialog(ctrl, existing: list),
+      onDeleteList: (ctrl, list) => _confirmDeleteList(ctrl, list),
     );
   }
 
@@ -852,67 +718,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 : const Icon(LucideIcons.refreshCw),
             onPressed: controller.isSyncing ? null : controller.refreshAll,
           ),
-          if (activeList != null)
-            PopupMenuButton<String>(
-              icon: const Icon(LucideIcons.ellipsis),
-              onSelected: (value) {
-                if (value == 'rename') {
-                  _showListNameDialog(controller, existing: activeList);
-                } else if (value == 'reorder') {
-                  _showReorderListsSheet(controller);
-                } else if (value == 'delete') {
-                  _confirmDeleteList(controller, activeList);
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'rename',
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.pencil,
-                        size: 18,
-                        color: palette.textSecondary,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(l10n.homeRenameList),
-                    ],
-                  ),
-                ),
-                if (controller.taskLists.length > 1)
-                  PopupMenuItem(
-                    value: 'reorder',
-                    child: Row(
-                      children: [
-                        Icon(
-                          LucideIcons.arrowUpDown,
-                          size: 18,
-                          color: palette.textSecondary,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(l10n.homeReorderLists),
-                      ],
-                    ),
-                  ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(
-                        LucideIcons.trash2,
-                        size: 18,
-                        color: palette.danger,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        l10n.homeDeleteList,
-                        style: TextStyle(color: palette.danger),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           const SizedBox(width: 4),
         ],
       ),
@@ -948,8 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: ReorderableListView.builder(
                       scrollDirection: Axis.horizontal,
                       buildDefaultDragHandles: false,
-                      padding:
-                          const EdgeInsets.only(left: 6, top: 6, bottom: 6),
+                      padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
                       itemCount: controller.taskLists.length,
                       proxyDecorator: _buildReorderProxy,
                       onReorderStart: (_) => HapticFeedback.lightImpact(),
@@ -958,6 +762,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         oldIndex,
                         newIndex,
                         adjustNewIndex: false,
+                      ),
+                      footer: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: palette.hairline),
+                        ),
+                        child: _ViewModeButton(
+                          icon: LucideIcons.layoutList,
+                          tooltip: l10n.homeManageListsTooltip,
+                          selected: false,
+                          onTap: () => _openTaskListsDrawer(controller),
+                        ),
                       ),
                       itemBuilder: (context, index) {
                         final list = controller.taskLists[index];
@@ -974,23 +792,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         );
                       },
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 6, 16, 6),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: palette.hairline),
-                    ),
-                    child: _ViewModeButton(
-                      icon: LucideIcons.plus,
-                      tooltip: l10n.homeNewList,
-                      selected: false,
-                      onTap: () => _showListNameDialog(controller),
                     ),
                   ),
                 ),
