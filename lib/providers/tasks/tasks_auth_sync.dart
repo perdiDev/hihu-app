@@ -92,13 +92,14 @@ extension TasksControllerAuthAndSync on TasksController {
         _taskListOrder,
       );
       _taskLists = lists;
+      final activeLists = lists.where((l) => !l.isArchived).toList();
 
-      if (lists.isNotEmpty) {
+      if (activeLists.isNotEmpty) {
         final preferredListId =
             session.lastActiveListId ?? _widgetConfig.selectedTaskListId;
-        _activeListId = lists.any((l) => l.id == preferredListId)
+        _activeListId = activeLists.any((l) => l.id == preferredListId)
             ? preferredListId
-            : lists.first.id;
+            : activeLists.first.id;
 
         final activeResults = await Future.wait<Object?>([
           _db.getIdOrder(TasksController._taskOrderKey(userId, _activeListId!)),
@@ -392,17 +393,18 @@ extension TasksControllerAuthAndSync on TasksController {
         await _db.replaceTaskLists(userId, _taskLists, syncedAt: now);
       }
 
-      if (_taskLists.isEmpty) {
+      final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+      if (activeLists.isEmpty) {
         _activeListId = null;
         _tasks = [];
       } else {
-        final stillExists = _taskLists.any((l) => l.id == _activeListId);
+        final stillExists = activeLists.any((l) => l.id == _activeListId);
         if (!stillExists) {
           final preferred =
               _session?.lastActiveListId ?? _widgetConfig.selectedTaskListId;
-          _activeListId = _taskLists.any((l) => l.id == preferred)
+          _activeListId = activeLists.any((l) => l.id == preferred)
               ? preferred
-              : _taskLists.first.id;
+              : activeLists.first.id;
         }
         final activeId = _activeListId!;
         if (userId != null) {
@@ -430,7 +432,7 @@ extension TasksControllerAuthAndSync on TasksController {
               syncedAt: now,
             ),
           );
-          final otherListIds = _taskLists
+          final otherListIds = activeLists
               .map((l) => l.id)
               .where((id) => id != activeId)
               .toList(growable: false);
@@ -598,6 +600,7 @@ extension TasksControllerAuthAndSync on TasksController {
           id: listId,
           title: trimmed,
           updated: DateTime.now(),
+          isArchived: existing?.isArchived ?? false,
         );
         _taskLists = [
           for (final list in _taskLists) list.id == listId ? updated : list,
@@ -623,24 +626,138 @@ extension TasksControllerAuthAndSync on TasksController {
     }
   }
 
+  Future<void> setTaskListArchived(String listId, bool isArchived) async {
+    final existing = _taskLists.where((l) => l.id == listId).firstOrNull;
+    if (existing == null || existing.isArchived == isArchived) return;
+
+    final userId = currentUserId;
+    final previousLists = _taskLists;
+    final optimistic = existing.copyWith(
+      isArchived: isArchived,
+      updated: DateTime.now(),
+    );
+
+    Future<void> finalizeLocalArchiveState(TaskListModel updated) async {
+      _taskLists = [
+        for (final list in _taskLists) list.id == listId ? updated : list,
+      ];
+      if (userId != null) {
+        await _db.upsertTaskList(userId, updated);
+      }
+
+      if (isArchived) {
+        if (_widgetConfig.selectedTaskListId == listId) {
+          _widgetConfig = _widgetConfig.copyWith(clearSelectedTaskList: true);
+          await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        if (_widgetConfig.focusTaskListId == listId) {
+          _widgetConfig = _widgetConfig.copyWith(
+            clearFocusTaskList: true,
+            clearFocusTaskId: true,
+          );
+          _focusListTasks = [];
+          await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        if (_widgetConfig.quietFocusCategoryId == listId) {
+          _widgetConfig = _widgetConfig.copyWith(clearQuietFocusCategory: true);
+          _quietFocusEntries = [];
+          await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        if (_activeListId == listId) {
+          final remainingActive =
+              _taskLists.where((l) => !l.isArchived).toList();
+          if (remainingActive.isNotEmpty) {
+            _activeListId = remainingActive.first.id;
+            if (userId != null) {
+              _tasks = await _db.getTasksForList(userId, _activeListId!);
+              unawaited(
+                _sessionService.setLastActiveList(userId, _activeListId!),
+              );
+              _session = _session?.copyWith(lastActiveListId: _activeListId);
+            }
+            _notify();
+            unawaited(fetchActiveListTasks(silent: _tasks.isNotEmpty));
+          } else {
+            _activeListId = null;
+            _tasks = [];
+            _notify();
+            unawaited(pushCurrentToWidget());
+          }
+          return;
+        }
+      } else if (_activeListId == null) {
+        _activeListId = listId;
+        if (userId != null) {
+          _tasks = await _db.getTasksForList(userId, listId);
+          unawaited(_sessionService.setLastActiveList(userId, listId));
+          _session = _session?.copyWith(lastActiveListId: listId);
+        }
+        _notify();
+        unawaited(fetchActiveListTasks(silent: _tasks.isNotEmpty));
+        return;
+      }
+
+      _notify();
+      unawaited(pushCurrentToWidget());
+    }
+
+    if (isLocalGuest) {
+      await finalizeLocalArchiveState(optimistic);
+      return;
+    }
+
+    _taskLists = [
+      for (final list in _taskLists) list.id == listId ? optimistic : list,
+    ];
+    _notify();
+
+    try {
+      final updated = await _tasksService.setTaskListArchived(
+        listId,
+        isArchived,
+      );
+      await finalizeLocalArchiveState(updated);
+    } catch (e) {
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        await _db.enqueuePendingMutation(
+          userId: userId,
+          operation: 'archive_list',
+          entityId: listId,
+          taskListId: listId,
+          payload: <String, Object?>{'isArchived': isArchived},
+        );
+        _pendingSyncCount = await _db.getPendingMutationCount(userId);
+        await finalizeLocalArchiveState(optimistic);
+      } else {
+        _taskLists = previousLists;
+        _errorMessage = isArchived
+            ? 'Failed to archive list: $e'
+            : 'Failed to restore list: $e';
+        _notify();
+      }
+    }
+  }
+
   Future<void> reorderTaskLists(
     int oldIndex,
     int newIndex, {
     bool adjustNewIndex = true,
   }) async {
-    if (oldIndex < 0 || oldIndex >= _taskLists.length) return;
+    final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+    final archivedLists = _taskLists.where((l) => l.isArchived).toList();
+    if (oldIndex < 0 || oldIndex >= activeLists.length) return;
     if (adjustNewIndex && newIndex > oldIndex) {
       newIndex -= 1;
     }
-    if (newIndex < 0 || newIndex >= _taskLists.length || oldIndex == newIndex) {
+    if (newIndex < 0 || newIndex >= activeLists.length || oldIndex == newIndex) {
       return;
     }
 
-    final reordered = List<TaskListModel>.of(_taskLists);
-    final moved = reordered.removeAt(oldIndex);
-    reordered.insert(newIndex, moved);
-    _taskLists = reordered;
-    _taskListOrder = reordered.map((l) => l.id).toList();
+    final reorderedActive = List<TaskListModel>.of(activeLists);
+    final moved = reorderedActive.removeAt(oldIndex);
+    reorderedActive.insert(newIndex, moved);
+    _taskLists = [...reorderedActive, ...archivedLists];
+    _taskListOrder = _taskLists.map((l) => l.id).toList();
     _notify();
 
     final userId = currentUserId;
@@ -705,7 +822,9 @@ extension TasksControllerAuthAndSync on TasksController {
   }
 
   Future<void> deleteTaskList(String listId) async {
-    if (_taskLists.length <= 1) {
+    final target = _taskLists.where((l) => l.id == listId).firstOrNull;
+    final activeCount = _taskLists.where((l) => !l.isArchived).length;
+    if (target != null && !target.isArchived && activeCount <= 1) {
       _errorMessage = 'At least one task list must remain.';
       _notify();
       return;
@@ -743,13 +862,23 @@ extension TasksControllerAuthAndSync on TasksController {
         await _widgetBridge.saveConfig(_widgetConfig);
       }
       if (_activeListId == listId) {
-        _activeListId = _taskLists.first.id;
-        if (userId != null) {
-          _tasks = await _db.getTasksForList(userId, _activeListId!);
-          unawaited(_sessionService.setLastActiveList(userId, _activeListId!));
+        final remainingActive = _taskLists.where((l) => !l.isArchived).toList();
+        if (remainingActive.isNotEmpty) {
+          _activeListId = remainingActive.first.id;
+          if (userId != null) {
+            _tasks = await _db.getTasksForList(userId, _activeListId!);
+            unawaited(
+              _sessionService.setLastActiveList(userId, _activeListId!),
+            );
+          }
+          _notify();
+          unawaited(fetchActiveListTasks(silent: _tasks.isNotEmpty));
+        } else {
+          _activeListId = null;
+          _tasks = [];
+          _notify();
+          unawaited(pushCurrentToWidget());
         }
-        _notify();
-        unawaited(fetchActiveListTasks(silent: _tasks.isNotEmpty));
       } else {
         _notify();
         unawaited(pushCurrentToWidget());

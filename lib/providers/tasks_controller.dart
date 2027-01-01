@@ -159,33 +159,40 @@ class TasksController extends ChangeNotifier {
   List<ScheduledTaskAlarm> get scheduledAlarms =>
       List.unmodifiable(_scheduledAlarms);
   int get scheduledAlarmCount => _scheduledAlarms.length;
-  List<TaskListModel> get taskLists => List.unmodifiable(_taskLists);
+  List<TaskListModel> get taskLists =>
+      List.unmodifiable(_taskLists.where((l) => !l.isArchived));
+  List<TaskListModel> get archivedTaskLists =>
+      List.unmodifiable(_taskLists.where((l) => l.isArchived));
+  List<TaskListModel> get allTaskLists => List.unmodifiable(_taskLists);
   String? get activeListId => _activeListId;
 
   TaskListModel? get activeList {
-    if (_taskLists.isEmpty) return null;
-    if (_activeListId == null) return _taskLists.first;
-    return _taskLists.firstWhere(
+    final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+    if (activeLists.isEmpty) return null;
+    if (_activeListId == null) return activeLists.first;
+    return activeLists.firstWhere(
       (list) => list.id == _activeListId,
-      orElse: () => _taskLists.first,
+      orElse: () => activeLists.first,
     );
   }
 
   TaskListModel? get widgetTargetList {
-    if (_taskLists.isEmpty) return null;
+    final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+    if (activeLists.isEmpty) return null;
     final targetId = _widgetConfig.selectedTaskListId;
     if (targetId == null) return activeList;
-    return _taskLists.firstWhere(
+    return activeLists.firstWhere(
       (list) => list.id == targetId,
-      orElse: () => _taskLists.first,
+      orElse: () => activeLists.first,
     );
   }
 
   TaskListModel? get focusTargetList {
-    if (_taskLists.isEmpty) return null;
+    final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+    if (activeLists.isEmpty) return null;
     final listId = _widgetConfig.focusTaskListId;
     if (listId == null) return widgetTargetList;
-    final matches = _taskLists.where((l) => l.id == listId);
+    final matches = activeLists.where((l) => l.id == listId);
     return matches.isNotEmpty ? matches.first : null;
   }
 
