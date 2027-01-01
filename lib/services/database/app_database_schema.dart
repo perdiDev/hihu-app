@@ -22,6 +22,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
       title TEXT NOT NULL,
+      is_archived INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT,
       synced_at TEXT NOT NULL
     )
@@ -527,5 +528,10 @@ Future<void> _upgradeAppDatabaseSchema(
       "ALTER TABLE pending_mutations ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'",
     );
     await db.execute('ALTER TABLE pending_mutations ADD COLUMN next_retry_at TEXT');
+  }
+  if (oldVersion < 16) {
+    await db.execute(
+      'ALTER TABLE task_lists ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0',
+    );
   }
 }
