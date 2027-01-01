@@ -35,11 +35,11 @@ object FocusTimerScheduler {
     const val EXTRA_DURATION_MINUTES = "extra_focus_duration_minutes"
     const val EXTRA_TASK_TITLE = "extra_focus_task_title"
 
-    private const val REQ_COMPLETE_ALARM = 900100
-    private const val REQ_OPEN_APP = 900101
+    private const val REQ_COMPLETE_ALARM = NotificationIds.FOCUS_COMPLETE_ALARM_REQUEST_CODE
+    private const val REQ_OPEN_APP = NotificationIds.FOCUS_OPEN_APP_REQUEST_CODE
 
-    const val NOTIFICATION_ID_ONGOING = 900100
-    const val NOTIFICATION_ID_COMPLETE = 900101
+    const val NOTIFICATION_ID_ONGOING = NotificationIds.FOCUS_ONGOING_NOTIFICATION_ID
+    const val NOTIFICATION_ID_COMPLETE = NotificationIds.FOCUS_COMPLETE_NOTIFICATION_ID
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
