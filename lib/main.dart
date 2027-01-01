@@ -698,39 +698,57 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   }
 }
 
-class _StartupSplashView extends StatelessWidget {
+class _StartupSplashView extends StatefulWidget {
   const _StartupSplashView();
+
+  @override
+  State<_StartupSplashView> createState() => _StartupSplashViewState();
+}
+
+class _StartupSplashViewState extends State<_StartupSplashView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final bgColor =
         palette.isDark ? const Color(0xFF161C24) : const Color(0xFFF6F6F3);
+    final style = TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.8,
+      color: palette.textPrimary,
+    );
+
     return Scaffold(
       backgroundColor: bgColor,
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'hihuu',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.8,
-                color: palette.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: palette.accent,
-              ),
-            ),
-          ],
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final step = (_controller.value * 4).floor();
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('hihuu', style: style),
+                for (var i = 1; i <= 3; i++)
+                  Opacity(
+                    opacity: step >= i ? 1.0 : 0.2,
+                    child: Text('.', style: style),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
