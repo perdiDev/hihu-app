@@ -531,14 +531,14 @@ extension TasksControllerAuthAndSync on TasksController {
     }
   }
 
-  Future<void> createTaskList(String title) async {
+  Future<void> createTaskList(String title, {String? icon}) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     _isSyncing = true;
     _notify();
     final userId = currentUserId;
     try {
-      final created = await _tasksService.createTaskList(trimmed);
+      final created = await _tasksService.createTaskList(trimmed, icon: icon);
       _taskLists = [..._taskLists, created];
       _activeListId = created.id;
       _tasks = [];
@@ -553,6 +553,7 @@ extension TasksControllerAuthAndSync on TasksController {
         final localList = TaskListModel(
           id: OfflineSyncQueue.newUuidV4(),
           title: trimmed,
+          icon: icon,
           updated: DateTime.now(),
         );
         _taskLists = [..._taskLists, localList];
@@ -564,7 +565,10 @@ extension TasksControllerAuthAndSync on TasksController {
           operation: 'create_list',
           entityId: localList.id,
           taskListId: localList.id,
-          payload: <String, Object?>{'title': trimmed},
+          payload: <String, Object?>{
+            'title': trimmed,
+            if (icon != null && icon.isNotEmpty) 'icon': icon,
+          },
         );
         _pendingSyncCount = await _db.getPendingMutationCount(userId);
         unawaited(_sessionService.setLastActiveList(userId, localList.id));
@@ -579,12 +583,20 @@ extension TasksControllerAuthAndSync on TasksController {
     }
   }
 
-  Future<void> renameTaskList(String listId, String newTitle) async {
+  Future<void> renameTaskList(
+    String listId,
+    String newTitle, {
+    String? icon,
+  }) async {
     final trimmed = newTitle.trim();
     if (trimmed.isEmpty) return;
     final userId = currentUserId;
     try {
-      final updated = await _tasksService.renameTaskList(listId, trimmed);
+      final updated = await _tasksService.renameTaskList(
+        listId,
+        trimmed,
+        icon: icon,
+      );
       _taskLists = [
         for (final list in _taskLists) list.id == listId ? updated : list,
       ];
@@ -601,6 +613,7 @@ extension TasksControllerAuthAndSync on TasksController {
           title: trimmed,
           updated: DateTime.now(),
           isArchived: existing?.isArchived ?? false,
+          icon: icon ?? existing?.icon,
         );
         _taskLists = [
           for (final list in _taskLists) list.id == listId ? updated : list,
@@ -613,6 +626,7 @@ extension TasksControllerAuthAndSync on TasksController {
           taskListId: listId,
           payload: <String, Object?>{
             'title': trimmed,
+            if (icon != null) 'icon': icon,
             if (existing != null) 'previousTitle': existing.title,
           },
         );
