@@ -383,3 +383,117 @@ class DashboardSectionEmptyState extends StatelessWidget {
     );
   }
 }
+
+/// Compact, un-carded section divider header for list screens (e.g. Todo).
+/// Pairs an optional small icon badge, title, and tabular count pill with a
+/// subtle hairline divider so grouped items stay lightweight and consistent.
+class CompactSectionHeader extends StatelessWidget {
+  const CompactSectionHeader({
+    super.key,
+    required this.title,
+    this.icon,
+    this.badgeText,
+    this.accentColor,
+    this.showDivider = false,
+    this.trailing,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+  });
+
+  final String title;
+  final IconData? icon;
+  final String? badgeText;
+  final Color? accentColor;
+  final bool showDivider;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final theme = Theme.of(context);
+    final effectiveColor = accentColor ?? palette.textMuted;
+    final iconRadius = shape.chipRadius.clamp(5.0, 8.0);
+    final pillRadius = shape.chipRadius.clamp(6.0, 999.0);
+
+    final content = Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: effectiveColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(iconRadius),
+              ),
+              child: Icon(
+                icon,
+                size: 13,
+                color: effectiveColor,
+              ),
+            ),
+            const SizedBox(width: 7),
+          ],
+          Flexible(
+            flex: 0,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: palette.textSecondary,
+                letterSpacing: 0.1,
+              ),
+            ),
+          ),
+          if (showDivider) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: palette.hairline.withValues(alpha: 0.75),
+              ),
+            ),
+          ] else
+            const Spacer(),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            trailing!,
+          ] else if (badgeText != null && badgeText!.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(pillRadius),
+              ),
+              child: Text(
+                badgeText!,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: content,
+    );
+  }
+}
