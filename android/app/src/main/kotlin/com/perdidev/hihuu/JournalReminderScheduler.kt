@@ -18,8 +18,8 @@ object JournalReminderScheduler {
     private const val KEY_MINUTE = "journal_reminder_minute"
 
     const val ACTION_FIRE_JOURNAL_REMINDER = "com.perdidev.hihuu.ACTION_FIRE_JOURNAL_REMINDER"
-    const val NOTIFICATION_ID = 3_100_001
-    private const val REQUEST_CODE = 3_100_001
+    const val NOTIFICATION_ID = NotificationIds.JOURNAL_NOTIFICATION_ID
+    private const val REQUEST_CODE = NotificationIds.JOURNAL_ALARM_REQUEST_CODE
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
