@@ -245,6 +245,9 @@ extension TasksControllerAuthAndSync on TasksController {
       }
       return true;
     } catch (e) {
+      if (_isSignInCancelled(e)) {
+        return false;
+      }
       debugPrint('TasksController.signIn failed: $e');
       _errorMessage = _formatSignInError(e);
       return false;
@@ -253,21 +256,45 @@ extension TasksControllerAuthAndSync on TasksController {
     }
   }
 
+  bool _isSignInCancelled(Object error) {
+    if (error is GoogleSignInException) {
+      return error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted;
+    }
+    if (error is PlatformException) {
+      final text = error.toString();
+      return error.code == 'sign_in_canceled' ||
+          text.contains('ApiException: 12501');
+    }
+    return false;
+  }
+
   String _formatSignInError(Object error) {
+    if (error is GoogleSignInException) {
+      return switch (error.code) {
+        GoogleSignInExceptionCode.clientConfigurationError ||
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          'Google Sign-In is misconfigured on this device. Please update the app or try again later.',
+        GoogleSignInExceptionCode.uiUnavailable =>
+          'Google Sign-In is temporarily unavailable. Please try again.',
+        GoogleSignInExceptionCode.userMismatch =>
+          'The selected Google account does not match your current session.',
+        GoogleSignInExceptionCode.canceled ||
+        GoogleSignInExceptionCode.interrupted =>
+          'Sign-in was canceled.',
+        _ => 'Unable to sign in with Google right now. Please try again.',
+      };
+    }
     final text = error.toString();
     if (error is PlatformException) {
       if (error.code == 'network_error' || text.contains('ApiException: 7')) {
         return 'Connection failed while signing in to Google. Check your internet connection, VPN/DNS, or emulator network and try again.';
       }
-      if (error.code == 'sign_in_canceled' ||
-          text.contains('ApiException: 12501')) {
-        return 'Google Sign-In was cancelled.';
-      }
       if (text.contains('ApiException: 10')) {
-        return 'Google Sign-In configuration error (DEVELOPER_ERROR). Check OAuth2 SHA-1 & package name setup.\n$error';
+        return 'Google Sign-In configuration error. Please check your OAuth setup and try again.';
       }
     }
-    return 'Google Sign-In failed.\n$error';
+    return 'Unable to sign in with Google right now. Please try again.';
   }
 
   Future<void> signOut({bool allDevices = false}) async {
