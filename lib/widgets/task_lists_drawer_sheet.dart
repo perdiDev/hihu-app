@@ -9,6 +9,7 @@ import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
 import 'app_feedback.dart';
 import 'misa_mascot.dart';
+import 'task_list_icons.dart';
 
 /// Modal bottom drawer for managing active and archived task lists.
 class TaskListsDrawerSheet extends StatefulWidget {
@@ -342,8 +343,8 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                         ),
                       ),
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 28,
+                      height: 28,
                       decoration: BoxDecoration(
                         color: isActive
                             ? palette.accent.withValues(alpha: 0.16)
@@ -351,7 +352,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        isActive ? LucideIcons.check : LucideIcons.list,
+                        taskListIconForKey(list.icon),
                         size: 15,
                         color: isActive ? palette.accent : palette.textMuted,
                       ),
@@ -365,7 +366,9 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight:
                               isActive ? FontWeight.w700 : FontWeight.w500,
-                          color: palette.textPrimary,
+                          color: isActive
+                              ? palette.accent
+                              : palette.textPrimary,
                         ),
                       ),
                     ),
@@ -373,7 +376,7 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
                       tooltip: l10n.homeRenameList,
                       visualDensity: VisualDensity.compact,
                       icon: Icon(
-                        LucideIcons.pencil,
+                        LucideIcons.squarePen,
                         size: 16,
                         color: palette.textSecondary,
                       ),
@@ -452,14 +455,14 @@ class _TaskListsDrawerSheetState extends State<TaskListsDrawerSheet> {
           child: Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
                   color: palette.surfaceSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
-                  LucideIcons.archive,
+                  taskListIconForKey(list.icon),
                   size: 15,
                   color: palette.textMuted,
                 ),

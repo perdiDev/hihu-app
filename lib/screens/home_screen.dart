@@ -20,6 +20,7 @@ import '../widgets/recurring_delete_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
 import '../widgets/task_kanban_board.dart';
+import '../widgets/task_list_icons.dart';
 import '../widgets/task_lists_drawer_sheet.dart';
 import '../widgets/task_tile.dart';
 
@@ -157,21 +158,26 @@ class _HomeScreenState extends State<HomeScreen> {
     TaskListModel? existing,
   }) async {
     final l10n = AppLocalizations.of(context);
-    final name = await showDialog<String>(
+    final result = await showDialog<({String name, String? icon})>(
       context: context,
       builder: (ctx) => _ListNameDialog(
         title: existing == null ? l10n.homeNewList : l10n.homeRenameList,
         initialText: existing?.title ?? '',
+        initialIcon: existing?.icon,
         hintText: l10n.homeListHint,
         cancelLabel: l10n.commonCancel,
         confirmLabel: existing == null ? l10n.commonCreate : l10n.commonSave,
       ),
     );
-    if (name == null || name.isEmpty) return;
+    if (result == null || result.name.isEmpty) return;
     if (existing == null) {
-      await controller.createTaskList(name);
+      await controller.createTaskList(result.name, icon: result.icon);
     } else {
-      await controller.renameTaskList(existing.id, name);
+      await controller.renameTaskList(
+        existing.id,
+        result.name,
+        icon: result.icon,
+      );
     }
   }
 
@@ -1508,6 +1514,7 @@ class _ListNameDialog extends StatefulWidget {
     required this.hintText,
     required this.cancelLabel,
     required this.confirmLabel,
+    this.initialIcon,
   });
 
   final String title;
@@ -1515,6 +1522,7 @@ class _ListNameDialog extends StatefulWidget {
   final String hintText;
   final String cancelLabel;
   final String confirmLabel;
+  final String? initialIcon;
 
   @override
   State<_ListNameDialog> createState() => _ListNameDialogState();
@@ -1522,11 +1530,13 @@ class _ListNameDialog extends StatefulWidget {
 
 class _ListNameDialogState extends State<_ListNameDialog> {
   late final TextEditingController _textController;
+  String? _selectedIcon;
 
   @override
   void initState() {
     super.initState();
     _textController = TextEditingController(text: widget.initialText);
+    _selectedIcon = widget.initialIcon ?? kTaskListIcons.first.key;
   }
 
   @override
@@ -1535,19 +1545,68 @@ class _ListNameDialogState extends State<_ListNameDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    final trimmed = _textController.text.trim();
+    if (trimmed.isEmpty) return;
+    Navigator.of(context).pop((name: trimmed, icon: _selectedIcon));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _textController,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          hintText: widget.hintText,
-        ),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (val) => Navigator.of(context).pop(val.trim()),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _textController,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: widget.hintText,
+            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in kTaskListIcons)
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _selectedIcon = option.key),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: _selectedIcon == option.key
+                          ? palette.accent.withValues(alpha: 0.16)
+                          : palette.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _selectedIcon == option.key
+                            ? palette.accent
+                            : palette.hairline,
+                        width: _selectedIcon == option.key ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Icon(
+                      option.icon,
+                      size: 18,
+                      color: _selectedIcon == option.key
+                          ? palette.accent
+                          : palette.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -1555,8 +1614,7 @@ class _ListNameDialogState extends State<_ListNameDialog> {
           child: Text(widget.cancelLabel),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_textController.text.trim()),
+          onPressed: _submit,
           child: Text(widget.confirmLabel),
         ),
       ],
