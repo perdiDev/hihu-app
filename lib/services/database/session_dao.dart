@@ -72,6 +72,27 @@ extension AppDatabaseSessionDao on AppDatabase {
         await txn.delete('calendars', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete('notes', where: 'user_id = ?', whereArgs: [userId]);
         await txn.delete(
+          'journals',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
+          'journal_templates',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
+          'habit_logs',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete('habits', where: 'user_id = ?', whereArgs: [userId]);
+        await txn.delete(
+          'trashed_tasks',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
+        await txn.delete(
           'focus_sessions',
           where: 'user_id = ?',
           whereArgs: [userId],
@@ -93,6 +114,11 @@ extension AppDatabaseSessionDao on AppDatabase {
         await txn.delete('calendar_events');
         await txn.delete('calendars');
         await txn.delete('notes');
+        await txn.delete('journals');
+        await txn.delete('journal_templates');
+        await txn.delete('habit_logs');
+        await txn.delete('habits');
+        await txn.delete('trashed_tasks');
         await txn.delete('focus_sessions');
         await txn.delete('pending_mutations');
         await txn.delete('sessions');
