@@ -102,10 +102,75 @@ extension AppDatabaseNotesAndFocusDao on AppDatabase {
         );
       }
       for (final habit in habits) {
-        batch.insert(
-          'habits',
-          habit.toMap(overrideUserId: userId),
-          conflictAlgorithm: ConflictAlgorithm.replace,
+        final m = habit.toMap(overrideUserId: userId);
+        // Use ON CONFLICT DO UPDATE (not ConflictAlgorithm.replace) so SQLite
+        // never triggers ON DELETE CASCADE on `habit_logs`.
+        batch.rawInsert(
+          '''
+          INSERT INTO habits (
+            id, user_id, title, description, icon_key, color_hex, habit_type,
+            frequency, target_days_json, target_count, unit, step_size,
+            category, focus_duration_minutes, weekly_target, reminder_time,
+            time_of_day, start_date, end_mode, end_date, end_repetitions,
+            is_archived, is_trashed, trashed_at, sort_order,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            user_id = excluded.user_id,
+            title = excluded.title,
+            description = excluded.description,
+            icon_key = excluded.icon_key,
+            color_hex = excluded.color_hex,
+            habit_type = excluded.habit_type,
+            frequency = excluded.frequency,
+            target_days_json = excluded.target_days_json,
+            target_count = excluded.target_count,
+            unit = excluded.unit,
+            step_size = excluded.step_size,
+            category = excluded.category,
+            focus_duration_minutes = excluded.focus_duration_minutes,
+            weekly_target = excluded.weekly_target,
+            reminder_time = excluded.reminder_time,
+            time_of_day = excluded.time_of_day,
+            start_date = excluded.start_date,
+            end_mode = excluded.end_mode,
+            end_date = excluded.end_date,
+            end_repetitions = excluded.end_repetitions,
+            is_archived = excluded.is_archived,
+            is_trashed = excluded.is_trashed,
+            trashed_at = excluded.trashed_at,
+            sort_order = excluded.sort_order,
+            updated_at = excluded.updated_at
+          ''',
+          [
+            m['id'],
+            m['user_id'],
+            m['title'],
+            m['description'],
+            m['icon_key'],
+            m['color_hex'],
+            m['habit_type'],
+            m['frequency'],
+            m['target_days_json'],
+            m['target_count'],
+            m['unit'],
+            m['step_size'],
+            m['category'],
+            m['focus_duration_minutes'],
+            m['weekly_target'],
+            m['reminder_time'],
+            m['time_of_day'],
+            m['start_date'],
+            m['end_mode'],
+            m['end_date'],
+            m['end_repetitions'],
+            m['is_archived'],
+            m['is_trashed'],
+            m['trashed_at'],
+            m['sort_order'],
+            m['created_at'],
+            m['updated_at'],
+          ],
         );
       }
       for (final log in habitLogs) {
