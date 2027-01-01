@@ -3494,4 +3494,184 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardWriteJournal => 'Write';
+
+  @override
+  String get hapticSettingsTitle => 'Haptic Feedback';
+
+  @override
+  String get hapticSettingsSubtitle => 'Touch vibrations and tactile patterns';
+
+  @override
+  String get hapticStatusOff => 'Off';
+
+  @override
+  String hapticStatusOn(String intensity) {
+    return 'On · $intensity';
+  }
+
+  @override
+  String get hapticMasterToggleTitle => 'Enable Haptic Feedback';
+
+  @override
+  String get hapticMasterToggleSubtitle =>
+      'Play subtle tactile feedback for taps, completions, and alerts';
+
+  @override
+  String get hapticIntensitySection => 'Strength';
+
+  @override
+  String get hapticIntensityLight => 'Light';
+
+  @override
+  String get hapticIntensityMedium => 'Medium';
+
+  @override
+  String get hapticIntensityHeavy => 'Heavy';
+
+  @override
+  String get hapticIntensityHint =>
+      'Scales impact strength across all categories. Tap a level to feel it.';
+
+  @override
+  String get hapticCategoriesSection => 'Feedback by Interaction';
+
+  @override
+  String get hapticCategoriesHint =>
+      'Choose a different vibration pattern for each action type.';
+
+  @override
+  String get hapticCategoryNavigation => 'Navigation';
+
+  @override
+  String get hapticCategoryNavigationDesc =>
+      'Switching tabs, dates, and drawers';
+
+  @override
+  String get hapticCategorySelection => 'Selection & Toggles';
+
+  @override
+  String get hapticCategorySelectionDesc =>
+      'Chips, pickers, locks, and editor options';
+
+  @override
+  String get hapticCategoryCompletion => 'Completions';
+
+  @override
+  String get hapticCategoryCompletionDesc =>
+      'Finishing tasks, habits, and focus sessions';
+
+  @override
+  String get hapticCategoryAction => 'Actions & Drag';
+
+  @override
+  String get hapticCategoryActionDesc =>
+      'Creating items, reordering, and quick actions';
+
+  @override
+  String get hapticCategoryWarning => 'Warnings & Errors';
+
+  @override
+  String get hapticCategoryWarningDesc =>
+      'Wrong PIN, invalid actions, and destructive alerts';
+
+  @override
+  String get hapticCategoryGame => 'Mini-Games';
+
+  @override
+  String get hapticCategoryGameDesc =>
+      'Dino Jump, 2048, and Whack Meteor feedback';
+
+  @override
+  String hapticPatternPickerTitle(String category) {
+    return 'Choose pattern for $category';
+  }
+
+  @override
+  String get hapticPatternNone => 'None';
+
+  @override
+  String get hapticPatternNoneDesc => 'No vibration for this interaction';
+
+  @override
+  String get hapticPatternSwipe => 'Soft Swipe';
+
+  @override
+  String get hapticPatternSwipeDesc => 'Silky whoosh sound with a light sweep';
+
+  @override
+  String get hapticPatternSelectionClick => 'Selection Click';
+
+  @override
+  String get hapticPatternSelectionClickDesc => 'Crisp, ultra-light tick';
+
+  @override
+  String get hapticPatternLightImpact => 'Light Tap';
+
+  @override
+  String get hapticPatternLightImpactDesc => 'Soft and gentle bump';
+
+  @override
+  String get hapticPatternMediumImpact => 'Medium Pulse';
+
+  @override
+  String get hapticPatternMediumImpactDesc => 'Balanced tactile tap';
+
+  @override
+  String get hapticPatternHeavyImpact => 'Heavy Thump';
+
+  @override
+  String get hapticPatternHeavyImpactDesc => 'Strong, solid bump';
+
+  @override
+  String get hapticPatternVibrate => 'Classic Buzz';
+
+  @override
+  String get hapticPatternVibrateDesc => 'Standard short vibration';
+
+  @override
+  String get hapticPatternDoubleTap => 'Double Tap';
+
+  @override
+  String get hapticPatternDoubleTapDesc => 'Two quick gentle taps';
+
+  @override
+  String get hapticPatternSuccess => 'Success Pulse';
+
+  @override
+  String get hapticPatternSuccessDesc => 'Light tap followed by medium pop';
+
+  @override
+  String get hapticPatternWarning => 'Warning Double';
+
+  @override
+  String get hapticPatternWarningDesc => 'Two firm attention taps';
+
+  @override
+  String get hapticPatternError => 'Error Buzz';
+
+  @override
+  String get hapticPatternErrorDesc => 'Descending triple pulse alert';
+
+  @override
+  String get hapticResetDefaults => 'Reset to Defaults';
+
+  @override
+  String get hapticResetFeedback => 'Haptic settings reset to defaults';
+
+  @override
+  String get hapticPreviewTooltip => 'Preview pattern';
+
+  @override
+  String get hapticVibrationToggleTitle => 'Vibration';
+
+  @override
+  String get hapticVibrationToggleSubtitle =>
+      'Native vibration motor feedback for each interaction';
+
+  @override
+  String get hapticSoundToggleTitle => 'Sound Effects';
+
+  @override
+  String get hapticSoundToggleSubtitle =>
+      'Subtle click, pop, and chime sounds for feedback';
 }

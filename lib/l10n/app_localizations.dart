@@ -6341,6 +6341,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write'**
   String get dashboardWriteJournal;
+
+  /// No description provided for @hapticSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic Feedback'**
+  String get hapticSettingsTitle;
+
+  /// No description provided for @hapticSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch vibrations and tactile patterns'**
+  String get hapticSettingsSubtitle;
+
+  /// No description provided for @hapticStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get hapticStatusOff;
+
+  /// No description provided for @hapticStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {intensity}'**
+  String hapticStatusOn(String intensity);
+
+  /// No description provided for @hapticMasterToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Haptic Feedback'**
+  String get hapticMasterToggleTitle;
+
+  /// No description provided for @hapticMasterToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play subtle tactile feedback for taps, completions, and alerts'**
+  String get hapticMasterToggleSubtitle;
+
+  /// No description provided for @hapticIntensitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get hapticIntensitySection;
+
+  /// No description provided for @hapticIntensityLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get hapticIntensityLight;
+
+  /// No description provided for @hapticIntensityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get hapticIntensityMedium;
+
+  /// No description provided for @hapticIntensityHeavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get hapticIntensityHeavy;
+
+  /// No description provided for @hapticIntensityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scales impact strength across all categories. Tap a level to feel it.'**
+  String get hapticIntensityHint;
+
+  /// No description provided for @hapticCategoriesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback by Interaction'**
+  String get hapticCategoriesSection;
+
+  /// No description provided for @hapticCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different vibration pattern for each action type.'**
+  String get hapticCategoriesHint;
+
+  /// No description provided for @hapticCategoryNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get hapticCategoryNavigation;
+
+  /// No description provided for @hapticCategoryNavigationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching tabs, dates, and drawers'**
+  String get hapticCategoryNavigationDesc;
+
+  /// No description provided for @hapticCategorySelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection & Toggles'**
+  String get hapticCategorySelection;
+
+  /// No description provided for @hapticCategorySelectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Chips, pickers, locks, and editor options'**
+  String get hapticCategorySelectionDesc;
+
+  /// No description provided for @hapticCategoryCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Completions'**
+  String get hapticCategoryCompletion;
+
+  /// No description provided for @hapticCategoryCompletionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing tasks, habits, and focus sessions'**
+  String get hapticCategoryCompletionDesc;
+
+  /// No description provided for @hapticCategoryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions & Drag'**
+  String get hapticCategoryAction;
+
+  /// No description provided for @hapticCategoryActionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating items, reordering, and quick actions'**
+  String get hapticCategoryActionDesc;
+
+  /// No description provided for @hapticCategoryWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings & Errors'**
+  String get hapticCategoryWarning;
+
+  /// No description provided for @hapticCategoryWarningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN, invalid actions, and destructive alerts'**
+  String get hapticCategoryWarningDesc;
+
+  /// No description provided for @hapticCategoryGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini-Games'**
+  String get hapticCategoryGame;
+
+  /// No description provided for @hapticCategoryGameDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dino Jump, 2048, and Whack Meteor feedback'**
+  String get hapticCategoryGameDesc;
+
+  /// No description provided for @hapticPatternPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose pattern for {category}'**
+  String hapticPatternPickerTitle(String category);
+
+  /// No description provided for @hapticPatternNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get hapticPatternNone;
+
+  /// No description provided for @hapticPatternNoneDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'No vibration for this interaction'**
+  String get hapticPatternNoneDesc;
+
+  /// No description provided for @hapticPatternSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft Swipe'**
+  String get hapticPatternSwipe;
+
+  /// No description provided for @hapticPatternSwipeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Silky whoosh sound with a light sweep'**
+  String get hapticPatternSwipeDesc;
+
+  /// No description provided for @hapticPatternSelectionClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection Click'**
+  String get hapticPatternSelectionClick;
+
+  /// No description provided for @hapticPatternSelectionClickDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisp, ultra-light tick'**
+  String get hapticPatternSelectionClickDesc;
+
+  /// No description provided for @hapticPatternLightImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Light Tap'**
+  String get hapticPatternLightImpact;
+
+  /// No description provided for @hapticPatternLightImpactDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft and gentle bump'**
+  String get hapticPatternLightImpactDesc;
+
+  /// No description provided for @hapticPatternMediumImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium Pulse'**
+  String get hapticPatternMediumImpact;
+
+  /// No description provided for @hapticPatternMediumImpactDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced tactile tap'**
+  String get hapticPatternMediumImpactDesc;
+
+  /// No description provided for @hapticPatternHeavyImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy Thump'**
+  String get hapticPatternHeavyImpact;
+
+  /// No description provided for @hapticPatternHeavyImpactDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong, solid bump'**
+  String get hapticPatternHeavyImpactDesc;
+
+  /// No description provided for @hapticPatternVibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic Buzz'**
+  String get hapticPatternVibrate;
+
+  /// No description provided for @hapticPatternVibrateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard short vibration'**
+  String get hapticPatternVibrateDesc;
+
+  /// No description provided for @hapticPatternDoubleTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Double Tap'**
+  String get hapticPatternDoubleTap;
+
+  /// No description provided for @hapticPatternDoubleTapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Two quick gentle taps'**
+  String get hapticPatternDoubleTapDesc;
+
+  /// No description provided for @hapticPatternSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Success Pulse'**
+  String get hapticPatternSuccess;
+
+  /// No description provided for @hapticPatternSuccessDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Light tap followed by medium pop'**
+  String get hapticPatternSuccessDesc;
+
+  /// No description provided for @hapticPatternWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning Double'**
+  String get hapticPatternWarning;
+
+  /// No description provided for @hapticPatternWarningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Two firm attention taps'**
+  String get hapticPatternWarningDesc;
+
+  /// No description provided for @hapticPatternError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error Buzz'**
+  String get hapticPatternError;
+
+  /// No description provided for @hapticPatternErrorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending triple pulse alert'**
+  String get hapticPatternErrorDesc;
+
+  /// No description provided for @hapticResetDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Defaults'**
+  String get hapticResetDefaults;
+
+  /// No description provided for @hapticResetFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic settings reset to defaults'**
+  String get hapticResetFeedback;
+
+  /// No description provided for @hapticPreviewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview pattern'**
+  String get hapticPreviewTooltip;
+
+  /// No description provided for @hapticVibrationToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration'**
+  String get hapticVibrationToggleTitle;
+
+  /// No description provided for @hapticVibrationToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Native vibration motor feedback for each interaction'**
+  String get hapticVibrationToggleSubtitle;
+
+  /// No description provided for @hapticSoundToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound Effects'**
+  String get hapticSoundToggleTitle;
+
+  /// No description provided for @hapticSoundToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle click, pop, and chime sounds for feedback'**
+  String get hapticSoundToggleSubtitle;
 }
 
 class _AppLocalizationsDelegate

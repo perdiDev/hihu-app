@@ -3504,4 +3504,188 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get dashboardWriteJournal => 'Tulis';
+
+  @override
+  String get hapticSettingsTitle => 'Umpan Balik Haptik';
+
+  @override
+  String get hapticSettingsSubtitle => 'Getaran sentuhan dan pola taktil';
+
+  @override
+  String get hapticStatusOff => 'Mati';
+
+  @override
+  String hapticStatusOn(String intensity) {
+    return 'Aktif · $intensity';
+  }
+
+  @override
+  String get hapticMasterToggleTitle => 'Aktifkan Umpan Balik Haptik';
+
+  @override
+  String get hapticMasterToggleSubtitle =>
+      'Berikan getaran halus saat mengetuk, menyelesaikan tugas, dan peringatan';
+
+  @override
+  String get hapticIntensitySection => 'Kekuatan Getaran';
+
+  @override
+  String get hapticIntensityLight => 'Ringan';
+
+  @override
+  String get hapticIntensityMedium => 'Sedang';
+
+  @override
+  String get hapticIntensityHeavy => 'Kuat';
+
+  @override
+  String get hapticIntensityHint =>
+      'Menyesuaikan kekuatan getaran di semua kategori. Ketuk untuk mencoba.';
+
+  @override
+  String get hapticCategoriesSection => 'Getaran per Interaksi';
+
+  @override
+  String get hapticCategoriesHint =>
+      'Pilih pola getaran yang berbeda untuk setiap jenis aksi.';
+
+  @override
+  String get hapticCategoryNavigation => 'Navigasi';
+
+  @override
+  String get hapticCategoryNavigationDesc =>
+      'Berpindah tab, tanggal, dan panel';
+
+  @override
+  String get hapticCategorySelection => 'Pilihan & Toggle';
+
+  @override
+  String get hapticCategorySelectionDesc =>
+      'Chip, pemilih, kunci, dan opsi editor';
+
+  @override
+  String get hapticCategoryCompletion => 'Penyelesaian';
+
+  @override
+  String get hapticCategoryCompletionDesc =>
+      'Menyelesaikan todo, habit, dan sesi fokus';
+
+  @override
+  String get hapticCategoryAction => 'Aksi & Geser';
+
+  @override
+  String get hapticCategoryActionDesc =>
+      'Membuat item, mengurutkan ulang, dan aksi cepat';
+
+  @override
+  String get hapticCategoryWarning => 'Peringatan & Error';
+
+  @override
+  String get hapticCategoryWarningDesc =>
+      'PIN salah, aksi gagal, dan peringatan penting';
+
+  @override
+  String get hapticCategoryGame => 'Mini-Game';
+
+  @override
+  String get hapticCategoryGameDesc =>
+      'Umpan balik Dino Jump, 2048, dan Whack Meteor';
+
+  @override
+  String hapticPatternPickerTitle(String category) {
+    return 'Pilih pola untuk $category';
+  }
+
+  @override
+  String get hapticPatternNone => 'Tanpa Getar';
+
+  @override
+  String get hapticPatternNoneDesc => 'Tidak ada getaran untuk interaksi ini';
+
+  @override
+  String get hapticPatternSwipe => 'Swipe Halus';
+
+  @override
+  String get hapticPatternSwipeDesc =>
+      'Suara whoosh halus dengan sapuan getar ringan';
+
+  @override
+  String get hapticPatternSelectionClick => 'Klik Seleksi';
+
+  @override
+  String get hapticPatternSelectionClickDesc =>
+      'Ketukan super ringan dan tajam';
+
+  @override
+  String get hapticPatternLightImpact => 'Ketukan Ringan';
+
+  @override
+  String get hapticPatternLightImpactDesc => 'Getaran lembut dan halus';
+
+  @override
+  String get hapticPatternMediumImpact => 'Denyut Sedang';
+
+  @override
+  String get hapticPatternMediumImpactDesc => 'Ketukan taktil yang seimbang';
+
+  @override
+  String get hapticPatternHeavyImpact => 'Hentakan Kuat';
+
+  @override
+  String get hapticPatternHeavyImpactDesc => 'Getaran tegas dan solid';
+
+  @override
+  String get hapticPatternVibrate => 'Getar Klasik';
+
+  @override
+  String get hapticPatternVibrateDesc => 'Getaran standar singkat';
+
+  @override
+  String get hapticPatternDoubleTap => 'Ketuk Ganda';
+
+  @override
+  String get hapticPatternDoubleTapDesc => 'Dua ketukan lembut berurutan';
+
+  @override
+  String get hapticPatternSuccess => 'Denyut Sukses';
+
+  @override
+  String get hapticPatternSuccessDesc =>
+      'Ketukan ringan lalu sedang yang memuaskan';
+
+  @override
+  String get hapticPatternWarning => 'Peringatan Ganda';
+
+  @override
+  String get hapticPatternWarningDesc => 'Dua ketukan tegas penanda perhatian';
+
+  @override
+  String get hapticPatternError => 'Getar Error';
+
+  @override
+  String get hapticPatternErrorDesc =>
+      'Tiga denyut menurun sebagai tanda error';
+
+  @override
+  String get hapticResetDefaults => 'Kembalikan Default';
+
+  @override
+  String get hapticResetFeedback => 'Pengaturan haptik dikembalikan ke default';
+
+  @override
+  String get hapticPreviewTooltip => 'Uji pola';
+
+  @override
+  String get hapticVibrationToggleTitle => 'Getaran';
+
+  @override
+  String get hapticVibrationToggleSubtitle =>
+      'Umpan balik getar native di setiap interaksi';
+
+  @override
+  String get hapticSoundToggleTitle => 'Efek Suara';
+
+  @override
+  String get hapticSoundToggleSubtitle =>
+      'Suara klik, pop, dan chime halus sebagai umpan balik';
 }
