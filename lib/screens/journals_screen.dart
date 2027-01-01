@@ -96,9 +96,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
           IconButton(
             tooltip: 'Filter kalender mingguan',
             icon: Icon(
-              _showCalendarFilter
-                  ? LucideIcons.calendarRange
-                  : LucideIcons.calendarRange,
+              LucideIcons.calendarRange,
               color: _showCalendarFilter ? palette.accent : null,
             ),
             onPressed: () {
