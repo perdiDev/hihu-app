@@ -5,11 +5,27 @@ class TaskListModel {
     required this.id,
     required this.title,
     this.updated,
+    this.isArchived = false,
   });
 
   final String id;
   final String title;
   final DateTime? updated;
+  final bool isArchived;
+
+  TaskListModel copyWith({
+    String? id,
+    String? title,
+    DateTime? updated,
+    bool? isArchived,
+  }) {
+    return TaskListModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      updated: updated ?? this.updated,
+      isArchived: isArchived ?? this.isArchived,
+    );
+  }
 
   factory TaskListModel.fromGoogle(gtasks.TaskList list) {
     return TaskListModel(
@@ -23,6 +39,7 @@ class TaskListModel {
         'id': id,
         'title': title,
         'updated': updated?.toIso8601String(),
+        'isArchived': isArchived,
       };
 
   factory TaskListModel.fromJson(Map<String, dynamic> json) {
@@ -32,6 +49,7 @@ class TaskListModel {
       updated: json['updated'] != null
           ? DateTime.tryParse(json['updated'] as String)
           : null,
+      isArchived: json['isArchived'] as bool? ?? false,
     );
   }
 }
