@@ -137,6 +137,7 @@ class NoteLockService {
   static const String _attemptsKey = 'notes_lock_failed_attempts_v2';
   static const String _lockUntilKey = 'notes_lock_until_ms_v2';
   static const String _biometricEnabledKey = 'notes_lock_biometric_enabled_v2';
+  static const String _configuredFlagKey = 'notes_lock_configured_v2';
 
   // Legacy SharedPreferences keys from v1 (Base64 obfuscation).
   static const String _legacyEnabledKey = 'notes_lock_enabled_v1';
@@ -252,7 +253,10 @@ class NoteLockService {
   static Future<bool> isEnabled() async {
     final existing = await _store.read(_recordKey);
     if (existing != null && existing.isNotEmpty) return true;
-    return _migrateLegacyIfNeeded();
+    if (await _migrateLegacyIfNeeded()) return true;
+    // Fail-closed: if the non-secret configured flag is set but Keystore
+    // returned null (e.g. transient Keystore error), keep Notes locked.
+    return _isConfiguredFlagSet();
   }
 
   static Future<void> setPin(String pin) async {
@@ -274,6 +278,7 @@ class NoteLockService {
       'hash': base64UrlEncode(hash),
     });
     await _store.write(_recordKey, record);
+    await _setConfiguredFlag(true);
     await _resetLockout();
     await _clearLegacyPrefs();
     _sessionUnlocked = true;
@@ -310,11 +315,14 @@ class NoteLockService {
     if (rawRecord == null || rawRecord.isEmpty) {
       final migrated = await _migrateLegacyIfNeeded();
       if (!migrated) {
+        if (await _isConfiguredFlagSet()) {
+          return const PinVerifyResult(status: PinVerifyStatus.wrongPin);
+        }
         return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
       }
       rawRecord = await _store.read(_recordKey);
       if (rawRecord == null || rawRecord.isEmpty) {
-        return const PinVerifyResult(status: PinVerifyStatus.notConfigured);
+        return const PinVerifyResult(status: PinVerifyStatus.wrongPin);
       }
     }
 
@@ -387,10 +395,35 @@ class NoteLockService {
   static Future<void> disable() async {
     await _store.delete(_recordKey);
     await _store.delete(_biometricEnabledKey);
+    await _setConfiguredFlag(false);
     await _resetLockout();
     await _clearLegacyPrefs();
     _sessionUnlocked = false;
     stateVersion.value++;
+  }
+
+  static Future<bool> _isConfiguredFlagSet() async {
+    if (_skipLegacyMigrationForTesting) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_configuredFlagKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _setConfiguredFlag(bool configured) async {
+    if (_skipLegacyMigrationForTesting) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (configured) {
+        await prefs.setBool(_configuredFlagKey, true);
+      } else {
+        await prefs.remove(_configuredFlagKey);
+      }
+    } catch (_) {
+      // Non-fatal flag persistence error.
+    }
   }
 
   static Future<void> _resetLockout() async {
