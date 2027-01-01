@@ -10,17 +10,22 @@ import 'secure_token_store.dart';
 /// Authenticated HTTP client that injects fresh Google OAuth2 bearer headers
 /// on every request.
 class GoogleAuthClient extends http.BaseClient {
-  GoogleAuthClient(this._headersProvider, [http.Client? inner])
-      : _inner = inner ?? http.Client();
+  GoogleAuthClient(
+    this._headersProvider, [
+    http.Client? inner,
+    Duration timeout = const Duration(seconds: 20),
+  ])  : _inner = inner ?? http.Client(),
+        _timeout = timeout;
 
   final Future<Map<String, String>> Function() _headersProvider;
   final http.Client _inner;
+  final Duration _timeout;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final headers = await _headersProvider();
     request.headers.addAll(headers);
-    return _inner.send(request);
+    return _inner.send(request).timeout(_timeout);
   }
 
   @override
@@ -78,9 +83,9 @@ class GoogleAuthService {
   );
   static const String _defaultDevServerClientId =
       '1024974905280-6bhk9b91v1k16kbn3u7kai84nv3mhk46.apps.googleusercontent.com';
-  static const String _serverClientId = _configuredServerClientId != ''
+  static String get _serverClientId => _configuredServerClientId.isNotEmpty
       ? _configuredServerClientId
-      : _defaultDevServerClientId;
+      : (kDebugMode ? _defaultDevServerClientId : '');
 
   static const Duration _tokenRefreshBuffer = Duration(seconds: 90);
 
