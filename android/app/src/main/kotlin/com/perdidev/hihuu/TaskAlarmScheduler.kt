@@ -14,7 +14,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
-import kotlin.math.abs
 
 object TaskAlarmScheduler {
     const val CHANNEL_ID = "task_alarms_channel"
@@ -34,16 +33,14 @@ object TaskAlarmScheduler {
     const val ACTION_SNOOZE = "com.perdidev.hihuu.ACTION_SNOOZE"
     const val ACTION_DONE = "com.perdidev.hihuu.ACTION_DONE"
 
-    fun notificationIdFor(taskId: String): Int {
-        // Keep IDs positive and well inside signed 32-bit int range, avoiding 0.
-        val hash = abs(taskId.hashCode())
-        return if (hash == 0) 1001 else (hash % 1_000_000) + 1000
-    }
+    fun notificationIdFor(taskId: String): Int =
+        NotificationIds.taskNotificationId(taskId)
 
-    private fun alarmRequestCode(taskId: String): Int = notificationIdFor(taskId)
+    private fun alarmRequestCode(taskId: String): Int =
+        NotificationIds.taskAlarmRequestCode(taskId)
 
     private fun actionRequestCode(taskId: String, salt: Int): Int =
-        notificationIdFor(taskId) * 31 + salt
+        NotificationIds.taskActionRequestCode(taskId, salt)
 
     fun ensureNotificationChannel(context: Context): String {
         return NotificationSoundManager.ensureChannelForCategory(
@@ -269,7 +266,23 @@ object TaskAlarmScheduler {
         ensureNotificationChannel(context)
         val now = System.currentTimeMillis()
         val stored = TaskAlarmStore.getAll(context)
-        val valid = stored.filter { it.triggerAtMillis > now }
+        val recomputed = stored.map { alarm ->
+            if (alarm.hasLocalWallClock) {
+                val cal = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.YEAR, alarm.triggerYear)
+                    set(java.util.Calendar.MONTH, alarm.triggerMonth - 1)
+                    set(java.util.Calendar.DAY_OF_MONTH, alarm.triggerDay)
+                    set(java.util.Calendar.HOUR_OF_DAY, alarm.triggerHour)
+                    set(java.util.Calendar.MINUTE, alarm.triggerMinute)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }
+                alarm.copy(triggerAtMillis = cal.timeInMillis)
+            } else {
+                alarm
+            }
+        }
+        val valid = recomputed.filter { it.triggerAtMillis > now }
         valid.forEach { alarm ->
             scheduleAlarm(context, alarm, persist = false)
         }
