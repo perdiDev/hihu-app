@@ -365,6 +365,7 @@ class OfflineSyncQueue {
         final created = await tasksService.createTaskList(
           title,
           id: tasksService.isUsingBackend ? mutation.entityId : null,
+          icon: payload['icon'] as String?,
           idempotencyKey: idempotencyKey,
         );
         if (created.id != mutation.entityId) {
@@ -383,6 +384,7 @@ class OfflineSyncQueue {
         final updated = await tasksService.renameTaskList(
           mutation.entityId,
           title,
+          icon: payload['icon'] as String?,
           idempotencyKey: idempotencyKey,
         );
         await db.upsertTaskList(userId, updated);

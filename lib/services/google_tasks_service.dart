@@ -43,22 +43,26 @@ class GoogleTasksService {
   Future<TaskListModel> createTaskList(
     String title, {
     String? id,
+    String? icon,
     String? idempotencyKey,
   }) =>
       _requireBackend().createTaskList(
         title,
         id: id,
+        icon: icon,
         idempotencyKey: idempotencyKey,
       );
 
   Future<TaskListModel> renameTaskList(
     String listId,
     String newTitle, {
+    String? icon,
     String? idempotencyKey,
   }) =>
       _requireBackend().renameTaskList(
         listId,
         newTitle,
+        icon: icon,
         idempotencyKey: idempotencyKey,
       );
 

@@ -141,6 +141,7 @@ class BackendWorkspaceClient {
   Future<TaskListModel> createTaskList(
     String title, {
     String? id,
+    String? icon,
     String? idempotencyKey,
   }) async {
     final res = await _http.post(
@@ -149,6 +150,7 @@ class BackendWorkspaceClient {
       body: jsonEncode({
         if (id != null && id.isNotEmpty) 'id': id,
         'title': title,
+        if (icon != null && icon.isNotEmpty) 'icon': icon,
       }),
     );
     final body = _decodeJson(res);
@@ -159,12 +161,16 @@ class BackendWorkspaceClient {
   Future<TaskListModel> renameTaskList(
     String listId,
     String newTitle, {
+    String? icon,
     String? idempotencyKey,
   }) async {
     final res = await _http.patch(
       _uri('/v1/tasks/lists/${Uri.encodeComponent(listId)}'),
       headers: await _headers(jsonBody: true, idempotencyKey: idempotencyKey),
-      body: jsonEncode({'title': newTitle}),
+      body: jsonEncode({
+        'title': newTitle,
+        if (icon != null) 'icon': icon,
+      }),
     );
     final body = _decodeJson(res);
     _throwIfError(res, body, 'Gagal mengubah nama daftar task.');
@@ -562,6 +568,7 @@ class BackendWorkspaceClient {
               .toLocal()
           : null,
       isArchived: raw['isArchived'] as bool? ?? false,
+      icon: raw['icon'] as String?,
     );
   }
 
