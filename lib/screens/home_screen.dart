@@ -792,6 +792,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: const EdgeInsets.only(right: 6),
                             child: _ListTabChip(
                               label: list.title,
+                              icon: list.icon != null && list.icon!.isNotEmpty
+                                  ? taskListIconForKey(list.icon)
+                                  : null,
                               selected: list.id == activeList?.id,
                               onTap: () => controller.selectTaskList(list.id),
                             ),
@@ -1427,9 +1430,11 @@ class _ListTabChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
+  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1453,13 +1458,22 @@ class _ListTabChip extends StatelessWidget {
           color: bgColor,
           borderRadius: chipRadius,
         ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontSize: 12.5,
-                color: fgColor,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 13.5, color: fgColor),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontSize: 12.5,
+                    color: fgColor,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+            ),
+          ],
         ),
       ),
     );
