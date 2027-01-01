@@ -23,6 +23,7 @@ Future<void> _createAppDatabaseSchema(Database db, int version) async {
       user_id TEXT NOT NULL,
       title TEXT NOT NULL,
       is_archived INTEGER NOT NULL DEFAULT 0,
+      icon TEXT,
       updated_at TEXT,
       synced_at TEXT NOT NULL
     )
@@ -532,6 +533,11 @@ Future<void> _upgradeAppDatabaseSchema(
   if (oldVersion < 16) {
     await db.execute(
       'ALTER TABLE task_lists ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (oldVersion < 17) {
+    await db.execute(
+      'ALTER TABLE task_lists ADD COLUMN icon TEXT',
     );
   }
 }

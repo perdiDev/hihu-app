@@ -20,6 +20,7 @@ extension AppDatabaseTasksDao on AppDatabase {
         title: row['title'] as String,
         updated: updatedRaw != null ? DateTime.tryParse(updatedRaw) : null,
         isArchived: (row['is_archived'] as int? ?? 0) == 1,
+        icon: row['icon'] as String?,
       );
     }).toList();
   }
@@ -62,12 +63,13 @@ extension AppDatabaseTasksDao on AppDatabase {
         // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `tasks`.
         batch.rawInsert(
           '''
-          INSERT INTO task_lists (id, user_id, title, is_archived, updated_at, synced_at)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO task_lists (id, user_id, title, is_archived, icon, updated_at, synced_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             user_id = excluded.user_id,
             title = excluded.title,
             is_archived = excluded.is_archived,
+            icon = excluded.icon,
             updated_at = excluded.updated_at,
             synced_at = excluded.synced_at
           ''',
@@ -76,6 +78,7 @@ extension AppDatabaseTasksDao on AppDatabase {
             userId,
             list.title,
             list.isArchived ? 1 : 0,
+            list.icon,
             list.updated?.toIso8601String(),
             syncIso,
           ],
@@ -101,12 +104,13 @@ extension AppDatabaseTasksDao on AppDatabase {
     // so SQLite updates in place and does NOT fire ON DELETE CASCADE on `tasks`.
     await db.rawInsert(
       '''
-      INSERT INTO task_lists (id, user_id, title, is_archived, updated_at, synced_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO task_lists (id, user_id, title, is_archived, icon, updated_at, synced_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         user_id = excluded.user_id,
         title = excluded.title,
         is_archived = excluded.is_archived,
+        icon = excluded.icon,
         updated_at = excluded.updated_at,
         synced_at = excluded.synced_at
       ''',
@@ -115,6 +119,7 @@ extension AppDatabaseTasksDao on AppDatabase {
         userId,
         list.title,
         list.isArchived ? 1 : 0,
+        list.icon,
         list.updated?.toIso8601String(),
         syncIso,
       ],
@@ -146,12 +151,13 @@ extension AppDatabaseTasksDao on AppDatabase {
     await db.transaction((txn) async {
       await txn.rawInsert(
         '''
-        INSERT INTO task_lists (id, user_id, title, is_archived, updated_at, synced_at)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO task_lists (id, user_id, title, is_archived, icon, updated_at, synced_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           user_id = excluded.user_id,
           title = excluded.title,
           is_archived = excluded.is_archived,
+          icon = excluded.icon,
           updated_at = excluded.updated_at,
           synced_at = excluded.synced_at
         ''',
@@ -160,6 +166,7 @@ extension AppDatabaseTasksDao on AppDatabase {
           userId,
           created.title,
           created.isArchived ? 1 : 0,
+          created.icon,
           created.updated?.toIso8601String(),
           syncIso,
         ],
