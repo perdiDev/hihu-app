@@ -34,7 +34,13 @@ abstract interface class FocusSyncStore {
   Future<List<PendingMutation>> getPendingMutations(String userId);
   Future<void> clearPendingMutationsForEntity(String userId, String entityId);
   Future<void> deletePendingMutation(int id);
-  Future<void> markPendingMutationFailed(int id, String error, {DateTime? now});
+  Future<void> markPendingMutationFailed(
+    int id,
+    String error, {
+    DateTime? nextRetryAt,
+    bool deadLetter = false,
+    DateTime? now,
+  });
   Future<void> insertFocusSession(FocusSessionModel session);
   Future<int> deleteFocusSession(String userId, String sessionId);
 }
@@ -76,9 +82,17 @@ class _AppDatabaseFocusStore implements FocusSyncStore {
   Future<void> markPendingMutationFailed(
     int id,
     String error, {
+    DateTime? nextRetryAt,
+    bool deadLetter = false,
     DateTime? now,
   }) =>
-      _db.markPendingMutationFailed(id, error, now: now);
+      _db.markPendingMutationFailed(
+        id,
+        error,
+        nextRetryAt: nextRetryAt,
+        deadLetter: deadLetter,
+        now: now,
+      );
 
   @override
   Future<void> insertFocusSession(FocusSessionModel session) =>
@@ -180,8 +194,14 @@ class FocusSyncService {
         .toList(growable: false);
     var replayed = 0;
     final pendingIds = <String>{};
+    final now = DateTime.now();
+    const maxRetries = 5;
 
     for (final m in queued) {
+      if (m.nextRetryAt != null && m.nextRetryAt!.isAfter(now)) {
+        pendingIds.add(m.entityId);
+        continue;
+      }
       try {
         switch (m.operation) {
           case opFocusUpsert:
@@ -193,15 +213,35 @@ class FocusSyncService {
             } catch (e) {
               if (!_isNotFoundError(e)) rethrow;
             }
+          default:
+            continue;
         }
         await _db.deletePendingMutation(m.id);
         replayed++;
       } catch (e) {
-        await _db.markPendingMutationFailed(m.id, e.toString());
         if (_shouldQueueError(e)) {
+          await _db.markPendingMutationFailed(
+            m.id,
+            e.toString(),
+            nextRetryAt:
+                DateTime.now().add(OfflineSyncQueue.backoffDelay(m.retryCount)),
+          );
           pendingIds.add(m.entityId);
         } else {
-          await _db.deletePendingMutation(m.id);
+          final shouldDeadLetter = OfflineSyncQueue.isPermanentError(e) ||
+              m.retryCount + 1 >= maxRetries;
+          await _db.markPendingMutationFailed(
+            m.id,
+            e.toString(),
+            nextRetryAt: shouldDeadLetter
+                ? null
+                : DateTime.now()
+                    .add(OfflineSyncQueue.backoffDelay(m.retryCount)),
+            deadLetter: shouldDeadLetter,
+          );
+          if (!shouldDeadLetter) {
+            pendingIds.add(m.entityId);
+          }
         }
       }
     }
