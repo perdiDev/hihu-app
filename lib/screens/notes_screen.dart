@@ -205,7 +205,7 @@ class _NotesScreenState extends State<NotesScreen>
                   Divider(height: 1, color: palette.hairline),
                   _SheetActionTile(
                     icon: note.isPinned
-                        ? LucideIcons.pin
+                        ? LucideIcons.pinOff
                         : LucideIcons.pin,
                     label: note.isPinned ? l10n.notesUnpin : l10n.notesPinToTop,
                     onTap: () {
@@ -236,6 +236,7 @@ class _NotesScreenState extends State<NotesScreen>
                       try {
                         final result =
                             await GoogleDocsExportService().exportNote(note);
+                        if (!mounted) return;
                         final link = result.webViewLink;
                         messenger.hideCurrentSnackBar();
                         messenger.showSnackBar(
@@ -256,9 +257,16 @@ class _NotesScreenState extends State<NotesScreen>
                           ),
                         );
                       } on GoogleDocsExportException catch (e) {
+                        if (!mounted) return;
                         messenger.hideCurrentSnackBar();
                         messenger.showSnackBar(
                           SnackBar(content: Text(e.message)),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        messenger.hideCurrentSnackBar();
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('Export failed: $e')),
                         );
                       }
                     },
