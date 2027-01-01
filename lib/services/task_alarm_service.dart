@@ -40,7 +40,10 @@ class MethodChannelTaskAlarmBackend implements TaskAlarmBackend {
         exactAlarmsGranted: map['exactAlarmsGranted'] as bool? ?? true,
       );
     } on PlatformException {
-      return const AlarmPermissionStatus();
+      return const AlarmPermissionStatus(
+        notificationsGranted: false,
+        exactAlarmsGranted: false,
+      );
     } on MissingPluginException {
       return const AlarmPermissionStatus();
     }
