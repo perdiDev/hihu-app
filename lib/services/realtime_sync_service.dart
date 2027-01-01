@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 enum RealtimeEventType {
@@ -230,7 +231,10 @@ class RealtimeSyncService {
 
   void _scheduleReconnect() {
     _reconnectTimer?.cancel();
-    final delay = Duration(seconds: _backoffSeconds);
+    // Apply ±20% jitter to avoid thundering-herd reconnects after deploys.
+    final baseMs = _backoffSeconds * 1000;
+    final jitterFactor = 0.8 + (Random().nextDouble() * 0.4);
+    final delay = Duration(milliseconds: (baseMs * jitterFactor).round());
     _backoffSeconds = (_backoffSeconds * 2).clamp(2, 60);
     _reconnectTimer = Timer(delay, () {
       unawaited(_connect());
