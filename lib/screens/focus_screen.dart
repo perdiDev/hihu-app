@@ -62,6 +62,7 @@ class _FocusScreenState extends State<FocusScreen>
   int _dinoJumpBest = 0;
   int _whackMeteorBest = 0;
   int _game2048Best = 0;
+  FocusController? _focusController;
 
   @override
   void initState() {
@@ -71,8 +72,23 @@ class _FocusScreenState extends State<FocusScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final uid = context.read<TasksController>().currentUserId;
-      context.read<FocusController>().initializeIfNeeded(userId: uid);
+      final focus = context.read<FocusController>();
+      _focusController = focus;
+      focus.addListener(_onFocusControllerChanged);
+      focus.initializeIfNeeded(userId: uid);
+      _onFocusControllerChanged();
     });
+  }
+
+  void _onFocusControllerChanged() {
+    if (!mounted) return;
+    final focus = _focusController;
+    if (focus == null) return;
+    final msg = focus.lastCompletedMessage;
+    if (msg != null) {
+      focus.consumeCompletedMessage();
+      AppFeedback.showSuccess(context, msg);
+    }
   }
 
   Future<void> _loadBreakGameBests() async {
@@ -104,6 +120,7 @@ class _FocusScreenState extends State<FocusScreen>
 
   @override
   void dispose() {
+    _focusController?.removeListener(_onFocusControllerChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -309,15 +326,6 @@ class _FocusScreenState extends State<FocusScreen>
 
     return Consumer<FocusController>(
       builder: (context, focus, _) {
-        final msg = focus.lastCompletedMessage;
-        if (msg != null) {
-          focus.consumeCompletedMessage();
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            AppFeedback.showSuccess(context, msg);
-          });
-        }
-
         final stats = focus.stats;
 
         return Scaffold(
