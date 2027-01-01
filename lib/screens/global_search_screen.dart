@@ -128,6 +128,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Future<void> _toggleTask(TaskItemModel task) async {
     final controller = context.read<TasksController>();
     await controller.toggleTaskCompletion(task);
+    if (!mounted) return;
     await _loadData();
   }
 
@@ -147,6 +148,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       existing: task,
       result: result,
     );
+    if (!mounted) return;
     await _loadData();
   }
 
