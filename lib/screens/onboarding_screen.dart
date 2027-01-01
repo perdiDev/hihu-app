@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/locale_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_picker_sheet.dart';
 import '../widgets/misa_mascot.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -408,214 +409,26 @@ class _LanguagePickerHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        _LanguageOptionCard(
+        LanguageOptionCard(
           palette: palette,
           label: 'Bahasa Indonesia',
           subtitle: 'Indonesia',
-          flag: _FlagBadge.indonesia(borderColor: palette.hairline),
+          leading: LanguageFlagBadge.indonesia(borderColor: palette.hairline),
           selected: isId,
           onTap: () => onSelect('id'),
         ),
         const SizedBox(height: 12),
-        _LanguageOptionCard(
+        LanguageOptionCard(
           palette: palette,
           label: 'English',
           subtitle: 'United States',
-          flag: _FlagBadge.english(borderColor: palette.hairline),
+          leading: LanguageFlagBadge.english(borderColor: palette.hairline),
           selected: isEn,
           onTap: () => onSelect('en'),
         ),
       ],
     );
   }
-}
-
-class _LanguageOptionCard extends StatelessWidget {
-  const _LanguageOptionCard({
-    required this.palette,
-    required this.label,
-    required this.subtitle,
-    required this.flag,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final AppPalette palette;
-  final String label;
-  final String subtitle;
-  final Widget flag;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: selected
-          ? palette.accent.withValues(alpha: palette.isDark ? 0.16 : 0.08)
-          : palette.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? palette.accent : palette.hairline,
-              width: selected ? 1.6 : 1.0,
-            ),
-          ),
-          child: Row(
-            children: [
-              flag,
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: palette.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: palette.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? palette.accent : Colors.transparent,
-                  border: Border.all(
-                    color: selected ? palette.accent : palette.hairline,
-                    width: 1.5,
-                  ),
-                ),
-                child: selected
-                    ? Icon(
-                        LucideIcons.check,
-                        size: 13,
-                        color: palette.onAccent,
-                      )
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FlagBadge extends StatelessWidget {
-  const _FlagBadge({
-    required this.painter,
-    required this.borderColor,
-  });
-
-  factory _FlagBadge.indonesia({required Color borderColor}) => _FlagBadge(
-        painter: const _IndonesiaFlagPainter(),
-        borderColor: borderColor,
-      );
-
-  factory _FlagBadge.english({required Color borderColor}) => _FlagBadge(
-        painter: const _UsFlagPainter(),
-        borderColor: borderColor,
-      );
-
-  final CustomPainter painter;
-  final Color borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 34,
-      height: 24,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor.withValues(alpha: 0.9), width: 0.8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CustomPaint(painter: painter),
-    );
-  }
-}
-
-class _IndonesiaFlagPainter extends CustomPainter {
-  const _IndonesiaFlagPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final redPaint = Paint()..color = const Color(0xFFCE1126);
-    final whitePaint = Paint()..color = const Color(0xFFFFFFFF);
-    final halfHeight = size.height / 2;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, halfHeight), redPaint);
-    canvas.drawRect(
-      Rect.fromLTWH(0, halfHeight, size.width, halfHeight),
-      whitePaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _UsFlagPainter extends CustomPainter {
-  const _UsFlagPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final redPaint = Paint()..color = const Color(0xFFB22234);
-    final whitePaint = Paint()..color = const Color(0xFFFFFFFF);
-    final bluePaint = Paint()..color = const Color(0xFF3C3B6E);
-
-    const stripeCount = 7;
-    final stripeHeight = size.height / stripeCount;
-    for (var i = 0; i < stripeCount; i++) {
-      canvas.drawRect(
-        Rect.fromLTWH(0, i * stripeHeight, size.width, stripeHeight + 0.5),
-        i.isEven ? redPaint : whitePaint,
-      );
-    }
-
-    final cantonWidth = size.width * 0.44;
-    final cantonHeight = stripeHeight * 4;
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, cantonWidth, cantonHeight),
-      bluePaint,
-    );
-
-    const rows = 3;
-    const cols = 3;
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        final cx = cantonWidth * (c + 0.5) / cols;
-        final cy = cantonHeight * (r + 0.5) / rows;
-        canvas.drawCircle(Offset(cx, cy), 0.95, whitePaint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _MisaIntroHero extends StatelessWidget {

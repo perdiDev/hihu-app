@@ -13,6 +13,7 @@ import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_picker_sheet.dart';
 import '../widgets/font_picker_sheet.dart';
 import '../widgets/nickname_prompt_sheet.dart';
 import '../widgets/note_lock_dialog.dart';
@@ -65,51 +66,9 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     LocaleController localeController,
   ) async {
-    final l10n = AppLocalizations.of(context);
-    final options = <(Locale?, String)>[
-      (null, l10n.languageSystem),
-      (const Locale('en'), l10n.languageEnglish),
-      (const Locale('id'), l10n.languageIndonesian),
-    ];
-    final current = localeController.locale?.languageCode;
-
-    final selected = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        final palette = dialogContext.palette;
-        return AlertDialog(
-          title: Text(l10n.languagePickerTitle),
-          contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: options.map((entry) {
-              final locale = entry.$1;
-              final label = entry.$2;
-              final value = locale?.languageCode ?? 'system';
-              final isSelected = (current ?? 'system') == value;
-              return ListTile(
-                onTap: () => Navigator.of(dialogContext).pop(value),
-                title: Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isSelected ? palette.accent : palette.textPrimary,
-                  ),
-                ),
-                trailing: isSelected
-                    ? Icon(LucideIcons.check, color: palette.accent, size: 20)
-                    : null,
-              );
-            }).toList(),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n.commonCancel),
-            ),
-          ],
-        );
-      },
+    final selected = await LanguagePickerSheet.show(
+      context,
+      currentLocale: localeController.locale,
     );
 
     if (selected == null) return;
