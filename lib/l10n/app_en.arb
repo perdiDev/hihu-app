@@ -82,6 +82,33 @@
   "homeRenameList": "Rename list",
   "homeReorderLists": "Reorder lists",
   "homeDeleteList": "Delete list",
+  "homeArchiveList": "Archive list",
+  "homeUnarchiveList": "Restore list",
+  "homeArchivedListToast": "Archived \"{listTitle}\"",
+  "@homeArchivedListToast": {
+    "placeholders": {
+      "listTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRestoredListToast": "Restored \"{listTitle}\"",
+  "@homeRestoredListToast": {
+    "placeholders": {
+      "listTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "homeManageListsTooltip": "Manage task lists",
+  "homeTaskListsDrawerTitle": "Task lists",
+  "homeActiveListsTab": "Active",
+  "homeArchivedListsTab": "Archived",
+  "homeEmptyActiveListsTitle": "No active task lists",
+  "homeEmptyActiveListsSubtitle": "Create a new list or restore one from archive to organize your tasks.",
+  "homeEmptyArchivedListsTitle": "No archived lists",
+  "homeEmptyArchivedListsSubtitle": "Lists you archive will be stored safely here.",
+  "homeCreateListCta": "Create list",
   "homeDeleteListTitle": "Delete list?",
   "homeDeleteListMessage": "Tasks inside \"{listTitle}\" will be permanently removed.",
   "@homeDeleteListMessage": {

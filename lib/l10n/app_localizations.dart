@@ -341,6 +341,84 @@ abstract class AppLocalizations {
   /// **'Delete list'**
   String get homeDeleteList;
 
+  /// No description provided for @homeArchiveList.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive list'**
+  String get homeArchiveList;
+
+  /// No description provided for @homeUnarchiveList.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore list'**
+  String get homeUnarchiveList;
+
+  /// No description provided for @homeArchivedListToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived \"{listTitle}\"'**
+  String homeArchivedListToast(String listTitle);
+
+  /// No description provided for @homeRestoredListToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored \"{listTitle}\"'**
+  String homeRestoredListToast(String listTitle);
+
+  /// No description provided for @homeManageListsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage task lists'**
+  String get homeManageListsTooltip;
+
+  /// No description provided for @homeTaskListsDrawerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task lists'**
+  String get homeTaskListsDrawerTitle;
+
+  /// No description provided for @homeActiveListsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get homeActiveListsTab;
+
+  /// No description provided for @homeArchivedListsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get homeArchivedListsTab;
+
+  /// No description provided for @homeEmptyActiveListsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No active task lists'**
+  String get homeEmptyActiveListsTitle;
+
+  /// No description provided for @homeEmptyActiveListsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new list or restore one from archive to organize your tasks.'**
+  String get homeEmptyActiveListsSubtitle;
+
+  /// No description provided for @homeEmptyArchivedListsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived lists'**
+  String get homeEmptyArchivedListsTitle;
+
+  /// No description provided for @homeEmptyArchivedListsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists you archive will be stored safely here.'**
+  String get homeEmptyArchivedListsSubtitle;
+
+  /// No description provided for @homeCreateListCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Create list'**
+  String get homeCreateListCta;
+
   /// No description provided for @homeDeleteListTitle.
   ///
   /// In en, this message translates to:

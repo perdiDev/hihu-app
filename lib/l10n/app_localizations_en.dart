@@ -136,6 +136,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeDeleteList => 'Delete list';
 
   @override
+  String get homeArchiveList => 'Archive list';
+
+  @override
+  String get homeUnarchiveList => 'Restore list';
+
+  @override
+  String homeArchivedListToast(String listTitle) {
+    return 'Archived \"$listTitle\"';
+  }
+
+  @override
+  String homeRestoredListToast(String listTitle) {
+    return 'Restored \"$listTitle\"';
+  }
+
+  @override
+  String get homeManageListsTooltip => 'Manage task lists';
+
+  @override
+  String get homeTaskListsDrawerTitle => 'Task lists';
+
+  @override
+  String get homeActiveListsTab => 'Active';
+
+  @override
+  String get homeArchivedListsTab => 'Archived';
+
+  @override
+  String get homeEmptyActiveListsTitle => 'No active task lists';
+
+  @override
+  String get homeEmptyActiveListsSubtitle =>
+      'Create a new list or restore one from archive to organize your tasks.';
+
+  @override
+  String get homeEmptyArchivedListsTitle => 'No archived lists';
+
+  @override
+  String get homeEmptyArchivedListsSubtitle =>
+      'Lists you archive will be stored safely here.';
+
+  @override
+  String get homeCreateListCta => 'Create list';
+
+  @override
   String get homeDeleteListTitle => 'Delete list?';
 
   @override

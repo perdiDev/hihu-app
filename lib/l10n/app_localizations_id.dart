@@ -136,6 +136,51 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeDeleteList => 'Hapus daftar';
 
   @override
+  String get homeArchiveList => 'Arsipkan daftar';
+
+  @override
+  String get homeUnarchiveList => 'Pulihkan daftar';
+
+  @override
+  String homeArchivedListToast(String listTitle) {
+    return '\"$listTitle\" diarsipkan';
+  }
+
+  @override
+  String homeRestoredListToast(String listTitle) {
+    return '\"$listTitle\" dipulihkan';
+  }
+
+  @override
+  String get homeManageListsTooltip => 'Kelola daftar tugas';
+
+  @override
+  String get homeTaskListsDrawerTitle => 'Daftar tugas';
+
+  @override
+  String get homeActiveListsTab => 'Aktif';
+
+  @override
+  String get homeArchivedListsTab => 'Arsip';
+
+  @override
+  String get homeEmptyActiveListsTitle => 'Belum ada daftar aktif';
+
+  @override
+  String get homeEmptyActiveListsSubtitle =>
+      'Buat daftar baru atau pulihkan dari arsip untuk mengatur tugasmu.';
+
+  @override
+  String get homeEmptyArchivedListsTitle => 'Belum ada daftar diarsipkan';
+
+  @override
+  String get homeEmptyArchivedListsSubtitle =>
+      'Daftar yang kamu arsipkan akan tersimpan rapi di sini.';
+
+  @override
+  String get homeCreateListCta => 'Buat daftar';
+
+  @override
   String get homeDeleteListTitle => 'Hapus daftar?';
 
   @override
