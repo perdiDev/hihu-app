@@ -137,6 +137,7 @@ class SyncStatusController extends ChangeNotifier {
       '__habits__' => 'Habits',
       '__habit_logs__' => 'Habit Logs',
       '__focus_sessions__' => 'Focus',
+      '__calendar_events__' => 'Calendar',
       _ => 'Tasks',
     };
   }
