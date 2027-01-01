@@ -64,8 +64,12 @@ class BackupService {
   Future<String> exportBackupJson(
     String userId, {
     Map<String, Object?>? workspace,
+    bool includeLocked = false,
   }) async {
-    final notes = await _db.getNotes(userId);
+    final allNotes = await _db.getNotes(userId);
+    final notes = includeLocked
+        ? allNotes
+        : allNotes.where((n) => !n.isLocked).toList(growable: false);
     final sessions = await _db.getFocusSessionsSince(
       userId,
       DateTime(2000, 1, 1),
@@ -73,7 +77,10 @@ class BackupService {
     final habits = await _db.getHabits(userId);
     final habitLogs = await _db.getHabitLogs(userId);
     final journalTemplates = await _db.getJournalTemplates(userId);
-    final journals = await _db.getJournals(userId);
+    final allJournals = await _db.getJournals(userId);
+    final journals = includeLocked
+        ? allJournals
+        : allJournals.where((j) => !j.isLocked).toList(growable: false);
 
     final payload = <String, Object?>{
       'app': appId,
