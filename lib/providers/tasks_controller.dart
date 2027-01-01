@@ -16,6 +16,7 @@ import '../services/backend_auth_client.dart';
 import '../services/background_sync.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_tasks_service.dart';
+import '../services/local_guest_migration_service.dart';
 import '../services/note_lock_service.dart';
 import '../services/offline_sync_queue.dart';
 import '../services/session_service.dart';
@@ -138,6 +139,11 @@ class TasksController extends ChangeNotifier {
   }
 
   // Getters
+  int _lastMergedGuestItemCount = 0;
+
+  /// Number of `local_guest` records merged & queued during the most recent
+  /// [signIn] call (0 when no local data was migrated).
+  int get lastMergedGuestItemCount => _lastMergedGuestItemCount;
   GoogleSignInAccount? get user => _user;
   UserSession? get session => _session;
   String? get currentUserId => _user?.id ?? _session?.userId;

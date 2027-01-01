@@ -215,14 +215,49 @@ extension TasksControllerAuthAndSync on TasksController {
     }
   }
 
-  Future<bool> signIn() async {
+  Future<bool> signIn({
+    Future<LocalGuestDataResolution> Function(LocalGuestDataSummary summary)?
+        onResolveLocalGuestData,
+  }) async {
     _setLoading(true);
     _errorMessage = null;
+    _lastMergedGuestItemCount = 0;
     try {
+      final wasLocalGuest = isLocalGuest;
+      final migrationService = LocalGuestMigrationService(db: _db);
+      final guestSummary =
+          wasLocalGuest ? await migrationService.inspect() : null;
+
       final account = await _authService.signIn();
       if (account == null) {
         return false;
       }
+
+      if (wasLocalGuest &&
+          guestSummary != null &&
+          !guestSummary.isEmpty &&
+          onResolveLocalGuestData != null) {
+        // Release loading indicator while waiting for user input on the sheet.
+        _setLoading(false);
+        final resolution = await onResolveLocalGuestData(guestSummary);
+        _setLoading(true);
+        switch (resolution) {
+          case LocalGuestDataResolution.cancel:
+            // Keep the user in Local Mode without touching any local data.
+            try {
+              await _authService.signOut();
+            } catch (_) {
+              // Best-effort sign-out of the unused Google session.
+            }
+            return false;
+          case LocalGuestDataResolution.merge:
+            _lastMergedGuestItemCount =
+                await migrationService.mergeIntoAccount(account.id);
+          case LocalGuestDataResolution.discard:
+            await migrationService.discardLocalGuestData();
+        }
+      }
+
       _user = account;
       _needsReauth = false;
       _session = await _sessionService.saveFromGoogleAccount(
@@ -232,12 +267,13 @@ extension TasksControllerAuthAndSync on TasksController {
       );
       await _hydrateFromDatabase(_session!);
       // Incremental authorization: login only requests identity scopes
-      // (openid, email, profile). Only sync Google Tasks immediately if the
-      // user already granted the tasks scope earlier.
+      // (openid, email, profile). Sync immediately when the backend is active
+      // (does not require Google Tasks OAuth) or the user already granted the
+      // tasks scope earlier.
       final hasTasksScope = await _authService.hasSilentAuthorization(
         const [GoogleAuthService.tasksScope],
       );
-      if (hasTasksScope) {
+      if (hasTasksScope || _tasksService.isUsingBackend) {
         await refreshAll();
         unawaited(schedulePeriodicWidgetSync(_widgetConfig.syncIntervalMinutes));
       } else {
