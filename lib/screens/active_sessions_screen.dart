@@ -121,10 +121,15 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
     final calendar = context.read<CalendarController>();
     final tasks = context.read<TasksController>();
     final navigator = Navigator.of(context);
-    calendar.clear();
-    await tasks.signOut(allDevices: true);
-    if (navigator.canPop()) {
-      navigator.popUntil((route) => route.isFirst);
+    try {
+      await tasks.signOut(allDevices: true);
+      calendar.clear();
+      if (!mounted) return;
+      if (navigator.canPop()) {
+        navigator.popUntil((route) => route.isFirst);
+      }
+    } finally {
+      if (mounted) setState(() => _isMutating = false);
     }
   }
 
