@@ -10,6 +10,7 @@ import 'models/task_priority.dart';
 import 'providers/calendar_controller.dart';
 import 'providers/focus_controller.dart';
 import 'providers/habits_controller.dart';
+import 'providers/haptic_controller.dart';
 import 'providers/journals_controller.dart';
 import 'providers/locale_controller.dart';
 import 'providers/navigation_controller.dart';
@@ -87,6 +88,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final LocaleController _localeController;
   late final NicknameController _nicknameController;
   late final NotificationSoundsController _soundsController;
+  late final HapticController _hapticController;
   late final ThemeController _themeController;
   late final SyncStatusController _syncStatusController;
   RealtimeSyncService? _realtimeSync;
@@ -130,6 +132,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _localeController = LocaleController()..load();
     _nicknameController = NicknameController(authService: _authService)..load();
     _soundsController = NotificationSoundsController()..load();
+    _hapticController = HapticController()..load();
     _themeController = ThemeController()..load();
     _syncStatusController = SyncStatusController();
     final apiBaseUrl = GoogleAuthService.apiBaseUrl.trim();
@@ -603,6 +606,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _localeController.dispose();
     _nicknameController.dispose();
     _soundsController.dispose();
+    _hapticController.dispose();
     _themeController.dispose();
     _syncStatusController.dispose();
     super.dispose();
@@ -639,6 +643,9 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
         ),
         ChangeNotifierProvider<NotificationSoundsController>.value(
           value: _soundsController,
+        ),
+        ChangeNotifierProvider<HapticController>.value(
+          value: _hapticController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: _themeController,

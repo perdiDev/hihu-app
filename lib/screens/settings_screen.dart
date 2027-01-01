@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/calendar_controller.dart';
 import '../providers/habits_controller.dart';
+import '../providers/haptic_controller.dart';
 import '../providers/journals_controller.dart';
 import '../providers/locale_controller.dart';
 import '../providers/nickname_controller.dart';
@@ -20,6 +21,7 @@ import 'active_sessions_screen.dart';
 import 'alarm_settings_screen.dart';
 import 'app_icon_settings_screen.dart';
 import 'backup_screen.dart';
+import 'haptic_settings_screen.dart';
 import 'integrations_screen.dart';
 import 'navbar_settings_screen.dart';
 import 'notification_sounds_screen.dart';
@@ -209,6 +211,7 @@ class SettingsScreen extends StatelessWidget {
         habitsTrashedCount +
         journalsTrashedCount;
     final localeController = context.watch<LocaleController>();
+    final hapticController = context.watch<HapticController>();
     final nicknameController = NicknameController.maybeOf(context);
     final themeController = context.watch<ThemeController>();
     final themeConfig = themeController.config;
@@ -460,6 +463,25 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const NotificationSoundsScreen(),
+                  ),
+                ),
+              ),
+              _SettingsTile(
+                icon: hapticController.enabled
+                    ? LucideIcons.vibrate
+                    : LucideIcons.vibrateOff,
+                iconTone: hapticController.enabled
+                    ? _IconBadgeTone.accent
+                    : _IconBadgeTone.neutral,
+                title: l10n.hapticSettingsTitle,
+                subtitle: l10n.hapticSettingsSubtitle,
+                valueText: HapticSettingsScreen.statusLabel(
+                  l10n,
+                  hapticController,
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const HapticSettingsScreen(),
                   ),
                 ),
               ),
