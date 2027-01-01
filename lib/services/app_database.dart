@@ -64,7 +64,10 @@ class AppDatabase {
     if (existing != null && existing.isOpen) {
       return Future.value(existing);
     }
-    return _openFuture ??= _open();
+    return _openFuture ??= _open().catchError((Object error, StackTrace stack) {
+      _openFuture = null;
+      Error.throwWithStackTrace(error, stack);
+    });
   }
 
   Future<Database> _open() async {
@@ -78,6 +81,7 @@ class AppDatabase {
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
           try {
+            await db.rawQuery('PRAGMA busy_timeout = 5000');
             await db.rawQuery('PRAGMA journal_mode = WAL');
             await db.execute('PRAGMA synchronous = NORMAL');
           } catch (_) {
