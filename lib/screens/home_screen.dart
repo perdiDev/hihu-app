@@ -13,6 +13,7 @@ import '../providers/tasks_controller.dart';
 import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/dashboard/dashboard_section_header.dart';
 import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/misa_mascot.dart';
 import '../utils/smart_quick_add_parser.dart';
@@ -378,6 +379,58 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildCollapsibleCountPill(
+    BuildContext context, {
+    required int count,
+    required bool expanded,
+    Color? accentColor,
+  }) {
+    final palette = context.palette;
+    final bgColor = accentColor != null
+        ? accentColor.withValues(alpha: palette.isDark ? 0.16 : 0.1)
+        : palette.surfaceSubtle;
+    final fgColor = accentColor ?? palette.textSecondary;
+    final iconColor = accentColor ?? palette.textMuted;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 3, 5, 3),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fgColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 3),
+          AnimatedRotation(
+            turns: expanded ? 0.5 : 0,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            child: Icon(
+              LucideIcons.chevronDown,
+              size: 14,
+              color: iconColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _toTitleCase(String text) {
+    if (text.isEmpty) return text;
+    return '${text[0].toUpperCase()}${text.substring(1).toLowerCase()}';
+  }
+
   Widget _buildStatusGroupSection(
     BuildContext context,
     TasksController controller, {
@@ -387,63 +440,22 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onToggleExpanded,
   }) {
     if (tasks.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final palette = context.palette;
     final l10n = AppLocalizations.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
+        CompactSectionHeader(
+          icon: status.icon,
+          title: status.localizedLabel(l10n),
+          accentColor: status.color,
           onTap: onToggleExpanded,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Row(
-              children: [
-                Icon(status.icon, size: 14, color: status.color),
-                const SizedBox(width: 6),
-                Text(
-                  status.localizedLabel(l10n),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: status.color,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: status.color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    '${tasks.length}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10.5,
-                      color: status.color,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 18,
-                    color: palette.textMuted,
-                  ),
-                ),
-              ],
-            ),
+          trailing: _buildCollapsibleCountPill(
+            context,
+            count: tasks.length,
+            expanded: expanded,
+            accentColor: status.color,
           ),
         ),
         AnimatedSize(
@@ -468,51 +480,25 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller,
     List<TaskItemModel> completed,
   ) {
-    final theme = Theme.of(context);
     final palette = context.palette;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
+        const SizedBox(height: 14),
+        CompactSectionHeader(
+          icon: LucideIcons.circleCheck,
+          title: _toTitleCase(
+            AppLocalizations.of(context).homeCompletedSection,
+          ),
+          accentColor: palette.textMuted,
+          showDivider: true,
           onTap: () => setState(
             () => _showCompletedSection = !_showCompletedSection,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 4,
-              vertical: 8,
-            ),
-            child: Row(
-              children: [
-                Text(
-                  AppLocalizations.of(context).homeCompletedSection,
-                  style: theme.textTheme.labelSmall,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${completed.length}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.textSecondary,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                AnimatedRotation(
-                  turns: _showCompletedSection ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 18,
-                    color: palette.textMuted,
-                  ),
-                ),
-              ],
-            ),
+          trailing: _buildCollapsibleCountPill(
+            context,
+            count: completed.length,
+            expanded: _showCompletedSection,
           ),
         ),
         AnimatedSize(
@@ -537,49 +523,25 @@ class _HomeScreenState extends State<HomeScreen> {
     TasksController controller,
     List<TaskItemModel> upcoming,
   ) {
-    final theme = Theme.of(context);
     final palette = context.palette;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
+        CompactSectionHeader(
+          icon: LucideIcons.calendarClock,
+          title: _toTitleCase(
+            AppLocalizations.of(context).homeUpcomingSection,
+          ),
+          accentColor: palette.textMuted,
           onTap: () => setState(
             () => _showUpcomingSection = !_showUpcomingSection,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: Row(
-              children: [
-                Text(
-                  AppLocalizations.of(context).homeUpcomingSection,
-                  style: theme.textTheme.labelSmall,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${upcoming.length}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.textSecondary,
-                    fontFeatures: const [
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                AnimatedRotation(
-                  turns: _showUpcomingSection ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 18,
-                    color: palette.textMuted,
-                  ),
-                ),
-              ],
-            ),
+          trailing: _buildCollapsibleCountPill(
+            context,
+            count: upcoming.length,
+            expanded: _showUpcomingSection,
           ),
         ),
         AnimatedSize(
