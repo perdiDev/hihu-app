@@ -24,6 +24,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val URL_CHANNEL = "com.perdidev.hihuu/url"
         private const val BACKUP_FILE_CHANNEL = "com.perdidev.hihuu/backup_file"
         private const val SOUND_CHANNEL = "com.perdidev.hihuu/notification_sounds"
+        private const val HAPTIC_CHANNEL = "com.perdidev.hihuu/haptics"
         private val ALLOWED_URL_SCHEMES = setOf("http", "https", "mailto", "tel")
         private const val REQ_POST_NOTIFICATIONS = 4091
         private const val REQ_CREATE_BACKUP_FILE = 4092
@@ -57,6 +58,32 @@ class MainActivity : FlutterFragmentActivity() {
         NotificationSoundManager.ensureChannelForCategory(this, NotificationSoundManager.CATEGORY_JOURNAL)
         FocusTimerScheduler.ensureChannels(this)
         FocusShieldService.ensureChannel(this)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HAPTIC_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasVibrator" -> {
+                        result.success(HapticFeedbackHelper.hasVibrator(this))
+                    }
+
+                    "playPattern" -> {
+                        val pattern = call.argument<String>("pattern") ?: "selectionClick"
+                        val intensity = call.argument<String>("intensity") ?: "medium"
+                        val vibrate = call.argument<Boolean>("vibrate") ?: true
+                        val sound = call.argument<Boolean>("sound") ?: true
+                        HapticFeedbackHelper.play(
+                            context = this,
+                            pattern = pattern,
+                            intensity = intensity,
+                            vibrate = vibrate,
+                            sound = sound,
+                        )
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ICON_CHANNEL)
             .setMethodCallHandler { call, result ->
