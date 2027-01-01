@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/focus_session_model.dart';
+import 'backend_workspace_client.dart';
 import 'google_auth_service.dart';
 import 'secure_token_store.dart';
 
@@ -10,15 +11,22 @@ class BackendFocusClient {
     String? baseUrl,
     SecureTokenStore? tokenStore,
     http.Client? httpClient,
+    Duration timeout = const Duration(seconds: 20),
   })  : _baseUrl = (baseUrl ?? GoogleAuthService.apiBaseUrl).trim(),
         _tokenStore = tokenStore ?? FlutterSecureTokenStore(),
-        _http = httpClient ?? http.Client();
+        _http = TimeoutHttpClient(
+          httpClient ?? http.Client(),
+          timeout: timeout,
+          ownsInner: httpClient == null,
+        );
 
   final String _baseUrl;
   final SecureTokenStore _tokenStore;
   final http.Client _http;
 
   bool get isConfigured => _baseUrl.isNotEmpty;
+
+  void close() => _http.close();
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final normalized = _baseUrl.endsWith('/')
@@ -128,10 +136,14 @@ class BackendFocusClient {
   ) {
     if (res.statusCode >= 200 && res.statusCode < 300) return;
     final err = body['error'];
-    if (err is Map && err['message'] is String) {
-      throw Exception('${err['message']} (${res.statusCode})');
-    }
-    throw Exception('$fallback (${res.statusCode})');
+    final message =
+        (err is Map && err['message'] is String) ? err['message'] as String : fallback;
+    final code = (err is Map && err['code'] is String) ? err['code'] as String : null;
+    throw BackendHttpException(
+      statusCode: res.statusCode,
+      message: message,
+      code: code,
+    );
   }
 
   Map<String, Object?> _serializeSession(FocusSessionModel s) => {
