@@ -38,7 +38,13 @@ abstract interface class NotesJournalsSyncStore {
   Future<List<PendingMutation>> getPendingMutations(String userId);
   Future<void> clearPendingMutationsForEntity(String userId, String entityId);
   Future<void> deletePendingMutation(int id);
-  Future<void> markPendingMutationFailed(int id, String error, {DateTime? now});
+  Future<void> markPendingMutationFailed(
+    int id,
+    String error, {
+    DateTime? nextRetryAt,
+    bool deadLetter = false,
+    DateTime? now,
+  });
   Future<List<NoteModel>> getNotes(String userId);
   Future<void> upsertNote(String userId, NoteModel note);
   Future<void> deleteNotePermanently(String userId, String noteId);
@@ -90,9 +96,17 @@ class _AppDatabaseNotesJournalsStore implements NotesJournalsSyncStore {
   Future<void> markPendingMutationFailed(
     int id,
     String error, {
+    DateTime? nextRetryAt,
+    bool deadLetter = false,
     DateTime? now,
   }) =>
-      _db.markPendingMutationFailed(id, error, now: now);
+      _db.markPendingMutationFailed(
+        id,
+        error,
+        nextRetryAt: nextRetryAt,
+        deadLetter: deadLetter,
+        now: now,
+      );
 
   @override
   Future<List<NoteModel>> getNotes(String userId) => _db.getNotes(userId);
@@ -566,8 +580,18 @@ class NotesJournalsSyncService {
 
     var replayed = 0;
     var stoppedByNetwork = false;
+    final now = DateTime.now();
+    const maxRetries = 5;
     for (var i = 0; i < pending.length; i++) {
       final mutation = pending[i];
+      if (mutation.nextRetryAt != null && mutation.nextRetryAt!.isAfter(now)) {
+        stoppedByNetwork = true;
+        return OfflineSyncReplayResult(
+          replayedCount: replayed,
+          remainingCount: pending.length - i,
+          stoppedByNetworkError: true,
+        );
+      }
       try {
         switch (mutation.operation) {
           case opNoteUpsert:
@@ -586,14 +610,18 @@ class NotesJournalsSyncService {
           case opJournalTemplateDelete:
             await _deleteJournalTemplateRemote(mutation.entityId);
           default:
-            await _db.deletePendingMutation(mutation.id);
             continue;
         }
         await _db.deletePendingMutation(mutation.id);
         replayed += 1;
       } catch (e) {
-        await _db.markPendingMutationFailed(mutation.id, e.toString());
         if (_shouldQueueError(e)) {
+          await _db.markPendingMutationFailed(
+            mutation.id,
+            e.toString(),
+            nextRetryAt: DateTime.now()
+                .add(OfflineSyncQueue.backoffDelay(mutation.retryCount)),
+          );
           stoppedByNetwork = true;
           return OfflineSyncReplayResult(
             replayedCount: replayed,
@@ -601,6 +629,17 @@ class NotesJournalsSyncService {
             stoppedByNetworkError: true,
           );
         }
+        final shouldDeadLetter = OfflineSyncQueue.isPermanentError(e) ||
+            mutation.retryCount + 1 >= maxRetries;
+        await _db.markPendingMutationFailed(
+          mutation.id,
+          e.toString(),
+          nextRetryAt: shouldDeadLetter
+              ? null
+              : DateTime.now()
+                  .add(OfflineSyncQueue.backoffDelay(mutation.retryCount)),
+          deadLetter: shouldDeadLetter,
+        );
       }
     }
 
