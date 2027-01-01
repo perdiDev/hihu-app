@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/task_item_model.dart';
 import '../models/task_priority.dart';
@@ -239,16 +240,42 @@ class OfflineSyncQueue {
     );
   }
 
-  /// Replays queued mutations for [userId] against [tasksService] in FIFO order.
+  /// Operations owned by [OfflineSyncQueue] (Tasks & Task Lists).
+  ///
+  /// Non-task domains (Notes, Journals, Habits, Focus, Calendar) share the
+  /// `pending_mutations` table under reserved `__<domain>__` buckets and are
+  /// replayed by their own dedicated sync services.
+  static const Set<String> taskOperations = {
+    'create_list',
+    'rename_list',
+    'delete_list',
+    'create',
+    'update',
+    'delete',
+    'advance_repeat',
+    'revert_repeat',
+  };
+
+  /// Returns `true` only for mutations belonging to the Tasks domain.
+  static bool isTaskMutation(PendingMutation mutation) {
+    if (mutation.taskListId.startsWith('__')) return false;
+    return taskOperations.contains(mutation.operation);
+  }
+
+  /// Replays queued task mutations for [userId] against [tasksService] in FIFO order.
   static Future<OfflineSyncReplayResult> replay({
     required AppDatabase db,
     required String userId,
     required GoogleTasksService tasksService,
     int maxRetries = 5,
   }) async {
-    final initial = await db.getPendingMutations(userId);
+    final initial = (await db.getPendingMutations(userId))
+        .where(isTaskMutation)
+        .toList(growable: false);
     if (initial.isEmpty) {
-      final deadLetters = await db.getFailedMutationCount(userId);
+      final deadLetters = (await db.getFailedMutations(userId))
+          .where(isTaskMutation)
+          .length;
       return OfflineSyncReplayResult(
         replayedCount: 0,
         remainingCount: 0,
@@ -264,7 +291,7 @@ class OfflineSyncQueue {
       // Re-read in case an earlier `create` remapped this mutation's entityId/payload.
       final freshList = await db.getPendingMutations(userId);
       final current = freshList.where((m) => m.id == mutation.id).firstOrNull;
-      if (current == null) continue;
+      if (current == null || !isTaskMutation(current)) continue;
 
       // Respect exponential backoff window for previously failed mutations.
       if (current.nextRetryAt != null && current.nextRetryAt!.isAfter(now)) {
@@ -273,14 +300,16 @@ class OfflineSyncQueue {
       }
 
       try {
-        await _executeMutation(
+        final executed = await _executeMutation(
           db: db,
           userId: userId,
           tasksService: tasksService,
           mutation: current,
         );
-        await db.deletePendingMutation(current.id);
-        replayed += 1;
+        if (executed) {
+          await db.deletePendingMutation(current.id);
+          replayed += 1;
+        }
       } catch (e) {
         if (isRetryableNetworkError(e)) {
           await db.markPendingMutationFailed(
@@ -306,8 +335,12 @@ class OfflineSyncQueue {
       }
     }
 
-    final remaining = await db.getPendingMutationCount(userId);
-    final deadLetters = await db.getFailedMutationCount(userId);
+    final remaining = (await db.getPendingMutations(userId))
+        .where(isTaskMutation)
+        .length;
+    final deadLetters = (await db.getFailedMutations(userId))
+        .where(isTaskMutation)
+        .length;
     return OfflineSyncReplayResult(
       replayedCount: replayed,
       remainingCount: remaining,
@@ -316,7 +349,7 @@ class OfflineSyncQueue {
     );
   }
 
-  static Future<void> _executeMutation({
+  static Future<bool> _executeMutation({
     required AppDatabase db,
     required String userId,
     required GoogleTasksService tasksService,
@@ -327,7 +360,7 @@ class OfflineSyncQueue {
     switch (mutation.operation) {
       case 'create_list':
         final title = (payload['title'] as String? ?? '').trim();
-        if (title.isEmpty) return;
+        if (title.isEmpty) return true;
         final created = await tasksService.createTaskList(
           title,
           id: tasksService.isUsingBackend ? mutation.entityId : null,
@@ -345,7 +378,7 @@ class OfflineSyncQueue {
         }
       case 'rename_list':
         final title = (payload['title'] as String? ?? '').trim();
-        if (title.isEmpty) return;
+        if (title.isEmpty) return true;
         final updated = await tasksService.renameTaskList(
           mutation.entityId,
           title,
@@ -495,7 +528,12 @@ class OfflineSyncQueue {
           }
         }
       default:
-        break;
+        debugPrint(
+          'OfflineSyncQueue: skipping unknown operation "${mutation.operation}" '
+          '(bucket: ${mutation.taskListId})',
+        );
+        return false;
     }
+    return true;
   }
 }
