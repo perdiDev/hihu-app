@@ -11,7 +11,6 @@ import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
-import kotlin.math.abs
 
 data class StoredHabitReminder(
     val habitId: String,
@@ -191,16 +190,14 @@ object HabitReminderScheduler {
 
     const val DEFAULT_SNOOZE_MINUTES = 15
 
-    fun notificationIdFor(habitId: String): Int {
-        val hash = abs(habitId.hashCode())
-        return 2_000_000 + (hash % 1_000_000)
-    }
+    fun notificationIdFor(habitId: String): Int =
+        NotificationIds.habitNotificationId(habitId)
 
     private fun alarmRequestCode(habitId: String, isSnooze: Boolean = false): Int =
-        if (isSnooze) notificationIdFor(habitId) + 1_000_000 else notificationIdFor(habitId)
+        NotificationIds.habitAlarmRequestCode(habitId, isSnooze)
 
     private fun actionRequestCode(habitId: String, salt: Int): Int =
-        (notificationIdFor(habitId) % 100_000) * 31 + salt + 5_000_000
+        NotificationIds.habitActionRequestCode(habitId, salt)
 
     fun ensureNotificationChannel(context: Context): String {
         return NotificationSoundManager.ensureChannelForCategory(
