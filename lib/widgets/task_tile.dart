@@ -28,6 +28,8 @@ class TaskTile extends StatefulWidget {
     this.onStatusChanged,
     this.compact = false,
     this.dragIndex,
+    this.listLabel,
+    this.showDates = true,
   });
 
   final TaskItemModel task;
@@ -44,6 +46,12 @@ class TaskTile extends StatefulWidget {
   /// When non-null, renders a subtle drag handle wired to
   /// [ReorderableDragStartListener] so the user can reorder this task.
   final int? dragIndex;
+
+  /// Optional task list title shown in metadata when viewing tasks across lists.
+  final String? listLabel;
+
+  /// Controls whether due date and completion date metadata chips are shown.
+  final bool showDates;
 
   @override
   State<TaskTile> createState() => _TaskTileState();
@@ -262,9 +270,13 @@ class _TaskTileState extends State<TaskTile> {
                                   ),
                                 ],
                               ],
-                              if (task.due != null ||
+                              if ((widget.showDates &&
+                                      (task.due != null ||
+                                          (isVisuallyCompleted &&
+                                              task.completedAt != null))) ||
                                   task.hasRepeat ||
                                   hasSubtasks ||
+                                  widget.listLabel != null ||
                                   task.effectiveStatus == TaskStatus.inProgress ||
                                   task.effectiveStatus == TaskStatus.blocked) ...[
                                 const SizedBox(height: 6),
@@ -273,6 +285,13 @@ class _TaskTileState extends State<TaskTile> {
                                   runSpacing: 4,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
+                                    if (widget.listLabel != null &&
+                                        widget.listLabel!.isNotEmpty)
+                                      _MetaLabel(
+                                        icon: LucideIcons.folder,
+                                        label: widget.listLabel!,
+                                        color: palette.textMuted,
+                                      ),
                                     if (task.effectiveStatus ==
                                             TaskStatus.inProgress ||
                                         task.effectiveStatus ==
@@ -284,7 +303,7 @@ class _TaskTileState extends State<TaskTile> {
                                             ? _pickStatus
                                             : null,
                                       ),
-                                    if (task.due != null)
+                                    if (widget.showDates && task.due != null)
                                       _MetaLabel(
                                         icon: task.hasDueTime &&
                                                 !isVisuallyCompleted
@@ -300,6 +319,19 @@ class _TaskTileState extends State<TaskTile> {
                                                 : task.isDueToday
                                                     ? palette.accent
                                                     : palette.textMuted,
+                                      ),
+                                    if (widget.showDates &&
+                                        isVisuallyCompleted &&
+                                        task.completedAt != null)
+                                      _MetaLabel(
+                                        icon: LucideIcons.circleCheck,
+                                        label: l10n.taskTileCompletedOn(
+                                          _formatCompletedAt(
+                                            task.completedAt!,
+                                            l10n,
+                                          ),
+                                        ),
+                                        color: palette.success,
                                       ),
                                     if (task.hasRepeat)
                                       _MetaLabel(
@@ -348,36 +380,32 @@ class _TaskTileState extends State<TaskTile> {
                             onPressed: _pickStatus,
                           ),
                         ),
-                      SizedBox(
-                        width: 30,
-                        height: 26,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: _expanded
-                              ? l10n.taskTileCollapseSubtasks
-                              : l10n.taskTileSubtasksTooltip,
-                          icon: AnimatedRotation(
-                            turns: _expanded && hasSubtasks ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutCubic,
-                            child: Icon(
-                              hasSubtasks
-                                  ? LucideIcons.chevronDown
-                                  : LucideIcons.cornerDownRight,
-                              size: 18,
-                              color: palette.textMuted,
+                      if (hasSubtasks)
+                        SizedBox(
+                          width: 30,
+                          height: 26,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            tooltip: _expanded
+                                ? l10n.taskTileCollapseSubtasks
+                                : l10n.taskTileSubtasksTooltip,
+                            icon: AnimatedRotation(
+                              turns: _expanded ? 0.5 : 0,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                LucideIcons.chevronDown,
+                                size: 18,
+                                color: palette.textMuted,
+                              ),
                             ),
+                            onPressed: () {
+                              setState(() {
+                                _expanded = !_expanded;
+                              });
+                            },
                           ),
-                          onPressed: () {
-                            setState(() {
-                              _expanded = !_expanded;
-                              if (_expanded && !hasSubtasks) {
-                                _addingSubtask = true;
-                              }
-                            });
-                          },
                         ),
-                      ),
                       if (widget.dragIndex != null)
                         ReorderableDragStartListener(
                           index: widget.dragIndex!,
@@ -572,6 +600,25 @@ class _TaskTileState extends State<TaskTile> {
       }
     }
     return task.hasDueTime ? '$datePart · ${task.dueTime}' : datePart;
+  }
+
+  String _formatCompletedAt(DateTime raw, AppLocalizations l10n) {
+    final local = raw.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final completedDay = DateTime(local.year, local.month, local.day);
+    final timePart = DateFormat('HH:mm').format(local);
+    if (completedDay == today) {
+      return '${l10n.dateToday} · $timePart';
+    }
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    if (completedDay == yesterday) {
+      return '${l10n.dateYesterday} · $timePart';
+    }
+    if (local.year == now.year) {
+      return '${DateFormat('d MMM').format(local)} · $timePart';
+    }
+    return DateFormat('d MMM yyyy').format(local);
   }
 }
 
