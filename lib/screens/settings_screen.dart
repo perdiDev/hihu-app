@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,6 +13,7 @@ import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../providers/theme_controller.dart';
+import '../services/avatar_cache_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_picker_sheet.dart';
@@ -643,15 +646,9 @@ class _ProfileCard extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: photoUrl != null && photoUrl!.isNotEmpty
-                ? Image.network(
-                    photoUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Center(
-                      child: Text(
-                        initial,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
+                ? _CachedUserAvatar(
+                    photoUrl: photoUrl!,
+                    initial: initial,
                   )
                 : Center(
                     child: Text(
@@ -1181,6 +1178,89 @@ class _NoteLockSettingsTileState extends State<_NoteLockSettingsTile> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _CachedUserAvatar extends StatefulWidget {
+  const _CachedUserAvatar({
+    required this.photoUrl,
+    required this.initial,
+  });
+
+  final String photoUrl;
+  final String initial;
+
+  @override
+  State<_CachedUserAvatar> createState() => _CachedUserAvatarState();
+}
+
+class _CachedUserAvatarState extends State<_CachedUserAvatar> {
+  File? _cachedFile;
+  bool _lookupDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvatar();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CachedUserAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photoUrl != widget.photoUrl) {
+      _cachedFile = null;
+      _lookupDone = false;
+      _loadAvatar();
+    }
+  }
+
+  Future<void> _loadAvatar() async {
+    final url = widget.photoUrl;
+    final cached = await AvatarCacheService.instance.getCachedFile(url);
+    if (!mounted || widget.photoUrl != url) return;
+    if (cached != null) {
+      setState(() {
+        _cachedFile = cached;
+        _lookupDone = true;
+      });
+      return;
+    }
+
+    setState(() => _lookupDone = true);
+
+    final fetched = await AvatarCacheService.instance.downloadAndCache(url);
+    if (!mounted || widget.photoUrl != url || fetched == null) return;
+    setState(() => _cachedFile = fetched);
+  }
+
+  Widget _buildInitial(BuildContext context) {
+    return Center(
+      child: Text(
+        widget.initial,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_cachedFile != null) {
+      return Image.file(
+        _cachedFile!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _buildInitial(context),
+      );
+    }
+
+    if (!_lookupDone) {
+      return _buildInitial(context);
+    }
+
+    return Image.network(
+      widget.photoUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _buildInitial(context),
     );
   }
 }
