@@ -30,6 +30,7 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   flex_color_picker: ^4.0.0
   calendar_date_picker2: ^1.1.9
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:
