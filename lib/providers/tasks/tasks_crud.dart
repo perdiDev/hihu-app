@@ -51,6 +51,7 @@ extension TasksControllerCrud on TasksController {
 
     // 1. Optimistic UI + local state update immediately
     if (targetListId != _activeListId) {
+      _showAllLists = false;
       _activeListId = targetListId;
       if (userId != null) {
         final order = _taskOrderByListId[targetListId] ??
@@ -158,7 +159,8 @@ extension TasksControllerCrud on TasksController {
         idempotencyKey: OfflineSyncQueue.newUuidV4(),
       );
 
-      final existing = _findTaskInList(_tasks, optimisticTask.id);
+      final existing = _findTaskInList(_tasks, optimisticTask.id) ??
+          _findTaskInList(_allListsTasks, optimisticTask.id);
       final merged = existing != null && created.subtasks.isEmpty
           ? created.copyWith(subtasks: existing.subtasks)
           : created;
@@ -1054,6 +1056,11 @@ extension TasksControllerCrud on TasksController {
   void _insertTaskInMemory(TaskItemModel created) {
     if (!created.isSubtask) {
       final listId = created.taskListId;
+      if (_showAllLists || _allListsTasks.isNotEmpty) {
+        final nextAll = _allListsTasks.where((t) => t.id != created.id).toList()
+          ..add(created);
+        _allListsTasks = nextAll;
+      }
       if (listId != _activeListId) return;
       final filtered = _tasks.where((t) => t.id != created.id).toList();
 
@@ -1099,11 +1106,23 @@ extension TasksControllerCrud on TasksController {
         ..sort((a, b) => (a.position ?? '').compareTo(b.position ?? ''));
       return root.copyWith(subtasks: subs);
     }).toList();
+    if (_showAllLists || _allListsTasks.isNotEmpty) {
+      _allListsTasks = _allListsTasks.map((root) {
+        if (root.id != created.parent) return root;
+        final subs = root.subtasks.where((s) => s.id != created.id).toList()
+          ..add(created)
+          ..sort((a, b) => (a.position ?? '').compareTo(b.position ?? ''));
+        return root.copyWith(subtasks: subs);
+      }).toList();
+    }
   }
 
   void _removeTaskFromMemory(TaskItemModel task) {
     if (!task.isSubtask) {
       _tasks = _tasks.where((t) => t.id != task.id).toList();
+      if (_showAllLists || _allListsTasks.isNotEmpty) {
+        _allListsTasks = _allListsTasks.where((t) => t.id != task.id).toList();
+      }
       return;
     }
     _tasks = _tasks.map((root) {
@@ -1112,6 +1131,14 @@ extension TasksControllerCrud on TasksController {
         subtasks: root.subtasks.where((s) => s.id != task.id).toList(),
       );
     }).toList();
+    if (_showAllLists || _allListsTasks.isNotEmpty) {
+      _allListsTasks = _allListsTasks.map((root) {
+        if (root.id != task.parent) return root;
+        return root.copyWith(
+          subtasks: root.subtasks.where((s) => s.id != task.id).toList(),
+        );
+      }).toList();
+    }
   }
 
   void _replaceTaskInMemory(TaskItemModel updated) {
@@ -1120,6 +1147,11 @@ extension TasksControllerCrud on TasksController {
           _tasks.map((t) => t.id == updated.id ? updated : t).toList();
       _sortTasks(list);
       _tasks = list;
+      if (_showAllLists || _allListsTasks.isNotEmpty) {
+        _allListsTasks = _allListsTasks
+            .map((t) => t.id == updated.id ? updated : t)
+            .toList();
+      }
       return;
     }
 
@@ -1129,6 +1161,14 @@ extension TasksControllerCrud on TasksController {
           root.subtasks.map((s) => s.id == updated.id ? updated : s).toList();
       return root.copyWith(subtasks: subs);
     }).toList();
+    if (_showAllLists || _allListsTasks.isNotEmpty) {
+      _allListsTasks = _allListsTasks.map((root) {
+        if (root.id != updated.parent) return root;
+        final subs =
+            root.subtasks.map((s) => s.id == updated.id ? updated : s).toList();
+        return root.copyWith(subtasks: subs);
+      }).toList();
+    }
   }
 
   void _sortTasks(List<TaskItemModel> list) {

@@ -72,7 +72,9 @@ class TasksController extends ChangeNotifier {
   UserSession? _session;
   List<TaskListModel> _taskLists = [];
   String? _activeListId;
+  bool _showAllLists = false;
   List<TaskItemModel> _tasks = [];
+  List<TaskItemModel> _allListsTasks = [];
   List<TrashedTaskModel> _trashedTasks = [];
   List<TaskItemModel> _focusListTasks = [];
   List<({TaskItemModel task, String categoryTitle})> _quietFocusEntries = [];
@@ -179,6 +181,10 @@ class TasksController extends ChangeNotifier {
       List.unmodifiable(_taskLists.where((l) => l.isArchived));
   List<TaskListModel> get allTaskLists => List.unmodifiable(_taskLists);
   String? get activeListId => _activeListId;
+  bool get isShowingAllLists => _showAllLists;
+
+  List<TaskItemModel> get _visibleTasks =>
+      _showAllLists ? _allListsTasks : _tasks;
 
   TaskListModel? get activeList {
     final activeLists = _taskLists.where((l) => !l.isArchived).toList();
@@ -260,7 +266,7 @@ class TasksController extends ChangeNotifier {
   int get trashedCount => _trashedTasks.length;
 
   List<TaskItemModel> get pendingTasks {
-    return _applySearch(_tasks.where((t) => t.isPendingForToday()).toList());
+    return _applySearch(_visibleTasks.where((t) => t.isPendingForToday()).toList());
   }
 
   List<TaskItemModel> get inProgressTasks => pendingTasks
@@ -276,7 +282,7 @@ class TasksController extends ChangeNotifier {
 
   List<TaskItemModel> get completedTasks {
     return _applySearch(
-      _tasks
+      _visibleTasks
           .where((t) => t.isCompleted || t.isRecurringCompletedToday())
           .toList(),
     );
@@ -284,7 +290,7 @@ class TasksController extends ChangeNotifier {
 
   List<TaskItemModel> get upcomingTasks {
     return _applySearch(
-        _tasks.where((t) => t.isFutureRecurring()).toList());
+        _visibleTasks.where((t) => t.isFutureRecurring()).toList());
   }
 
   List<TaskItemModel> _applySearch(List<TaskItemModel> source) {

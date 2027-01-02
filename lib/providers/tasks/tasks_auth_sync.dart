@@ -348,6 +348,8 @@ extension TasksControllerAuthAndSync on TasksController {
       _needsReauth = false;
       _taskLists = [];
       _tasks = [];
+      _allListsTasks = [];
+      _showAllLists = false;
       _trashedTasks = [];
       _focusListTasks = [];
       _quietFocusEntries = [];
@@ -374,8 +376,67 @@ extension TasksControllerAuthAndSync on TasksController {
     _notify();
   }
 
+  Future<void> selectAllLists() async {
+    if (_showAllLists) return;
+    _showAllLists = true;
+    await _loadAllListsTasksFromCache();
+    _notify();
+
+    final userId = currentUserId;
+    if (isSignedIn && userId != null) {
+      final listIds = _taskLists
+          .where((l) => !l.isArchived)
+          .map((l) => l.id)
+          .toList(growable: false);
+      if (listIds.isNotEmpty) {
+        unawaited(_cacheOtherTaskLists(userId, listIds, DateTime.now()));
+      }
+    }
+  }
+
+  Future<void> _loadAllListsTasksFromCache() async {
+    final userId = currentUserId;
+    if (userId == null) {
+      _allListsTasks = List<TaskItemModel>.of(_tasks);
+      return;
+    }
+    try {
+      final activeLists = _taskLists.where((l) => !l.isArchived).toList();
+      final activeListIds = activeLists.map((l) => l.id).toSet();
+      final listOrderIndex = <String, int>{
+        for (var i = 0; i < activeLists.length; i++) activeLists[i].id: i,
+      };
+      final all = await _db.getAllTasks(userId);
+      final byList = <String, List<TaskItemModel>>{};
+      for (final task in all) {
+        if (!activeListIds.contains(task.taskListId)) continue;
+        byList
+            .putIfAbsent(task.taskListId, () => <TaskItemModel>[])
+            .add(task);
+      }
+      final combined = <TaskItemModel>[];
+      final sortedIds = byList.keys.toList()
+        ..sort(
+          (a, b) => (listOrderIndex[a] ?? 999999)
+              .compareTo(listOrderIndex[b] ?? 999999),
+        );
+      for (final listId in sortedIds) {
+        final order = _taskOrderByListId[listId] ??
+            await _db.getIdOrder(TasksController._taskOrderKey(userId, listId));
+        _taskOrderByListId[listId] = order;
+        combined.addAll(
+          TasksController.applyTaskOrder(byList[listId]!, order),
+        );
+      }
+      _allListsTasks = combined;
+    } catch (_) {
+      _allListsTasks = List<TaskItemModel>.of(_tasks);
+    }
+  }
+
   Future<void> selectTaskList(String listId) async {
-    if (_activeListId == listId) return;
+    if (!_showAllLists && _activeListId == listId) return;
+    _showAllLists = false;
     _activeListId = listId;
 
     final userId = currentUserId;
@@ -467,6 +528,7 @@ extension TasksControllerAuthAndSync on TasksController {
       if (activeLists.isEmpty) {
         _activeListId = null;
         _tasks = [];
+        _allListsTasks = [];
       } else {
         final stillExists = activeLists.any((l) => l.id == _activeListId);
         if (!stillExists) {
@@ -511,6 +573,9 @@ extension TasksControllerAuthAndSync on TasksController {
           }
         }
       }
+      if (_showAllLists) {
+        await _loadAllListsTasksFromCache();
+      }
       _lastSyncedAt = now;
       _errorMessage = null;
       _notify();
@@ -548,6 +613,10 @@ extension TasksControllerAuthAndSync on TasksController {
       } catch (_) {
         // Best-effort offline cache warming; keep any existing cached rows.
       }
+    }
+    if (_showAllLists) {
+      await _loadAllListsTasksFromCache();
+      _notify();
     }
   }
 
@@ -621,6 +690,7 @@ extension TasksControllerAuthAndSync on TasksController {
     if (_taskListOrder.isNotEmpty) {
       _taskListOrder = [..._taskListOrder, listId];
     }
+    _showAllLists = false;
     _activeListId = listId;
     _tasks = [];
     _errorMessage = null;
@@ -827,6 +897,10 @@ extension TasksControllerAuthAndSync on TasksController {
             _tasks = [];
           }
         }
+        if (_showAllLists) {
+          _allListsTasks =
+              _allListsTasks.where((t) => t.taskListId != listId).toList();
+        }
         _lastSyncedAt = DateTime.now();
         _notify();
         unawaited(pushCurrentToWidget());
@@ -838,7 +912,8 @@ extension TasksControllerAuthAndSync on TasksController {
       final rawTask = data['task'];
       if (rawTask is Map) {
         final incoming = BackendWorkspaceClient.parseTask(rawTask);
-        final existing = _findTaskInList(_tasks, incoming.id);
+        final existing = _findTaskInList(_tasks, incoming.id) ??
+            _findTaskInList(_allListsTasks, incoming.id);
         final merged = existing != null && incoming.subtasks.isEmpty
             ? incoming.copyWith(subtasks: existing.subtasks)
             : incoming;
@@ -861,7 +936,8 @@ extension TasksControllerAuthAndSync on TasksController {
     if (action == 'deleted') {
       final taskId = data['taskId'] as String?;
       if (taskId != null && taskId.isNotEmpty) {
-        final existing = _findTaskInList(_tasks, taskId);
+        final existing = _findTaskInList(_tasks, taskId) ??
+            _findTaskInList(_allListsTasks, taskId);
         if (existing != null) {
           _removeTaskFromMemory(existing);
         }
@@ -983,6 +1059,10 @@ extension TasksControllerAuthAndSync on TasksController {
           _widgetConfig = _widgetConfig.copyWith(clearQuietFocusCategory: true);
           _quietFocusEntries = [];
           await _widgetBridge.saveConfig(_widgetConfig);
+        }
+        if (_showAllLists || _allListsTasks.isNotEmpty) {
+          _allListsTasks =
+              _allListsTasks.where((t) => t.taskListId != listId).toList();
         }
         if (_activeListId == listId) {
           final remainingActive =
@@ -1181,6 +1261,10 @@ extension TasksControllerAuthAndSync on TasksController {
         _widgetConfig = _widgetConfig.copyWith(clearQuietFocusCategory: true);
         _quietFocusEntries = [];
         await _widgetBridge.saveConfig(_widgetConfig);
+      }
+      if (_showAllLists || _allListsTasks.isNotEmpty) {
+        _allListsTasks =
+            _allListsTasks.where((t) => t.taskListId != listId).toList();
       }
       if (_activeListId == listId) {
         final remainingActive = _taskLists.where((l) => !l.isArchived).toList();
