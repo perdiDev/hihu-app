@@ -8,6 +8,7 @@ import '../services/backend_auth_client.dart';
 import '../services/backend_integrations_client.dart';
 import '../services/google_auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/hihuu_loading_dots.dart';
 
 /// Screen for toggling optional external integrations (Google Tasks &
 /// Google Calendar). Hihuu continues syncing App <-> CLI and backing up data
@@ -287,7 +288,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
           if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: HihuuLoadingDots()),
             )
           else if (_needsLogin)
             Container(
@@ -325,11 +326,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                   FilledButton.icon(
                     onPressed: _signingIn ? null : _relogin,
                     icon: _signingIn
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const HihuuLoadingDots(fontSize: 12)
                         : const Icon(LucideIcons.logIn, size: 16),
                     label: Text(
                       _signingIn ? 'Menghubungkan...' : 'Masuk dengan Google',
@@ -415,11 +412,7 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
                 ),
               ),
               if (isBusy)
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+                const HihuuLoadingDots(fontSize: 12)
               else
                 Switch(
                   value: item.enabled,

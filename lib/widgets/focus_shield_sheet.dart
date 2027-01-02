@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/focus_controller.dart';
 import '../services/focus_shield_service.dart';
 import '../theme/app_theme.dart';
+import 'hihuu_loading_dots.dart';
 
 class FocusShieldSheet extends StatefulWidget {
   const FocusShieldSheet({super.key});
@@ -313,7 +314,7 @@ class _FocusShieldSheetState extends State<FocusShieldSheet>
                       if (_loadingApps)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 28),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: Center(child: HihuuLoadingDots()),
                         )
                       else if (filtered.isEmpty)
                         Padding(

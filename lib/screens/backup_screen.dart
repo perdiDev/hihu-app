@@ -13,6 +13,7 @@ import '../services/background_sync.dart';
 import '../services/backup_file_service.dart';
 import '../services/backup_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/hihuu_loading_dots.dart';
 
 /// Dedicated Backup & Restore screen containing the 3 backup options:
 /// 1. Cloud Backup (encrypted server backup/restore with re-login action)
@@ -598,11 +599,7 @@ class _BackupScreenState extends State<BackupScreen> {
                         : null,
                   ),
                   trailing: _cloudBusy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const HihuuLoadingDots(fontSize: 12)
                       : tasks.isBackendAuthEnabled
                           ? IconButton(
                               tooltip: l10n.cloudBackupRefreshTooltip,

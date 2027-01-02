@@ -11,6 +11,7 @@ import '../providers/tasks_controller.dart';
 import '../services/wrapped_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/hihuu_loading_dots.dart';
 import '../widgets/misa_mascot.dart';
 
 /// Interactive Weekly & Monthly Hihuu Wrapped recap screen.
@@ -331,7 +332,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
           ),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: HihuuLoadingDots())
                 : (_stats == null || !_stats!.hasAnyActivity)
                     ? _EmptyWrappedView(
                         title: l10n.wrappedEmptyTitle,

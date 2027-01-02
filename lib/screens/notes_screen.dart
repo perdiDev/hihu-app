@@ -12,6 +12,7 @@ import '../services/google_docs_export_service.dart';
 import '../services/note_lock_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/hihuu_loading_dots.dart';
 import '../widgets/misa_mascot.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
@@ -450,7 +451,7 @@ class _NotesScreenState extends State<NotesScreen>
 
     if (!_lockChecked) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: HihuuLoadingDots()),
       );
     }
 

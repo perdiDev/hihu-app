@@ -9,6 +9,7 @@ import '../providers/focus_controller.dart';
 import '../services/break_game_score_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/break_games/break_game_shared.dart';
+import '../widgets/hihuu_loading_dots.dart';
 
 enum _SwipeDir { left, right, up, down }
 
@@ -400,7 +401,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                                 decoration: shape.cardDecoration(palette),
                                 child: !_isLoaded
                                     ? const Center(
-                                        child: CircularProgressIndicator(),
+                                        child: HihuuLoadingDots(),
                                       )
                                     : Stack(
                                         children: [

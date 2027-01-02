@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_icon_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/hihuu_loading_dots.dart';
 
 class AppIconSettingsScreen extends StatefulWidget {
   const AppIconSettingsScreen({super.key});
@@ -66,7 +67,7 @@ class _AppIconSettingsScreenState extends State<AppIconSettingsScreen> {
         title: Text(l10n.appIconTitle),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: HihuuLoadingDots())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [

@@ -6,6 +6,7 @@ import '../models/notification_sound_model.dart';
 import '../providers/notification_sounds_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/hihuu_loading_dots.dart';
 
 class NotificationSoundsScreen extends StatefulWidget {
   const NotificationSoundsScreen({super.key});
@@ -567,11 +568,7 @@ class _NotificationSoundsScreenState extends State<NotificationSoundsScreen> {
                     ? null
                     : () => _importSound(context, controller),
                 icon: controller.isImporting
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const HihuuLoadingDots(fontSize: 12)
                     : const Icon(LucideIcons.upload, size: 18),
                 label: Text(l10n.soundImportAction),
               ),
