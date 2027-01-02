@@ -1754,5 +1754,45 @@
   "hapticVibrationToggleTitle": "Vibration",
   "hapticVibrationToggleSubtitle": "Native vibration motor feedback for each interaction",
   "hapticSoundToggleTitle": "Sound Effects",
-  "hapticSoundToggleSubtitle": "Subtle click, pop, and chime sounds for feedback"
+  "hapticSoundToggleSubtitle": "Subtle click, pop, and chime sounds for feedback",
+
+  "dateYesterday": "Yesterday",
+  "taskTileCompletedOn": "Done {when}",
+  "@taskTileCompletedOn": {
+    "placeholders": {
+      "when": { "type": "String" }
+    }
+  },
+  "todoFilterTooltip": "Filter & sort",
+  "todoFilterTitle": "Filter Tasks",
+  "todoFilterReset": "Reset",
+  "todoFilterApply": "Apply",
+  "todoFilterShowDatesTitle": "Show dates on tasks",
+  "todoFilterShowDatesSubtitle": "Display due dates and check-off dates",
+  "todoFilterDateBasisSection": "Date basis",
+  "todoFilterDateBasisAny": "Auto",
+  "todoFilterDateBasisDue": "Due date",
+  "todoFilterDateBasisCompleted": "Completed date",
+  "todoFilterDateSection": "Date",
+  "todoFilterDateAll": "All dates",
+  "todoFilterDateLast7Days": "Last 7 days",
+  "todoFilterDateThisMonth": "This month",
+  "todoFilterDateOverdue": "Overdue",
+  "todoFilterDateNoDate": "No date",
+  "todoFilterDatePick": "Pick date",
+  "todoFilterDateRange": "Date range",
+  "todoFilterStatusSection": "Status",
+  "todoFilterPrioritySection": "Priority",
+  "todoFilterAttributesSection": "More",
+  "todoFilterRecurring": "Recurring",
+  "todoFilterHasSubtasks": "Has subtasks",
+  "todoFilterSortSection": "Sort by",
+  "todoFilterSortDefault": "Default",
+  "todoFilterSortDueSoonest": "Due soonest",
+  "todoFilterSortPriority": "Highest priority",
+  "todoFilterSortCompletedNewest": "Completed newest",
+  "todoFilterSortCompletedOldest": "Completed oldest",
+  "todoFilterSortTitleAZ": "Title A–Z",
+  "todoFilterEmptyTitle": "No matching tasks",
+  "todoFilterEmptySubtitle": "Try adjusting or clearing your filters."
 }

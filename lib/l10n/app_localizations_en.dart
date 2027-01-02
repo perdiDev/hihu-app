@@ -3705,4 +3705,110 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hapticSoundToggleSubtitle =>
       'Subtle click, pop, and chime sounds for feedback';
+
+  @override
+  String get dateYesterday => 'Yesterday';
+
+  @override
+  String taskTileCompletedOn(String when) {
+    return 'Done $when';
+  }
+
+  @override
+  String get todoFilterTooltip => 'Filter & sort';
+
+  @override
+  String get todoFilterTitle => 'Filter Tasks';
+
+  @override
+  String get todoFilterReset => 'Reset';
+
+  @override
+  String get todoFilterApply => 'Apply';
+
+  @override
+  String get todoFilterShowDatesTitle => 'Show dates on tasks';
+
+  @override
+  String get todoFilterShowDatesSubtitle =>
+      'Display due dates and check-off dates';
+
+  @override
+  String get todoFilterDateBasisSection => 'Date basis';
+
+  @override
+  String get todoFilterDateBasisAny => 'Auto';
+
+  @override
+  String get todoFilterDateBasisDue => 'Due date';
+
+  @override
+  String get todoFilterDateBasisCompleted => 'Completed date';
+
+  @override
+  String get todoFilterDateSection => 'Date';
+
+  @override
+  String get todoFilterDateAll => 'All dates';
+
+  @override
+  String get todoFilterDateLast7Days => 'Last 7 days';
+
+  @override
+  String get todoFilterDateThisMonth => 'This month';
+
+  @override
+  String get todoFilterDateOverdue => 'Overdue';
+
+  @override
+  String get todoFilterDateNoDate => 'No date';
+
+  @override
+  String get todoFilterDatePick => 'Pick date';
+
+  @override
+  String get todoFilterDateRange => 'Date range';
+
+  @override
+  String get todoFilterStatusSection => 'Status';
+
+  @override
+  String get todoFilterPrioritySection => 'Priority';
+
+  @override
+  String get todoFilterAttributesSection => 'More';
+
+  @override
+  String get todoFilterRecurring => 'Recurring';
+
+  @override
+  String get todoFilterHasSubtasks => 'Has subtasks';
+
+  @override
+  String get todoFilterSortSection => 'Sort by';
+
+  @override
+  String get todoFilterSortDefault => 'Default';
+
+  @override
+  String get todoFilterSortDueSoonest => 'Due soonest';
+
+  @override
+  String get todoFilterSortPriority => 'Highest priority';
+
+  @override
+  String get todoFilterSortCompletedNewest => 'Completed newest';
+
+  @override
+  String get todoFilterSortCompletedOldest => 'Completed oldest';
+
+  @override
+  String get todoFilterSortTitleAZ => 'Title A–Z';
+
+  @override
+  String get todoFilterEmptyTitle => 'No matching tasks';
+
+  @override
+  String get todoFilterEmptySubtitle =>
+      'Try adjusting or clearing your filters.';
 }

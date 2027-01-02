@@ -3719,4 +3719,110 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get hapticSoundToggleSubtitle =>
       'Suara klik, pop, dan chime halus sebagai umpan balik';
+
+  @override
+  String get dateYesterday => 'Kemarin';
+
+  @override
+  String taskTileCompletedOn(String when) {
+    return 'Selesai $when';
+  }
+
+  @override
+  String get todoFilterTooltip => 'Filter & urutkan';
+
+  @override
+  String get todoFilterTitle => 'Filter Tugas';
+
+  @override
+  String get todoFilterReset => 'Reset';
+
+  @override
+  String get todoFilterApply => 'Terapkan';
+
+  @override
+  String get todoFilterShowDatesTitle => 'Tampilkan tanggal di tugas';
+
+  @override
+  String get todoFilterShowDatesSubtitle =>
+      'Munculkan tanggal tenggat dan tanggal selesai';
+
+  @override
+  String get todoFilterDateBasisSection => 'Berdasarkan tanggal';
+
+  @override
+  String get todoFilterDateBasisAny => 'Otomatis';
+
+  @override
+  String get todoFilterDateBasisDue => 'Tenggat';
+
+  @override
+  String get todoFilterDateBasisCompleted => 'Tanggal selesai';
+
+  @override
+  String get todoFilterDateSection => 'Tanggal';
+
+  @override
+  String get todoFilterDateAll => 'Semua tanggal';
+
+  @override
+  String get todoFilterDateLast7Days => '7 hari terakhir';
+
+  @override
+  String get todoFilterDateThisMonth => 'Bulan ini';
+
+  @override
+  String get todoFilterDateOverdue => 'Terlambat';
+
+  @override
+  String get todoFilterDateNoDate => 'Tanpa tanggal';
+
+  @override
+  String get todoFilterDatePick => 'Pilih tanggal';
+
+  @override
+  String get todoFilterDateRange => 'Rentang tanggal';
+
+  @override
+  String get todoFilterStatusSection => 'Status';
+
+  @override
+  String get todoFilterPrioritySection => 'Prioritas';
+
+  @override
+  String get todoFilterAttributesSection => 'Lainnya';
+
+  @override
+  String get todoFilterRecurring => 'Berulang';
+
+  @override
+  String get todoFilterHasSubtasks => 'Punya subtask';
+
+  @override
+  String get todoFilterSortSection => 'Urutkan';
+
+  @override
+  String get todoFilterSortDefault => 'Default';
+
+  @override
+  String get todoFilterSortDueSoonest => 'Tenggat terdekat';
+
+  @override
+  String get todoFilterSortPriority => 'Prioritas tertinggi';
+
+  @override
+  String get todoFilterSortCompletedNewest => 'Selesai terbaru';
+
+  @override
+  String get todoFilterSortCompletedOldest => 'Selesai terlama';
+
+  @override
+  String get todoFilterSortTitleAZ => 'Judul A–Z';
+
+  @override
+  String get todoFilterEmptyTitle => 'Tidak ada tugas yang cocok';
+
+  @override
+  String get todoFilterEmptySubtitle =>
+      'Coba ubah atau reset filter yang aktif.';
 }

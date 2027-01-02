@@ -6725,6 +6725,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subtle click, pop, and chime sounds for feedback'**
   String get hapticSoundToggleSubtitle;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateYesterday;
+
+  /// No description provided for @taskTileCompletedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Done {when}'**
+  String taskTileCompletedOn(String when);
+
+  /// No description provided for @todoFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter & sort'**
+  String get todoFilterTooltip;
+
+  /// No description provided for @todoFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter Tasks'**
+  String get todoFilterTitle;
+
+  /// No description provided for @todoFilterReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get todoFilterReset;
+
+  /// No description provided for @todoFilterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get todoFilterApply;
+
+  /// No description provided for @todoFilterShowDatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show dates on tasks'**
+  String get todoFilterShowDatesTitle;
+
+  /// No description provided for @todoFilterShowDatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display due dates and check-off dates'**
+  String get todoFilterShowDatesSubtitle;
+
+  /// No description provided for @todoFilterDateBasisSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Date basis'**
+  String get todoFilterDateBasisSection;
+
+  /// No description provided for @todoFilterDateBasisAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get todoFilterDateBasisAny;
+
+  /// No description provided for @todoFilterDateBasisDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get todoFilterDateBasisDue;
+
+  /// No description provided for @todoFilterDateBasisCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed date'**
+  String get todoFilterDateBasisCompleted;
+
+  /// No description provided for @todoFilterDateSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get todoFilterDateSection;
+
+  /// No description provided for @todoFilterDateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get todoFilterDateAll;
+
+  /// No description provided for @todoFilterDateLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get todoFilterDateLast7Days;
+
+  /// No description provided for @todoFilterDateThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get todoFilterDateThisMonth;
+
+  /// No description provided for @todoFilterDateOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get todoFilterDateOverdue;
+
+  /// No description provided for @todoFilterDateNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get todoFilterDateNoDate;
+
+  /// No description provided for @todoFilterDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date'**
+  String get todoFilterDatePick;
+
+  /// No description provided for @todoFilterDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get todoFilterDateRange;
+
+  /// No description provided for @todoFilterStatusSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get todoFilterStatusSection;
+
+  /// No description provided for @todoFilterPrioritySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get todoFilterPrioritySection;
+
+  /// No description provided for @todoFilterAttributesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get todoFilterAttributesSection;
+
+  /// No description provided for @todoFilterRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get todoFilterRecurring;
+
+  /// No description provided for @todoFilterHasSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Has subtasks'**
+  String get todoFilterHasSubtasks;
+
+  /// No description provided for @todoFilterSortSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get todoFilterSortSection;
+
+  /// No description provided for @todoFilterSortDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get todoFilterSortDefault;
+
+  /// No description provided for @todoFilterSortDueSoonest.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soonest'**
+  String get todoFilterSortDueSoonest;
+
+  /// No description provided for @todoFilterSortPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest priority'**
+  String get todoFilterSortPriority;
+
+  /// No description provided for @todoFilterSortCompletedNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed newest'**
+  String get todoFilterSortCompletedNewest;
+
+  /// No description provided for @todoFilterSortCompletedOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed oldest'**
+  String get todoFilterSortCompletedOldest;
+
+  /// No description provided for @todoFilterSortTitleAZ.
+  ///
+  /// In en, this message translates to:
+  /// **'Title A–Z'**
+  String get todoFilterSortTitleAZ;
+
+  /// No description provided for @todoFilterEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching tasks'**
+  String get todoFilterEmptyTitle;
+
+  /// No description provided for @todoFilterEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try adjusting or clearing your filters.'**
+  String get todoFilterEmptySubtitle;
 }
 
 class _AppLocalizationsDelegate
