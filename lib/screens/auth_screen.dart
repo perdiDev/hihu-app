@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/tasks_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/hihuu_loading_dots.dart';
 import '../widgets/misa_mascot.dart';
 import '../widgets/workspace_stack_preview.dart';
 
@@ -125,7 +126,7 @@ class AuthScreen extends StatelessWidget {
                         ),
                       ),
                       child: controller.isLoading
-                          ? const _HihuuLoadingDots()
+                          ? const HihuuLoadingDots()
                           : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -293,55 +294,6 @@ class _LocalModeButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _HihuuLoadingDots extends StatefulWidget {
-  const _HihuuLoadingDots();
-
-  @override
-  State<_HihuuLoadingDots> createState() => _HihuuLoadingDotsState();
-}
-
-class _HihuuLoadingDotsState extends State<_HihuuLoadingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final style = TextStyle(
-      fontWeight: FontWeight.w700,
-      color: palette.textMuted,
-      letterSpacing: -0.2,
-    );
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final step = (_controller.value * 4).floor();
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('hihuu', style: style),
-            for (var i = 1; i <= 3; i++)
-              Opacity(
-                opacity: step >= i ? 1.0 : 0.2,
-                child: Text('.', style: style),
-              ),
-          ],
-        );
-      },
     );
   }
 }
