@@ -2922,6 +2922,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get wrappedEntrySubtitle => 'Lihat ringkasan mingguan & bulananmu';
 
   @override
+  String get wrappedWeeklyBannerTitle => 'Kilas Balik Minggumu Siap';
+
+  @override
+  String get wrappedWeeklyBannerSubtitle =>
+      'Lihat progres, kebiasaan, dan momen fokus terbaikmu minggu ini.';
+
+  @override
+  String get wrappedMonthlyBannerTitle => 'Kilas Balik Bulanmu Siap';
+
+  @override
+  String get wrappedMonthlyBannerSubtitle =>
+      'Rayakan konsistensi dan pencapaian terbesarmu sepanjang bulan ini.';
+
+  @override
+  String get wrappedBannerBadgeNew => 'BARU';
+
+  @override
+  String get wrappedBannerCta => 'Lihat';
+
+  @override
   String get wrappedSettingsSubtitle =>
       'Ringkasan produktivitas mingguan dan bulanan';
 

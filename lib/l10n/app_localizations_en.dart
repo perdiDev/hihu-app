@@ -2913,6 +2913,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wrappedEntrySubtitle => 'See your weekly & monthly recap';
 
   @override
+  String get wrappedWeeklyBannerTitle => 'Your Weekly Wrapped is ready';
+
+  @override
+  String get wrappedWeeklyBannerSubtitle =>
+      'Look back at your progress, habits, and best focus moments this week.';
+
+  @override
+  String get wrappedMonthlyBannerTitle => 'Your Monthly Wrapped is ready';
+
+  @override
+  String get wrappedMonthlyBannerSubtitle =>
+      'Celebrate your consistency and biggest wins across the month.';
+
+  @override
+  String get wrappedBannerBadgeNew => 'NEW';
+
+  @override
+  String get wrappedBannerCta => 'Open';
+
+  @override
   String get wrappedSettingsSubtitle =>
       'Weekly and monthly productivity recaps';
 

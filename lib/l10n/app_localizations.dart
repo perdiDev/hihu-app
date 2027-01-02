@@ -5357,6 +5357,42 @@ abstract class AppLocalizations {
   /// **'See your weekly & monthly recap'**
   String get wrappedEntrySubtitle;
 
+  /// No description provided for @wrappedWeeklyBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Weekly Wrapped is ready'**
+  String get wrappedWeeklyBannerTitle;
+
+  /// No description provided for @wrappedWeeklyBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look back at your progress, habits, and best focus moments this week.'**
+  String get wrappedWeeklyBannerSubtitle;
+
+  /// No description provided for @wrappedMonthlyBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Monthly Wrapped is ready'**
+  String get wrappedMonthlyBannerTitle;
+
+  /// No description provided for @wrappedMonthlyBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Celebrate your consistency and biggest wins across the month.'**
+  String get wrappedMonthlyBannerSubtitle;
+
+  /// No description provided for @wrappedBannerBadgeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get wrappedBannerBadgeNew;
+
+  /// No description provided for @wrappedBannerCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get wrappedBannerCta;
+
   /// No description provided for @wrappedSettingsSubtitle.
   ///
   /// In en, this message translates to:
