@@ -21,12 +21,12 @@ import '../widgets/calendar_event_sheet.dart';
 import '../widgets/dashboard/dashboard_activities_section.dart';
 import '../widgets/dashboard/dashboard_writings_section.dart';
 import '../widgets/dashboard/focus_quick_card.dart';
+import '../widgets/dashboard/misa_roam_bar.dart';
 import '../widgets/dashboard/weekly_calendar_strip.dart';
 import '../widgets/dashboard/wrapped_entry_card.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/journal/journal_template_picker_sheet.dart';
 import '../widgets/local_guest_migration_sheet.dart';
-import '../widgets/misa_mascot.dart';
 import '../widgets/sync_status_icon.dart';
 import '../widgets/sync_status_sheet.dart';
 import '../widgets/task_editor_sheet.dart';
@@ -287,38 +287,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         toolbarHeight: 72,
         titleSpacing: 14,
-        title: Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const _DashboardMascotAvatar(),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _timeGreeting(context, nicknameController?.nickname),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                      letterSpacing: -0.2,
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    _greetingPrompt(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: palette.textMuted,
-                    ),
-                  ),
-                ],
+            Text(
+              _timeGreeting(context, nicknameController?.nickname),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                letterSpacing: -0.2,
+                color: palette.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              _greetingPrompt(context),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: palette.textMuted,
               ),
             ),
           ],
@@ -427,7 +419,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onSelectDate: (date) => setState(() => _selectedDate = date),
                 ),
                 const SizedBox(height: 12),
-                const FocusQuickCard(),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const FocusQuickCard(),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: -34,
+                      child: MisaRoamBar(
+                        selectedDate: _selectedDate,
+                        mascotSize: 48,
+                        barHeight: 48,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 22),
                 DashboardActivitiesSection(selectedDate: _selectedDate),
                 const SizedBox(height: 22),
@@ -458,56 +465,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DashboardMascotAvatar extends StatelessWidget {
-  const _DashboardMascotAvatar();
-
-  static (MisaPose, MisaExpression) _mood(TasksController tasks) {
-    final now = DateTime.now();
-    final hour = now.hour;
-    if (hour >= 22 || hour < 5) {
-      return (MisaPose.lyingBelly, MisaExpression.sleepy);
-    }
-    final today = DateTime(now.year, now.month, now.day);
-    var overdueCount = 0;
-    var todayTotal = 0;
-    var allTodayDone = true;
-    for (final t in tasks.allTasks) {
-      if (!t.isCompleted && t.due != null) {
-        final dueDate = DateTime(t.due!.year, t.due!.month, t.due!.day);
-        if (dueDate.isBefore(today)) {
-          overdueCount += 1;
-          if (overdueCount >= 3) {
-            return (MisaPose.standing, MisaExpression.surprised);
-          }
-        }
-      }
-      if (t.isVisibleOnDate(today)) {
-        todayTotal += 1;
-        if (!t.isCompleted) {
-          allTodayDone = false;
-        }
-      }
-    }
-    if (todayTotal > 0 && allTodayDone) {
-      return (MisaPose.cheering, MisaExpression.proud);
-    }
-    return (MisaPose.standing, MisaExpression.happy);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!context.shape.showsMisa) return const SizedBox.shrink();
-    final (pose, expression) =
-        context.select<TasksController, (MisaPose, MisaExpression)>(_mood);
-    return MisaMascot(
-      size: 38,
-      pose: pose,
-      expression: expression,
-      animation: MisaAnimation.auto,
     );
   }
 }
