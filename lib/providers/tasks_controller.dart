@@ -13,6 +13,7 @@ import '../models/user_session.dart';
 import '../models/widget_config.dart';
 import '../services/app_database.dart';
 import '../services/backend_auth_client.dart';
+import '../services/backend_workspace_client.dart';
 import '../services/background_sync.dart';
 import '../services/connectivity_service.dart';
 import '../services/google_auth_service.dart';
@@ -41,16 +42,20 @@ class TasksController extends ChangeNotifier {
     TaskAlarmService? alarmService,
     AppDatabase? database,
     SessionService? sessionService,
+    GoogleTasksService? tasksService,
+    GoogleTasksService? silentTasksService,
   })  : _authService = authService ?? GoogleAuthService(),
         _widgetBridge = widgetBridge ?? WidgetBridgeService(),
         _alarmService = alarmService ?? TaskAlarmService(),
         _db = database ?? AppDatabase.instance,
         _sessionService = sessionService ?? SessionService(database: database) {
-    _tasksService = GoogleTasksService(_authService, promptIfNecessary: true);
-    _silentTasksService = GoogleTasksService(
-      _authService,
-      promptIfNecessary: false,
-    );
+    _tasksService =
+        tasksService ?? GoogleTasksService(_authService, promptIfNecessary: true);
+    _silentTasksService = silentTasksService ??
+        GoogleTasksService(
+          _authService,
+          promptIfNecessary: false,
+        );
   }
 
   final GoogleAuthService _authService;
@@ -81,7 +86,9 @@ class TasksController extends ChangeNotifier {
   bool _isSyncing = false;
   bool _needsReauth = false;
   final Set<String> _inFlightToggleIds = <String>{};
-  bool _isAddingTask = false;
+  final Map<String, Future<bool>> _inFlightListCreates =
+      <String, Future<bool>>{};
+  Timer? _realtimeRefreshDebounce;
   String? _errorMessage;
   String _searchQuery = '';
   DateTime? _lastSyncedAt;
@@ -276,7 +283,8 @@ class TasksController extends ChangeNotifier {
   }
 
   List<TaskItemModel> get upcomingTasks {
-    return _applySearch(_tasks.where((t) => t.isFutureRecurring()).toList());
+    return _applySearch(
+        _tasks.where((t) => t.isFutureRecurring()).toList());
   }
 
   List<TaskItemModel> _applySearch(List<TaskItemModel> source) {
@@ -361,6 +369,7 @@ class TasksController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _realtimeRefreshDebounce?.cancel();
     _authSub?.cancel();
     _reauthSub?.cancel();
     super.dispose();

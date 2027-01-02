@@ -19,62 +19,162 @@ extension TasksControllerCrud on TasksController {
     int remindBeforeMinutes = 60,
     String? parentId,
   }) async {
-    if (title.trim().isEmpty || _isAddingTask) return;
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) return;
 
     var targetListId = taskListId ?? _activeListId ?? _taskLists.firstOrNull?.id;
-    _isAddingTask = true;
-    try {
-      if (targetListId == null) {
-        final userId = currentUserId;
-        final TaskListModel defaultList;
-        if (isLocalGuest) {
-          defaultList = TaskListModel(
-            id: 'local_default',
-            title: 'My Tasks',
-            updated: DateTime.now(),
-          );
-        } else {
-          defaultList = await _tasksService.createTaskList('My Tasks');
-        }
-        _taskLists = [..._taskLists, defaultList];
-        _activeListId = defaultList.id;
-        targetListId = defaultList.id;
-        if (userId != null) {
-          unawaited(_db.upsertTaskList(userId, defaultList));
-          unawaited(_sessionService.setLastActiveList(userId, defaultList.id));
-          _session = _session?.copyWith(lastActiveListId: defaultList.id);
-        }
-      }
+    if (targetListId == null) {
+      await createTaskList('My Tasks');
+      targetListId = _activeListId ?? _taskLists.firstOrNull?.id;
+      if (targetListId == null) return;
+    }
 
+    final userId = currentUserId;
+    final taskId = OfflineSyncQueue.newUuidV4();
+    final optimisticTask = TaskItemModel(
+      id: taskId,
+      taskListId: targetListId,
+      title: trimmedTitle,
+      notes: notes,
+      priority: priority,
+      status: status,
+      isCompleted: status == TaskStatus.done,
+      due: due,
+      dueTime: dueTime,
+      repeatDays: repeatDays,
+      recurrence: recurrence,
+      isStarred: isStarred,
+      remindBeforeMinutes: remindBeforeMinutes,
+      parent: parentId,
+      updated: DateTime.now(),
+    );
+
+    // 1. Optimistic UI + local state update immediately
+    if (targetListId != _activeListId) {
+      _activeListId = targetListId;
+      if (userId != null) {
+        final order = _taskOrderByListId[targetListId] ??
+            await _db
+                .getIdOrder(TasksController._taskOrderKey(userId, targetListId));
+        _taskOrderByListId[targetListId] = order;
+        _tasks = TasksController.applyTaskOrder(
+          await _db.getTasksForList(userId, targetListId),
+          order,
+        );
+        unawaited(_sessionService.setLastActiveList(userId, targetListId));
+        _session = _session?.copyWith(lastActiveListId: targetListId);
+      } else {
+        _tasks = [];
+      }
+    }
+    _insertTaskInMemory(optimisticTask);
+    _errorMessage = null;
+    _notify();
+
+    // 2. Persist locally right away
+    if (userId != null) {
+      await _db.upsertTask(userId, optimisticTask);
+    }
+
+    unawaited(pushCurrentToWidget());
+    unawaited(_syncAlarms());
+
+    // 3. Local guest mode: purely local, no backend sync required
+    if (isLocalGuest || !isSignedIn) {
+      return;
+    }
+
+    // 4. Offline fast-path: enqueue immediately without waiting for HTTP timeout
+    if (ConnectivityService.instance.isOffline) {
+      if (userId != null) {
+        await _enqueueCreateTaskMutation(
+          userId: userId,
+          task: optimisticTask,
+        );
+      }
+      return;
+    }
+
+    // 5. Background remote sync (never blocks rapid consecutive task entry)
+    unawaited(
+      _syncCreatedTaskRemote(
+        userId: userId,
+        optimisticTask: optimisticTask,
+      ),
+    );
+  }
+
+  Future<void> _enqueueCreateTaskMutation({
+    required String userId,
+    required TaskItemModel task,
+  }) async {
+    await _db.enqueuePendingMutation(
+      userId: userId,
+      operation: 'create',
+      entityId: task.id,
+      taskListId: task.taskListId,
+      payload: OfflineSyncQueue.serializeTask(task),
+    );
+    _pendingSyncCount = await _db.getPendingMutationCount(userId);
+    _notify();
+  }
+
+  Future<void> _syncCreatedTaskRemote({
+    required String? userId,
+    required TaskItemModel optimisticTask,
+  }) async {
+    final targetListId = optimisticTask.taskListId;
+    final pendingListCreate = _inFlightListCreates[targetListId];
+    if (pendingListCreate != null) {
+      final listSynced = await pendingListCreate;
+      if (!listSynced) {
+        // Parent list was queued offline or failed; if still present locally,
+        // queue this task create behind create_list to preserve FIFO order.
+        if (userId != null && _taskLists.any((l) => l.id == targetListId)) {
+          await _enqueueCreateTaskMutation(
+            userId: userId,
+            task: optimisticTask,
+          );
+        }
+        return;
+      }
+    }
+
+    try {
       final created = await _tasksService.createTask(
+        id: optimisticTask.id,
         taskListId: targetListId,
-        title: title,
-        notes: notes,
-        priority: priority,
-        status: status,
-        due: due,
-        dueTime: dueTime,
-        repeatDays: repeatDays,
-        recurrence: recurrence,
-        isStarred: isStarred,
-        remindBeforeMinutes: remindBeforeMinutes,
-        parentId: parentId,
+        title: optimisticTask.title,
+        notes: optimisticTask.notes,
+        priority: optimisticTask.priority,
+        status: optimisticTask.status,
+        due: optimisticTask.due,
+        dueTime: optimisticTask.dueTime,
+        repeatDays: optimisticTask.repeatDays,
+        recurrence: optimisticTask.effectiveRecurrence,
+        isStarred: optimisticTask.isStarred,
+        remindBeforeMinutes: optimisticTask.remindBeforeMinutes,
+        parentId: optimisticTask.parent,
+        idempotencyKey: OfflineSyncQueue.newUuidV4(),
       );
 
-      final userId = currentUserId;
+      final existing = _findTaskInList(_tasks, optimisticTask.id);
+      final merged = existing != null && created.subtasks.isEmpty
+          ? created.copyWith(subtasks: existing.subtasks)
+          : created;
+
       if (userId != null) {
-        await _db.upsertTask(userId, created);
+        if (merged.id != optimisticTask.id) {
+          await _db.deleteTaskById(userId, optimisticTask.id);
+        }
+        await _db.upsertTask(userId, merged);
       }
 
-      if (targetListId == _activeListId) {
-        _insertTaskInMemory(created);
+      if (merged.id != optimisticTask.id) {
+        _removeTaskFromMemory(optimisticTask);
+        _insertTaskInMemory(merged);
       } else {
-        _activeListId = targetListId;
-        if (userId != null) {
-          _tasks = await _db.getTasksForList(userId, targetListId);
-          unawaited(_sessionService.setLastActiveList(userId, targetListId));
-        }
-        _insertTaskInMemory(created);
+        _replaceTaskInMemory(merged);
       }
       _lastSyncedAt = DateTime.now();
       _notify();
@@ -82,52 +182,22 @@ extension TasksControllerCrud on TasksController {
       unawaited(pushCurrentToWidget());
       unawaited(_syncAlarms());
     } catch (e) {
-      final userId = currentUserId;
-      if (userId != null &&
-          targetListId != null &&
-          OfflineSyncQueue.isRetryableNetworkError(e)) {
-        final localTask = TaskItemModel(
-          id: OfflineSyncQueue.newUuidV4(),
-          taskListId: targetListId,
-          title: title.trim(),
-          notes: notes,
-          priority: priority,
-          status: status,
-          isCompleted: status == TaskStatus.done,
-          due: due,
-          dueTime: dueTime,
-          repeatDays: repeatDays,
-          recurrence: recurrence,
-          isStarred: isStarred,
-          remindBeforeMinutes: remindBeforeMinutes,
-          parent: parentId,
-          updated: DateTime.now(),
-        );
-        await _db.upsertTask(userId, localTask);
-        await _db.enqueuePendingMutation(
+      if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
+        await _enqueueCreateTaskMutation(
           userId: userId,
-          operation: 'create',
-          entityId: localTask.id,
-          taskListId: targetListId,
-          payload: OfflineSyncQueue.serializeTask(localTask),
+          task: optimisticTask,
         );
-        _pendingSyncCount = await _db.getPendingMutationCount(userId);
-        if (targetListId == _activeListId) {
-          _insertTaskInMemory(localTask);
-        } else {
-          _activeListId = targetListId;
-          _tasks = await _db.getTasksForList(userId, targetListId);
-          _insertTaskInMemory(localTask);
+      } else {
+        // Permanent error: rollback only this optimistic task
+        _removeTaskFromMemory(optimisticTask);
+        if (userId != null) {
+          await _db.deleteTaskById(userId, optimisticTask.id);
         }
+        _errorMessage = 'Failed to add task: $e';
         _notify();
         unawaited(pushCurrentToWidget());
         unawaited(_syncAlarms());
-      } else {
-        _errorMessage = 'Failed to add task: $e';
-        _notify();
       }
-    } finally {
-      _isAddingTask = false;
     }
   }
 
@@ -553,7 +623,11 @@ extension TasksControllerCrud on TasksController {
     }
 
     // Optimistic UI + local DB update
-    final optimistic = task.copyWith(isCompleted: nextCompleted);
+    final optimistic = task.copyWith(
+      isCompleted: nextCompleted,
+      completedAt: nextCompleted ? DateTime.now() : null,
+      clearCompletedAt: !nextCompleted,
+    );
     _replaceTaskInMemory(optimistic);
     if (userId != null) {
       unawaited(_db.upsertTask(userId, optimistic));
@@ -980,6 +1054,7 @@ extension TasksControllerCrud on TasksController {
   void _insertTaskInMemory(TaskItemModel created) {
     if (!created.isSubtask) {
       final listId = created.taskListId;
+      if (listId != _activeListId) return;
       final filtered = _tasks.where((t) => t.id != created.id).toList();
 
       if (!created.isCompleted) {

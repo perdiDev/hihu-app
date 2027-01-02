@@ -604,53 +604,290 @@ extension TasksControllerAuthAndSync on TasksController {
   Future<void> createTaskList(String title, {String? icon}) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
-    _isSyncing = true;
-    _notify();
+
     final userId = currentUserId;
-    try {
-      final created = await _tasksService.createTaskList(trimmed, icon: icon);
-      _taskLists = [..._taskLists, created];
-      _activeListId = created.id;
-      _tasks = [];
+    final listId = (isLocalGuest && _taskLists.isEmpty && trimmed == 'My Tasks')
+        ? 'local_default'
+        : OfflineSyncQueue.newUuidV4();
+    final optimisticList = TaskListModel(
+      id: listId,
+      title: trimmed,
+      icon: icon,
+      updated: DateTime.now(),
+    );
+
+    // 1. Optimistic UI + local state update immediately (no blocking spinner)
+    _taskLists = [..._taskLists, optimisticList];
+    if (_taskListOrder.isNotEmpty) {
+      _taskListOrder = [..._taskListOrder, listId];
+    }
+    _activeListId = listId;
+    _tasks = [];
+    _errorMessage = null;
+    _notify();
+
+    // 2. Persist locally right away
+    if (userId != null) {
+      await _db.upsertTaskList(userId, optimisticList);
+      if (_taskListOrder.isNotEmpty) {
+        unawaited(
+          _db.setIdOrder(TasksController._listOrderKey(userId), _taskListOrder),
+        );
+      }
+      unawaited(_sessionService.setLastActiveList(userId, listId));
+      _session = _session?.copyWith(lastActiveListId: listId);
+    }
+
+    unawaited(pushCurrentToWidget());
+
+    // 3. Local guest mode: purely local, no backend sync required
+    if (isLocalGuest || !isSignedIn) {
+      return;
+    }
+
+    // 4. Offline fast-path: queue immediately without waiting for HTTP timeout
+    if (ConnectivityService.instance.isOffline) {
       if (userId != null) {
-        unawaited(_db.upsertTaskList(userId, created));
+        await _enqueueCreateTaskListMutation(
+          userId: userId,
+          listId: listId,
+          title: trimmed,
+          icon: icon,
+        );
+      }
+      return;
+    }
+
+    // 5. Background remote sync (tracked so concurrent addTask waits for list)
+    final completer = Completer<bool>();
+    _inFlightListCreates[listId] = completer.future;
+    unawaited(
+      _syncCreatedTaskListRemote(
+        userId: userId,
+        listId: listId,
+        title: trimmed,
+        icon: icon,
+        completer: completer,
+      ),
+    );
+  }
+
+  Future<void> _enqueueCreateTaskListMutation({
+    required String userId,
+    required String listId,
+    required String title,
+    String? icon,
+  }) async {
+    await _db.enqueuePendingMutation(
+      userId: userId,
+      operation: 'create_list',
+      entityId: listId,
+      taskListId: listId,
+      payload: <String, Object?>{
+        'title': title,
+        if (icon != null && icon.isNotEmpty) 'icon': icon,
+      },
+    );
+    _pendingSyncCount = await _db.getPendingMutationCount(userId);
+    _notify();
+  }
+
+  Future<void> _syncCreatedTaskListRemote({
+    required String? userId,
+    required String listId,
+    required String title,
+    required String? icon,
+    required Completer<bool> completer,
+  }) async {
+    var syncedRemote = false;
+    try {
+      final created = await _tasksService.createTaskList(
+        title,
+        id: listId,
+        icon: icon,
+        idempotencyKey: OfflineSyncQueue.newUuidV4(),
+      );
+      syncedRemote = true;
+      _taskLists = [
+        for (final list in _taskLists) list.id == listId ? created : list,
+      ];
+      if (_activeListId == listId && created.id != listId) {
+        _activeListId = created.id;
+      }
+      if (_taskListOrder.contains(listId) && created.id != listId) {
+        _taskListOrder = [
+          for (final id in _taskListOrder) id == listId ? created.id : id,
+        ];
+      }
+      if (userId != null) {
+        if (created.id != listId) {
+          await _db.replaceLocalTaskListId(userId, listId, created);
+        } else {
+          await _db.upsertTaskList(userId, created);
+        }
         unawaited(_sessionService.setLastActiveList(userId, created.id));
         _session = _session?.copyWith(lastActiveListId: created.id);
       }
+      _lastSyncedAt = DateTime.now();
+      _notify();
       unawaited(pushCurrentToWidget());
     } catch (e) {
       if (userId != null && OfflineSyncQueue.isRetryableNetworkError(e)) {
-        final localList = TaskListModel(
-          id: OfflineSyncQueue.newUuidV4(),
-          title: trimmed,
-          icon: icon,
-          updated: DateTime.now(),
-        );
-        _taskLists = [..._taskLists, localList];
-        _activeListId = localList.id;
-        _tasks = [];
-        await _db.upsertTaskList(userId, localList);
-        await _db.enqueuePendingMutation(
+        await _enqueueCreateTaskListMutation(
           userId: userId,
-          operation: 'create_list',
-          entityId: localList.id,
-          taskListId: localList.id,
-          payload: <String, Object?>{
-            'title': trimmed,
-            if (icon != null && icon.isNotEmpty) 'icon': icon,
-          },
+          listId: listId,
+          title: title,
+          icon: icon,
         );
-        _pendingSyncCount = await _db.getPendingMutationCount(userId);
-        unawaited(_sessionService.setLastActiveList(userId, localList.id));
-        _session = _session?.copyWith(lastActiveListId: localList.id);
-        unawaited(pushCurrentToWidget());
       } else {
+        // Permanent failure: remove only this optimistic list
+        _taskLists = _taskLists.where((l) => l.id != listId).toList();
+        _taskListOrder = _taskListOrder.where((id) => id != listId).toList();
+        if (_activeListId == listId) {
+          final remaining = _taskLists.where((l) => !l.isArchived).toList();
+          _activeListId = remaining.isNotEmpty ? remaining.first.id : null;
+          if (_activeListId != null && userId != null) {
+            _tasks = await _db.getTasksForList(userId, _activeListId!);
+          } else {
+            _tasks = [];
+          }
+        }
+        if (userId != null) {
+          await _db.deleteTaskListById(userId, listId);
+        }
         _errorMessage = 'Failed to create list: $e';
+        _notify();
+        unawaited(pushCurrentToWidget());
       }
     } finally {
-      _isSyncing = false;
-      _notify();
+      _inFlightListCreates.remove(listId);
+      if (!completer.isCompleted) {
+        completer.complete(syncedRemote);
+      }
     }
+  }
+
+  /// Applies a realtime `tasks.updated` WebSocket event incrementally when the
+  /// payload contains a concrete entity delta, avoiding full `refreshAll()`
+  /// round-trips (including echo storms after local creates/updates).
+  ///
+  /// Falls back to a debounced `refreshAll(silent: true)` for bulk sync events
+  /// such as Google Tasks pulls or workspace restores.
+  Future<void> applyRealtimeTaskEvent(Map<String, Object?> data) async {
+    if (!isSignedIn || isLocalGuest) return;
+    final action = data['action'] as String?;
+    final userId = currentUserId;
+
+    if (action == 'list_created' || action == 'list_updated') {
+      final rawList = data['list'];
+      if (rawList is Map) {
+        final incoming = BackendWorkspaceClient.parseTaskList(rawList);
+        final exists = _taskLists.any((l) => l.id == incoming.id);
+        final updatedLists = exists
+            ? [
+                for (final l in _taskLists)
+                  l.id == incoming.id ? incoming : l,
+              ]
+            : [..._taskLists, incoming];
+        _taskLists =
+            TasksController.applyTaskListOrder(updatedLists, _taskListOrder);
+        if (userId != null) {
+          unawaited(_db.upsertTaskList(userId, incoming));
+        }
+        if (_activeListId == incoming.id && incoming.isArchived) {
+          final remaining = _taskLists.where((l) => !l.isArchived).toList();
+          _activeListId = remaining.isNotEmpty ? remaining.first.id : null;
+          if (_activeListId != null && userId != null) {
+            _tasks = await _db.getTasksForList(userId, _activeListId!);
+          } else {
+            _tasks = [];
+          }
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        return;
+      }
+    }
+
+    if (action == 'list_deleted') {
+      final listId = data['taskListId'] as String?;
+      if (listId != null && listId.isNotEmpty) {
+        _taskLists = _taskLists.where((l) => l.id != listId).toList();
+        _taskListOrder = _taskListOrder.where((id) => id != listId).toList();
+        if (userId != null) {
+          unawaited(_db.deleteTaskListById(userId, listId));
+        }
+        if (_activeListId == listId) {
+          final remaining = _taskLists.where((l) => !l.isArchived).toList();
+          _activeListId = remaining.isNotEmpty ? remaining.first.id : null;
+          if (_activeListId != null && userId != null) {
+            _tasks = await _db.getTasksForList(userId, _activeListId!);
+          } else {
+            _tasks = [];
+          }
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        return;
+      }
+    }
+
+    if (action == 'created' || action == 'updated') {
+      final rawTask = data['task'];
+      if (rawTask is Map) {
+        final incoming = BackendWorkspaceClient.parseTask(rawTask);
+        final existing = _findTaskInList(_tasks, incoming.id);
+        final merged = existing != null && incoming.subtasks.isEmpty
+            ? incoming.copyWith(subtasks: existing.subtasks)
+            : incoming;
+        if (userId != null) {
+          unawaited(_db.upsertTask(userId, merged));
+        }
+        if (existing != null) {
+          _replaceTaskInMemory(merged);
+        } else {
+          _insertTaskInMemory(merged);
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return;
+      }
+    }
+
+    if (action == 'deleted') {
+      final taskId = data['taskId'] as String?;
+      if (taskId != null && taskId.isNotEmpty) {
+        final existing = _findTaskInList(_tasks, taskId);
+        if (existing != null) {
+          _removeTaskFromMemory(existing);
+        }
+        if (userId != null) {
+          unawaited(_db.deleteTaskById(userId, taskId));
+        }
+        _lastSyncedAt = DateTime.now();
+        _notify();
+        unawaited(pushCurrentToWidget());
+        unawaited(_syncAlarms());
+        return;
+      }
+    }
+
+    // Bulk sync (e.g. Google Tasks pull, backup restore) or unrecognized delta:
+    // coalesce rapid bursts into a single silent refreshAll().
+    _scheduleDebouncedRefreshAll();
+  }
+
+  void _scheduleDebouncedRefreshAll({
+    Duration delay = const Duration(milliseconds: 500),
+  }) {
+    _realtimeRefreshDebounce?.cancel();
+    _realtimeRefreshDebounce = Timer(delay, () {
+      unawaited(refreshAll(silent: true));
+    });
   }
 
   Future<void> renameTaskList(

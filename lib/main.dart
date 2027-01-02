@@ -170,7 +170,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
       _realtimeSub = _realtimeSync!.events.listen((event) {
         if (!_controller.isSignedIn || _controller.isLocalGuest) return;
         if (event.type == RealtimeEventType.tasksUpdated) {
-          unawaited(_controller.refreshAll(silent: true));
+          unawaited(_controller.applyRealtimeTaskEvent(event.data));
         } else if (event.type == RealtimeEventType.calendarUpdated) {
           unawaited(_calendarController.refresh(silent: true));
         } else if (event.type == RealtimeEventType.notesUpdated) {
