@@ -1,3 +1,4 @@
+import 'dart:ui' show lerpDouble;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -43,13 +44,27 @@ class CalendarMonthGrid extends StatelessWidget {
     required this.eventsForDay,
     required this.hasTaskDue,
     required this.onSelectDate,
+    this.collapseProgress = 0.0,
   });
+
+  static const double rowHeight = 46.0;
 
   final DateTime focusedMonth;
   final DateTime selectedDate;
   final List<CalendarEventModel> Function(DateTime day) eventsForDay;
   final bool Function(DateTime day) hasTaskDue;
   final ValueChanged<DateTime> onSelectDate;
+
+  /// 0.0 = fully expanded month grid, 1.0 = collapsed single week row
+  /// containing the active day (selectedDate, today, or first week).
+  final double collapseProgress;
+
+  static int rowCountForMonth(DateTime month) {
+    final firstOfMonth = DateTime(month.year, month.month, 1);
+    final leadingDays = firstOfMonth.weekday - 1;
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    return (leadingDays + daysInMonth + 6) ~/ 7;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,34 +83,85 @@ class CalendarMonthGrid extends StatelessWidget {
         DateTime(focusedMonth.year, focusedMonth.month, 1 - leadingDays + i),
     ];
 
+    final rowCount = totalCells ~/ 7;
+    final anchorRowIndex = (selectedDate.year == focusedMonth.year &&
+            selectedDate.month == focusedMonth.month)
+        ? ((leadingDays + selectedDate.day - 1) ~/ 7).clamp(0, rowCount - 1)
+        : (today.year == focusedMonth.year &&
+                today.month == focusedMonth.month)
+            ? ((leadingDays + today.day - 1) ~/ 7).clamp(0, rowCount - 1)
+            : 0;
+
+    final t = collapseProgress.clamp(0.0, 1.0);
+    final otherRowOpacity = (1.0 - t * 1.4).clamp(0.0, 1.0);
+
     final rows = <Widget>[];
     for (var i = 0; i < cells.length; i += 7) {
+      final rowIndex = i ~/ 7;
       final week = cells.sublist(i, i + 7);
-      rows.add(
-        Row(
-          children: [
-            for (var wd = 0; wd < week.length; wd++)
-              Expanded(
-                child: _CalendarDayCell(
-                  day: week[wd],
-                  isWeekend: wd >= 5,
-                  inCurrentMonth: week[wd].month == focusedMonth.month,
-                  isToday: week[wd] == today,
-                  isSelected: week[wd].year == selectedDate.year &&
-                      week[wd].month == selectedDate.month &&
-                      week[wd].day == selectedDate.day,
-                  previewEvents: eventsForDay(week[wd]),
-                  hasDueTask: hasTaskDue(week[wd]),
-                  onTap: () => onSelectDate(week[wd]),
-                  palette: palette,
-                ),
+      final row = Row(
+        children: [
+          for (var wd = 0; wd < week.length; wd++)
+            Expanded(
+              child: _CalendarDayCell(
+                day: week[wd],
+                isWeekend: wd >= 5,
+                inCurrentMonth: week[wd].month == focusedMonth.month,
+                isToday: week[wd] == today,
+                isSelected: week[wd].year == selectedDate.year &&
+                    week[wd].month == selectedDate.month &&
+                    week[wd].day == selectedDate.day,
+                previewEvents: eventsForDay(week[wd]),
+                hasDueTask: hasTaskDue(week[wd]),
+                onTap: () => onSelectDate(week[wd]),
+                palette: palette,
               ),
-          ],
-        ),
+            ),
+        ],
       );
+
+      if (t > 0.0 && rowIndex != anchorRowIndex) {
+        rows.add(
+          IgnorePointer(
+            ignoring: t > 0.25,
+            child: Opacity(
+              opacity: otherRowOpacity,
+              child: row,
+            ),
+          ),
+        );
+      } else {
+        rows.add(row);
+      }
     }
 
-    return Column(children: rows);
+    if (t <= 0.0) {
+      return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    }
+
+    final expandedHeight = rowCount * rowHeight;
+    final visibleHeight = lerpDouble(expandedHeight, rowHeight, t)!;
+    final offsetY = -t * anchorRowIndex * rowHeight;
+
+    return SizedBox(
+      height: visibleHeight,
+      child: ClipRect(
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              top: offsetY,
+              left: 0,
+              right: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: rows,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
