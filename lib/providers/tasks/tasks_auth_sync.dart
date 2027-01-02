@@ -425,6 +425,13 @@ extension TasksControllerAuthAndSync on TasksController {
 
   Future<void> refreshAll({bool silent = false}) async {
     if (!isSignedIn) return;
+    if (ConnectivityService.instance.isOffline) {
+      if (_isSyncing) {
+        _isSyncing = false;
+        _notify();
+      }
+      return;
+    }
     _isSyncing = true;
     if (!silent) {
       _errorMessage = null;

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/calendar_event_model.dart';
 import '../services/app_database.dart';
 import '../services/backend_integrations_client.dart';
+import '../services/connectivity_service.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_calendar_service.dart';
 import '../services/offline_sync_queue.dart';
@@ -346,6 +347,13 @@ class CalendarController extends ChangeNotifier {
   Future<void> refresh({bool silent = false}) async {
     final userId = await _resolveUserId();
     if (userId == null && !_authService.isSignedIn) return;
+    if (ConnectivityService.instance.isOffline) {
+      if (_isSyncing) {
+        _isSyncing = false;
+        notifyListeners();
+      }
+      return;
+    }
     _isSyncing = true;
     if (!silent) {
       _errorMessage = null;

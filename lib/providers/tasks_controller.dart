@@ -14,6 +14,7 @@ import '../models/widget_config.dart';
 import '../services/app_database.dart';
 import '../services/backend_auth_client.dart';
 import '../services/background_sync.dart';
+import '../services/connectivity_service.dart';
 import '../services/google_auth_service.dart';
 import '../services/google_tasks_service.dart';
 import '../services/local_guest_migration_service.dart';
