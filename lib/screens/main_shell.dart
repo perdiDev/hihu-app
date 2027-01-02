@@ -12,11 +12,16 @@ import '../providers/journals_controller.dart';
 import '../providers/navigation_controller.dart';
 import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
+import '../providers/sync_status_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/connectivity_service.dart';
 import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/neko_cat_art.dart';
 import '../widgets/nickname_prompt_sheet.dart';
+import '../widgets/offline_status_strip.dart';
+import '../widgets/sync_status_sheet.dart';
 import '../widgets/theme_shape_art.dart';
 import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
@@ -431,7 +436,11 @@ class _MainShellState extends State<MainShell> {
       extendBody: isFloating,
       body: Builder(
         builder: (bodyContext) {
-          final content = RepaintBoundary(
+          final syncStatus = bodyContext.watch<SyncStatusController?>();
+          final showOfflineStrip = syncStatus != null &&
+              syncStatus.isCloudEnabled &&
+              syncStatus.isDeviceOffline;
+          final rawContent = RepaintBoundary(
             child: IndexedStack(
               index: effectiveIndex,
               children: [
@@ -444,6 +453,52 @@ class _MainShellState extends State<MainShell> {
                   ),
               ],
             ),
+          );
+          final content = Column(
+            children: [
+              OfflineStatusStrip(
+                onTap: () {
+                  final tasks = bodyContext.read<TasksController>();
+                  final uid = tasks.currentUserId;
+                  SyncStatusSheet.show(
+                    bodyContext,
+                    onSyncNow: () async {
+                      if (ConnectivityService.instance.isOffline) {
+                        AppFeedback.showInfo(
+                          bodyContext,
+                          l10n.offlineShowingLocal,
+                        );
+                        return;
+                      }
+                      await Future.wait([
+                        tasks.refreshAll(silent: true),
+                        bodyContext
+                            .read<CalendarController>()
+                            .refresh(silent: true),
+                      ]);
+                    },
+                    onClearQueue: uid == null || syncStatus == null
+                        ? null
+                        : () => syncStatus.clearPendingQueue(uid),
+                    onRetryFailedMutation: uid == null || syncStatus == null
+                        ? null
+                        : (id) => syncStatus.retryFailedMutation(uid, id),
+                    onDismissFailedMutation: uid == null || syncStatus == null
+                        ? null
+                        : (id) => syncStatus.dismissFailedMutation(uid, id),
+                  );
+                },
+              ),
+              Expanded(
+                child: showOfflineStrip
+                    ? MediaQuery.removePadding(
+                        context: bodyContext,
+                        removeTop: true,
+                        child: rawContent,
+                      )
+                    : rawContent,
+              ),
+            ],
           );
           // Flutter's Scaffold._BodyBuilder only adds bottomNavigationBar
           // height to padding.bottom (not viewPadding.bottom) when
