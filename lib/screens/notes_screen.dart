@@ -648,22 +648,23 @@ class _NotesScreenState extends State<NotesScreen>
                     selected: _showingJournalChip,
                     onTap: () => setState(() => _showingJournalChip = true),
                   ),
-                  for (final filter in NoteViewFilter.values) ...[
-                    const SizedBox(width: 6),
-                    _FilterPill(
-                      icon: _iconForFilter(filter),
-                      label: filter == NoteViewFilter.locked
-                          ? l10n.notesFilterLocked
-                          : filter.label,
-                      count: _countForFilter(controller, filter),
-                      selected: !_showingJournalChip &&
-                          controller.viewFilter == filter,
-                      onTap: () {
-                        setState(() => _showingJournalChip = false);
-                        controller.setViewFilter(filter);
-                      },
-                    ),
-                  ],
+                  for (final filter in NoteViewFilter.values)
+                    if (filter != NoteViewFilter.trashed) ...[
+                      const SizedBox(width: 6),
+                      _FilterPill(
+                        icon: _iconForFilter(filter),
+                        label: filter == NoteViewFilter.locked
+                            ? l10n.notesFilterLocked
+                            : filter.label,
+                        count: _countForFilter(controller, filter),
+                        selected: !_showingJournalChip &&
+                            controller.viewFilter == filter,
+                        onTap: () {
+                          setState(() => _showingJournalChip = false);
+                          controller.setViewFilter(filter);
+                        },
+                      ),
+                    ],
                 ],
               ),
             ),
