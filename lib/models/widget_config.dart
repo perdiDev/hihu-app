@@ -494,6 +494,8 @@ class WidgetConfig {
     this.timeNowFont = TimeNowFont.sans,
     this.maxTasks = 15,
     this.syncIntervalMinutes = 30,
+    this.showMascot,
+    this.mascotWalkEnabled = false,
   });
 
   final WidgetThemePreference themePreference;
@@ -517,6 +519,18 @@ class WidgetConfig {
   final TimeNowFont timeNowFont;
   final int maxTasks;
   final int syncIntervalMinutes;
+
+  /// Independent per-widget mascot visibility for home-screen / phone widgets.
+  /// When `null`, follows the theme default (`true` for character themes such
+  /// as Neko/Dino/Mochi/Bloom/Petal, `false` for non-character themes).
+  final bool? showMascot;
+
+  /// When `true`, allows Misa to walk on this individual phone widget.
+  final bool mascotWalkEnabled;
+
+  /// Resolves whether a mascot should appear on this phone widget for [preset].
+  bool resolveShowMascot(bool themeHasCharacterMascot) =>
+      showMascot ?? themeHasCharacterMascot;
 
   static const List<String> accentPresets = [
     '#4F8CFF', // Blue
@@ -597,6 +611,9 @@ class WidgetConfig {
     TimeNowFont? timeNowFont,
     int? maxTasks,
     int? syncIntervalMinutes,
+    bool? showMascot,
+    bool clearShowMascot = false,
+    bool? mascotWalkEnabled,
   }) {
     return WidgetConfig(
       themePreference: themePreference ?? this.themePreference,
@@ -634,6 +651,8 @@ class WidgetConfig {
       timeNowFont: timeNowFont ?? this.timeNowFont,
       maxTasks: maxTasks ?? this.maxTasks,
       syncIntervalMinutes: syncIntervalMinutes ?? this.syncIntervalMinutes,
+      showMascot: clearShowMascot ? null : (showMascot ?? this.showMascot),
+      mascotWalkEnabled: mascotWalkEnabled ?? this.mascotWalkEnabled,
     );
   }
 
@@ -659,6 +678,8 @@ class WidgetConfig {
         'timeNowFont': timeNowFont.name,
         'maxTasks': maxTasks,
         'syncIntervalMinutes': syncIntervalMinutes,
+        'showMascot': showMascot,
+        'mascotWalkEnabled': mascotWalkEnabled,
       };
 
   factory WidgetConfig.fromJson(Map<String, dynamic> json) {
@@ -723,6 +744,8 @@ class WidgetConfig {
       timeNowFont: timeNowFont,
       maxTasks: (json['maxTasks'] as num?)?.toInt() ?? 15,
       syncIntervalMinutes: (json['syncIntervalMinutes'] as num?)?.toInt() ?? 30,
+      showMascot: json['showMascot'] as bool?,
+      mascotWalkEnabled: json['mascotWalkEnabled'] as bool? ?? false,
     );
   }
 }
