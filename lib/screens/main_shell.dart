@@ -60,9 +60,17 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell>
+    with SingleTickerProviderStateMixin {
+  static const Duration _tabTransitionDuration = Duration(milliseconds: 240);
+  static const Duration _navPillDuration = Duration(milliseconds: 260);
+  static const Duration _navIconDuration = Duration(milliseconds: 220);
+
   late AppNavTab _currentTab;
+  AppNavTab? _outgoingTab;
+  double _slideDirection = 1.0;
   late final Set<AppNavTab> _visitedTabs;
+  late final AnimationController _tabAnimController;
   bool _nicknamePromptInFlight = false;
   NavigationController? _navController;
 
@@ -133,6 +141,19 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _currentTab = widget.initialTab;
     _visitedTabs = {widget.initialTab};
+    _tabAnimController = AnimationController(
+      vsync: this,
+      duration: _tabTransitionDuration,
+      value: 1.0,
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed &&
+            _outgoingTab != null &&
+            mounted) {
+          setState(() {
+            _outgoingTab = null;
+          });
+        }
+      });
     _navController = context.read<NavigationController>()
       ..addListener(_handlePendingTabRequest);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -151,6 +172,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    _tabAnimController.dispose();
     _navController?.removeListener(_handlePendingTabRequest);
     super.dispose();
   }
@@ -190,10 +212,24 @@ class _MainShellState extends State<MainShell> {
   void _onSelectTab(AppNavTab tab) {
     if (tab == _currentTab) return;
     HapticService.navigation();
+    final visibleTabs = context.read<NavigationController>().visibleTabs;
+    final oldIndex = visibleTabs.indexOf(_currentTab);
+    final newIndex = visibleTabs.indexOf(tab);
+    final direction = (oldIndex != -1 && newIndex != -1 && newIndex < oldIndex)
+        ? -1.0
+        : 1.0;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     setState(() {
+      _slideDirection = direction;
+      _outgoingTab = disableAnimations ? null : _currentTab;
       _currentTab = tab;
       _visitedTabs.add(tab);
     });
+    if (disableAnimations) {
+      _tabAnimController.value = 1.0;
+    } else {
+      _tabAnimController.forward(from: 0.0);
+    }
     _initializeTabDependencies(tab);
   }
 
@@ -282,23 +318,18 @@ class _MainShellState extends State<MainShell> {
     final palette = context.palette;
     final shape = context.shape;
     final isFloating = shape.navStyle == AppNavStyle.floatingPill;
+    final showLabels = navController.showLabelsInNavbar;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
-    final navRow = SizedBox(
-      height: shape.navHeight,
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: _NavButton(
-                item: items[i],
-                selected: i == effectiveIndex,
-                compact: isCompact,
-                showLabels: navController.showLabelsInNavbar,
-                onTap: () => _onSelectTab(items[i].tab),
-              ),
-            ),
-        ],
-      ),
+    final navRow = _NavBarContent(
+      items: items,
+      effectiveIndex: effectiveIndex,
+      compact: isCompact,
+      showLabels: showLabels,
+      disableAnimations: disableAnimations,
+      pillDuration: _navPillDuration,
+      iconDuration: _navIconDuration,
+      onSelectTab: _onSelectTab,
     );
 
     final hasCat = shape.preset.hasCat;
@@ -436,22 +467,28 @@ class _MainShellState extends State<MainShell> {
       extendBody: isFloating,
       body: Builder(
         builder: (bodyContext) {
+          final isTransitioning = _outgoingTab != null &&
+              _outgoingTab != effectiveTab &&
+              visibleTabs.contains(_outgoingTab) &&
+              _tabAnimController.isAnimating;
           final syncStatus = bodyContext.watch<SyncStatusController?>();
           final showOfflineStrip = syncStatus != null &&
               syncStatus.isCloudEnabled &&
               syncStatus.isDeviceOffline;
           final rawContent = RepaintBoundary(
-            child: IndexedStack(
-              index: effectiveIndex,
-              children: [
-                for (final tab in visibleTabs)
-                  TickerMode(
-                    enabled: tab == effectiveTab,
-                    child: _visitedTabs.contains(tab)
-                        ? _screenFor(tab)
-                        : const SizedBox.shrink(),
-                  ),
-              ],
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final tab in visibleTabs)
+                    _buildTabSlot(
+                      tab: tab,
+                      isActive: tab == effectiveTab,
+                      isOutgoing: isTransitioning && tab == _outgoingTab,
+                      isTransitioning: isTransitioning,
+                    ),
+                ],
+              ),
             ),
           );
           final content = Column(
@@ -524,6 +561,267 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: RepaintBoundary(child: navBar),
     );
   }
+  Widget _buildTabSlot({
+    required AppNavTab tab,
+    required bool isActive,
+    required bool isOutgoing,
+    required bool isTransitioning,
+  }) {
+    final isVisible = isActive || isOutgoing;
+    return Offstage(
+      key: ValueKey<AppNavTab>(tab),
+      offstage: !isVisible,
+      child: TickerMode(
+        enabled: isActive,
+        child: IgnorePointer(
+          ignoring: !isActive,
+          child: RepaintBoundary(
+            child: _visitedTabs.contains(tab)
+                ? AnimatedBuilder(
+                    animation: _tabAnimController,
+                    child: _screenFor(tab),
+                    builder: (context, child) {
+                      if (!isTransitioning || !isVisible) {
+                        return child!;
+                      }
+                      final t = _tabAnimController.value;
+                      if (isActive) {
+                        final slideT = Curves.easeOutCubic.transform(t);
+                        final fadeT = const Interval(
+                          0.0,
+                          0.85,
+                          curve: Curves.easeOutCubic,
+                        ).transform(t);
+                        return Opacity(
+                          opacity: fadeT,
+                          child: FractionalTranslation(
+                            translation: Offset(
+                              _slideDirection * 0.045 * (1.0 - slideT),
+                              0.0,
+                            ),
+                            child: child,
+                          ),
+                        );
+                      }
+                      // Outgoing tab
+                      final slideT = Curves.easeOutCubic.transform(t);
+                      final fadeT = 1.0 -
+                          const Interval(
+                            0.0,
+                            0.55,
+                            curve: Curves.easeOut,
+                          ).transform(t);
+                      return Opacity(
+                        opacity: fadeT,
+                        child: FractionalTranslation(
+                          translation: Offset(
+                            -_slideDirection * 0.03 * slideT,
+                            0.0,
+                          ),
+                          child: child,
+                        ),
+                      );
+                    },
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Decoration _buildNavIndicatorDecoration(
+  AppPalette palette,
+  AppShapeTokens shape,
+) {
+  if (shape.beveled) {
+    return ShapeDecoration(
+      color: palette.accent.withValues(alpha: 0.14),
+      shape: BeveledRectangleBorder(
+        borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
+      ),
+    );
+  }
+  if (shape.preset.isPixel) {
+    return ShapeDecoration(
+      color: palette.accent.withValues(alpha: 0.20),
+      shape: PixelCornerBorder(
+        step: 2,
+        side: BorderSide(color: palette.hairline, width: 1.5),
+      ),
+    );
+  }
+  if (shape.preset.isPetal) {
+    return BoxDecoration(
+      color: palette.accent.withValues(alpha: 0.16),
+      borderRadius: AppShapeTokens.leafBorderRadius(major: 14, minor: 4),
+    );
+  }
+  if (shape.preset.isClay) {
+    return BoxDecoration(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(999),
+      boxShadow: [
+        BoxShadow(
+          color: palette.isDark
+              ? shiftColorLightness(palette.canvas, 0.09)
+              : Colors.white.withValues(alpha: 0.90),
+          offset: const Offset(-2, -2),
+          blurRadius: 4,
+        ),
+        BoxShadow(
+          color: palette.isDark
+              ? Colors.black.withValues(alpha: 0.45)
+              : shiftColorLightness(palette.canvas, -0.14)
+                  .withValues(alpha: 0.72),
+          offset: const Offset(2, 2),
+          blurRadius: 5,
+        ),
+      ],
+    );
+  }
+  if (shape.preset.isFrosted) {
+    return BoxDecoration(
+      color: palette.accent.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(999),
+      boxShadow: [
+        BoxShadow(
+          color: palette.accent.withValues(alpha: 0.22),
+          blurRadius: 8,
+          spreadRadius: -1,
+        ),
+      ],
+    );
+  }
+  if (shape.preset.hasFlower) {
+    return BoxDecoration(
+      color: palette.accent.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(999),
+    );
+  }
+  return BoxDecoration(
+    color: palette.accent.withValues(alpha: 0.14),
+    borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
+    border: shape.preset == AppThemePreset.brutalist
+        ? Border.all(color: palette.hairline, width: 1.5)
+        : null,
+  );
+}
+
+class _NavBarContent extends StatelessWidget {
+  const _NavBarContent({
+    required this.items,
+    required this.effectiveIndex,
+    required this.compact,
+    required this.showLabels,
+    required this.disableAnimations,
+    required this.pillDuration,
+    required this.iconDuration,
+    required this.onSelectTab,
+  });
+
+  final List<_NavItemData> items;
+  final int effectiveIndex;
+  final bool compact;
+  final bool showLabels;
+  final bool disableAnimations;
+  final Duration pillDuration;
+  final Duration iconDuration;
+  final ValueChanged<AppNavTab> onSelectTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final shape = context.shape;
+    final pillHeight = showLabels ? 28.0 : 34.0;
+    final targetPillWidth = compact ? 38.0 : 48.0;
+    final safeIndex = items.isEmpty
+        ? 0
+        : effectiveIndex.clamp(0, items.length - 1);
+    final labelFontSize = compact ? 9.5 : 10.5;
+    final labelSpacerHeight = showLabels
+        ? MediaQuery.textScalerOf(context).scale(labelFontSize) * 1.1
+        : 0.0;
+
+    return SizedBox(
+      height: shape.navHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slotWidth =
+              items.isEmpty ? 0.0 : constraints.maxWidth / items.length;
+          final pillWidth =
+              targetPillWidth.clamp(0.0, slotWidth > 0 ? slotWidth : 0.0);
+          final pillLeft =
+              safeIndex * slotWidth + (slotWidth - pillWidth) / 2;
+
+          return Stack(
+            children: [
+              if (items.isNotEmpty)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            height: pillHeight,
+                            width: double.infinity,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                AnimatedPositioned(
+                                  duration: disableAnimations
+                                      ? Duration.zero
+                                      : pillDuration,
+                                  curve: Curves.easeOutCubic,
+                                  left: pillLeft,
+                                  top: 0,
+                                  width: pillWidth,
+                                  height: pillHeight,
+                                  child: DecoratedBox(
+                                    decoration: _buildNavIndicatorDecoration(
+                                      palette,
+                                      shape,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (showLabels)
+                            SizedBox(height: 3 + labelSpacerHeight),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _NavButton(
+                          item: items[i],
+                          selected: i == safeIndex,
+                          compact: compact,
+                          showLabels: showLabels,
+                          disableAnimations: disableAnimations,
+                          iconDuration: iconDuration,
+                          onTap: () => onSelectTab(items[i].tab),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _NavItemData {
@@ -546,6 +844,8 @@ class _NavButton extends StatelessWidget {
     required this.selected,
     required this.compact,
     required this.showLabels,
+    required this.disableAnimations,
+    required this.iconDuration,
     required this.onTap,
   });
 
@@ -553,91 +853,20 @@ class _NavButton extends StatelessWidget {
   final bool selected;
   final bool compact;
   final bool showLabels;
+  final bool disableAnimations;
+  final Duration iconDuration;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final shape = context.shape;
-    final iconColor = selected ? palette.accent : palette.textMuted;
-    final labelColor = selected ? palette.textPrimary : palette.textMuted;
-
-    final indicatorDecoration = selected
-        ? shape.beveled
-            ? ShapeDecoration(
-                color: palette.accent.withValues(alpha: 0.14),
-                shape: BeveledRectangleBorder(
-                  borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
-                ),
-              )
-            : shape.preset.isPixel
-                ? ShapeDecoration(
-                    color: palette.accent.withValues(alpha: 0.20),
-                    shape: PixelCornerBorder(
-                      step: 2,
-                      side: BorderSide(color: palette.hairline, width: 1.5),
-                    ),
-                  )
-                : shape.preset.isPetal
-                    ? BoxDecoration(
-                        color: palette.accent.withValues(alpha: 0.16),
-                        borderRadius: AppShapeTokens.leafBorderRadius(
-                          major: 14,
-                          minor: 4,
-                        ),
-                      )
-                    : shape.preset.isClay
-                        ? BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(999),
-                            boxShadow: [
-                              BoxShadow(
-                                color: palette.isDark
-                                    ? shiftColorLightness(palette.canvas, 0.09)
-                                    : Colors.white.withValues(alpha: 0.90),
-                                offset: const Offset(-2, -2),
-                                blurRadius: 4,
-                              ),
-                              BoxShadow(
-                                color: palette.isDark
-                                    ? Colors.black.withValues(alpha: 0.45)
-                                    : shiftColorLightness(palette.canvas, -0.14)
-                                        .withValues(alpha: 0.72),
-                                offset: const Offset(2, 2),
-                                blurRadius: 5,
-                              ),
-                            ],
-                          )
-                        : shape.preset.isFrosted
-                            ? BoxDecoration(
-                                color: palette.accent.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: palette.accent.withValues(alpha: 0.22),
-                                    blurRadius: 8,
-                                    spreadRadius: -1,
-                                  ),
-                                ],
-                              )
-                            : shape.preset.hasFlower
-                                ? BoxDecoration(
-                                    color: palette.accent.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(999),
-                                  )
-                                : BoxDecoration(
-                                    color: palette.accent.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(
-                                      shape.navIndicatorRadius,
-                                    ),
-                                    border: shape.preset == AppThemePreset.brutalist
-                                        ? Border.all(
-                                            color: palette.hairline,
-                                            width: 1.5,
-                                          )
-                                        : null,
-                                  )
-        : const BoxDecoration(color: Colors.transparent);
+    final targetIconColor = selected ? palette.accent : palette.textMuted;
+    final targetLabelColor = selected ? palette.textPrimary : palette.textMuted;
+    final animDuration = disableAnimations ? Duration.zero : iconDuration;
+    final iconSize = showLabels
+        ? (compact ? 18.0 : 19.0)
+        : (compact ? 20.0 : 21.0);
 
     return Semantics(
       selected: selected,
@@ -645,6 +874,7 @@ class _NavButton extends StatelessWidget {
       label: item.label,
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(shape.navIndicatorRadius),
         splashColor: palette.accent.withValues(alpha: 0.08),
         highlightColor: Colors.transparent,
         child: Padding(
@@ -656,34 +886,42 @@ class _NavButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                width: selected
-                    ? (compact ? 38 : 48)
-                    : (compact ? 26 : 30),
+              SizedBox(
                 height: showLabels ? 28 : 34,
-                decoration: indicatorDecoration,
-                child: Icon(
-                  selected ? item.activeIcon : item.icon,
-                  size: showLabels
-                      ? (compact ? 18 : 19)
-                      : (compact ? 20 : 21),
-                  color: iconColor,
+                child: Center(
+                  child: AnimatedScale(
+                    scale: selected ? 1.08 : 1.0,
+                    duration: animDuration,
+                    curve: Curves.easeOutBack,
+                    child: TweenAnimationBuilder<Color?>(
+                      duration: animDuration,
+                      curve: Curves.easeOutCubic,
+                      tween: ColorTween(end: targetIconColor),
+                      builder: (context, color, _) => Icon(
+                        selected ? item.activeIcon : item.icon,
+                        size: iconSize,
+                        color: color ?? targetIconColor,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               if (showLabels) ...[
                 const SizedBox(height: 3),
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                AnimatedDefaultTextStyle(
+                  duration: animDuration,
+                  curve: Curves.easeOutCubic,
                   style: TextStyle(
                     fontSize: compact ? 9.5 : 10.5,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: labelColor,
+                    color: targetLabelColor,
                     letterSpacing: compact ? -0.1 : 0.05,
                     height: 1.1,
+                  ),
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
