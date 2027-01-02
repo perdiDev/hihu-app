@@ -287,6 +287,24 @@ abstract class AppLocalizations {
   /// **'Local'**
   String get syncLocal;
 
+  /// No description provided for @offlineBannerLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · Local data'**
+  String get offlineBannerLocal;
+
+  /// No description provided for @offlineBannerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} pending sync'**
+  String offlineBannerPending(int count);
+
+  /// No description provided for @offlineShowingLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline — showing local data'**
+  String get offlineShowingLocal;
+
   /// No description provided for @homeTasksFallback.
   ///
   /// In en, this message translates to:

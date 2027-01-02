@@ -109,6 +109,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncLocal => 'Local';
 
   @override
+  String get offlineBannerLocal => 'Offline · Local data';
+
+  @override
+  String offlineBannerPending(int count) {
+    return 'Offline · $count pending sync';
+  }
+
+  @override
+  String get offlineShowingLocal => 'You\'re offline — showing local data';
+
+  @override
   String get homeTasksFallback => 'Tasks';
 
   @override

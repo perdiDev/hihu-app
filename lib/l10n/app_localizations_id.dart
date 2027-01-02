@@ -109,6 +109,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get syncLocal => 'Lokal';
 
   @override
+  String get offlineBannerLocal => 'Offline · Data lokal';
+
+  @override
+  String offlineBannerPending(int count) {
+    return 'Offline · $count menunggu sync';
+  }
+
+  @override
+  String get offlineShowingLocal => 'Sedang offline — menampilkan data lokal';
+
+  @override
   String get homeTasksFallback => 'Tugas';
 
   @override

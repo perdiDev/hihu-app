@@ -72,6 +72,16 @@
     }
   },
   "syncLocal": "Local",
+  "offlineBannerLocal": "Offline · Local data",
+  "offlineBannerPending": "Offline · {count} pending sync",
+  "@offlineBannerPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineShowingLocal": "You're offline — showing local data",
 
   "homeTasksFallback": "Tasks",
   "homeSearchTasksHint": "Search tasks...",
