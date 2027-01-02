@@ -115,6 +115,9 @@ enum MisaAnimation {
   /// Heavy slow sighing slump (suited for sad/sulking).
   droop,
 
+  /// Gentle waddling stroll bob with subtle arm and tail swing.
+  walk,
+
   /// Static pose with no motion.
   none,
 }
@@ -248,8 +251,10 @@ class MisaMascot extends StatefulWidget {
 }
 
 class _MisaMascotState extends State<MisaMascot>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _blinkSwitchController;
+  late MisaExpression _displayedExpression;
   bool _disableAnimations = false;
 
   bool get _shouldAnimate {
@@ -271,30 +276,73 @@ class _MisaMascotState extends State<MisaMascot>
     }
   }
 
+  double? get _blinkSwitchOpen {
+    if (!_blinkSwitchController.isAnimating) return null;
+    final v = _blinkSwitchController.value;
+    // Close quickly (0.0 -> 0.5), swap expression at midpoint, reopen (0.5 -> 1.0).
+    if (v < 0.5) {
+      return (1.0 - v * 2.0).clamp(0.06, 1.0);
+    }
+    return ((v - 0.5) * 2.0).clamp(0.06, 1.0);
+  }
+
+  void _handleBlinkSwitchTick() {
+    if (_blinkSwitchController.value >= 0.5 &&
+        _displayedExpression != widget.expression) {
+      _displayedExpression = widget.expression;
+    }
+  }
+
+  void _handleBlinkSwitchStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed &&
+        _displayedExpression != widget.expression) {
+      _displayedExpression = widget.expression;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _displayedExpression = widget.expression;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3600),
     );
+    _blinkSwitchController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 190),
+    )
+      ..addListener(_handleBlinkSwitchTick)
+      ..addStatusListener(_handleBlinkSwitchStatus);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_disableAnimations) {
+      _displayedExpression = widget.expression;
+      _blinkSwitchController.stop();
+    }
     _syncAnimationState();
   }
 
   @override
   void didUpdateWidget(covariant MisaMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.expression != oldWidget.expression) {
+      if (_shouldAnimate && !_disableAnimations) {
+        _blinkSwitchController.forward(from: 0.0);
+      } else {
+        _displayedExpression = widget.expression;
+      }
+    }
     _syncAnimationState();
   }
 
   @override
   void dispose() {
+    _blinkSwitchController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -302,7 +350,7 @@ class _MisaMascotState extends State<MisaMascot>
   @override
   Widget build(BuildContext context) {
     final resolvedAnimation = MisaMascot.resolveAnimation(
-      widget.expression,
+      _displayedExpression,
       widget.animation,
       pose: widget.pose,
     );
@@ -313,16 +361,17 @@ class _MisaMascotState extends State<MisaMascot>
         width: widget.size,
         height: widget.size,
         child: AnimatedBuilder(
-          animation: _controller,
+          animation: Listenable.merge([_controller, _blinkSwitchController]),
           builder: (context, _) {
             return CustomPaint(
               painter: _MisaPainter(
                 progress: _shouldAnimate ? _controller.value : 0.0,
-                expression: widget.expression,
+                expression: _displayedExpression,
                 pose: widget.pose,
                 animation: resolvedAnimation,
                 showHat: widget.showHat,
                 showEffects: effectsVisible,
+                blinkOverride: _blinkSwitchOpen,
               ),
             );
           },
@@ -378,6 +427,7 @@ class _MisaPainter extends CustomPainter {
     required this.animation,
     required this.showHat,
     required this.showEffects,
+    this.blinkOverride,
   });
 
   final double progress;
@@ -386,15 +436,20 @@ class _MisaPainter extends CustomPainter {
   final MisaAnimation animation;
   final bool showHat;
   final bool showEffects;
+  final double? blinkOverride;
 
   _MisaMotion _computeMotion() {
     final t = progress * 2 * math.pi;
 
-    // Periodic natural blink for open-eye expressions.
+    // Periodic natural blink for open-eye expressions, overridden during a
+    // blink-switch expression transition.
     final blinkPhase = progress % 1.0;
-    final naturalBlink = (blinkPhase > 0.44 && blinkPhase < 0.48)
+    final periodicBlink = (blinkPhase > 0.44 && blinkPhase < 0.48)
         ? 0.10
         : (blinkPhase > 0.42 && blinkPhase < 0.50 ? 0.52 : 1.0);
+    final naturalBlink = blinkOverride != null
+        ? math.min(periodicBlink, blinkOverride!)
+        : periodicBlink;
 
     switch (animation) {
       case MisaAnimation.none:
@@ -587,6 +642,22 @@ class _MisaPainter extends CustomPainter {
           hatWiggle: -0.04 + sigh * 0.02,
           eyeOpen: naturalBlink,
         );
+      case MisaAnimation.walk:
+        final step = math.sin(t * 2);
+        final bob = math.sin(t * 4).abs();
+        return _MisaMotion(
+          offsetX: 0,
+          offsetY: -bob * 4.5,
+          scaleX: 1.0 + (1.0 - bob) * 0.022,
+          scaleY: 1.0 - (1.0 - bob) * 0.022,
+          bodyTilt: step * 0.065,
+          headTilt: -step * 0.035,
+          tailWag: step * 0.16,
+          leftArmAngle: step * 0.22,
+          rightArmAngle: -step * 0.22,
+          hatWiggle: -step * 0.08,
+          eyeOpen: naturalBlink,
+        );
     }
   }
 
@@ -598,6 +669,15 @@ class _MisaPainter extends CustomPainter {
 
     canvas.save();
     canvas.scale(s, s);
+
+    if (animation == MisaAnimation.walk) {
+      _paintWalkingProfilePose(canvas, motion, t);
+      if (showEffects) {
+        _drawEffects(canvas, t);
+      }
+      canvas.restore();
+      return;
+    }
 
     switch (pose) {
       case MisaPose.standing:
@@ -643,6 +723,403 @@ class _MisaPainter extends CustomPainter {
       _drawPartyHat(canvas, motion.hatWiggle, t);
     }
     _drawFace(canvas, motion.eyeOpen, t);
+
+    canvas.restore();
+  }
+
+  void _paintWalkingProfilePose(
+    Canvas canvas,
+    _MisaMotion motion,
+    double t,
+  ) {
+    final stride = t * 2.0;
+    final swing = math.sin(stride);
+    final liftBack = math.max(0.0, math.cos(stride));
+    final liftFront = math.max(0.0, math.cos(stride + math.pi));
+    final bob = math.sin(stride * 2.0).abs();
+    final stepY = -bob * 6.0;
+
+    // Ground contact shadow responds to step height.
+    final shadowScale = 1.0 - bob * 0.14;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: const Offset(99, 181),
+        width: 88 * shadowScale,
+        height: 15 * shadowScale,
+      ),
+      Paint()
+        ..color = const Color(0xFF0E2908).withValues(alpha: 0.18 - bob * 0.04)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0),
+    );
+
+    canvas.save();
+    // Forward lean with gentle stride bounce.
+    canvas.translate(100, 178 + stepY);
+    canvas.rotate(0.075 + math.sin(stride * 2.0) * 0.025);
+    canvas.scale(1.0 + (1.0 - bob) * 0.02, 1.0 - (1.0 - bob) * 0.02);
+    canvas.translate(-100, -178);
+
+    // Helper to draw a rounded stubby profile leg with foot.
+    void drawProfileLeg({
+      required Offset hip,
+      required double angle,
+      required double lift,
+      required bool isBack,
+    }) {
+      canvas.save();
+      canvas.translate(hip.dx, hip.dy - lift * 4.5);
+      canvas.rotate(angle);
+
+      final legRect = const Rect.fromLTWH(-12, -2, 24, 30);
+      final legPath = Path()
+        ..addRRect(RRect.fromRectAndRadius(legRect, const Radius.circular(12)));
+      canvas.drawPath(
+        legPath,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.25, -0.35),
+            radius: 1.0,
+            colors: isBack
+                ? const [
+                    Color(0xFF5FB018),
+                    Color(0xFF398C0E),
+                    Color(0xFF1F5D07),
+                  ]
+                : const [
+                    Color(0xFFC0F032),
+                    Color(0xFF6ECC1B),
+                    Color(0xFF3C980F),
+                  ],
+            stops: const [0.0, 0.52, 1.0],
+          ).createShader(legRect),
+      );
+
+      // Cute rounded toe bulge pointing right (direction of travel).
+      final footRect = Rect.fromCenter(
+        center: const Offset(7, 25),
+        width: 24,
+        height: 15,
+      );
+      canvas.drawOval(
+        footRect,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.2, -0.35),
+            radius: 1.0,
+            colors: isBack
+                ? const [
+                    Color(0xFF5FB018),
+                    Color(0xFF35830C),
+                    Color(0xFF1C5606),
+                  ]
+                : const [
+                    Color(0xFFC7F539),
+                    Color(0xFF6BC91A),
+                    Color(0xFF378F0D),
+                  ],
+            stops: const [0.0, 0.55, 1.0],
+          ).createShader(footRect),
+      );
+      if (!isBack) {
+        canvas.drawOval(
+          Rect.fromCenter(center: const Offset(8, 21), width: 10, height: 5),
+          Paint()
+            ..color = const Color(0xFFF3FFAC).withValues(alpha: 0.42)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+        );
+      }
+
+      canvas.restore();
+    }
+
+    // Helper for chubby teardrop profile arms.
+    void drawProfileArm({
+      required Offset shoulder,
+      required double angle,
+      required bool isBack,
+    }) {
+      canvas.save();
+      canvas.translate(shoulder.dx, shoulder.dy);
+      canvas.rotate(angle);
+      final armRect = const Rect.fromLTWH(-7, -2, 15, 28);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(armRect, const Radius.circular(8)),
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.2, -0.3),
+            radius: 1.0,
+            colors: isBack
+                ? const [
+                    Color(0xFF5EB018),
+                    Color(0xFF37870D),
+                    Color(0xFF1D5806),
+                  ]
+                : const [
+                    Color(0xFFC4F336),
+                    Color(0xFF6CCA1A),
+                    Color(0xFF3B960F),
+                  ],
+            stops: const [0.0, 0.52, 1.0],
+          ).createShader(armRect),
+      );
+      canvas.restore();
+    }
+
+    // 1. Back leg & back arm (opposite phase for realistic gait).
+    drawProfileLeg(
+      hip: const Offset(96, 150),
+      angle: -swing * 0.42,
+      lift: liftBack,
+      isBack: true,
+    );
+    drawProfileArm(
+      shoulder: const Offset(115, 118),
+      angle: swing * 0.44 - 0.15,
+      isBack: true,
+    );
+
+    // 2. Curved tail trailing to the left, wagging with stride.
+    canvas.save();
+    canvas.translate(76, 148);
+    canvas.rotate(swing * 0.14 - 0.08);
+    final tailPath = Path()
+      ..moveTo(4, -10)
+      ..cubicTo(-16, -8, -32, -16, -42, -28)
+      ..cubicTo(-36, -6, -24, 14, -4, 18)
+      ..close();
+    canvas.drawPath(
+      tailPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFC2F134),
+            Color(0xFF66C319),
+            Color(0xFF2D820B),
+          ],
+          stops: [0.0, 0.55, 1.0],
+        ).createShader(const Rect.fromLTWH(-44, -28, 50, 48)),
+    );
+    canvas.drawOval(
+      const Rect.fromLTWH(-28, -14, 16, 6),
+      Paint()
+        ..color = const Color(0xFFF3FFAC).withValues(alpha: 0.40)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8),
+    );
+    canvas.restore();
+
+    // 3. 4 glossy dorsal spines hugging the back of the head & neck.
+    _drawGlossySpine(
+      canvas,
+      center: const Offset(63, 74),
+      rx: 10.5,
+      ry: 7.5,
+      rotation: -0.42,
+      highlightColor: const Color(0xFFFF7A6E),
+      midColor: const Color(0xFFFF332B),
+      shadowColor: const Color(0xFFAD110C),
+    );
+    _drawGlossySpine(
+      canvas,
+      center: const Offset(56, 92),
+      rx: 10.0,
+      ry: 7.2,
+      rotation: -0.25,
+      highlightColor: const Color(0xFFFFF08A),
+      midColor: const Color(0xFFFFD422),
+      shadowColor: const Color(0xFFB88700),
+    );
+    _drawGlossySpine(
+      canvas,
+      center: const Offset(58, 111),
+      rx: 9.2,
+      ry: 6.8,
+      rotation: -0.10,
+      highlightColor: const Color(0xFFFFC1DA),
+      midColor: const Color(0xFFFF86B6),
+      shadowColor: const Color(0xFFB83E72),
+    );
+    _drawGlossySpine(
+      canvas,
+      center: const Offset(64, 128),
+      rx: 8.6,
+      ry: 6.2,
+      rotation: 0.06,
+      highlightColor: const Color(0xFFFF8FC0),
+      midColor: const Color(0xFFFF4B8E),
+      shadowColor: const Color(0xFFA81A53),
+    );
+
+    // 4. Side-profile pear torso facing right.
+    final bodyPath = Path()
+      ..moveTo(74, 102)
+      ..cubicTo(58, 122, 60, 156, 82, 166)
+      ..cubicTo(100, 174, 124, 168, 132, 152)
+      ..cubicTo(140, 134, 134, 110, 118, 98)
+      ..close();
+    canvas.drawPath(
+      bodyPath,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.3, -0.35),
+          radius: 1.15,
+          colors: [
+            Color(0xFFCCF53E),
+            Color(0xFF7FD721),
+            Color(0xFF4BB414),
+            Color(0xFF287A0B),
+          ],
+          stops: [0.0, 0.34, 0.72, 1.0],
+        ).createShader(const Rect.fromLTWH(58, 96, 82, 78)),
+    );
+
+    // Soft cream belly curve along the right/front side.
+    final bellyPath = Path()
+      ..moveTo(116, 108)
+      ..cubicTo(132, 120, 135, 146, 122, 160)
+      ..cubicTo(110, 168, 98, 164, 96, 150)
+      ..cubicTo(94, 132, 102, 114, 116, 108)
+      ..close();
+    canvas.drawPath(
+      bellyPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFE5F0DC), Color(0xFFC9D8BF)],
+          stops: [0.0, 0.62, 1.0],
+        ).createShader(const Rect.fromLTWH(94, 108, 42, 56)),
+    );
+
+    // Soft ambient occlusion shadow under the chin.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(110, 111), width: 34, height: 11),
+      Paint()
+        ..color = const Color(0xFF1D5907).withValues(alpha: 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.8),
+    );
+
+    // 5. Front leg (swings opposite the back leg).
+    drawProfileLeg(
+      hip: const Offset(102, 151),
+      angle: swing * 0.44,
+      lift: liftFront,
+      isBack: false,
+    );
+
+    // 6. Side-profile head & cute snout facing right.
+    canvas.save();
+    canvas.translate(100, 102);
+    canvas.rotate(-swing * 0.03 + 0.02);
+    canvas.translate(-100, -102);
+
+    final headPath = Path()
+      ..moveTo(64, 84)
+      ..cubicTo(62, 54, 86, 40, 112, 44)
+      ..cubicTo(132, 48, 146, 62, 150, 76)
+      ..cubicTo(156, 84, 154, 98, 142, 104)
+      ..cubicTo(126, 112, 94, 114, 76, 106)
+      ..cubicTo(66, 102, 64, 94, 64, 84)
+      ..close();
+    canvas.drawPath(
+      headPath,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.28, -0.45),
+          radius: 1.15,
+          colors: [
+            Color(0xFFCCF53E),
+            Color(0xFF7FD721),
+            Color(0xFF4BB414),
+            Color(0xFF287A0B),
+          ],
+          stops: [0.0, 0.34, 0.72, 1.0],
+        ).createShader(const Rect.fromLTWH(62, 40, 94, 74)),
+    );
+
+    // Forehead specular highlight.
+    canvas.save();
+    canvas.translate(96, 56);
+    canvas.rotate(-0.32);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: 32, height: 14),
+      Paint()
+        ..color = const Color(0xFFF3FFAC).withValues(alpha: 0.44)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.2),
+    );
+    canvas.restore();
+
+    // Party hat on top of the head with gentle stride sway.
+    if (showHat) {
+      canvas.save();
+      canvas.translate(98, 48);
+      canvas.rotate(-0.18);
+      canvas.translate(-98, -48);
+      _drawPartyHat(canvas, -swing * 0.09, t);
+      canvas.restore();
+    }
+
+    // Profile face: starry eye, rosy cheek, cute nostril & happy smile.
+    final eyeCenter = const Offset(121, 78);
+    if (motion.eyeOpen < 0.25) {
+      canvas.drawArc(
+        Rect.fromCenter(center: eyeCenter, width: 15, height: 10),
+        0.15,
+        math.pi - 0.30,
+        false,
+        Paint()
+          ..color = const Color(0xFF1F2B1E)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..strokeCap = StrokeCap.round,
+      );
+    } else {
+      _drawStarryDarkEye(
+        canvas,
+        eyeCenter,
+        motion.eyeOpen,
+        isLeft: false,
+        withStar: expression == MisaExpression.amazed,
+        radius: 9.8,
+      );
+    }
+
+    // Rosy cheek below eye.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(112, 91), width: 16, height: 9.5),
+      Paint()
+        ..color = const Color(0xFFFF7AA2).withValues(alpha: 0.48)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+    );
+
+    // Cute tiny nostril near snout tip.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(145, 81), width: 3.6, height: 2.6),
+      Paint()..color = const Color(0xFF286E0A).withValues(alpha: 0.65),
+    );
+
+    // Cheerful profile smile.
+    final smilePath = Path()
+      ..moveTo(126, 94)
+      ..quadraticBezierTo(136, 99, 146, 92);
+    canvas.drawPath(
+      smilePath,
+      Paint()
+        ..color = const Color(0xFF1F2B1E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round,
+    );
+
+    canvas.restore();
+
+    // 7. Front arm swings opposite the front leg.
+    drawProfileArm(
+      shoulder: const Offset(99, 121),
+      angle: -swing * 0.46 + 0.08,
+      isBack: false,
+    );
 
     canvas.restore();
   }
@@ -3635,6 +4112,7 @@ class _MisaPainter extends CustomPainter {
         oldDelegate.pose != pose ||
         oldDelegate.animation != animation ||
         oldDelegate.showHat != showHat ||
-        oldDelegate.showEffects != showEffects;
+        oldDelegate.showEffects != showEffects ||
+        oldDelegate.blinkOverride != blinkOverride;
   }
 }
