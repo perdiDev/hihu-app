@@ -84,6 +84,9 @@ class TaskEditorSheet extends StatefulWidget {
     this.initialIsStarred = false,
     this.startInEditMode = false,
     this.deleteAnchorDate,
+    this.onAddSubtask,
+    this.onToggleSubtask,
+    this.onDeleteSubtask,
   });
 
   final List<TaskListModel> taskLists;
@@ -98,6 +101,9 @@ class TaskEditorSheet extends StatefulWidget {
   final bool initialIsStarred;
   final bool startInEditMode;
   final DateTime? deleteAnchorDate;
+  final ValueChanged<String>? onAddSubtask;
+  final ValueChanged<TaskItemModel>? onToggleSubtask;
+  final ValueChanged<TaskItemModel>? onDeleteSubtask;
 
   static Future<TaskEditorResult?> show(
     BuildContext context, {
@@ -113,6 +119,9 @@ class TaskEditorSheet extends StatefulWidget {
     bool initialIsStarred = false,
     bool startInEditMode = false,
     DateTime? deleteAnchorDate,
+    ValueChanged<String>? onAddSubtask,
+    ValueChanged<TaskItemModel>? onToggleSubtask,
+    ValueChanged<TaskItemModel>? onDeleteSubtask,
   }) {
     return showModalBottomSheet<TaskEditorResult>(
       context: context,
@@ -131,6 +140,9 @@ class TaskEditorSheet extends StatefulWidget {
         initialIsStarred: initialIsStarred,
         startInEditMode: startInEditMode,
         deleteAnchorDate: deleteAnchorDate,
+        onAddSubtask: onAddSubtask,
+        onToggleSubtask: onToggleSubtask,
+        onDeleteSubtask: onDeleteSubtask,
       ),
     );
   }
@@ -250,8 +262,11 @@ class TaskEditorSheet extends StatefulWidget {
 class _TaskEditorSheetState extends State<TaskEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
+  final TextEditingController _subtaskController = TextEditingController();
   late final FocusNode _titleFocus;
   late final FocusNode _notesFocus;
+  List<TaskItemModel> _subtasks = const [];
+  bool _addingSubtask = false;
   late TaskPriority _priority;
   late TaskStatus _status;
   late String _selectedListId;
@@ -338,6 +353,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     }
     _isStarred = task?.isStarred ?? widget.initialIsStarred;
     _remindBeforeMinutes = task?.remindBeforeMinutes ?? 60;
+    _subtasks = List<TaskItemModel>.from(task?.subtasks ?? const []);
   }
 
   void _enterEditMode() {
@@ -529,7 +545,47 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
     _notesFocus.dispose();
     _titleController.dispose();
     _notesController.dispose();
+    _subtaskController.dispose();
     super.dispose();
+  }
+
+  void _submitSubtask() {
+    final text = _subtaskController.text.trim();
+    final parent = widget.existingTask;
+    if (text.isEmpty || parent == null || widget.onAddSubtask == null) return;
+    widget.onAddSubtask!(text);
+    setState(() {
+      _subtasks = [
+        ..._subtasks,
+        TaskItemModel(
+          id: 'temp_${DateTime.now().microsecondsSinceEpoch}',
+          taskListId: parent.taskListId,
+          parent: parent.id,
+          title: text,
+        ),
+      ];
+      _subtaskController.clear();
+      _addingSubtask = false;
+    });
+  }
+
+  void _handleToggleSubtask(int index) {
+    final sub = _subtasks[index];
+    widget.onToggleSubtask?.call(sub);
+    setState(() {
+      final updated = List<TaskItemModel>.from(_subtasks);
+      updated[index] = sub.copyWith(isCompleted: !sub.isCompleted);
+      _subtasks = updated;
+    });
+  }
+
+  void _handleDeleteSubtask(int index) {
+    final sub = _subtasks[index];
+    widget.onDeleteSubtask?.call(sub);
+    setState(() {
+      final updated = List<TaskItemModel>.from(_subtasks)..removeAt(index);
+      _subtasks = updated;
+    });
   }
 
   Future<void> _pickDueDate() async {
@@ -838,7 +894,7 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
               ),
             ),
           ],
-          if (task.subtasks.isNotEmpty) ...[
+          if (_subtasks.isNotEmpty || widget.onAddSubtask != null) ...[
             const SizedBox(height: 16),
             Row(
               children: [
@@ -849,26 +905,28 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
                     color: palette.textMuted,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${task.completedSubtaskCount}/${task.subtasks.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: palette.accent,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                if (_subtasks.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${_subtasks.where((s) => s.isCompleted).length}/${_subtasks.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: palette.accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 8),
@@ -883,44 +941,148 @@ class _TaskEditorSheetState extends State<TaskEditorSheet> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var i = 0; i < task.subtasks.length; i++) ...[
+                  for (var i = 0; i < _subtasks.length; i++) ...[
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1),
-                            child: Icon(
-                              task.subtasks[i].isCompleted
-                                  ? LucideIcons.circleCheck
-                                  : LucideIcons.circle,
-                              size: 16,
-                              color: task.subtasks[i].isCompleted
-                                  ? palette.success
-                                  : palette.textMuted,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: widget.onToggleSubtask != null
+                                ? () => _handleToggleSubtask(i)
+                                : null,
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Icon(
+                                _subtasks[i].isCompleted
+                                    ? LucideIcons.circleCheck
+                                    : LucideIcons.circle,
+                                size: 17,
+                                color: _subtasks[i].isCompleted
+                                    ? palette.success
+                                    : palette.textMuted,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              task.subtasks[i].title,
+                              _subtasks[i].title,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                decoration: task.subtasks[i].isCompleted
+                                decoration: _subtasks[i].isCompleted
                                     ? TextDecoration.lineThrough
                                     : null,
-                                color: task.subtasks[i].isCompleted
+                                color: _subtasks[i].isCompleted
                                     ? palette.textMuted
                                     : palette.textPrimary,
                               ),
                             ),
                           ),
+                          if (widget.onDeleteSubtask != null)
+                            SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: IconButton(
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  LucideIcons.x,
+                                  size: 14,
+                                  color: palette.textMuted,
+                                ),
+                                onPressed: () => _handleDeleteSubtask(i),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                    if (i < task.subtasks.length - 1)
+                    if (i < _subtasks.length - 1 || widget.onAddSubtask != null)
                       Divider(height: 1, color: palette.hairline),
                   ],
+                  if (widget.onAddSubtask != null)
+                    _addingSubtask
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.plus,
+                                  size: 16,
+                                  color: palette.accent,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _subtaskController,
+                                    autofocus: true,
+                                    textInputAction: TextInputAction.done,
+                                    onSubmitted: (_) => _submitSubtask(),
+                                    style: theme.textTheme.bodyMedium,
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        vertical: 6,
+                                      ),
+                                      hintText: l10n.taskTileAddSubtaskHint,
+                                      hintStyle: TextStyle(
+                                        color: palette.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    LucideIcons.check,
+                                    size: 16,
+                                    color: palette.accent,
+                                  ),
+                                  onPressed: _submitSubtask,
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    LucideIcons.x,
+                                    size: 15,
+                                    color: palette.textMuted,
+                                  ),
+                                  onPressed: () {
+                                    _subtaskController.clear();
+                                    setState(() => _addingSubtask = false);
+                                  },
+                                ),
+                              ],
+                            ),
+                          )
+                        : InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => setState(() => _addingSubtask = true),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.plus,
+                                    size: 16,
+                                    color: palette.accent,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l10n.taskTileAddSubtaskButton,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: palette.accent,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                 ],
               ),
             ),
