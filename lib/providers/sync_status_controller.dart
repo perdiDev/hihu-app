@@ -60,6 +60,7 @@ class SyncStatusController extends ChangeNotifier {
 
   bool _isCloudEnabled = false;
   bool _isRealtimeConnected = false;
+  bool _isDeviceOffline = false;
   bool _isSyncing = false;
   int _pendingCount = 0;
   List<PendingMutation> _pendingItems = const [];
@@ -69,6 +70,7 @@ class SyncStatusController extends ChangeNotifier {
 
   bool get isCloudEnabled => _isCloudEnabled;
   bool get isRealtimeConnected => _isRealtimeConnected;
+  bool get isDeviceOffline => _isDeviceOffline;
   bool get isSyncing => _isSyncing;
   int get pendingCount => _pendingCount;
   List<PendingMutation> get pendingItems => _pendingItems;
@@ -83,6 +85,7 @@ class SyncStatusController extends ChangeNotifier {
 
   AppSyncStatus get status {
     if (!_isCloudEnabled) return AppSyncStatus.localOnly;
+    if (_isDeviceOffline) return AppSyncStatus.offline;
     if (_isSyncing) return AppSyncStatus.syncing;
     if (deadLetterCount > 0) return AppSyncStatus.error;
     if (_pendingCount > 0) return AppSyncStatus.pending;
@@ -111,6 +114,15 @@ class SyncStatusController extends ChangeNotifier {
     final connected = state == RealtimeConnectionState.connected;
     if (_isRealtimeConnected == connected) return;
     _isRealtimeConnected = connected;
+    notifyListeners();
+  }
+
+  void updateDeviceOffline(bool offline) {
+    if (_isDeviceOffline == offline) return;
+    _isDeviceOffline = offline;
+    if (offline) {
+      _isSyncing = false;
+    }
     notifyListeners();
   }
 
