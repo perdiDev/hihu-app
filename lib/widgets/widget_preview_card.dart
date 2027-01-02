@@ -227,8 +227,8 @@ class WidgetPreviewSurface extends StatelessWidget {
       WidgetKind.quickActions => _QuickActionsPreview(style: style),
     };
 
-    final showDefaultMascot = context.shape.showDefaultMascot;
-    if (!themeHasWidgetMascot(preset, showDefaultMascot: showDefaultMascot)) {
+    final showMascot = config.resolveShowMascot(preset.hasCharacterMascot);
+    if (!showMascot) {
       return widgetSurface;
     }
 
@@ -249,7 +249,7 @@ class WidgetPreviewSurface extends StatelessWidget {
               kind: kind,
               accentColor: style.accent,
               isDark: isDark,
-              showDefaultMascot: showDefaultMascot,
+              showDefaultMascot: showMascot,
             ),
           ),
         ],

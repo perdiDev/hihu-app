@@ -879,6 +879,49 @@ class _WidgetCustomizerScreenState extends State<WidgetCustomizerScreen> {
             ),
           ],
           const SizedBox(height: 22),
+          const CustomizerSectionHeader('Mascot'),
+          const SizedBox(height: 8),
+          CustomizerSettingsCard(
+            children: [
+              Builder(
+                builder: (context) {
+                  final themeHasMascot =
+                      context.shape.preset.hasCharacterMascot;
+                  final effectiveShowMascot =
+                      config.resolveShowMascot(themeHasMascot);
+                  return Column(
+                    children: [
+                      CustomizerToggleRow(
+                        title: 'Show mascot on widget',
+                        subtitle: config.showMascot == null
+                            ? (themeHasMascot
+                                ? 'On by default for this theme'
+                                : 'Off by default for this theme')
+                            : 'Overridden for this widget',
+                        value: effectiveShowMascot,
+                        onChanged: (value) => controller.updateWidgetConfig(
+                          config.copyWith(showMascot: value),
+                        ),
+                      ),
+                      if (effectiveShowMascot) ...[
+                        Divider(color: palette.hairline),
+                        CustomizerToggleRow(
+                          title: 'Misa walking',
+                          subtitle:
+                              'Let Misa walk across this phone widget',
+                          value: config.mascotWalkEnabled,
+                          onChanged: (value) => controller.updateWidgetConfig(
+                            config.copyWith(mascotWalkEnabled: value),
+                          ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
           CustomizerSectionHeader(l10n.widgetCustomSyncIntervalSection),
           const SizedBox(height: 8),
           CustomizerSettingsCard(
