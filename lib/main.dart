@@ -26,6 +26,7 @@ import 'screens/note_editor_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/widget_settings_screen.dart';
 import 'services/background_sync.dart';
+import 'services/connectivity_service.dart';
 import 'services/google_auth_service.dart';
 import 'services/realtime_sync_service.dart';
 import 'services/secure_token_store.dart';
@@ -93,6 +94,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   late final SyncStatusController _syncStatusController;
   RealtimeSyncService? _realtimeSync;
   StreamSubscription<RealtimeSyncEvent>? _realtimeSub;
+  StreamSubscription<bool>? _connectivitySub;
   VoidCallback? _realtimeConnListener;
   StreamSubscription<Uri?>? _widgetClickSub;
   bool _isDeepLinkSheetOpen = false;
@@ -135,6 +137,22 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     _hapticController = HapticController()..load();
     _themeController = ThemeController()..load();
     _syncStatusController = SyncStatusController();
+    unawaited(
+      ConnectivityService.instance.initialize().then((_) {
+        if (!mounted) return;
+        _syncStatusController.updateDeviceOffline(
+          ConnectivityService.instance.isOffline,
+        );
+      }),
+    );
+    _connectivitySub =
+        ConnectivityService.instance.onStatusChanged.listen((online) {
+      _syncStatusController.updateDeviceOffline(!online);
+      if (online && _controller.isSignedIn && !_controller.isLocalGuest) {
+        _realtimeSync?.start();
+        unawaited(_triggerFullNativeSync(includeTasksAndCalendar: true));
+      }
+    });
     final apiBaseUrl = GoogleAuthService.apiBaseUrl.trim();
     if (apiBaseUrl.isNotEmpty) {
       _realtimeSync = RealtimeSyncService(
@@ -209,6 +227,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
     bool includeTasksAndCalendar = false,
   }) async {
     if (_fullSyncInFlight ||
+        ConnectivityService.instance.isOffline ||
         !_controller.isSignedIn ||
         _controller.isLocalGuest ||
         _controller.needsReauth) {
@@ -604,6 +623,7 @@ class _GTaskWidgetAppState extends State<GTaskWidgetApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _widgetClickSub?.cancel();
+    _connectivitySub?.cancel();
     _realtimeSub?.cancel();
     if (_realtimeConnListener != null && _realtimeSync != null) {
       _realtimeSync!.connectionState.removeListener(_realtimeConnListener!);
