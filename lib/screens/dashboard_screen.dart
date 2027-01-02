@@ -12,6 +12,7 @@ import '../providers/nickname_controller.dart';
 import '../providers/notes_controller.dart';
 import '../providers/sync_status_controller.dart';
 import '../providers/tasks_controller.dart';
+import '../services/connectivity_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
 import '../utils/week_utils.dart';
@@ -136,6 +137,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final tasks = context.read<TasksController>();
     final uid = tasks.currentUserId;
     if (!tasks.isSignedIn || tasks.isLocalGuest || uid == null) return;
+    if (ConnectivityService.instance.isOffline) {
+      AppFeedback.showInfo(
+        context,
+        AppLocalizations.of(context).offlineShowingLocal,
+      );
+      return;
+    }
     final syncStatus = context.read<SyncStatusController?>();
     syncStatus?.beginSync();
     String? error;
@@ -253,6 +261,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _onRefresh() async {
+    if (ConnectivityService.instance.isOffline) {
+      AppFeedback.showInfo(
+        context,
+        AppLocalizations.of(context).offlineShowingLocal,
+      );
+      return;
+    }
     final tasks = context.read<TasksController>();
     final cal = context.read<CalendarController>();
     await Future.wait([
