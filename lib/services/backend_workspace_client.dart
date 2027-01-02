@@ -558,6 +558,10 @@ class BackendWorkspaceClient {
   // Parsers & Helpers
   // ---------------------------------------------------------------------------
 
+  static TaskListModel parseTaskList(Map raw) => _parseTaskList(raw);
+
+  static TaskItemModel parseTask(Map raw) => _parseTask(raw);
+
   static TaskListModel _parseTaskList(Map raw) {
     final updatedEpoch = (raw['updatedAt'] as num?)?.toInt();
     return TaskListModel(
