@@ -13,6 +13,7 @@ import '../providers/notes_controller.dart';
 import '../providers/sync_status_controller.dart';
 import '../providers/tasks_controller.dart';
 import '../services/connectivity_service.dart';
+import '../services/wrapped_schedule.dart';
 import '../theme/app_theme.dart';
 import '../utils/daily_greeting.dart';
 import '../utils/week_utils.dart';
@@ -34,6 +35,7 @@ import 'global_search_screen.dart';
 import 'journal_editor_screen.dart';
 import 'note_editor_screen.dart';
 import 'settings_screen.dart';
+import 'wrapped_screen.dart';
 
 /// Beranda (Home Dashboard):
 /// - Refined greeting header with Search & Settings quick buttons
@@ -53,12 +55,16 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late DateTime _selectedDate;
   bool _dialOpen = false;
+  List<WrappedBannerEntry> _wrappedEntries = const [];
+  Set<String> _seenWrappedKeys = const {};
+  bool _wrappedAutoOpenChecked = false;
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
+    _wrappedEntries = WrappedSchedule.activeEntries(now);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final uid = context.read<TasksController>().currentUserId;
@@ -67,7 +73,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context.read<FocusController>().initializeIfNeeded(userId: uid);
       context.read<HabitsController>().initializeIfNeeded(userId: uid);
       context.read<JournalsController>().initializeIfNeeded(userId: uid);
+      unawaited(_syncWrappedStateAndMaybeAutoOpen(uid));
     });
+  }
+
+  Future<void> _syncWrappedStateAndMaybeAutoOpen(String? uid) async {
+    final entries = _wrappedEntries;
+    if (entries.isEmpty) return;
+
+    final seen = await WrappedSchedule.loadSeenPeriodKeys(
+      entries,
+      userId: uid,
+    );
+    if (!mounted) return;
+    setState(() => _seenWrappedKeys = seen);
+
+    if (_wrappedAutoOpenChecked) return;
+    _wrappedAutoOpenChecked = true;
+
+    final unseen = WrappedSchedule.firstUnseenEntry(entries, seen);
+    if (unseen == null || !mounted) return;
+
+    await _openWrappedEntry(unseen, uid: uid);
+  }
+
+  Future<void> _openWrappedEntry(
+    WrappedBannerEntry entry, {
+    String? uid,
+  }) async {
+    final userId = uid ?? context.read<TasksController>().currentUserId;
+    if (!_seenWrappedKeys.contains(entry.periodKey)) {
+      await WrappedSchedule.markSeen(entry.periodKey, userId: userId);
+      if (mounted) {
+        setState(() {
+          _seenWrappedKeys = {..._seenWrappedKeys, entry.periodKey};
+        });
+      }
+    }
+    if (!mounted) return;
+    await WrappedScreen.open(
+      context,
+      initialPeriod: entry.period,
+      initialAnchor: entry.anchor,
+    );
   }
 
   String _timeGreeting(BuildContext context, String? nickname) {
@@ -418,7 +466,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   selectedDate: _selectedDate,
                   onSelectDate: (date) => setState(() => _selectedDate = date),
                 ),
-                const SizedBox(height: 12),
+                if (_wrappedEntries.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  for (var i = 0; i < _wrappedEntries.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    WrappedEntryCard(
+                      period: _wrappedEntries[i].period,
+                      isUnread: !_seenWrappedKeys
+                          .contains(_wrappedEntries[i].periodKey),
+                      onTap: () => unawaited(
+                        _openWrappedEntry(_wrappedEntries[i]),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 26),
+                ] else
+                  const SizedBox(height: 12),
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -439,8 +502,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 DashboardActivitiesSection(selectedDate: _selectedDate),
                 const SizedBox(height: 22),
                 DashboardWritingsSection(selectedDate: _selectedDate),
-                const SizedBox(height: 22),
-                const WrappedEntryCard(),
               ],
             ),
           ),
