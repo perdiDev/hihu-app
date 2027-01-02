@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import '../services/connectivity_service.dart';
 import '../services/haptic_service.dart';
 import '../utils/date_format_cache.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_theme_preset.dart';
+import '../models/task_filter.dart';
 import '../models/task_item_model.dart';
 import '../models/task_list_model.dart';
 import '../models/task_priority.dart';
 import '../models/task_status.dart';
 import '../providers/tasks_controller.dart';
-import '../services/offline_sync_queue.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/dashboard/dashboard_section_header.dart';
@@ -18,8 +19,8 @@ import '../widgets/horizontal_scroll_edge_fade.dart';
 import '../widgets/misa_mascot.dart';
 import '../utils/smart_quick_add_parser.dart';
 import '../widgets/recurring_delete_dialog.dart';
-import '../widgets/sync_status_badge.dart';
 import '../widgets/task_editor_sheet.dart';
+import '../widgets/task_filter_sheet.dart';
 import '../widgets/task_kanban_board.dart';
 import '../widgets/task_list_icons.dart';
 import '../widgets/task_lists_drawer_sheet.dart';
@@ -39,6 +40,7 @@ class _TodoScreenState extends State<TodoScreen> {
   bool _searching = false;
   bool _isBoardView = false;
   TaskStatus? _statusFilter;
+  TaskFilter _filter = TaskFilter.empty;
   bool _showInProgressSection = true;
   bool _showTodoSection = true;
   bool _showBlockedSection = true;
@@ -120,6 +122,17 @@ class _TodoScreenState extends State<TodoScreen> {
       initialDue: prefill?.due,
       initialDueTime: prefill?.dueTime,
       initialIsStarred: prefill?.isStarred ?? false,
+      onAddSubtask: existing != null
+          ? (title) => controller.addTask(
+                title: title,
+                taskListId: existing.taskListId,
+                parentId: existing.id,
+              )
+          : null,
+      onToggleSubtask:
+          existing != null ? (sub) => controller.toggleTaskCompletion(sub) : null,
+      onDeleteSubtask:
+          existing != null ? (sub) => controller.deleteTask(sub) : null,
     );
     if (result == null) return;
 
@@ -325,6 +338,203 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
+  Future<void> _openFilterSheet() async {
+    final result = await TaskFilterSheet.show(
+      context,
+      initialFilter: _filter,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _filter = result);
+  }
+
+  Widget _buildActiveFilterStrip(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = context.palette;
+    final chips = <Widget>[];
+
+    void addChip({
+      required String label,
+      IconData? icon,
+      VoidCallback? onRemove,
+    }) {
+      chips.add(
+        InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onRemove ?? _openFilterSheet,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: palette.accent.withValues(alpha: palette.isDark ? 0.2 : 0.12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: palette.accent.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 12, color: palette.accent),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textPrimary,
+                  ),
+                ),
+                if (onRemove != null) ...[
+                  const SizedBox(width: 4),
+                  Icon(LucideIcons.x, size: 12, color: palette.textSecondary),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_filter.dateMode != TaskDateFilterMode.all) {
+      final dateLabel = switch (_filter.dateMode) {
+        TaskDateFilterMode.all => l10n.todoFilterDateAll,
+        TaskDateFilterMode.today => l10n.dateToday,
+        TaskDateFilterMode.yesterday => l10n.dateYesterday,
+        TaskDateFilterMode.last7Days => l10n.todoFilterDateLast7Days,
+        TaskDateFilterMode.thisMonth => l10n.todoFilterDateThisMonth,
+        TaskDateFilterMode.overdue => l10n.todoFilterDateOverdue,
+        TaskDateFilterMode.noDate => l10n.todoFilterDateNoDate,
+        TaskDateFilterMode.specificDate => _filter.specificDate != null
+            ? DateFormatCache.format('d MMM yyyy', _filter.specificDate!)
+            : l10n.todoFilterDatePick,
+        TaskDateFilterMode.dateRange =>
+          (_filter.dateRangeStart != null && _filter.dateRangeEnd != null)
+              ? '${DateFormatCache.format('d MMM', _filter.dateRangeStart!)} – ${DateFormatCache.format('d MMM', _filter.dateRangeEnd!)}'
+              : l10n.todoFilterDateRange,
+      };
+      final basisSuffix = switch (_filter.dateBasis) {
+        TaskDateBasis.any => '',
+        TaskDateBasis.due => ' · ${l10n.todoFilterDateBasisDue}',
+        TaskDateBasis.completed => ' · ${l10n.todoFilterDateBasisCompleted}',
+      };
+      addChip(
+        icon: LucideIcons.calendar,
+        label: '$dateLabel$basisSuffix',
+        onRemove: () => setState(
+          () => _filter = _filter.copyWith(
+            dateMode: TaskDateFilterMode.all,
+            dateBasis: TaskDateBasis.any,
+            clearSpecificDate: true,
+            clearDateRange: true,
+          ),
+        ),
+      );
+    }
+
+    for (final status in _filter.statuses) {
+      addChip(
+        icon: status.icon,
+        label: status.localizedLabel(l10n),
+        onRemove: () {
+          final next = Set<TaskStatus>.from(_filter.statuses)..remove(status);
+          setState(() => _filter = _filter.copyWith(statuses: next));
+        },
+      );
+    }
+
+    for (final priority in _filter.priorities) {
+      addChip(
+        icon: LucideIcons.flag,
+        label: priority.label,
+        onRemove: () {
+          final next = Set<TaskPriority>.from(_filter.priorities)
+            ..remove(priority);
+          setState(() => _filter = _filter.copyWith(priorities: next));
+        },
+      );
+    }
+
+    if (_filter.starredOnly) {
+      addChip(
+        icon: LucideIcons.star,
+        label: l10n.homeStarredChip,
+        onRemove: () =>
+            setState(() => _filter = _filter.copyWith(starredOnly: false)),
+      );
+    }
+    if (_filter.recurringOnly) {
+      addChip(
+        icon: LucideIcons.repeat,
+        label: l10n.todoFilterRecurring,
+        onRemove: () =>
+            setState(() => _filter = _filter.copyWith(recurringOnly: false)),
+      );
+    }
+    if (_filter.hasSubtasksOnly) {
+      addChip(
+        icon: LucideIcons.listChecks,
+        label: l10n.todoFilterHasSubtasks,
+        onRemove: () => setState(
+          () => _filter = _filter.copyWith(hasSubtasksOnly: false),
+        ),
+      );
+    }
+    if (_filter.sort != TaskSortOption.defaultOrder) {
+      final sortLabel = switch (_filter.sort) {
+        TaskSortOption.defaultOrder => l10n.todoFilterSortDefault,
+        TaskSortOption.dueSoonest => l10n.todoFilterSortDueSoonest,
+        TaskSortOption.priorityHighFirst => l10n.todoFilterSortPriority,
+        TaskSortOption.completedNewest => l10n.todoFilterSortCompletedNewest,
+        TaskSortOption.completedOldest => l10n.todoFilterSortCompletedOldest,
+        TaskSortOption.titleAZ => l10n.todoFilterSortTitleAZ,
+      };
+      addChip(
+        icon: LucideIcons.arrowUpDown,
+        label: sortLabel,
+        onRemove: () => setState(
+          () => _filter = _filter.copyWith(sort: TaskSortOption.defaultOrder),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      child: HorizontalScrollEdgeFade(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final chip in chips) ...[
+                chip,
+                const SizedBox(width: 6),
+              ],
+              TextButton(
+                onPressed: () {
+                  HapticService.selection();
+                  setState(() => _filter = _filter.resetCriteria());
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  l10n.todoFilterReset,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: palette.danger,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTaskTile(
     TasksController controller,
     TaskItemModel task, {
@@ -332,10 +542,18 @@ class _TodoScreenState extends State<TodoScreen> {
     int? dragIndex,
   }) {
     final l10n = AppLocalizations.of(context);
+    final listLabel = controller.isShowingAllLists
+        ? controller.taskLists
+            .where((l) => l.id == task.taskListId)
+            .firstOrNull
+            ?.title
+        : null;
     return TaskTile(
       task: task,
       compact: compact ?? controller.widgetConfig.compactMode,
       dragIndex: dragIndex,
+      listLabel: listLabel,
+      showDates: _filter.showDates,
       onToggle: () => _handleToggleTask(controller, task),
       onStatusChanged: (nextStatus) =>
           _handleStatusChange(controller, task, nextStatus),
@@ -555,6 +773,7 @@ class _TodoScreenState extends State<TodoScreen> {
                       TaskTile(
                         task: task,
                         compact: true,
+                        showDates: _filter.showDates,
                         onToggle: () => controller.toggleTaskCompletion(task),
                         onEdit: () => _openEditor(
                           controller,
@@ -596,6 +815,17 @@ class _TodoScreenState extends State<TodoScreen> {
     final upcoming = controller.upcomingTasks;
     final activeList = controller.activeList;
     final hasProgressGroups = inProgress.isNotEmpty || blocked.isNotEmpty;
+    final filteredCombined = _filter.hasActiveFilters
+        ? _filter.apply([...pending, ...completed, ...upcoming])
+        : const <TaskItemModel>[];
+    final boardTodo =
+        _filter.hasActiveFilters ? _filter.apply(todo) : todo;
+    final boardInProgress =
+        _filter.hasActiveFilters ? _filter.apply(inProgress) : inProgress;
+    final boardBlocked =
+        _filter.hasActiveFilters ? _filter.apply(blocked) : blocked;
+    final boardCompleted =
+        _filter.hasActiveFilters ? _filter.apply(completed) : completed;
 
     return Scaffold(
       appBar: AppBar(
@@ -615,48 +845,57 @@ class _TodoScreenState extends State<TodoScreen> {
                 ),
                 onChanged: controller.setSearchQuery,
               )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'To Do',
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleLarge,
-                        ),
+            : Text(
+                'To Do',
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge,
+              ),
+        actions: [
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: l10n.todoFilterTooltip,
+                icon: Icon(
+                  LucideIcons.slidersHorizontal,
+                  color: _filter.hasActiveFilters ? palette.accent : null,
+                ),
+                onPressed: _openFilterSheet,
+              ),
+              if (_filter.activeFilterCount > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
                       ),
-                    ],
-                  ),
-                  if (controller.lastSyncedAt != null ||
-                      controller.isSyncing ||
-                      controller.errorMessage != null ||
-                      controller.pendingSyncCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Tooltip(
-                        message: controller.errorMessage ?? '',
-                        child: SyncStatusBadge(
-                          isSyncing: controller.isSyncing,
-                          lastSyncedAt: controller.lastSyncedAt,
-                          hasError: controller.errorMessage != null,
-                          isOffline: controller.errorMessage == null ||
-                              OfflineSyncQueue.isRetryableNetworkError(
-                                controller.errorMessage!,
-                              ),
-                          pendingCount: controller.pendingSyncCount,
-                          onTap: controller.isSyncing
-                              ? null
-                              : controller.refreshAll,
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${_filter.activeFilterCount}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: palette.onAccent,
+                          height: 1.1,
                         ),
                       ),
                     ),
-                ],
-              ),
-        actions: [
+                  ),
+                ),
+            ],
+          ),
           IconButton(
             tooltip: _searching ? l10n.homeCloseSearchTooltip : l10n.commonSearch,
             icon: Icon(
@@ -671,20 +910,6 @@ class _TodoScreenState extends State<TodoScreen> {
                 }
               });
             },
-          ),
-          IconButton(
-            tooltip: l10n.homeSyncNowTooltip,
-            icon: controller.isSyncing
-                ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: palette.textSecondary,
-                    ),
-                  )
-                : const Icon(LucideIcons.refreshCw),
-            onPressed: controller.isSyncing ? null : controller.refreshAll,
           ),
           const SizedBox(width: 4),
         ],
@@ -722,6 +947,15 @@ class _TodoScreenState extends State<TodoScreen> {
                       scrollDirection: Axis.horizontal,
                       buildDefaultDragHandles: false,
                       padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+                      header: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _ListTabChip(
+                          label: l10n.homeFilterAll,
+                          icon: LucideIcons.layers,
+                          selected: controller.isShowingAllLists,
+                          onTap: () => controller.selectAllLists(),
+                        ),
+                      ),
                       itemCount: controller.taskLists.length,
                       proxyDecorator: _buildReorderProxy,
                       onReorderStart: (_) => HapticService.action(),
@@ -757,7 +991,8 @@ class _TodoScreenState extends State<TodoScreen> {
                               icon: list.icon != null && list.icon!.isNotEmpty
                                   ? taskListIconForKey(list.icon)
                                   : null,
-                              selected: list.id == activeList?.id,
+                              selected: !controller.isShowingAllLists &&
+                                  list.id == activeList?.id,
                               onTap: () => controller.selectTaskList(list.id),
                             ),
                           ),
@@ -769,6 +1004,7 @@ class _TodoScreenState extends State<TodoScreen> {
               ],
             ),
           ),
+          if (_filter.hasActiveFilters) _buildActiveFilterStrip(context),
           if (_isBoardView)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
@@ -831,10 +1067,10 @@ class _TodoScreenState extends State<TodoScreen> {
           Expanded(
             child: _isBoardView
                 ? TaskKanbanBoard(
-                    todoTasks: todo,
-                    inProgressTasks: inProgress,
-                    blockedTasks: blocked,
-                    doneTasks: completed,
+                    todoTasks: boardTodo,
+                    inProgressTasks: boardInProgress,
+                    blockedTasks: boardBlocked,
+                    doneTasks: boardCompleted,
                     onChangeStatus: (task, nextStatus) =>
                         _handleStatusChange(controller, task, nextStatus),
                     onToggleTask: (task) =>
@@ -847,8 +1083,83 @@ class _TodoScreenState extends State<TodoScreen> {
                 : RefreshIndicator(
                     color: palette.accent,
                     backgroundColor: palette.surface,
-                    onRefresh: controller.refreshAll,
-                    child: pending.isEmpty &&
+                    onRefresh: () async {
+                      if (ConnectivityService.instance.isOffline) {
+                        AppFeedback.showInfo(
+                          context,
+                          l10n.offlineShowingLocal,
+                        );
+                        return;
+                      }
+                      await controller.refreshAll();
+                    },
+                    child: _filter.hasActiveFilters
+                        ? (filteredCombined.isEmpty
+                            ? ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  SizedBox(
+                                    height: MediaQuery.of(context).size.height *
+                                        0.38,
+                                    child: Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 32,
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.filterX,
+                                              size: 32,
+                                              color: palette.textMuted,
+                                            ),
+                                            const SizedBox(height: 10),
+                                            Text(
+                                              l10n.todoFilterEmptyTitle,
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                color: palette.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              l10n.todoFilterEmptySubtitle,
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: palette.textMuted,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            OutlinedButton(
+                                              onPressed: () => setState(
+                                                () => _filter =
+                                                    _filter.resetCriteria(),
+                                              ),
+                                              child: Text(l10n.todoFilterReset),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  24,
+                                ),
+                                children: [
+                                  for (final task in filteredCombined)
+                                    _buildTaskTile(controller, task),
+                                ],
+                              ))
+                        : pending.isEmpty &&
                             completed.isEmpty &&
                             upcoming.isEmpty
                         ? ListView(
@@ -992,7 +1303,9 @@ class _TodoScreenState extends State<TodoScreen> {
                                   );
                                 },
                               )
-                            : (_searching || hasProgressGroups)
+                            : (_searching ||
+                                    hasProgressGroups ||
+                                    controller.isShowingAllLists)
                                 ? ListView(
                                     controller: _taskListScrollController,
                                     physics:
@@ -1057,8 +1370,17 @@ class _TodoScreenState extends State<TodoScreen> {
                                               ),
                                             ),
                                           ),
-                                        for (final task in pending)
-                                          _buildTaskTile(controller, task),
+                                        _buildStatusGroupSection(
+                                          context,
+                                          controller,
+                                          status: TaskStatus.todo,
+                                          tasks: pending,
+                                          expanded: _showTodoSection,
+                                          onToggleExpanded: () => setState(
+                                            () => _showTodoSection =
+                                                !_showTodoSection,
+                                          ),
+                                        ),
                                       ],
                                       if (completed.isNotEmpty)
                                         _buildCompletedSection(
@@ -1085,7 +1407,28 @@ class _TodoScreenState extends State<TodoScreen> {
                                       24,
                                     ),
                                     buildDefaultDragHandles: false,
-                                    itemCount: pending.length,
+                                    header: pending.isNotEmpty
+                                        ? CompactSectionHeader(
+                                            icon: TaskStatus.todo.icon,
+                                            title: TaskStatus.todo
+                                                .localizedLabel(l10n),
+                                            accentColor: TaskStatus.todo.color,
+                                            onTap: () => setState(
+                                              () => _showTodoSection =
+                                                  !_showTodoSection,
+                                            ),
+                                            trailing:
+                                                _buildCollapsibleCountPill(
+                                              context,
+                                              count: pending.length,
+                                              expanded: _showTodoSection,
+                                              accentColor:
+                                                  TaskStatus.todo.color,
+                                            ),
+                                          )
+                                        : null,
+                                    itemCount:
+                                        _showTodoSection ? pending.length : 0,
                                     proxyDecorator: _buildReorderProxy,
                                     onReorderStart: (_) =>
                                         HapticService.action(),
