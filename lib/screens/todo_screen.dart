@@ -25,14 +25,14 @@ import '../widgets/task_list_icons.dart';
 import '../widgets/task_lists_drawer_sheet.dart';
 import '../widgets/task_tile.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class TodoScreen extends StatefulWidget {
+  const TodoScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<TodoScreen> createState() => _TodoScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _TodoScreenState extends State<TodoScreen> {
   final TextEditingController _quickAddController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _taskListScrollController = ScrollController();

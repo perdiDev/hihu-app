@@ -236,7 +236,7 @@ void main() {
     });
 
     testWidgets(
-        'HomeScreen quick-add box clears floating navbar + overhang on neko',
+        'TodoScreen quick-add box clears floating navbar + overhang on neko',
         (tester) async {
       await tester.pumpWidget(
         _wrapWithProviders(
@@ -259,7 +259,7 @@ void main() {
     });
 
     testWidgets(
-        'HomeScreen quick-add box drops overhang when keyboard is open on neko',
+        'TodoScreen quick-add box drops overhang when keyboard is open on neko',
         (tester) async {
       double? observedBottomPadding;
       double? observedBottomViewPadding;

@@ -27,7 +27,7 @@ import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
 import 'focus_screen.dart';
 import 'habits_screen.dart';
-import 'home_screen.dart';
+import 'todo_screen.dart';
 import 'journals_screen.dart';
 import 'notes_screen.dart';
 
@@ -126,7 +126,7 @@ class _MainShellState extends State<MainShell>
       key: ValueKey<AppNavTab>(tab),
       child: switch (tab) {
         AppNavTab.home => const DashboardScreen(),
-        AppNavTab.todo => const HomeScreen(),
+        AppNavTab.todo => const TodoScreen(),
         AppNavTab.habits => const HabitsScreen(),
         AppNavTab.calendar => const CalendarScreen(),
         AppNavTab.notes => const NotesScreen(),
